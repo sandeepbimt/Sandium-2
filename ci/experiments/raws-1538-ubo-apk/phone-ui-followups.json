@@ -195,6 +195,10 @@
     {
       "name": "raws-toolbar-live-controls-motion.patch",
       "sha256": "0fbb75285bd4a15d2b432e1f87140938f1c03356d09f7ef6de86eddd441023ab"
+    },
+    {
+      "name": "raws-fingerprint-seed-fixed-array-fold.patch",
+      "sha256": "43158356168192edadff591c9013c0ce195a0180bc597c3fad3e8408c6d86787"
     }
   ],
   "paths": {
@@ -973,7 +977,7 @@
         null
       ],
       "after": [
-        "509f8eed1277d30d3a473d136c8d19a1f4d9b062c61fa130ed146b0ade7cc049"
+        "ee244405368ada72fc1015a8a29e0370720a8a38b4b6f8abd34e200e6f5ff90d"
       ]
     },
     "content/browser/renderer_host/render_frame_host_impl.cc": {

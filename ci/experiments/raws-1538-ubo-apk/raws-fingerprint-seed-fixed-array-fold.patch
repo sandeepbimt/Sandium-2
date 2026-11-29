@@ -1,0 +1,23 @@
+diff --git a/content/browser/raws_fingerprint_seed.h b/content/browser/raws_fingerprint_seed.h
+index 4e127e47c83bd0f14185c1ddf3dc73a535ec23f0..e30b3555bd56afe75de248fb167d82226a793a5d 100644
+--- a/content/browser/raws_fingerprint_seed.h
++++ b/content/browser/raws_fingerprint_seed.h
+@@ -5,6 +5,7 @@
+ #define CONTENT_BROWSER_RAWS_FINGERPRINT_SEED_H_
+ 
+ #include <array>
++#include <cstddef>
+ #include <cstdint>
+ #include <memory>
+ #include <optional>
+@@ -71,8 +72,8 @@ inline uint64_t DeriveFingerprintSeed(
+   const auto digest =
+       crypto::hmac::SignSha256(key->bytes, base::as_byte_span(scope));
+   uint64_t seed = 0;
+-  for (const uint8_t byte : base::span(digest).first(8)) {
+-    seed = (seed << 8) | byte;
++  for (std::size_t i = 0; i < sizeof(seed); ++i) {
++    seed = (seed << 8) | digest[i];
+   }
+   return seed ? seed : 1;
+ }
