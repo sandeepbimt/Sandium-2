@@ -756,12 +756,36 @@
         "628ef6e3b99595d1d613adb119d2082748824174daa09394e3c7d085b6ff8bc6"
       ]
     },
-    "components/content_settings/core/browser/cookie_settings.h": {
+    "services/network/cookie_settings.h": {
       "before": [
-        "d08651e0ae62faf5ecdb5ade16e222681baa06fe57ba946aadb6cbbdb2cabcfb"
+        "0a8ff3f2659a4d0c9b3269175c18c497658095d75e73274998be26195fbe1431"
       ],
       "after": [
-        "91e403ac5769a4df87f976c5b9c00ac504e2cab43ebaa39cb0d9dacdba5bf803"
+        "1fd7896c26c29802ffc4576e279d57a9b7af25ce87e36e105cae3ec7603e7662"
+      ]
+    },
+    "components/content_settings/core/common/content_settings_uma_constants.h": {
+      "before": [
+        "2f7fa043ad3782f14424dc8b1f8d3504d009577957069303417b4f87ee260d42"
+      ],
+      "after": [
+        "53d185f4dbb9f745179b98f53f01206272e8832b52fa1a49e8b9e2c16be07227"
+      ]
+    },
+    "components/content_settings/core/browser/cookie_settings.cc": {
+      "before": [
+        "640bea5dd862f7b7e9f8ae48315d9277c8e409aeea85097a51d009aa1a8f784f"
+      ],
+      "after": [
+        "e13a648f7f461a63ade63aac8c67aaec553f55a8fd13efd0a8d919ef4de36afa"
+      ]
+    },
+    "components/content_settings/core/browser/content_settings_registry.cc": {
+      "before": [
+        "e5e1fc3481cc09f08381f6f1178ef5427b56537e86007f3bd4614db4acdfcce0"
+      ],
+      "after": [
+        "4bf21786359ac85eb4569eb7a35bea019b681d1d690ab34571c1f39b3e91029b"
       ]
     },
     "chrome/browser/net/profile_network_context_service.cc": {
@@ -772,20 +796,28 @@
         "bb2825a5659b779d9c8bad94b03deab77a217505052f88184b2589e8c45cced1"
       ]
     },
-    "services/network/cookie_settings.h": {
-      "before": [
-        "0a8ff3f2659a4d0c9b3269175c18c497658095d75e73274998be26195fbe1431"
-      ],
-      "after": [
-        "1fd7896c26c29802ffc4576e279d57a9b7af25ce87e36e105cae3ec7603e7662"
-      ]
-    },
     "services/network/cookie_settings.cc": {
       "before": [
         "5aa31525b58df1a2099c9657486a2655dddc4cd640710df5e6d3a287e5219c52"
       ],
       "after": [
         "0a0887d8bfef57b9053fd0ed173687578cc540bcdf55a91007a89542af1311d6"
+      ]
+    },
+    "tools/metrics/histograms/enums.xml": {
+      "before": [
+        "23b5fba31cbfd0f6c553d555a54705617d9d35a6e89fe7ee48ea4481c354078d"
+      ],
+      "after": [
+        "dbcdce6a0614cf86473db42ccef1f681ce3fbcf5480a1c889cec3a88b027db9c"
+      ]
+    },
+    "components/content_settings/core/common/cookie_settings_base.cc": {
+      "before": [
+        "4e2af1d4972845d87a2d36359eca626dfd3e9a42cfe1a77b42a4273fc2332636"
+      ],
+      "after": [
+        "b1e359604d150e42fbeb62e1fc63060a5295e37ff4192a40ab3a09a5036a655b"
       ]
     },
     "components/content_settings/core/common/content_settings_types.mojom": {
@@ -804,44 +836,12 @@
         "d5489d572c151a592b05c30a4b1268cba1a6172fdd2b5e80ffea6adccdf8dc4b"
       ]
     },
-    "tools/metrics/histograms/enums.xml": {
+    "components/content_settings/core/browser/cookie_settings.h": {
       "before": [
-        "23b5fba31cbfd0f6c553d555a54705617d9d35a6e89fe7ee48ea4481c354078d"
+        "d08651e0ae62faf5ecdb5ade16e222681baa06fe57ba946aadb6cbbdb2cabcfb"
       ],
       "after": [
-        "dbcdce6a0614cf86473db42ccef1f681ce3fbcf5480a1c889cec3a88b027db9c"
-      ]
-    },
-    "components/content_settings/core/browser/cookie_settings.cc": {
-      "before": [
-        "640bea5dd862f7b7e9f8ae48315d9277c8e409aeea85097a51d009aa1a8f784f"
-      ],
-      "after": [
-        "e13a648f7f461a63ade63aac8c67aaec553f55a8fd13efd0a8d919ef4de36afa"
-      ]
-    },
-    "components/content_settings/core/common/cookie_settings_base.cc": {
-      "before": [
-        "4e2af1d4972845d87a2d36359eca626dfd3e9a42cfe1a77b42a4273fc2332636"
-      ],
-      "after": [
-        "b1e359604d150e42fbeb62e1fc63060a5295e37ff4192a40ab3a09a5036a655b"
-      ]
-    },
-    "components/content_settings/core/common/content_settings_uma_constants.h": {
-      "before": [
-        "2f7fa043ad3782f14424dc8b1f8d3504d009577957069303417b4f87ee260d42"
-      ],
-      "after": [
-        "53d185f4dbb9f745179b98f53f01206272e8832b52fa1a49e8b9e2c16be07227"
-      ]
-    },
-    "components/content_settings/core/browser/content_settings_registry.cc": {
-      "before": [
-        "98c27c90e34d90d7e59cebbcedad6642d8e9c79758e0ecf529314fb69da5ef87"
-      ],
-      "after": [
-        "6c1064f741c9142cf915dde49edbd1d1b00011e41be11c369c757a19e6a58408"
+        "91e403ac5769a4df87f976c5b9c00ac504e2cab43ebaa39cb0d9dacdba5bf803"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java": {
@@ -852,12 +852,12 @@
         "132d8c8543abb52d7077ef5d9de139d4a56b3c05ba5a2b86211dd9303c391e11"
       ]
     },
-    "chrome/android/java/res/values/raws_cookie_rule_strings.xml": {
+    "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java": {
       "before": [
         null
       ],
       "after": [
-        "2565a8c75c1e0939dd2ad0aa790982b5f03d1fba1eccf5fe28209da38854408c"
+        "db37831f41832d5842dfec5c7f12356066cd8de0cd39a80befcae5267ac2b287"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieRuleEditor.java": {
@@ -868,12 +868,12 @@
         "9c7f9c30218c33ec062c504eec6c59b1cf0d6903170291e1bb1b21e3b706a291"
       ]
     },
-    "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java": {
+    "chrome/android/java/res/values/raws_cookie_rule_strings.xml": {
       "before": [
         null
       ],
       "after": [
-        "db37831f41832d5842dfec5c7f12356066cd8de0cd39a80befcae5267ac2b287"
+        "2565a8c75c1e0939dd2ad0aa790982b5f03d1fba1eccf5fe28209da38854408c"
       ]
     }
   }
