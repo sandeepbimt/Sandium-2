@@ -1,0 +1,307 @@
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -283,6 +283,12 @@
+       });
+ }
+ 
++bool SuppressRawSCookieRules(Profile* profile, ContentSettingsType type) {
++  return type == ContentSettingsType::RAWS_SITE_COOKIE_MODE &&
++         (profile->IsOffTheRecord() ||
++          profile->GetPrefs()->IsManagedPreference(prefs::kCookieControlsMode));
++}
++
+ void UpdateCookieSettings(Profile* profile, ContentSettingsType type) {
+   if (!IsContentSettingsTypeEnabled(type)) {
+     return;
+@@ -302,7 +308,7 @@
+         fedcm_context) {
+       settings = fedcm_context->GetSharingPermissionGrantsAsContentSettings();
+     }
+-  } else {
++  } else if (!SuppressRawSCookieRules(profile, type)) {
+     settings = HostContentSettingsMapFactory::GetForProfile(profile)
+                    ->GetSettingsForOneType(type);
+     if (type == ContentSettingsType::STORAGE_ACCESS) {
+@@ -553,6 +559,10 @@
+   HostContentSettingsMapFactory::GetForProfile(profile_)->AddObserver(this);
+ 
+   pref_change_registrar_.Init(profile_prefs);
++  pref_change_registrar_.Add(
++      prefs::kCookieControlsMode,
++      base::BindRepeating(&UpdateCookieSettings, base::Unretained(profile),
++                          ContentSettingsType::RAWS_SITE_COOKIE_MODE));
+ 
+   // When any of the following CT preferences change, we schedule an update
+   // to aggregate the actual update using a |ct_policy_update_timer_|.
+@@ -1156,7 +1166,7 @@
+       } else {
+         out->content_settings[type] = ContentSettingsForOneType();
+       }
+-    } else {
++    } else if (!SuppressRawSCookieRules(profile, type)) {
+       out->content_settings[type] =
+           host_content_settings_map->GetSettingsForOneType(type);
+     }
+--- a/components/content_settings/core/browser/content_settings_registry.cc
++++ b/components/content_settings/core/browser/content_settings_registry.cc
+@@ -96,6 +96,16 @@
+       WebsiteSettingsInfo::REQUESTING_ORIGIN_WITH_TOP_ORIGIN_EXCEPTIONS_SCOPE,
+       WebsiteSettingsRegistry::ALL_PLATFORMS,
+       ContentSettingsInfo::INHERIT_IN_INCOGNITO,
++      PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
++
++  Register(
++      ContentSettingsType::RAWS_SITE_COOKIE_MODE, "raws-site-cookie-mode",
++      CONTENT_SETTING_ASK, WebsiteSettingsInfo::UNSYNCABLE,
++      /*allowlisted_primary_schemes=*/{},
++      {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK, CONTENT_SETTING_ASK},
++      WebsiteSettingsInfo::REQUESTING_ORIGIN_WITH_TOP_ORIGIN_EXCEPTIONS_SCOPE,
++      WebsiteSettingsRegistry::ALL_PLATFORMS,
++      ContentSettingsInfo::DONT_INHERIT_IN_INCOGNITO,
+       PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+ 
+   Register(ContentSettingsType::IMAGES, "images", CONTENT_SETTING_ALLOW,
+--- a/components/content_settings/core/browser/cookie_settings.cc
++++ b/components/content_settings/core/browser/cookie_settings.cc
+@@ -59,6 +59,7 @@
+       prefs::kCookieControlsMode,
+       base::BindRepeating(&CookieSettings::OnCookiePreferencesChanged,
+                           base::Unretained(this)));
++  UpdateRawSCookieRulePresence();
+   OnCookiePreferencesChanged();
+   UpdateFedCmSharingPermissions();
+ }
+@@ -228,11 +229,31 @@
+   return false;
+ }
+ 
++bool CookieSettings::HasRawSCookieRules() const {
++  return has_raws_cookie_rules_.load(std::memory_order_relaxed);
++}
++
++void CookieSettings::UpdateRawSCookieRulePresence() {
++  const auto rules = host_content_settings_map_->GetSettingsForOneType(
++      ContentSettingsType::RAWS_SITE_COOKIE_MODE);
++  has_raws_cookie_rules_.store(
++      !is_incognito_ && std::ranges::any_of(rules, [](const auto& rule) {
++        return !rule.secondary_pattern.MatchesAllHosts();
++      }),
++      std::memory_order_relaxed);
++}
++
+ ContentSetting CookieSettings::GetContentSetting(
+     const GURL& primary_url,
+     const GURL& secondary_url,
+     ContentSettingsType content_type,
+     content_settings::SettingInfo* info) const {
++  if (content_type == ContentSettingsType::RAWS_SITE_COOKIE_MODE) {
++    base::AutoLock auto_lock(lock_);
++    if (raws_cookie_modes_managed_ || is_incognito_) {
++      return CONTENT_SETTING_DEFAULT;
++    }
++  }
+   if (content_type == ContentSettingsType::FEDERATED_IDENTITY_SHARING) {
+     return HasFedCmSharingPermission(primary_url, secondary_url)
+                ? ContentSetting::CONTENT_SETTING_ALLOW
+@@ -282,7 +303,11 @@
+     const ContentSettingsPattern& primary_pattern,
+     const ContentSettingsPattern& secondary_pattern,
+     ContentSettingsTypeSet content_type_set) {
+-  if (content_type_set.Contains(ContentSettingsType::COOKIES)) {
++  if (content_type_set.Contains(ContentSettingsType::RAWS_SITE_COOKIE_MODE)) {
++    UpdateRawSCookieRulePresence();
++  }
++  if (content_type_set.Contains(ContentSettingsType::COOKIES) ||
++      content_type_set.Contains(ContentSettingsType::RAWS_SITE_COOKIE_MODE)) {
+     for (auto& observer : observers_) {
+       observer.OnCookieSettingChanged();
+     }
+@@ -300,6 +325,9 @@
+   bool new_block_third_party_cookies = ShouldBlockThirdPartyCookiesInternal();
+   {
+     base::AutoLock auto_lock(lock_);
++    raws_cookie_modes_managed_ =
++        pref_change_registrar_->prefs()->IsManagedPreference(
++            prefs::kCookieControlsMode);
+     if (block_third_party_cookies_ == new_block_third_party_cookies) {
+       return;
+     }
+--- a/components/content_settings/core/browser/cookie_settings.h
++++ b/components/content_settings/core/browser/cookie_settings.h
+@@ -5,6 +5,7 @@
+ #ifndef COMPONENTS_CONTENT_SETTINGS_CORE_BROWSER_COOKIE_SETTINGS_H_
+ #define COMPONENTS_CONTENT_SETTINGS_CORE_BROWSER_COOKIE_SETTINGS_H_
+ 
++#include <atomic>
+ #include <optional>
+ #include <string>
+ #include <utility>
+@@ -186,6 +187,8 @@
+   // content_settings::CookieSettingsBase:
+   bool ShouldAlwaysAllowCookies(const GURL& url,
+                                 const GURL& first_party_url) const override;
++  bool HasRawSCookieRules() const override;
++  void UpdateRawSCookieRulePresence();
+   ContentSetting GetContentSetting(
+       const GURL& primary_url,
+       const GURL& secondary_url,
+@@ -223,6 +226,8 @@
+ 
+   mutable base::Lock lock_;
+   bool block_third_party_cookies_ GUARDED_BY(lock_);
++  bool raws_cookie_modes_managed_ GUARDED_BY(lock_) = false;
++  std::atomic_bool has_raws_cookie_rules_{false};
+ 
+   mutable base::Lock fedcm_sharing_permissions_lock_;
+   HostIndexedContentSettings fedcm_sharing_permissions_
+--- a/components/content_settings/core/common/content_settings_types.mojom
++++ b/components/content_settings/core/common/content_settings_types.mojom
+@@ -483,5 +483,8 @@
+ 
+   // Stores allowlist decisions for Suspicious Site Warnings.
+   SUSPICIOUS_SITE_WARNING_DATA,
++
++  // Explicit Android browser cookie rule for the top-level site.
++  RAWS_SITE_COOKIE_MODE,
+ };
+ // LINT.ThenChange(//components/content_settings/core/common/content_settings_uma_constants.h:kContentSettingsTypeToHistogramValue)
+--- a/components/content_settings/core/common/content_settings_uma_constants.h
++++ b/components/content_settings/core/common/content_settings_uma_constants.h
+@@ -171,6 +171,7 @@
+         {ContentSettingsType::SUB_APPS_WITHOUT_PROMPTS, 145},
+         {ContentSettingsType::INLINE_CUE_MENU, 146},
+         {ContentSettingsType::SUSPICIOUS_SITE_WARNING_DATA, 147},
++        {ContentSettingsType::RAWS_SITE_COOKIE_MODE, 148},
+ 
+         // As mentioned at the top, please don't forget to update ContentType in
+         // enums.xml when you add entries here!
+--- a/components/content_settings/core/common/cookie_settings_base.cc
++++ b/components/content_settings/core/common/cookie_settings_base.cc
+@@ -125,6 +125,7 @@
+           ContentSettingsType::STORAGE_ACCESS,
+           ContentSettingsType::FEDERATED_IDENTITY_SHARING,
+           ContentSettingsType::LEGACY_COOKIE_SCOPE,
++          ContentSettingsType::RAWS_SITE_COOKIE_MODE,
+       });
+   return kInstance;
+ }
+@@ -468,8 +469,55 @@
+   //
+   // This variable is a function of 3PC policy, but is not the final say. Some
+   // exemptions can allow 3PCs in this context, even when this variable is true.
+-  const bool block_third_party_cookies = ShouldBlockThirdPartyCookies(
+-      url::Origin::Create(first_party_url), overrides);
++  const auto top_origin = url::Origin::Create(first_party_url);
++  bool block_third_party_cookies =
++      ShouldBlockThirdPartyCookies(top_origin, overrides);
++
++  // RawS rules are explicit user choices for a top-level web site. Never
++  // replace a managed/extension setting, hard cookie block, or browser
++  // override, and never change partition identifiers or Storage Access grants.
++  if (HasRawSCookieRules() && first_party_url.SchemeIsHTTPOrHTTPS() &&
++      !top_origin.opaque() &&
++      IsAllowed(cookie_setting) &&
++      (setting_info.source == SettingSource::kNone ||
++       setting_info.source == SettingSource::kUser) &&
++      !net::cookie_util::IsForceThirdPartyCookieBlockingEnabled() &&
++      !MaybeBlockThirdPartyCookiesPerModifiers(top_origin, overrides)) {
++    SettingInfo mode_info;
++    const ContentSetting mode = GetContentSetting(
++        GURL(), first_party_url, ContentSettingsType::RAWS_SITE_COOKIE_MODE,
++        &mode_info);
++    if (mode_info.secondary_pattern.IsValid() &&
++        !mode_info.secondary_pattern.MatchesAllHosts()) {
++      switch (mode) {
++        case CONTENT_SETTING_BLOCK:
++          // Sandium's site block covers cookies owned by the selected site.
++          // Unrelated embedded sites still follow their existing cookie rules.
++          if (mode_info.secondary_pattern.Matches(url)) {
++            cookie_setting = CONTENT_SETTING_BLOCK;
++            is_explicit_setting = true;
++            setting_info = std::move(mode_info);
++          }
++          break;
++        case CONTENT_SETTING_ASK:
++          // Match Chromium's third-party policy, including CHIPS and
++          // legitimate Storage Access. An ordinary allow exception must not
++          // negate this independently chosen, site-scoped 3PC rule.
++          block_third_party_cookies = true;
++          is_explicit_setting = false;
++          setting_info = std::move(mode_info);
++          break;
++        case CONTENT_SETTING_ALLOW:
++          // Keep the global state for network inclusion-status bookkeeping;
++          // use the standard explicit user exemption branch in DecideAccess.
++          is_explicit_setting = true;
++          setting_info = std::move(mode_info);
++          break;
++        default:
++          break;
++      }
++    }
++  }
+ 
+   const std::variant<AllowAllCookies, AllowPartitionedCookies, BlockAllCookies>
+       choice = DecideAccess(url, first_party_url, is_third_party_request,
+--- a/components/content_settings/core/common/cookie_settings_base.h
++++ b/components/content_settings/core/common/cookie_settings_base.h
+@@ -166,7 +166,7 @@
+   };
+ 
+   // Set of types relevant for CookieSettings.
+-  using CookieSettingsTypeSet = base::fixed_flat_set<ContentSettingsType, 5>;
++  using CookieSettingsTypeSet = base::fixed_flat_set<ContentSettingsType, 6>;
+ 
+   // ContentSettings listed in this set will be automatically synced to the
+   // CookieSettings instance in the network service.
+@@ -394,6 +394,8 @@
+   // if not null. Implementations might only implement a subset of all
+   // ContentSettingsTypes. Currently only COOKIES, STORAGE_ACCESS, and
+   // FEDERATED_IDENTITY_SHARING are required.
++  virtual bool HasRawSCookieRules() const { return false; }
++
+   virtual ContentSetting GetContentSetting(const GURL& primary_url,
+                                            const GURL& secondary_url,
+                                            ContentSettingsType content_type,
+--- a/services/network/cookie_settings.cc
++++ b/services/network/cookie_settings.cc
+@@ -123,6 +123,11 @@
+ 
+   content_settings_[type] =
+       content_settings::HostIndexedContentSettings::Create(settings);
++  if (type == ContentSettingsType::RAWS_SITE_COOKIE_MODE) {
++    has_raws_cookie_rules_ = std::ranges::any_of(settings, [](const auto& rule) {
++      return !rule.secondary_pattern.MatchesAllHosts();
++    });
++  }
+ 
+   if (type == ContentSettingsType::COOKIES) {
+     // Cookies use allow-by-default settings, so ensure the default is set
+--- a/services/network/cookie_settings.h
++++ b/services/network/cookie_settings.h
+@@ -152,6 +152,7 @@
+   // content_settings::CookieSettingsBase:
+   bool ShouldAlwaysAllowCookies(const GURL& url,
+                                 const GURL& first_party_url) const override;
++  bool HasRawSCookieRules() const override { return has_raws_cookie_rules_; }
+   ContentSetting GetContentSetting(
+       const GURL& primary_url,
+       const GURL& secondary_url,
+@@ -218,6 +219,7 @@
+                                 const GURL& url) const;
+ 
+   // Returns true if user blocks 3PC or 3PCD is on.
++  bool has_raws_cookie_rules_ = false;
+   bool block_third_party_cookies_ =
+       net::cookie_util::IsForceThirdPartyCookieBlockingEnabled();
+ 
+--- a/tools/metrics/histograms/enums.xml
++++ b/tools/metrics/histograms/enums.xml
+@@ -2379,6 +2379,7 @@
+   <int value="145" label="Add Sub Apps without prompts"/>
+   <int value="146" label="Inline cue menu"/>
+   <int value="147" label="Suspicious site warning data"/>
++  <int value="148" label="RawSSiteCookieMode"/>
+ </enum>
+ 
+ <!-- LINT.ThenChange(//components/content_settings/core/common/content_settings_uma_constants.h:kContentSettingsTypeToHistogramValue) -->

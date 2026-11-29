@@ -1,0 +1,356 @@
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -35,6 +35,9 @@
+ inline constexpr char kRawSNoHistoryAllSites[] = "raws.no_history.all_sites";
+ // Newline-delimited canonical HTTP(S) host names, with no URLs or timestamps.
+ inline constexpr char kRawSNoHistoryHosts[] = "raws.no_history.hosts";
++// Canonical eTLD+1 sites (including private registries) exempt from routine
++// site-data deletion. This list applies only to the regular profile.
++inline constexpr char kRawSCookieProtectedSites[] = "raws.cookies.protected_sites";
+ #endif
+ 
+ // *************** PROFILE PREFS ***************
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2056,6 +2056,7 @@
+   sandium::ElementColorRuleStore::RegisterPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kRawSNoHistoryAllSites, false);
+   registry->RegisterStringPref(prefs::kRawSNoHistoryHosts, std::string());
++  registry->RegisterListPref(prefs::kRawSCookieProtectedSites);
+ #endif
+   // User prefs. Please keep this list alphabetized.
+   AccessibilityLabelsService::RegisterProfilePrefs(registry);
+diff --git a/chrome/browser/android/browsing_data/browsing_data_bridge.cc b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+--- a/chrome/browser/android/browsing_data/browsing_data_bridge.cc
++++ b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+@@ -44,6 +44,8 @@
+ #include "content/public/browser/browsing_data_filter_builder.h"
+ #include "content/public/browser/browsing_data_remover.h"
+ #include "content/public/browser/web_contents.h"
++#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
++#include "url/gurl.h"
+ #include "ui/base/l10n/l10n_util.h"
+ 
+ // Must come after all headers that specialize FromJniType() / ToJniType().
+@@ -68,7 +70,7 @@
+ }
+ 
+ // Bit order is shared with the RawS Clear Data on Exit settings UI. Exact retry
+-// masks are narrowed to the failed categories; stock manual clearing is separate.
++// masks are narrowed to the failed categories.
+ constexpr uint64_t kRawSExitDataMasks[] = {
+     chrome_browsing_data_remover::DATA_TYPE_HISTORY,
+     chrome_browsing_data_remover::DATA_TYPE_SITE_DATA,
+@@ -80,38 +82,176 @@
+ };
+ constexpr int kRawSExitCategories = (1 << 6) - 1;
+ 
+-class RawSExitCleanupObserver : public BrowsingDataRemover::Observer {
++using DataFilter = content::BrowsingDataFilterBuilder;
++constexpr uint64_t kRawSProtectedSiteData =
++    chrome_browsing_data_remover::DATA_TYPE_SITE_DATA;
++
++struct RawSProtectedDomains {
++  std::set<std::string> domains;
++  bool invalid = false;
++};
++
++bool IsCanonicalRawSProtectedDomain(const std::string& site) {
++  if (site.empty() || site.ends_with('.')) {
++    return false;
++  }
++  const GURL url("https://" + site + "/");
++  return url.is_valid() && url.host() == site &&
++         net::registry_controlled_domains::GetDomainAndRegistry(
++             url, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES) ==
++             site;
++}
++
++RawSProtectedDomains ReadRawSProtectedDomains(Profile* profile) {
++  RawSProtectedDomains result;
++  if (profile->IsOffTheRecord()) {
++    return result;
++  }
++  for (const auto& value :
++       profile->GetPrefs()->GetList(prefs::kRawSCookieProtectedSites)) {
++    const std::string* site = value.GetIfString();
++    if (!site || !IsCanonicalRawSProtectedDomain(*site)) {
++      result.invalid = true;
++      break;
++    }
++    result.domains.insert(*site);
++  }
++  return result;
++}
++
++// Follow Chromium's Important Sites ownership and preserve filter semantics.
++// RawS exclusions add protection only to SITE_DATA, never cache or history.
++// Keep legacy exclusions for their original filterable categories.
++struct RawSRemovalPlan {
++  uint64_t unfiltered;
++  uint64_t important_sites_filtered;
++  uint64_t protected_site_data_filtered;
++  uint64_t rejected;
++};
++
++RawSRemovalPlan PlanRawSRemoval(uint64_t mask,
++                               bool has_important_exclusions,
++                               bool invalid_protected_pref) {
++  RawSRemovalPlan plan{};
++  if (invalid_protected_pref) {
++    // Do not silently delete a potentially protected session after a corrupt
++    // preference or a PSL change. Other selected categories can still clear.
++    plan.rejected = mask & kRawSProtectedSiteData;
++  } else {
++    plan.protected_site_data_filtered = mask & kRawSProtectedSiteData;
++  }
++  constexpr uint64_t kImportantSites =
++      chrome_browsing_data_remover::IMPORTANT_SITES_DATA_TYPES;
++  uint64_t remaining = mask & ~kRawSProtectedSiteData;
++  if (has_important_exclusions) {
++    plan.important_sites_filtered = remaining & kImportantSites;
++    remaining &= ~kImportantSites;
++  }
++  plan.unfiltered = remaining;
++  return plan;
++}
++
++class RawSRemovalObserver : public BrowsingDataRemover::Observer {
+  public:
+-  RawSExitCleanupObserver(BrowsingDataRemover* remover,
+-                          const JavaRef<jobject>& callback,
+-                          int categories,
+-                          int rejected_categories)
+-      : callback_(callback),
+-        categories_(categories),
+-        rejected_categories_(rejected_categories) {
++  RawSRemovalObserver(BrowsingDataRemover* remover,
++                      int count,
++                      uint64_t pre_failed,
++                      base::OnceCallback<void(uint64_t)> done)
++      : count_(count), failures_(pre_failed), done_(std::move(done)) {
+     observation_.Observe(remover);
+   }
+ 
+   void OnBrowsingDataRemoverDone(uint64_t failures) override {
+-    int failed_categories = rejected_categories_;
+-    for (int i = 0; i < 6; ++i) {
+-      if ((categories_ & (1 << i)) && (failures & kRawSExitDataMasks[i])) {
+-        failed_categories |= 1 << i;
+-      }
++    failures_ |= failures;
++    if (--count_ != 0) {
++      return;
+     }
+     observation_.Reset();
+-    Java_RawSExitCleanupCallback_onExitCleanupComplete(
+-        AttachCurrentThread(), callback_, failed_categories);
++    std::move(done_).Run(failures_);
+     delete this;
+   }
+ 
+  private:
+-  ScopedJavaGlobalRef<jobject> callback_;
+-  const int categories_;
+-  const int rejected_categories_;
++  int count_;
++  uint64_t failures_;
++  base::OnceCallback<void(uint64_t)> done_;
+   base::ScopedObservation<BrowsingDataRemover, BrowsingDataRemover::Observer>
+       observation_{this};
+ };
++
++std::unique_ptr<DataFilter> BuildRawSPreserveFilter(
++    const std::vector<std::string>& important_exclusions,
++    const std::set<std::string>& protected_domains) {
++  auto filter = DataFilter::Create(DataFilter::Mode::kPreserve);
++  for (const std::string& site : important_exclusions) {
++    filter->AddRegisterableDomain(site);
++  }
++  for (const std::string& site : protected_domains) {
++    filter->AddRegisterableDomain(site);
++  }
++  return filter;
++}
++
++void RemoveWithRawSProtectedDomains(
++    BrowsingDataRemover* remover,
++    base::Time begin,
++    base::Time end,
++    uint64_t mask,
++    const std::vector<std::string>& important_exclusions,
++    const RawSProtectedDomains& protection,
++    base::OnceCallback<void(uint64_t)> done) {
++  const auto plan =
++      PlanRawSRemoval(mask, !important_exclusions.empty(), protection.invalid);
++  const int count = static_cast<int>(plan.unfiltered != 0) +
++                    static_cast<int>(plan.important_sites_filtered != 0) +
++                    static_cast<int>(plan.protected_site_data_filtered != 0);
++  if (!count) {
++    std::move(done).Run(plan.rejected);
++    return;
++  }
++  auto* observer = new RawSRemovalObserver(remover, count, plan.rejected,
++                                           std::move(done));
++  constexpr auto kOrigins = BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB;
++  if (plan.unfiltered) {
++    remover->RemoveAndReply(begin, end, plan.unfiltered, kOrigins, observer);
++  }
++  if (plan.important_sites_filtered) {
++    remover->RemoveWithFilterAndReply(
++        begin, end, plan.important_sites_filtered, kOrigins,
++        BuildRawSPreserveFilter(important_exclusions, {}), observer);
++  }
++  // As in Chromium's Important Sites path, run cookie clearing last.
++  if (plan.protected_site_data_filtered) {
++    remover->RemoveWithFilterAndReply(
++        begin, end, plan.protected_site_data_filtered, kOrigins,
++        BuildRawSPreserveFilter(important_exclusions, protection.domains),
++        observer);
++  }
++}
++
++void OnRawSExitRemovalDone(const ScopedJavaGlobalRef<jobject>& callback,
++                           int categories,
++                           int rejected_categories,
++                           uint64_t failures) {
++  int failed_categories = rejected_categories;
++  for (int i = 0; i < 6; ++i) {
++    if ((categories & (1 << i)) && (failures & kRawSExitDataMasks[i])) {
++      failed_categories |= 1 << i;
++    }
++  }
++  Java_RawSExitCleanupCallback_onExitCleanupComplete(
++      AttachCurrentThread(), callback, failed_categories);
++}
++
++void OnRawSManualRemovalDone(const ScopedJavaGlobalRef<jobject>& callback,
++                             uint64_t failures) {
++  if (callback && failures) {
++    Java_BrowsingDataBridge_onRawSProtectedBrowsingDataClearFailed(
++        AttachCurrentThread(), callback);
++    return;
++  }
++  OnBrowsingDataRemoverDone(callback, failures);
++}
+ 
+ PrefService* GetPrefService(Profile* profile) {
+   return profile->GetOriginalProfile()->GetPrefs();
+@@ -203,11 +343,23 @@
+     return;
+   }
+   BrowsingDataRemover* remover = profile->GetBrowsingDataRemover();
++  const auto through = base::Time::FromMillisecondsSinceUnixEpoch(cutoff_millis);
++  auto done = base::BindOnce(&OnRawSExitRemovalDone,
++                             ScopedJavaGlobalRef<jobject>(env, callback),
++                             categories, rejected_categories);
++  const auto protection = (remove_mask & kRawSProtectedSiteData)
++                              ? ReadRawSProtectedDomains(profile)
++                              : RawSProtectedDomains{};
++  if (!protection.domains.empty() || protection.invalid) {
++    RemoveWithRawSProtectedDomains(remover, base::Time(), through,
++                                   remove_mask, {}, protection, std::move(done));
++    return;
++  }
++  // Reuse the same callback aggregator for the ordinary single task.
+   remover->RemoveAndReply(
+-      base::Time(), base::Time::FromMillisecondsSinceUnixEpoch(cutoff_millis),
+-      remove_mask, BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB,
+-      new RawSExitCleanupObserver(remover, callback, categories,
+-                                  rejected_categories));
++      base::Time(), through, remove_mask,
++      BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB,
++      new RawSRemovalObserver(remover, 1, 0, std::move(done)));
+ }
+ 
+ static void JNI_BrowsingDataBridge_ClearBrowsingData(
+@@ -268,12 +420,24 @@
+         profile, excluding_domains, ignoring_domains);
+   }
+ 
++  browsing_data::TimePeriod period =
++      static_cast<browsing_data::TimePeriod>(time_period);
++  const auto protection = (remove_mask & kRawSProtectedSiteData)
++                              ? ReadRawSProtectedDomains(profile)
++                              : RawSProtectedDomains{};
++  if (!protection.domains.empty() || protection.invalid) {
++    browsing_data::RecordDeletionForPeriod(period);
++    RemoveWithRawSProtectedDomains(
++        browsing_data_remover, browsing_data::CalculateBeginDeleteTime(period),
++        browsing_data::CalculateEndDeleteTime(period), remove_mask,
++        excluding_domains, protection,
++        base::BindOnce(&OnRawSManualRemovalDone,
++                       ScopedJavaGlobalRef<jobject>(env, jcallback)));
++    return;
++  }
++
+   base::OnceCallback<void(uint64_t)> callback = base::BindOnce(
+       &OnBrowsingDataRemoverDone, ScopedJavaGlobalRef<jobject>(env, jcallback));
+-
+-  browsing_data::TimePeriod period =
+-      static_cast<browsing_data::TimePeriod>(time_period);
+-
+   browsing_data_important_sites_util::Remove(
+       remove_mask, BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB, period,
+       std::move(filter_builder), browsing_data_remover, std::move(callback));
+diff --git a/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java b/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+--- a/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
++++ b/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+@@ -30,6 +30,17 @@
+     public interface OnClearBrowsingDataListener {
+         @CalledByNative
+         void onBrowsingDataCleared();
++
++        /** A protected-site clear could not complete every selected category. */
++        default void onRawSProtectedBrowsingDataClearFailed() {
++            onBrowsingDataCleared();
++        }
++    }
++
++    @CalledByNative
++    static void onRawSProtectedBrowsingDataClearFailed(
++            OnClearBrowsingDataListener listener) {
++        listener.onRawSProtectedBrowsingDataClearFailed();
+     }
+ 
+     /** Reports the selected categories whose native deletion did not complete. */
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
+@@ -25,6 +25,7 @@
+ import android.view.ViewGroup;
+ import android.widget.Button;
+ import android.widget.LinearLayout;
++import android.widget.Toast;
+ 
+ import androidx.annotation.ColorRes;
+ import androidx.annotation.DrawableRes;
+@@ -529,6 +530,17 @@
+                 .getBrowsingDataDeletionPreference(getDataType(option));
+     }
+ 
++    @Override
++    public void onRawSProtectedBrowsingDataClearFailed() {
++        dismissProgressDialog();
++        if (getActivity() == null) return;
++        Toast.makeText(
++                        requireContext(),
++                        R.string.raws_clear_protected_site_data_failed,
++                        Toast.LENGTH_LONG)
++                .show();
++    }
++
+     /**
+      * Called when clearing browsing data completes. Implements the
+      * BrowsingDataBridge.OnClearBrowsingDataListener interface.
+diff --git a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+--- a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
++++ b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+@@ -12,4 +12,5 @@
+     <string name="raws_clear_on_exit_failed">Some selected data could not be cleared. You can retry using Exit.</string>
+     <string name="raws_clear_on_exit_other_window">Data was not cleared because Sandium is open in another window.</string>
+     <string name="raws_clear_on_exit_save_failed">Couldn’t save the Clear data on exit setting.</string>
++    <string name="raws_clear_protected_site_data_failed">Some selected data could not be cleared. Review protected sites and try again.</string>
+ </resources>

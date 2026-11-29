@@ -1,0 +1,770 @@
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -654,6 +654,7 @@
+   "java/res/values/raws_main_settings_palette.xml",
+   "java/res/values/raws_main_settings_strings.xml",
+   "java/res/values/raws_clear_on_exit_strings.xml",
++  "java/res/values/raws_cookie_rule_strings.xml",
+   "java/res/values/raws_home_search_strings.xml",
+   "java/res/values/raws_welcome_palette.xml",
+   "java/res/xml/raws_protection_preferences.xml",
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1028,6 +1028,8 @@
+   "java/src/org/chromium/chrome/browser/privacy/settings/PasswordEchoSettingHandlerFactory.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/PrivacyPreferencesManagerImpl.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java",
++  "java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieRuleEditor.java",
++  "java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java",
+   "java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java",
+   "java/src/org/chromium/chrome/browser/provider/BaseColumns.java",
+   "java/src/org/chromium/chrome/browser/provider/BookmarkColumns.java",
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -41,10 +41,13 @@
+             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_correct_colors" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_correct_colors" />
+         </LinearLayout>
+         <LinearLayout android:id="@+id/raws_group_cookies" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+-            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:importantForAccessibility="no">
+-                <TextView android:id="@+id/raws_shields_block_cookies_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:text="@string/raws_shields_third_party_cookies" android:textSize="16sp" android:textColor="@color/raws_shields_text" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="96dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:clickable="false" android:focusable="false" android:importantForAccessibility="no" />
+-                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/raws_shields_third_party_cookies" android:enabled="false" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingVertical="4dp" android:gravity="start|center_vertical" android:textAlignment="viewStart" android:id="@+id/raws_shields_block_cookies" />
+-            </FrameLayout>
++            <TextView android:id="@+id/raws_shields_cookie_control"
++                android:layout_width="match_parent" android:layout_height="wrap_content"
++                android:minHeight="48dp" android:paddingHorizontal="16dp"
++                android:paddingVertical="4dp" android:gravity="center_vertical"
++                android:text="@string/raws_cookie_control" android:textSize="16sp"
++                android:textColor="@color/raws_shields_text"
++                android:background="?android:attr/selectableItemBackground" />
+             <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+             <FrameLayout android:id="@+id/raws_shields_no_history_row"
+                 android:layout_width="match_parent" android:layout_height="wrap_content"
+--- /dev/null
++++ b/chrome/android/java/res/values/raws_cookie_rule_strings.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="raws_cookie_control">Cookie Control</string>
++    <string name="raws_cookie_rules_summary">View and edit cookie rules for individual sites</string>
++    <string name="raws_cookie_rules_blocked">Blocked sites</string>
++    <string name="raws_cookie_rules_protected">Protected sessions</string>
++    <string name="raws_cookie_rules_allowed">Allowed exceptions</string>
++    <string name="raws_cookie_rules_default">Use browser setting</string>
++    <string name="raws_cookie_rules_block_all">Block all cookies</string>
++    <string name="raws_cookie_rules_block_third_party">Block third-party cookies</string>
++    <string name="raws_cookie_rules_allow_all">Allow all cookies</string>
++    <string name="raws_cookie_rules_keep_signed_in">Keep me signed in</string>
++    <string name="raws_cookie_rules_empty">No sites in this list</string>
++    <string name="raws_cookie_rules_all_groups">All lists</string>
++    <string name="raws_cookie_rules_save">Save</string>
++    <string name="raws_cookie_rules_not_saved">Cookie rule wasn’t saved. Review the current rule and try again.</string>
++    <string name="raws_cookie_rules_row">%1$s\n%2$s</string>
++    <string name="raws_cookie_rules_protected_row">%1$s\n%2$s · Session protected</string>
++    <string name="raws_cookie_rules_scope_note">Block all cookies blocks cookies owned by this site. Embedded sites still follow their own rules.</string>
++    <string name="raws_cookie_rules_retention_note">Keep this site’s cookies and site data during routine clearing, including for its subdomains. This might not keep logins that depend on another site. Clearing this site directly still removes its data.</string>
++</resources>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -157,6 +157,10 @@
+             return true;
+         });
+         getPreferenceScreen().addPreference(noHistory);
++        if (RawSClearOnExit.isAvailable(requireContext()) && !getProfile().isOffTheRecord()) {
++            getPreferenceScreen().addPreference(
++                    RawSCookieSettingsEntry.create(requireContext(), getProfile()));
++        }
+ 
+         Preference privacyGuidePreference = findPreference(PREF_PRIVACY_GUIDE);
+         // Record the launch of PG from the S&P link-row entry point
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieRuleEditor.java
+@@ -0,0 +1,75 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.privacy.settings;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.Comparator;
++import java.util.List;
++import java.util.Objects;
++
++/** Shared edit contract for Lens and the global cookie rule list. No cookie contents are read. */
++final class RawSCookieRuleEditor {
++    enum Mode { BROWSER_DEFAULT, BLOCK_ALL, BLOCK_THIRD_PARTY, ALLOW_ALL }
++    enum Group { BLOCKED, PROTECTED, ALLOWED }
++
++    static final class Rule {
++        // An opaque backend key binds edits to the verified site/pattern, never the display label.
++        final String key;
++        final String label;
++        final long revision;
++        final Mode mode;
++        final boolean keepSiteData;
++        final boolean modeEditable;
++        final boolean retentionEditable;
++
++        Rule(String key, String label, long revision, Mode mode, boolean keepSiteData,
++                boolean modeEditable, boolean retentionEditable) {
++            this.key = Objects.requireNonNull(key);
++            this.label = Objects.requireNonNull(label);
++            this.revision = revision;
++            this.mode = Objects.requireNonNull(mode);
++            this.keepSiteData = keepSiteData;
++            this.modeEditable = modeEditable;
++            this.retentionEditable = retentionEditable;
++        }
++    }
++
++    interface Backend {
++        // Returns explicit rules for this profile, not a list derived from browsing history.
++        List<Rule> snapshot();
++
++        // Compare-and-set revision and recheck managed/extension ownership before either write.
++        // On rejection do not change either setting. Changing rules must not start deletion.
++        boolean save(String key, long revision, Mode mode, boolean keepSiteData);
++    }
++
++    private final Backend mBackend;
++
++    RawSCookieRuleEditor(Backend backend) {
++        mBackend = Objects.requireNonNull(backend);
++    }
++
++    List<Rule> visibleRules(Group group) {
++        List<Rule> visible = new ArrayList<>();
++        for (Rule row : mBackend.snapshot()) {
++            boolean matches = switch (group) {
++                case BLOCKED -> row.mode == Mode.BLOCK_ALL || row.mode == Mode.BLOCK_THIRD_PARTY;
++                case PROTECTED -> row.keepSiteData;
++                case ALLOWED -> row.mode == Mode.ALLOW_ALL;
++            };
++            if (matches) visible.add(row);
++        }
++        visible.sort(Comparator.comparing((Rule rule) -> rule.label,
++                String.CASE_INSENSITIVE_ORDER).thenComparing(rule -> rule.key));
++        return Collections.unmodifiableList(visible);
++    }
++
++    boolean save(Rule opened, Mode mode, boolean keepSiteData) {
++        if ((!opened.modeEditable && mode != opened.mode)
++                || (!opened.retentionEditable && keepSiteData != opened.keepSiteData)) return false;
++        return mBackend.save(opened.key, opened.revision, mode, keepSiteData);
++    }
++}
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java
+@@ -0,0 +1,220 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.privacy.settings;
++
++import android.content.Context;
++import android.widget.CheckBox;
++import android.widget.LinearLayout;
++import android.widget.RadioButton;
++import android.widget.RadioGroup;
++import android.widget.ScrollView;
++import android.widget.Toast;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.Preference;
++
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.browsing_data.BrowsingDataBridge;
++import org.chromium.chrome.browser.profiles.Profile;
++import org.chromium.build.annotations.Nullable;
++import org.json.JSONArray;
++import org.json.JSONException;
++import org.chromium.url.GURL;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.function.BooleanSupplier;
++
++/** Settings entry for editing the same installed cookie rules as Lens. */
++public final class RawSCookieSettingsEntry {
++    private static final int[] GROUP_LABELS = {
++        R.string.raws_cookie_rules_blocked,
++        R.string.raws_cookie_rules_protected,
++        R.string.raws_cookie_rules_allowed
++    };
++    private static final int[] MODE_LABELS = {
++        R.string.raws_cookie_rules_default,
++        R.string.raws_cookie_rules_block_all,
++        R.string.raws_cookie_rules_block_third_party,
++        R.string.raws_cookie_rules_allow_all
++    };
++
++    private RawSCookieSettingsEntry() {}
++
++    public static Preference create(Context context, Profile profile) {
++        var backend = new ProfileBackend(profile);
++        var entry = new Preference(context);
++        entry.setKey("raws_cookie_control");
++        entry.setTitle(R.string.raws_cookie_control);
++        entry.setSummary(R.string.raws_cookie_rules_summary);
++        entry.setPersistent(false);
++        var editor = new RawSCookieRuleEditor(backend);
++        entry.setOnPreferenceClickListener(
++                ignored -> {
++                    showGroups(context, editor);
++                    return true;
++                });
++        return entry;
++    }
++
++    public static @Nullable AlertDialog showForSite(Context context, Profile profile,
++            GURL url, BooleanSupplier ownsSite) {
++        if (!ownsSite.getAsBoolean() || profile.isOffTheRecord()) return null;
++        var backend = new ProfileBackend(profile);
++        var rows = backend.read(url.getSpec());
++        if (rows.size() != 1) return null;
++        return showEditor(context, new RawSCookieRuleEditor(backend), rows.get(0),
++                ownsSite, () -> {}, true);
++    }
++
++    public static boolean isSupportedSite(Profile profile, GURL url) {
++        return !profile.isOffTheRecord() && new ProfileBackend(profile).read(url.getSpec()).size() == 1;
++    }
++
++    private static final class ProfileBackend implements RawSCookieRuleEditor.Backend {
++        private final Profile mProfile;
++
++        ProfileBackend(Profile profile) { mProfile = profile; }
++
++        @Override
++        public List<RawSCookieRuleEditor.Rule> snapshot() { return read(""); }
++
++        List<RawSCookieRuleEditor.Rule> read(String site) {
++            if (!mProfile.isNativeInitialized() || mProfile.isOffTheRecord()) return List.of();
++            try {
++                var bridge = BrowsingDataBridge.getForProfile(mProfile);
++                var array = new JSONArray(bridge.getRawSCookieRules(site));
++                var rows = new ArrayList<RawSCookieRuleEditor.Rule>();
++                var modes = RawSCookieRuleEditor.Mode.values();
++                for (int i = 0; i < array.length(); ++i) {
++                    var item = array.getJSONObject(i);
++                    int mode = item.getInt("mode");
++                    if (mode < 0 || mode >= modes.length) return List.of();
++                    rows.add(new RawSCookieRuleEditor.Rule(
++                            item.getString("key"), item.getString("label"),
++                            item.getLong("revision"), modes[mode], item.getBoolean("protect"),
++                            item.getBoolean("mode_editable"), item.getBoolean("retention_editable")));
++                }
++                return rows;
++            } catch (JSONException e) {
++                return List.of();
++            }
++        }
++
++        @Override
++        public boolean save(String key, long revision, RawSCookieRuleEditor.Mode mode, boolean keep) {
++            return mProfile.isNativeInitialized() && !mProfile.isOffTheRecord()
++                    && BrowsingDataBridge.getForProfile(mProfile).setRawSCookieRule(
++                            key, revision, mode.ordinal(), keep);
++        }
++    }
++
++    private static AlertDialog.Builder dialog(Context context) {
++        return new AlertDialog.Builder(context, R.style.ThemeOverlay_BrowserUI_AlertDialog);
++    }
++
++    private static void showGroups(Context context, RawSCookieRuleEditor editor) {
++        var groups = RawSCookieRuleEditor.Group.values();
++        var labels = new CharSequence[groups.length];
++        for (int i = 0; i < groups.length; ++i) {
++            labels[i] = context.getString(GROUP_LABELS[i]);
++        }
++        dialog(context).setTitle(R.string.raws_cookie_control)
++                .setItems(labels, (ignored, which) -> showSites(context, editor, groups[which]))
++                .setNegativeButton(android.R.string.cancel, null).show();
++    }
++
++    private static void showSites(
++            Context context, RawSCookieRuleEditor editor, RawSCookieRuleEditor.Group group) {
++        List<RawSCookieRuleEditor.Rule> rules = editor.visibleRules(group);
++        var list = dialog(context).setTitle(GROUP_LABELS[group.ordinal()])
++                .setNegativeButton(android.R.string.cancel, null)
++                .setNeutralButton(R.string.raws_cookie_rules_all_groups,
++                        (ignored, which) -> showGroups(context, editor));
++        if (rules.isEmpty()) {
++            list.setMessage(R.string.raws_cookie_rules_empty);
++        } else {
++            var labels = new CharSequence[rules.size()];
++            for (int i = 0; i < rules.size(); ++i) {
++                var rule = rules.get(i);
++                var info = context.getString(MODE_LABELS[rule.mode.ordinal()]);
++                labels[i] = context.getString(
++                        rule.keepSiteData ? R.string.raws_cookie_rules_protected_row
++                                          : R.string.raws_cookie_rules_row,
++                        rule.label, info);
++            }
++            list.setItems(labels, (ignored, which) -> editSite(context, editor, group, rules.get(which)));
++        }
++        list.show();
++    }
++
++    private static void editSite(Context context, RawSCookieRuleEditor editor,
++            RawSCookieRuleEditor.Group group, RawSCookieRuleEditor.Rule rule) {
++        showEditor(context, editor, rule, () -> true,
++                () -> showSites(context, editor, group), false);
++    }
++
++    private static AlertDialog showEditor(Context context, RawSCookieRuleEditor editor,
++            RawSCookieRuleEditor.Rule rule, BooleanSupplier ownsSite,
++            Runnable completed, boolean fromLens) {
++        var modes = RawSCookieRuleEditor.Mode.values();
++        var body = new LinearLayout(context);
++        body.setOrientation(LinearLayout.VERTICAL);
++        int inset = Math.round(20 * context.getResources().getDisplayMetrics().density);
++        body.setPaddingRelative(inset, 0, inset, 0);
++        var picks = new RadioGroup(context);
++        for (int i = fromLens ? 1 : 0; i < modes.length; ++i) {
++            var row = new RadioButton(context);
++            row.setId(i + 1);
++            row.setText(MODE_LABELS[i]);
++            row.setEnabled(rule.modeEditable);
++            picks.addView(row);
++        }
++        if (!fromLens || rule.mode != RawSCookieRuleEditor.Mode.BROWSER_DEFAULT) {
++            picks.check(rule.mode.ordinal() + 1);
++        }
++        body.addView(picks);
++        var protect = new CheckBox(context);
++        protect.setText(R.string.raws_cookie_rules_keep_signed_in);
++        protect.setChecked(rule.keepSiteData);
++        protect.setEnabled(rule.retentionEditable);
++        body.addView(protect);
++        var note = new android.widget.TextView(context);
++        note.setText(R.string.raws_cookie_rules_scope_note);
++        var retention = new android.widget.TextView(context);
++        retention.setText(R.string.raws_cookie_rules_retention_note);
++        body.addView(note);
++        body.addView(retention);
++        var scroller = new ScrollView(context);
++        scroller.addView(body);
++        var edit = dialog(context).setTitle(rule.label).setView(scroller)
++                .setNegativeButton(android.R.string.cancel, (ignored, which) -> completed.run());
++        if (fromLens && rule.modeEditable
++                && rule.mode != RawSCookieRuleEditor.Mode.BROWSER_DEFAULT) {
++            edit.setNeutralButton(R.string.raws_cookie_rules_default, (ignored, which) -> {
++                if (ownsSite.getAsBoolean()) {
++                    save(context, editor, rule, modes[0], protect.isChecked());
++                }
++            });
++        }
++        if (rule.modeEditable || rule.retentionEditable) {
++            edit.setPositiveButton(R.string.raws_cookie_rules_save, (ignored, which) -> {
++                if (!ownsSite.getAsBoolean()) return;
++                int i = picks.getCheckedRadioButtonId() - 1;
++                save(context, editor, rule, i >= 0 && i < modes.length ? modes[i] : rule.mode,
++                        protect.isChecked());
++                completed.run();
++            });
++        }
++        return edit.show();
++    }
++
++    private static void save(Context context, RawSCookieRuleEditor editor,
++            RawSCookieRuleEditor.Rule rule, RawSCookieRuleEditor.Mode mode, boolean retain) {
++        if (!editor.save(rule, mode, retain)) {
++            Toast.makeText(context, R.string.raws_cookie_rules_not_saved, Toast.LENGTH_SHORT).show();
++        }
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -44,6 +44,7 @@
+ import org.chromium.chrome.browser.night_mode.RawSDarkPages;
+ import org.chromium.chrome.browser.privacy.secure_dns.SecureDnsSettings;
+ import org.chromium.chrome.browser.profiles.Profile;
++import org.chromium.chrome.browser.privacy.settings.RawSCookieSettingsEntry;
+ import org.chromium.chrome.browser.site_settings.ChromeSiteSettingsDelegate;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabHidingType;
+@@ -56,10 +57,6 @@
+ import org.chromium.components.browser_ui.site_settings.WebsiteAddress;
+ import org.chromium.components.browser_ui.site_settings.WebsitePermissionsFetcher;
+ import org.chromium.components.browser_ui.site_settings.WebsitePreferenceBridge;
+-import org.chromium.components.content_settings.CookieControlsBridge;
+-import org.chromium.components.content_settings.CookieControlsEnforcement;
+-import org.chromium.components.content_settings.CookieControlsObserver;
+-import org.chromium.components.content_settings.CookieControlsState;
+ import org.chromium.components.embedder_support.util.Origin;
+ import org.chromium.components.user_prefs.UserPrefs;
+ import org.chromium.content_public.browser.NavigationHandle;
+@@ -85,10 +82,8 @@
+     private final @Nullable Tab mOpeningTab;
+     private boolean mDestroyed;
+     private boolean mPrivateAdsPending;
+-    private @Nullable CookieControlsBridge mCookieBridge;
+-    private int mCookieState = -1;
+-    private int mCookieEnforcement = -1;
+-    private final SwitchCompat mCookieSwitch;
++    private @Nullable AlertDialog mCookieDialog;
++    private final TextView mCookieControl;
+     private final SwitchCompat mDarkSwitch;
+     private final TextView mClearSiteData;
+     private @Nullable AlertDialog mClearConfirmation;
+@@ -153,7 +148,7 @@
+ 
+         mDarkSwitch = mContent.findViewById(R.id.raws_shields_dark_pages);
+         configureDarkPages();
+-        mCookieSwitch = mContent.findViewById(R.id.raws_shields_block_cookies);
++        mCookieControl = mContent.findViewById(R.id.raws_shields_cookie_control);
+         configureCookies();
+         configureSiteNoHistory();
+         mClearSiteData = mContent.findViewById(R.id.raws_shields_shred);
+@@ -492,45 +487,23 @@
+     }
+ 
+     private void configureCookies() {
+-        if (mSiteTab == null || mSiteWebContents == null || !stillOwnsSite()) return;
+-        var profile = mSiteTab.getProfile();
+-        // CookieControlsBridge is the same owner as Chromium Page Info. A site can only
+-        // change its third-party exception when this profile participates in that system.
+-        if (!profile.isNativeInitialized() || !CookieControlsBridge.isCookieControlsEnabled(profile)) {
+-            return;
+-        }
+-        mCookieBridge = new CookieControlsBridge(
+-                new CookieControlsObserver() {
+-                    @Override
+-                    public void onStatusChanged(int state, int enforcement, long expiration) {
+-                        if (mDestroyed) return;
+-                        mCookieState = state;
+-                        mCookieEnforcement = enforcement;
+-                        renderCookies();
+-                    }
+-                }, mSiteWebContents,
+-                profile.isOffTheRecord() ? profile.getOriginalProfile() : null,
+-                profile.isIncognitoBranded());
+-        renderCookies();
+-        mCookieSwitch.setOnClickListener(view -> {
+-            var bridge = mCookieBridge;
+-            if (bridge != null && isCurrent() && stillOwnsSite() && canEditCookies()) {
+-                bridge.setThirdPartyCookieBlockingEnabledForSite(mCookieSwitch.isChecked());
+-            }
+-            renderCookies();
++        boolean supported = mSiteTab != null && mCommittedSiteUrl != null && stillOwnsSite()
++                && RawSCookieSettingsEntry.isSupportedSite(mSiteTab.getProfile(), mCommittedSiteUrl);
++        mCookieControl.setEnabled(supported);
++        mCookieControl.setFocusable(supported);
++        mCookieControl.setAlpha(supported ? 1f : 0.55f);
++        if (!supported) return;
++        mCookieControl.setOnClickListener(view -> {
++            var tab = mSiteTab;
++            var url = mCommittedSiteUrl;
++            if (tab == null || url == null || !isCurrent() || !stillOwnsSite()
++                    || mCookieDialog != null) return;
++            mCookieDialog = RawSCookieSettingsEntry.showForSite(view.getContext(),
++                    tab.getProfile(), url, () -> isCurrent() && stillOwnsSite());
++            if (mCookieDialog != null) {
++                mCookieDialog.setOnDismissListener(ignored -> mCookieDialog = null);
++            }
+         });
+-    }
+-
+-    private boolean canEditCookies() {
+-        return (mCookieState == CookieControlsState.BLOCKED3PC
+-                        || mCookieState == CookieControlsState.ALLOWED3PC)
+-                && mCookieEnforcement == CookieControlsEnforcement.NO_ENFORCEMENT;
+-    }
+-
+-    private void renderCookies() {
+-        mCookieSwitch.setChecked(mCookieState == CookieControlsState.BLOCKED3PC);
+-        boolean editable = stillOwnsSite() && canEditCookies();
+-        renderSiteSwitchEditability(mCookieSwitch, R.id.raws_shields_block_cookies_label, editable);
+     }
+ 
+     private static boolean canClearSiteData(Tab tab, GURL url) {
+@@ -1627,7 +1600,6 @@
+     }
+     @Override public void destroy() {
+         if (mDestroyed) return;
+-        boolean siteIsCurrent = stillOwnsSite();
+         mDestroyed = true;
+         var dns = mDnsProviderDialog;
+         mDnsProviderDialog = null;
+@@ -1638,12 +1610,9 @@
+         var open = sOpen.get(mController);
+         if (open != null && open.get() == this) sOpen.remove(mController);
+         if (mOpeningTab != null) mOpeningTab.removeObserver(mOpeningTabLifetime);
+-        var bridge = mCookieBridge;
+-        mCookieBridge = null;
+-        if (bridge != null) {
+-            if (siteIsCurrent) bridge.onUiClosing();
+-            bridge.destroy();
+-        }
++        var cookieDialog = mCookieDialog;
++        mCookieDialog = null;
++        if (cookieDialog != null) cookieDialog.dismiss();
+         mHeaderTracer.close();
+         mContent.removeOnAttachStateChangeListener(mHeaderLifetime);
+     }
+--- a/chrome/browser/android/browsing_data/browsing_data_bridge.cc
++++ b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+@@ -9,6 +9,7 @@
+ #include <memory>
+ #include <set>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ #include "base/android/callback_android.h"
+@@ -17,6 +18,7 @@
+ #include "base/android/jni_weak_ref.h"
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
++#include "base/json/json_writer.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/scoped_observation.h"
+ #include "base/supports_user_data.h"
+@@ -27,6 +29,7 @@
+ #include "chrome/browser/browsing_data/browsing_data_important_sites_util.h"
+ #include "chrome/browser/browsing_data/chrome_browsing_data_model_delegate.h"
+ #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
++#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+ #include "chrome/browser/engagement/important_sites_util.h"
+ #include "chrome/browser/history/web_history_service_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+@@ -38,6 +41,9 @@
+ #include "components/browsing_data/core/browsing_data_utils.h"
+ #include "components/browsing_data/core/history_notice_utils.h"
+ #include "components/browsing_data/core/pref_names.h"
++#include "components/content_settings/core/browser/host_content_settings_map.h"
++#include "components/content_settings/core/common/content_settings.h"
++#include "components/content_settings/core/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/sync/service/sync_service.h"
+ #include "content/public/browser/browser_context.h"
+@@ -46,7 +52,9 @@
+ #include "content/public/browser/web_contents.h"
+ #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
+ #include "url/gurl.h"
++#include "net/cookies/cookie_util.h"
+ #include "ui/base/l10n/l10n_util.h"
++#include "url/gurl.h"
+ 
+ // Must come after all headers that specialize FromJniType() / ToJniType().
+ #include "chrome/browser/browsing_data/android/jni_headers/BrowsingDataBridge_jni.h"
+@@ -302,6 +310,181 @@
+ }
+ 
+ }  // namespace
++
++namespace {
++
++constexpr auto kRawSCookieModeType = ContentSettingsType::RAWS_SITE_COOKIE_MODE;
++constexpr size_t kMaxRawSCookieRules = 512;
++
++// Use the same private-PSL registrable domain boundary as site-data removal.
++// This deliberately includes subdomains and both HTTP and HTTPS.
++std::string RawSCookieDomainForSite(const std::string& site) {
++  const GURL url(site);
++  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() || url.has_username() ||
++      url.has_password() || url.host().ends_with('.')) {
++    return {};
++  }
++  return net::registry_controlled_domains::GetDomainAndRegistry(
++      url, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
++}
++
++bool IsRawSCookieDomain(const std::string& domain) {
++  return !domain.empty() && domain.size() <= 253 &&
++         RawSCookieDomainForSite("https://" + domain + "/") == domain;
++}
++
++ContentSettingsPattern RawSCookiePattern(const std::string& domain) {
++  return ContentSettingsPattern::FromString("[*.]" + domain);
++}
++
++bool RawSCookieControlAvailable(Profile* profile) {
++  return profile && !profile->IsOffTheRecord() && !profile->ShutdownStarted();
++}
++
++struct RawSCookieRuleState {
++  // Java's explicit mode values: 0 = inherit, 1 = block all, 2 = block 3PC,
++  // 3 = allow all. Do not use Java's device/site history as the rules source.
++  int mode = 0;
++  bool protect = false;
++  bool mode_editable = false;
++  bool retention_editable = false;
++
++  int Revision() const {
++    return mode | (protect ? 4 : 0) | (mode_editable ? 8 : 0) |
++           (retention_editable ? 16 : 0);
++  }
++
++  base::DictValue ToValue(const std::string& domain) const {
++    base::DictValue out;
++    out.Set("key", domain);
++    out.Set("label", domain);
++    out.Set("revision", Revision());
++    out.Set("mode", mode);
++    out.Set("protect", protect);
++    out.Set("mode_editable", mode_editable);
++    out.Set("retention_editable", retention_editable);
++    return out;
++  }
++};
++
++bool RawSHasManagedCookieSetting(HostContentSettingsMap* map, const GURL& primary,
++                                 const GURL& top) {
++  content_settings::SettingInfo info;
++  map->GetContentSetting(primary, top, ContentSettingsType::COOKIES, &info);
++  return info.source != content_settings::SettingSource::kNone &&
++         info.source != content_settings::SettingSource::kUser;
++}
++
++RawSCookieRuleState RawSReadCookieRule(Profile* profile, const std::string& domain) {
++  auto* map = HostContentSettingsMapFactory::GetForProfile(profile);
++  const GURL top("https://" + domain + "/");
++  content_settings::SettingInfo info;
++  const ContentSetting setting = map->GetContentSetting(GURL(), top, kRawSCookieModeType, &info);
++  RawSCookieRuleState out;
++  if (info.secondary_pattern == RawSCookiePattern(domain)) {
++    switch (setting) {
++      case CONTENT_SETTING_BLOCK: out.mode = 1; break;
++      case CONTENT_SETTING_ASK: out.mode = 2; break;
++      case CONTENT_SETTING_ALLOW: out.mode = 3; break;
++      default: break;
++    }
++  }
++  auto* prefs_service = profile->GetPrefs();
++  for (const auto& value : prefs_service->GetList(prefs::kRawSCookieProtectedSites)) {
++    if (value.is_string() && value.GetString() == domain) {
++      out.protect = true;
++      break;
++    }
++  }
++  out.mode_editable =
++      !prefs_service->IsManagedPreference(prefs::kCookieControlsMode) &&
++      !net::cookie_util::IsForceThirdPartyCookieBlockingEnabled() &&
++      !RawSHasManagedCookieSetting(map, GURL(), top) &&
++      !RawSHasManagedCookieSetting(map, top, top) &&
++      (info.source == content_settings::SettingSource::kNone ||
++       info.source == content_settings::SettingSource::kUser);
++  out.retention_editable =
++      !prefs_service->IsManagedPreference(prefs::kRawSCookieProtectedSites);
++  return out;
++}
++
++}  // namespace
++
++static std::string JNI_BrowsingDataBridge_GetRawSCookieRules(
++    JNIEnv* env, Profile* profile, const std::string& site) {
++  base::ListValue rows;
++  if (!RawSCookieControlAvailable(profile)) {
++    return "[]";
++  }
++  std::set<std::string> domains;
++  if (!site.empty()) {
++    std::string domain = RawSCookieDomainForSite(site);
++    if (!domain.empty()) {
++      domains.insert(std::move(domain));
++    }
++  } else {
++    auto* map = HostContentSettingsMapFactory::GetForProfile(profile);
++    for (const auto& rule : map->GetSettingsForOneType(kRawSCookieModeType)) {
++      const auto& pattern = rule.secondary_pattern;
++      if (IsRawSCookieDomain(pattern.GetHost()) &&
++          pattern == RawSCookiePattern(pattern.GetHost())) {
++        domains.insert(pattern.GetHost());
++      }
++    }
++    for (const auto& value : profile->GetPrefs()->GetList(prefs::kRawSCookieProtectedSites)) {
++      if (value.is_string() && IsRawSCookieDomain(value.GetString())) {
++        domains.insert(value.GetString());
++      }
++    }
++  }
++  for (const auto& domain : domains) {
++    rows.Append(RawSReadCookieRule(profile, domain).ToValue(domain));
++  }
++  return base::WriteJson(rows).value_or("[]");
++}
++
++static bool JNI_BrowsingDataBridge_SetRawSCookieRule(
++    JNIEnv* env, Profile* profile, const std::string& domain, int64_t revision,
++    int32_t mode, bool protect) {
++  if (!RawSCookieControlAvailable(profile) || !IsRawSCookieDomain(domain) ||
++      mode < 0 || mode > 3) {
++    return false;
++  }
++  auto before = RawSReadCookieRule(profile, domain);
++  if (before.Revision() != revision ||
++      (!before.mode_editable && before.mode != mode) ||
++      (!before.retention_editable && before.protect != protect)) {
++    return false;
++  }
++  auto* map = HostContentSettingsMapFactory::GetForProfile(profile);
++  auto* prefs_service = profile->GetPrefs();
++  auto keep = prefs_service->GetList(prefs::kRawSCookieProtectedSites).Clone();
++  if ((!before.protect && protect && keep.size() >= kMaxRawSCookieRules) ||
++      (before.mode == 0 && mode != 0 &&
++       map->GetSettingsForOneType(kRawSCookieModeType).size() >= kMaxRawSCookieRules + 1)) {
++    return false;
++  }
++  if (mode != before.mode) {
++    static constexpr ContentSetting kModes[] = {
++        CONTENT_SETTING_DEFAULT, CONTENT_SETTING_BLOCK,
++        CONTENT_SETTING_ASK, CONTENT_SETTING_ALLOW};
++    map->SetContentSettingCustomScope(ContentSettingsPattern::Wildcard(),
++                                      RawSCookiePattern(domain),
++                                      kRawSCookieModeType, kModes[mode]);
++  }
++  if (protect != before.protect) {
++    if (protect) {
++      keep.Append(domain);
++    } else {
++      keep.EraseIf([&](const base::Value& value) {
++        return value.is_string() && value.GetString() == domain;
++      });
++    }
++    prefs_service->SetList(prefs::kRawSCookieProtectedSites, std::move(keep));
++  }
++  auto after = RawSReadCookieRule(profile, domain);
++  return after.mode == mode && after.protect == protect;
++}
+ 
+ static std::string JNI_BrowsingDataBridge_GetRawSExitScope(JNIEnv* env,
+                                                            Profile* profile) {
+--- a/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
++++ b/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+@@ -47,6 +47,16 @@
+     public interface RawSExitCleanupCallback {
+         @CalledByNative
+         void onExitCleanupComplete(int failedCategories);
++    }
++
++    public String getRawSCookieRules(String site) {
++        ThreadUtils.assertOnUiThread();
++        return BrowsingDataBridgeJni.get().getRawSCookieRules(mProfile, site);
++    }
++
++    public boolean setRawSCookieRule(String key, long revision, int mode, boolean protect) {
++        ThreadUtils.assertOnUiThread();
++        return BrowsingDataBridgeJni.get().setRawSCookieRule(mProfile, key, revision, mode, protect);
+     }
+ 
+     /** Stable scope for the regular profile; this is never a website or cookie value. */
+@@ -268,6 +278,14 @@
+     @NativeMethods
+     public interface Natives {
+         @JniType("std::string")
++        String getRawSCookieRules(
++                @JniType("Profile*") Profile profile, @JniType("std::string") String site);
++
++        boolean setRawSCookieRule(
++                @JniType("Profile*") Profile profile, @JniType("std::string") String key,
++                long revision, int mode, boolean protect);
++
++        @JniType("std::string")
+         String getRawSExitScope(@JniType("Profile*") Profile profile);
+ 
+         void clearRawSExitData(

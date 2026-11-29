@@ -1,0 +1,401 @@
+diff --git a/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.cc b/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.cc
+--- a/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.cc
++++ b/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.cc
+@@ -99,6 +99,19 @@
+   return ConvertToJavaBitmap(icon_model);
+ }
+ 
++ScopedJavaLocalRef<jobject> ExtensionsMenuDelegateAndroid::GetSandiumActionIcon(
++    JNIEnv* env,
++    int action_index) {
++  return ConvertToJavaBitmap(menu_model_->GetActionIcon(
++      action_index, kActionIconSize, /*include_badge=*/false));
++}
++
++std::u16string ExtensionsMenuDelegateAndroid::GetActionBadgeText(
++    JNIEnv* env,
++    int action_index) {
++  return menu_model_->GetActionBadgeText(action_index);
++}
++
+ ScopedJavaLocalRef<jobject>
+ ExtensionsMenuDelegateAndroid::GetExtensionSitePermissionsState(
+     JNIEnv* env,
+diff --git a/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.h b/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.h
+--- a/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.h
++++ b/chrome/browser/ui/android/extensions/extensions_menu_delegate_android.h
+@@ -37,6 +37,9 @@
+   void ExecuteAction(JNIEnv* env, const extensions::ExtensionId& extension_id);
+   base::android::ScopedJavaLocalRef<jobject> GetActionIcon(JNIEnv* env,
+                                                            int action_index);
++  base::android::ScopedJavaLocalRef<jobject> GetSandiumActionIcon(
++      JNIEnv* env, int action_index);
++  std::u16string GetActionBadgeText(JNIEnv* env, int action_index);
+   base::android::ScopedJavaLocalRef<jobject> GetExtensionSitePermissionsState(
+       JNIEnv* env,
+       const std::string& extension_id);
+diff --git a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionsMenuBridge.java b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionsMenuBridge.java
+--- a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionsMenuBridge.java
++++ b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionsMenuBridge.java
+@@ -71,6 +71,14 @@
+         return ExtensionsMenuBridgeJni.get().getActionIcon(mNative, actionIndex);
+     }
+ 
++    public @Nullable Bitmap getSandiumActionIcon(int actionIndex) {
++        return ExtensionsMenuBridgeJni.get().getSandiumActionIcon(mNative, actionIndex);
++    }
++
++    public String getActionBadgeText(int actionIndex) {
++        return ExtensionsMenuBridgeJni.get().getActionBadgeText(mNative, actionIndex);
++    }
++
+     /** Returns the extension site permissions state from native. */
+     public ExtensionsMenuTypes.ExtensionSitePermissionsState getExtensionSitePermissionsState(
+             String extensionId) {
+@@ -322,6 +330,13 @@
+         @Nullable Bitmap getActionIcon(
+                 JniPtr<NativeExtensionsMenuDelegateAndroid> self, int actionIndex);
+ 
++        @Nullable Bitmap getSandiumActionIcon(
++                JniPtr<NativeExtensionsMenuDelegateAndroid> self, int actionIndex);
++
++        @JniType("std::u16string")
++        String getActionBadgeText(
++                JniPtr<NativeExtensionsMenuDelegateAndroid> self, int actionIndex);
++
+         /** Returns the extension site permissions state from native. */
+         ExtensionsMenuTypes.ExtensionSitePermissionsState getExtensionSitePermissionsState(
+                 JniPtr<NativeExtensionsMenuDelegateAndroid> self,
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
+@@ -321,7 +321,8 @@
+                             } else {
+                                 mExtensionsMenuButton.showMenu();
+                             }
+-                        });
++                        },
++                        /* separateSandiumBadge= */ mQuickSheet != null);
+     }
+ 
+     /** Opens the RawS app-menu extension picker without making the address bar puzzle visible. */
+@@ -555,6 +556,7 @@
+         private final class QuickExtensionRow extends LinearLayout {
+             private final ImageView mIcon;
+             private final TextView mTitle;
++            private final TextView mBadge;
+ 
+             QuickExtensionRow() {
+                 super(mContext);
+@@ -578,6 +580,25 @@
+                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                 titleParams.setMarginStart(quickDp(12));
+                 addView(mTitle, titleParams);
++
++                mBadge = new TextView(mContext);
++                mBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++                mBadge.setGravity(Gravity.CENTER);
++                mBadge.setSingleLine(true);
++                mBadge.setEllipsize(TextUtils.TruncateAt.END);
++                mBadge.setTextSize(12);
++                mBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
++                mBadge.setTextColor(0xFF202124);
++                mBadge.setMinWidth(quickDp(26));
++                mBadge.setMaxWidth(quickDp(64));
++                mBadge.setPaddingRelative(quickDp(7), quickDp(1), quickDp(7), quickDp(1));
++                mBadge.setBackground(quickCard(mContext.getColor(
++                        org.chromium.components.browser_ui.styles.R.color.raws_sandium_blue), 20));
++                mBadge.setVisibility(GONE);
++                LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
++                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++                badgeParams.setMarginStart(quickDp(8));
++                addView(mBadge, badgeParams);
+             }
+ 
+             void bind(PropertyModel model, PropertyKey key) {
+@@ -588,10 +609,17 @@
+                     } else {
+                         mIcon.setImageBitmap(icon);
+                     }
+-                } else if (key == ExtensionsMenuItemProperties.TITLE) {
++                } else if (key == ExtensionsMenuItemProperties.TITLE
++                        || key == ExtensionsMenuItemProperties.SANDIUM_BADGE_TEXT) {
+                     String title = model.get(ExtensionsMenuItemProperties.TITLE);
++                    @Nullable String badge = model.get(ExtensionsMenuItemProperties.SANDIUM_BADGE_TEXT);
++                    if (badge != null && badge.codePointCount(0, badge.length()) > 24) {
++                        badge = badge.substring(0, badge.offsetByCodePoints(0, 24)) + "…";
++                    }
+                     mTitle.setText(title);
+-                    setContentDescription(title);
++                    mBadge.setText(badge);
++                    mBadge.setVisibility(TextUtils.isEmpty(badge) ? GONE : VISIBLE);
++                    setContentDescription(TextUtils.isEmpty(badge) ? title : title + ", " + badge);
+                 } else if (key == ExtensionsMenuItemProperties.PRIMARY_ACTION_ON_CLICK) {
+                     setOnClickListener(view -> {
+                         if (mQuickClosing) return;
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuItemProperties.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuItemProperties.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuItemProperties.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuItemProperties.java
+@@ -23,6 +23,9 @@
+             new WritableObjectPropertyKey<>();
+ 
+     public static final WritableObjectPropertyKey<@Nullable Bitmap> ICON =
++            new WritableObjectPropertyKey<>();
++
++    public static final WritableObjectPropertyKey<@Nullable String> SANDIUM_BADGE_TEXT =
+             new WritableObjectPropertyKey<>();
+ 
+     public static final WritableBooleanPropertyKey IS_PINNED = new WritableBooleanPropertyKey();
+@@ -71,6 +74,7 @@
+             new PropertyKey[] {
+                 EXTENSION_ID,
+                 ICON,
++                SANDIUM_BADGE_TEXT,
+                 IS_PINNED,
+                 TITLE,
+                 CONTEXT_MENU_BUTTON_ACCESSIBLE_NAME,
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java
+@@ -42,6 +42,7 @@
+ @NullMarked
+ class ExtensionsMenuMediator implements Destroyable, ExtensionsMenuBridge.Observer {
+     private final ModelList mActionModels;
++    private final boolean mSeparateSandiumBadge;
+     private final Context mContext;
+     private final NullableObservableSupplier<Tab> mCurrentTabSupplier;
+     private final ExtensionsMenuBridge mMenuBridge;
+@@ -77,6 +78,24 @@
+             PropertyModel sitePermissionsPropertyModel,
+             Runnable onDismissMenu,
+             Runnable onReady) {
++        this(context, task, profile, currentTabSupplier, tabCreator, toolbarBridge, actionModels,
++                mainPageModel, sitePermissionsPropertyModel, onDismissMenu, onReady,
++                /* separateSandiumBadge= */ false);
++    }
++
++    public ExtensionsMenuMediator(
++            Context context,
++            ChromeAndroidTask task,
++            Profile profile,
++            NullableObservableSupplier<Tab> currentTabSupplier,
++            TabCreator tabCreator,
++            ExtensionsToolbarBridge toolbarBridge,
++            ModelList actionModels,
++            PropertyModel mainPageModel,
++            PropertyModel sitePermissionsPropertyModel,
++            Runnable onDismissMenu,
++            Runnable onReady, boolean separateSandiumBadge) {
++        mSeparateSandiumBadge = separateSandiumBadge;
+         mActionModels = actionModels;
+         mContext = context;
+         mCurrentTabSupplier = currentTabSupplier;
+@@ -217,7 +236,7 @@
+         }
+ 
+         ExtensionsMenuTypes.MenuEntryState entry = mMenuBridge.getMenuEntry(actionIndex);
+-        mActionModels.add(actionIndex, createMenuItem(entry));
++        mActionModels.add(actionIndex, createMenuItem(entry, actionIndex));
+ 
+         updateZeroState();
+     }
+@@ -231,8 +250,12 @@
+                 return;
+             }
+ 
+-            Bitmap icon = mMenuBridge.getActionIcon(actionIndex);
+-            model.set(ExtensionsMenuItemProperties.ICON, icon);
++            if (mSeparateSandiumBadge) {
++                updateSandiumActionPresentation(model, actionIndex);
++            } else {
++                Bitmap icon = mMenuBridge.getActionIcon(actionIndex);
++                model.set(ExtensionsMenuItemProperties.ICON, icon);
++            }
+             return;
+         }
+ 
+@@ -291,7 +314,7 @@
+ 
+             // Update the menu item model.
+             ListItem item = mActionModels.get(oldIndex);
+-            updateMenuItem(item.model, entry);
++            updateMenuItem(item.model, entry, newIndex);
+ 
+             // Update position if the index changed.
+             if (oldIndex != newIndex) {
+@@ -379,7 +402,7 @@
+      * @param entry The state of the menu entry to create.
+      * @return The created list item.
+      */
+-    private ListItem createMenuItem(ExtensionsMenuTypes.MenuEntryState entry) {
++    private ListItem createMenuItem(ExtensionsMenuTypes.MenuEntryState entry, int actionIndex) {
+         PropertyModel model =
+                 new PropertyModel.Builder(ExtensionsMenuItemProperties.ALL_KEYS)
+                         .with(ExtensionsMenuItemProperties.EXTENSION_ID, entry.id)
+@@ -403,7 +426,7 @@
+                                 ExtensionsMenuItemProperties.SITE_PERMISSIONS_BUTTON_ON_CLICK,
+                                 (view) -> onSitePermissionsButtonClicked(entry.id))
+                         .build();
+-        updateMenuItem(model, entry);
++        updateMenuItem(model, entry, actionIndex);
+         return new ListItem(0, model);
+     }
+ 
+@@ -467,10 +490,21 @@
+     }
+ 
+     /** Updates the itemModel for an extension menu entry according to the given state. */
++    private void updateSandiumActionPresentation(PropertyModel model, int actionIndex) {
++        model.set(ExtensionsMenuItemProperties.ICON, mMenuBridge.getSandiumActionIcon(actionIndex));
++        model.set(ExtensionsMenuItemProperties.SANDIUM_BADGE_TEXT,
++                mMenuBridge.getActionBadgeText(actionIndex));
++    }
++
+     private void updateMenuItem(
+-            PropertyModel itemModel, ExtensionsMenuTypes.MenuEntryState itemState) {
++            PropertyModel itemModel, ExtensionsMenuTypes.MenuEntryState itemState,
++            int actionIndex) {
+         itemModel.set(ExtensionsMenuItemProperties.TITLE, itemState.actionButton.text);
+-        itemModel.set(ExtensionsMenuItemProperties.ICON, itemState.actionButton.icon);
++        if (mSeparateSandiumBadge) {
++            updateSandiumActionPresentation(itemModel, actionIndex);
++        } else {
++            itemModel.set(ExtensionsMenuItemProperties.ICON, itemState.actionButton.icon);
++        }
+         itemModel.set(ExtensionsMenuItemProperties.IS_PINNED, itemState.contextMenuButton.isOn);
+         itemModel.set(
+                 ExtensionsMenuItemProperties.CONTEXT_MENU_BUTTON_ACCESSIBLE_NAME,
+@@ -522,7 +556,7 @@
+                     break;
+                 }
+ 
+-                updateMenuItem(item.model, entry);
++                updateMenuItem(item.model, entry, i);
+             }
+         }
+ 
+@@ -532,8 +566,8 @@
+     /** Resets and reconstructs {@link mActionModels}. */
+     private void reconstructModel(List<ExtensionsMenuTypes.MenuEntryState> entries) {
+         mActionModels.clear();
+-        for (ExtensionsMenuTypes.MenuEntryState entry : entries) {
+-            mActionModels.add(createMenuItem(entry));
++        for (int i = 0; i < entries.size(); i++) {
++            mActionModels.add(createMenuItem(entries.get(i), i));
+         }
+     }
+ 
+diff --git a/chrome/browser/ui/extensions/extension_action_view_model.cc b/chrome/browser/ui/extensions/extension_action_view_model.cc
+--- a/chrome/browser/ui/extensions/extension_action_view_model.cc
++++ b/chrome/browser/ui/extensions/extension_action_view_model.cc
+@@ -294,6 +294,25 @@
+       gfx::ImageSkia(GetIconImageSource(web_contents, size), size));
+ }
+ 
++ui::ImageModel ExtensionActionViewModel::GetIconWithoutBadge(
++    content::WebContents* web_contents,
++    const gfx::Size& size) {
++  if (!ExtensionIsValid()) {
++    return ui::ImageModel();
++  }
++  return ui::ImageModel::FromImageSkia(
++      gfx::ImageSkia(GetIconImageSource(web_contents, size, false), size));
++}
++
++std::u16string ExtensionActionViewModel::GetDisplayBadgeText(
++    content::WebContents* web_contents) const {
++  if (!ExtensionIsValid()) {
++    return {};
++  }
++  return base::UTF8ToUTF16(extension_action_->GetDisplayBadgeText(
++      sessions::SessionTabHelper::IdForTab(web_contents).id()));
++}
++
+ std::u16string ExtensionActionViewModel::GetActionName() const {
+   if (!ExtensionIsValid()) {
+     return std::u16string();
+@@ -785,7 +804,8 @@
+ 
+ std::unique_ptr<IconWithBadgeImageSource>
+ ExtensionActionViewModel::GetIconImageSource(content::WebContents* web_contents,
+-                                             const gfx::Size& size) {
++                                             const gfx::Size& size,
++                                             bool include_badge) {
+   // `web_contents` may be null during tab closure or in tests.  Fall back on a
+   // generic color provider.
+   auto get_color_provider_callback = base::BindRepeating(
+@@ -803,6 +823,9 @@
+ 
+   int tab_id = sessions::SessionTabHelper::IdForTab(web_contents).id();
+   image_source->SetIcon(icon_factory_.GetIcon(tab_id));
++  if (!include_badge) {
++    return image_source;
++  }
+ 
+   std::unique_ptr<IconWithBadgeImageSource::Badge> badge;
+   std::string badge_text = extension_action_->GetDisplayBadgeText(tab_id);
+diff --git a/chrome/browser/ui/extensions/extension_action_view_model.h b/chrome/browser/ui/extensions/extension_action_view_model.h
+--- a/chrome/browser/ui/extensions/extension_action_view_model.h
++++ b/chrome/browser/ui/extensions/extension_action_view_model.h
+@@ -74,6 +74,9 @@
+       base::RepeatingClosure observer) override;
+   ui::ImageModel GetIcon(content::WebContents* web_contents,
+                          const gfx::Size& size) override;
++  ui::ImageModel GetIconWithoutBadge(content::WebContents* web_contents,
++                                      const gfx::Size& size);
++  std::u16string GetDisplayBadgeText(content::WebContents* web_contents) const;
+   std::u16string GetActionName() const override;
+   std::u16string GetActionTitle(
+       content::WebContents* web_contents) const override;
+@@ -160,7 +163,8 @@
+   // Returns the image source for the icon.
+   std::unique_ptr<IconWithBadgeImageSource> GetIconImageSource(
+       content::WebContents* web_contents,
+-      const gfx::Size& size);
++      const gfx::Size& size,
++      bool include_badge = true);
+ 
+   // The extension ID.
+   extensions::ExtensionId extension_id_;
+diff --git a/chrome/browser/ui/extensions/extensions_menu_view_model.cc b/chrome/browser/ui/extensions/extensions_menu_view_model.cc
+--- a/chrome/browser/ui/extensions/extensions_menu_view_model.cc
++++ b/chrome/browser/ui/extensions/extensions_menu_view_model.cc
+@@ -845,12 +845,21 @@
+ 
+ ui::ImageModel ExtensionsMenuViewModel::GetActionIcon(
+     int action_index,
+-    const gfx::Size& icon_size) {
++    const gfx::Size& icon_size,
++    bool include_badge) {
+   CHECK_GE(action_index, 0);
+   CHECK_LT(static_cast<size_t>(action_index), action_models_.size());
+   content::WebContents* web_contents = GetActiveWebContents();
+ 
+-  return action_models_[action_index]->GetIcon(web_contents, icon_size);
++  auto& action = action_models_[action_index];
++  return include_badge ? action->GetIcon(web_contents, icon_size)
++                       : action->GetIconWithoutBadge(web_contents, icon_size);
++}
++
++std::u16string ExtensionsMenuViewModel::GetActionBadgeText(int action_index) {
++  CHECK_GE(action_index, 0);
++  CHECK_LT(static_cast<size_t>(action_index), action_models_.size());
++  return action_models_[action_index]->GetDisplayBadgeText(GetActiveWebContents());
+ }
+ 
+ ExtensionsMenuViewModel::ControlState
+diff --git a/chrome/browser/ui/extensions/extensions_menu_view_model.h b/chrome/browser/ui/extensions/extensions_menu_view_model.h
+--- a/chrome/browser/ui/extensions/extensions_menu_view_model.h
++++ b/chrome/browser/ui/extensions/extensions_menu_view_model.h
+@@ -295,7 +295,10 @@
+                                     const gfx::Size& icon_size);
+ 
+   // Returns the icon for an extension's action at `action_index`.
+-  ui::ImageModel GetActionIcon(int action_index, const gfx::Size& icon_size);
++  ui::ImageModel GetActionIcon(int action_index,
++                               const gfx::Size& icon_size,
++                               bool include_badge = true);
++  std::u16string GetActionBadgeText(int action_index);
+ 
+   // Returns the state for the extension's context menu button.
+   ControlState GetContextMenuButtonState(

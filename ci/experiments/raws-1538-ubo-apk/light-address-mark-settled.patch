@@ -1,0 +1,96 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SandiumBalancedTracer.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SandiumBalancedTracer.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SandiumBalancedTracer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SandiumBalancedTracer.java
+@@ -3,6 +3,8 @@
+ 
+ import android.view.View;
+ import android.view.ViewTreeObserver;
++
++import java.util.function.BooleanSupplier;
+ 
+ /** Balanced tracer, sampled from the verified 64 x 77 logo alpha silhouette. */
+ public final class SandiumBalancedTracer extends android.graphics.drawable.Drawable
+@@ -11,6 +13,9 @@
+                 android.view.ViewTreeObserver.OnGlobalLayoutListener {
+     private final android.widget.ImageView mHost;
+     private final android.graphics.drawable.Drawable mMark;
++    private final BooleanSupplier mUseLightEdge;
++    private final android.graphics.Paint mEdgePaint =
++            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+     private final android.graphics.Path mOutline = new android.graphics.Path();
+     private final android.graphics.Path mScaled = new android.graphics.Path();
+     private final android.graphics.Path mSegment = new android.graphics.Path();
+@@ -27,8 +32,19 @@
+ 
+     public SandiumBalancedTracer(android.widget.ImageView host,
+                                    android.graphics.drawable.Drawable mark) {
++        this(host, mark, () -> false);
++    }
++
++    public SandiumBalancedTracer(
++            android.widget.ImageView host,
++            android.graphics.drawable.Drawable mark,
++            BooleanSupplier useLightEdge) {
+         mHost = host;
+         mMark = mark.mutate();
++        mUseLightEdge = useLightEdge;
++        mEdgePaint.setStyle(android.graphics.Paint.Style.STROKE);
++        mEdgePaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
++        mEdgePaint.setColor(0xFF20242D);
+         mPaint.setStyle(android.graphics.Paint.Style.STROKE);
+         mPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+         mPaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+@@ -101,6 +117,15 @@
+ 
+     @Override
+     public void draw(android.graphics.Canvas canvas) {
++        if (!mClosed && mUseLightEdge.getAsBoolean()) {
++            // A close charcoal edge behind the original mark, with no halo or extra layer.
++            mHost.getImageMatrix().getValues(mImageMatrixValues);
++            float scale = Math.abs(mImageMatrixValues[android.graphics.Matrix.MSCALE_X]);
++            float dp = mHost.getResources().getDisplayMetrics().density / Math.max(0.01f, scale);
++            mEdgePaint.setStrokeWidth(1.5f * dp);
++            mEdgePaint.setAlpha(mAlpha * 112 / 255);
++            canvas.drawPath(mScaled, mEdgePaint);
++        }
+         mMark.draw(canvas);
+         if (mClosed || !mEnabled) return;
+         // ImageView applies its own image matrix; compensate so the final
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+@@ -2909,7 +2909,8 @@
+             ImageView shield = phone.findViewById(R.id.raws_address_shield);
+             Drawable mark = mActivity.getDrawable(R.drawable.raws_frozen_shields_mark);
+             if (shield != null && mark != null) {
+-                var tracer = new SandiumBalancedTracer(shield, mark);
++                var tracer =
++                        new SandiumBalancedTracer(shield, mark, phone::useLightRawSAddressMarkEdge);
+                 mRawSAddressShieldTracer = tracer;
+                 phone.initializeRawSAddressShield(
+                         shield, tracer,
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -1776,6 +1776,21 @@
+         return tab != null && !tab.isDestroyed() && !tab.isShowingErrorPage();
+     }
+ 
++    /** Draws only a light-mode logo edge once the RawS toolbar has settled. */
++    public boolean useLightRawSAddressMarkEdge() {
++        if (mTextureCaptureMode || mInLayoutTransition || mBrandColorTransitionActive
++                || mIsInLoadingPhaseFromNtpToWebpage || isIncognitoBranded()
++                || !useRawSFlatRestingBar()) {
++            return false;
++        }
++        int scheme = mThemeColorProvider.getBrandedColorScheme();
++        return scheme == BrandedColorScheme.LIGHT_BRANDED_THEME
++                || (scheme != BrandedColorScheme.DARK_BRANDED_THEME
++                        && (getResources().getConfiguration().uiMode
++                                        & Configuration.UI_MODE_NIGHT_MASK)
++                                != Configuration.UI_MODE_NIGHT_YES);
++    }
++
+     private @ColorInt int getRawSRestingBackingColor() {
+         if (!useRawSFlatRestingBar()) return getRawSSoftBackingColor();
+         // Keep Chromium's foreground palette paired with a contrasting background.

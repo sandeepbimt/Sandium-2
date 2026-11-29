@@ -119,6 +119,30 @@
     {
       "name": "raws-clear-data-on-exit.patch",
       "sha256": "018d506853fc85db12cdccc7333d075712016ea6fbc89212720e7ea3892a9b0b"
+    },
+    {
+      "name": "light-address-mark-settled.patch",
+      "sha256": "64700153d0bb3cfb32d156e288a6d85c3f4e3062a8bca34cae27a668db14c6cf"
+    },
+    {
+      "name": "raws-extension-badge-chip.patch",
+      "sha256": "da614bf3c14593a12f95de506baa900bb09a2d2992a5a8289cfdb7aa9dd54306"
+    },
+    {
+      "name": "inline-video-media-events.patch",
+      "sha256": "fdc95407158936897acdac60b84322ba2d01e8fe177e34cac21ecf4715586fbb"
+    },
+    {
+      "name": "raws-cookie-access-engine.patch",
+      "sha256": "148d6deaa22a5783becc2fd948878a883e5807da9f862e568f403b1a09ed5407"
+    },
+    {
+      "name": "raws-cookie-retention.patch",
+      "sha256": "afff0b76401422fd12510d9471a5456084ca0acd9caddfb8bc6179482e7d23b2"
+    },
+    {
+      "name": "raws-cookie-control-wiring.patch",
+      "sha256": "458a600dc8617041204ff8bea6b74a93f06db1cb93c3822e8b74b3c93f0d856a"
     }
   ],
   "paths": {
@@ -249,7 +273,7 @@
         "140a9577c4a3512afc8be2804649614f3abf924be73c817d162e635d8906decc"
       ],
       "after": [
-        "b6cf20cfa3a927351c02fd1377745aa1a478b3b9483b02c453a8c9d8875c0d13"
+        "67cc2e9b78ed4e3837e132fc0fe8e33efa1e94f93f17357cd23dcc7c4797e5b0"
       ]
     },
     "components/omnibox/browser/autocomplete_result.cc": {
@@ -287,6 +311,9 @@
     "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java": {
       "before": [
         "b63cd7861103587e6942f20e49dc27fb77cb4324a8e7732df89eddfcf16cda94"
+      ],
+      "after": [
+        "790773f08582c9e3be8dbf7ee01125c2eefd81ebee5b1fd9f6b27bc4013a0c12"
       ]
     },
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java": {
@@ -366,7 +393,7 @@
         "00511555b11dbd3a69abf1036db2585030ff3384a7f799ec63677904c62c1e1b"
       ],
       "after": [
-        "91b981790675646a87e44d99b9d578062248c1a2c2d4d501e7e9a29150ffe04b"
+        "6e75385de35720c2d331764265e034ca8d2759b245364efe6aae0b5433b6d1f0"
       ]
     },
     "chrome/android/java/res/values/raws_main_settings_strings.xml": {
@@ -382,7 +409,7 @@
         "2ae47d872794d7996e5f5f2fc4032b557d3445505e25d6bb264b0d2c94771dce"
       ],
       "after": [
-        "3e63eb29ae4f850c6a009f62c43d0e2dc85f5669a6e6a8230c78006c24514282"
+        "c393f71646c719e9eac66c358160a669a02cfed23442bb5d1235b79b41074335"
       ]
     },
     "chrome/renderer/raws_element_picker_donor.h": {
@@ -430,7 +457,7 @@
         "2b4e78e9757863f92bc309a85e8e2035ccc56f1bc8a62ac3cbf95e50c684d0ca"
       ],
       "after": [
-        "419237bfac0cecff55b77e329eca45487b630b4d8cf4d1c5292c40e6c027d718"
+        "e54c121a0df16fa34ab5d7f89383e3564aa8c0d335b2fdd735d1e3654e8eae5f"
       ]
     },
     "chrome/browser/raws/raw_element_rules.h": {
@@ -518,7 +545,7 @@
         "3db9614c8341324b88ab169891981f559eeb48cba7c1235394e106ddf072795e"
       ],
       "after": [
-        "16ecd19c4a003a1f636a7fe2a28e812664c6044622ba2b837ffbe4d7b92ba98f"
+        "404cd5752baea3d46bd03a035d33fda93130cccec3ae2c8b2c342bf1b65c2a02"
       ]
     },
     "chrome/browser/history/history_service_factory.cc": {
@@ -550,7 +577,7 @@
         "2e7e4daf9cd5738ecc47c285416178ee19d8f8ddf06e3992556b1564b7090934"
       ],
       "after": [
-        "c0167fb4fc709963162f04e4ecfe402a0ba7ddb1c9e484cd2bcbc6c7c46637b8"
+        "01ee1db02f177aa25011284f67ca56a3a963e6a1d946a999464dbe2bec95e781"
       ]
     },
     "chrome/common/pref_names.h": {
@@ -558,7 +585,7 @@
         "ec97aedf833a765ebcb4fd8bdc1639be0e7e8792fe13a6abd3c5d3df2c32bed0"
       ],
       "after": [
-        "f2ed347bceeb6414369e55ce9a4e23538f8463904b24de95eb06a6630382285e"
+        "ca82f5959f4ce5ff2645efe77cd540f118ead6286ff19852ba24c3bcf89133b4"
       ]
     },
     "components/history/core/browser/history_service.cc": {
@@ -590,7 +617,7 @@
         "d75aa8dc99ce759d3ee01e14e9b7ee9f5864c4bf6e6f66ba9bb4171fee5fa9dc"
       ],
       "after": [
-        "ae66653baebf4c5d699938c0d9a3a9f35dfef278f54472f1dc322ac22dc45cc3"
+        "327621fbc485be4055900d8171160551bbe754f0f44e9059ac6f8d8c1dc2b433"
       ]
     },
     "chrome/android/chrome_java_sources.gni": {
@@ -598,7 +625,7 @@
         "51644ae957fc4a486ac76bde0dc3a6881fd7b88ea4569155a21bbd49e0f4dd80"
       ],
       "after": [
-        "639bf5952e4a744591c79dd79a769092c7cbbf618d6ca0d2ce692fa3f6137675"
+        "ad1970d8019f84f0c9df4311519d0fc49b0ded7dc1736485dcfc254779e93814"
       ]
     },
     "chrome/android/java/AndroidManifest.xml": {
@@ -614,7 +641,7 @@
         null
       ],
       "after": [
-        "f5b083529bfae1da0028473b7beb9fdfcdc9377802501abbcb195d9404295f05"
+        "2b4cce846f9d5915191119942fa84214c9e05264deba3b0a6f782b70362923ca"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java": {
@@ -630,7 +657,7 @@
         "8c8709a254e345447c106ca8e940cd5741a3ec42a2415f571d83b9f659cf60b1"
       ],
       "after": [
-        "109e906ec58bf7d8d8516531b698503fdb11ec773644f251f87e29524e9833dd"
+        "d6a21e035e8bf3e055750f7c711142403564c42e65bf34bfc8a2229c7fc51d21"
       ]
     },
     "chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java": {
@@ -638,7 +665,215 @@
         "b49a1cbb2096d8ef7b01d24e8ad308ef26670d0f59553170c429204d0439b025"
       ],
       "after": [
-        "cec56ce8595576c486c7a25e85c027acaa91caeed330de5acd86ead24276b1d5"
+        "0c5deb0c0545673a4219aad4fdb8f64bdb21e2ea408bbbc7442eed270dce1383"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/SandiumBalancedTracer.java": {
+      "before": [
+        "1581f6f4470ffc8fda45d493a0fc8a10f5b3655a95a3faec726be4673e4f9e84"
+      ],
+      "after": [
+        "c955bba173ec28a4f5e31fbfa21b0921689d4fb519bfde7adc55b6ee3169e4f5"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/extensions_menu_delegate_android.cc": {
+      "before": [
+        "f1dc7ad4c0b9c397c8aefa977dbac2a13cfb931eaf60907941372e813336c6d2"
+      ],
+      "after": [
+        "6c27e64b87eaeca8cc4d48069b1e10885120e46e64f5d2aa120ac353833a638a"
+      ]
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java": {
+      "before": [
+        "52537a8c86baf0845e43295e57d35ab40a7b0ccb384bcbaf6274eeef86a86f7c"
+      ],
+      "after": [
+        "421f4e517adcfda9dd51cb89e96a578b49d35326f823f50e2b536eb81f37e06e"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionsMenuBridge.java": {
+      "before": [
+        "1bc1f103af7f24c4fe3e41539e7d6598b86f1c611bb3ead9859db23d9eb706fd"
+      ],
+      "after": [
+        "29c2cd030470b4373c622fd569da3475df3a0b4de0c632bf165f7ae2aa3ad6a0"
+      ]
+    },
+    "chrome/browser/ui/extensions/extension_action_view_model.cc": {
+      "before": [
+        "f570b513de40459c05472a94d94bcdce3a646f7a28fbd4a4e737529ccb50b31c"
+      ],
+      "after": [
+        "2bbec96d8bcf54f0df4566916876f623b16079e87e217beb964bf79c5b870804"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/extensions_menu_delegate_android.h": {
+      "before": [
+        "2cd9e0ebe02348055a690d360bce7860918c0927b49f2457667b2ae944f37a19"
+      ],
+      "after": [
+        "60e5ee7d468d82bf36a1d78b763948cbb35e1a09acd0b4eff96ffab9f40059c2"
+      ]
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuItemProperties.java": {
+      "before": [
+        "8fb6a4f4b3a3bfe989157c9821e719f28b3b9b7d42a27a7510109e8ca3122212"
+      ],
+      "after": [
+        "2efd86e07f4bb37c9eec7cca0f42360563ced23923194538cab3c9b7db45f832"
+      ]
+    },
+    "chrome/browser/ui/extensions/extensions_menu_view_model.h": {
+      "before": [
+        "74667f96d4d4a542dbb67c0c97a2974c280dda17f4e74f5ec52e807a6d20d2d5"
+      ],
+      "after": [
+        "7783e0d21e9d4b6c1be526a91a67ea538c981d0fc164c6108e98973485705662"
+      ]
+    },
+    "chrome/browser/ui/extensions/extension_action_view_model.h": {
+      "before": [
+        "77c16cdcdb3560ef34b8e7eee6ad92be04ca2d13d2bab4918985300fdc5a9974"
+      ],
+      "after": [
+        "431ddc4e8e0a4f245456a489127374116d2b89b7030eb1afdd1b51c9fc9da116"
+      ]
+    },
+    "chrome/browser/ui/extensions/extensions_menu_view_model.cc": {
+      "before": [
+        "bc8e56b3003663945634a464598fd7132d015ebc2933b4c94fb0cce85c1bcdd1"
+      ],
+      "after": [
+        "1d732cc234b7555202881d59c4a1d5c955a4244dfc03d9b8058fe90065fa0ac0"
+      ]
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java": {
+      "before": [
+        "44649171c366ef7e51202f21720ba8e96d0326c83457c053c42b998a3bbb8c90"
+      ],
+      "after": [
+        "628ef6e3b99595d1d613adb119d2082748824174daa09394e3c7d085b6ff8bc6"
+      ]
+    },
+    "components/content_settings/core/browser/cookie_settings.h": {
+      "before": [
+        "d08651e0ae62faf5ecdb5ade16e222681baa06fe57ba946aadb6cbbdb2cabcfb"
+      ],
+      "after": [
+        "91e403ac5769a4df87f976c5b9c00ac504e2cab43ebaa39cb0d9dacdba5bf803"
+      ]
+    },
+    "chrome/browser/net/profile_network_context_service.cc": {
+      "before": [
+        "3e8d8c050af9fafb831cff02c886f4cb0591d8c457829b6b39cd69fcfe4185f2"
+      ],
+      "after": [
+        "bb2825a5659b779d9c8bad94b03deab77a217505052f88184b2589e8c45cced1"
+      ]
+    },
+    "services/network/cookie_settings.h": {
+      "before": [
+        "0a8ff3f2659a4d0c9b3269175c18c497658095d75e73274998be26195fbe1431"
+      ],
+      "after": [
+        "1fd7896c26c29802ffc4576e279d57a9b7af25ce87e36e105cae3ec7603e7662"
+      ]
+    },
+    "services/network/cookie_settings.cc": {
+      "before": [
+        "5aa31525b58df1a2099c9657486a2655dddc4cd640710df5e6d3a287e5219c52"
+      ],
+      "after": [
+        "0a0887d8bfef57b9053fd0ed173687578cc540bcdf55a91007a89542af1311d6"
+      ]
+    },
+    "components/content_settings/core/common/content_settings_types.mojom": {
+      "before": [
+        "d4122788390e5fa1cce89d8297ccf667df652e6a2691f128e0bf3a3d0364586d"
+      ],
+      "after": [
+        "20eb80f0bb23fd78812cd5021e0175523a52b4ae356ed24d4232bcdb203d23b2"
+      ]
+    },
+    "components/content_settings/core/common/cookie_settings_base.h": {
+      "before": [
+        "8e8692afbd2dccf9ce325bcba51e8b8b0d5811e7ab07415320ca4b3e9308bedb"
+      ],
+      "after": [
+        "d5489d572c151a592b05c30a4b1268cba1a6172fdd2b5e80ffea6adccdf8dc4b"
+      ]
+    },
+    "tools/metrics/histograms/enums.xml": {
+      "before": [
+        "23b5fba31cbfd0f6c553d555a54705617d9d35a6e89fe7ee48ea4481c354078d"
+      ],
+      "after": [
+        "dbcdce6a0614cf86473db42ccef1f681ce3fbcf5480a1c889cec3a88b027db9c"
+      ]
+    },
+    "components/content_settings/core/browser/cookie_settings.cc": {
+      "before": [
+        "640bea5dd862f7b7e9f8ae48315d9277c8e409aeea85097a51d009aa1a8f784f"
+      ],
+      "after": [
+        "e13a648f7f461a63ade63aac8c67aaec553f55a8fd13efd0a8d919ef4de36afa"
+      ]
+    },
+    "components/content_settings/core/common/cookie_settings_base.cc": {
+      "before": [
+        "4e2af1d4972845d87a2d36359eca626dfd3e9a42cfe1a77b42a4273fc2332636"
+      ],
+      "after": [
+        "b1e359604d150e42fbeb62e1fc63060a5295e37ff4192a40ab3a09a5036a655b"
+      ]
+    },
+    "components/content_settings/core/common/content_settings_uma_constants.h": {
+      "before": [
+        "2f7fa043ad3782f14424dc8b1f8d3504d009577957069303417b4f87ee260d42"
+      ],
+      "after": [
+        "53d185f4dbb9f745179b98f53f01206272e8832b52fa1a49e8b9e2c16be07227"
+      ]
+    },
+    "components/content_settings/core/browser/content_settings_registry.cc": {
+      "before": [
+        "98c27c90e34d90d7e59cebbcedad6642d8e9c79758e0ecf529314fb69da5ef87"
+      ],
+      "after": [
+        "6c1064f741c9142cf915dde49edbd1d1b00011e41be11c369c757a19e6a58408"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java": {
+      "before": [
+        "a2d548a082468cbec7df867f061d595b44efb652df781b3f4453d3ab7898be1e"
+      ],
+      "after": [
+        "132d8c8543abb52d7077ef5d9de139d4a56b3c05ba5a2b86211dd9303c391e11"
+      ]
+    },
+    "chrome/android/java/res/values/raws_cookie_rule_strings.xml": {
+      "before": [
+        null
+      ],
+      "after": [
+        "2565a8c75c1e0939dd2ad0aa790982b5f03d1fba1eccf5fe28209da38854408c"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieRuleEditor.java": {
+      "before": [
+        null
+      ],
+      "after": [
+        "9c7f9c30218c33ec062c504eec6c59b1cf0d6903170291e1bb1b21e3b706a291"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java": {
+      "before": [
+        null
+      ],
+      "after": [
+        "db37831f41832d5842dfec5c7f12356066cd8de0cd39a80befcae5267ac2b287"
       ]
     }
   }

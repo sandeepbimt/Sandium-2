@@ -1,0 +1,93 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1495,7 +1495,7 @@
+       document.contentType !== 'text/html') return;
+   globalThis.__rawsFullscreenPill = true;
+ 
+-  const limits = {depth: 6, roots: 32, videos: 64, total: 12000, frame: 320, retryMs: 2500};
++  const limits = {depth: 6, roots: 32, videos: 64, mediaHints: 8, total: 12000, frame: 320, retryMs: 2500};
+   const styles = `
+     :host { all:initial; position:fixed; pointer-events:none; display:none;
+       z-index:2147483000; font:500 13px system-ui,sans-serif; color-scheme:dark; }
+@@ -1508,6 +1508,9 @@
+   let running = false, frame = 0, clock = 0, host = null, video = null;
+   let observer = null, scan = null, refresh = false, generation = 0;
+   let videos = new Set(), roots = new Set();
++  const mediaHints = new Set();
++  const mediaRoots = new Set();
++  const mediaEvents = ['play', 'loadedmetadata'];
+   let tapped = null, down = null, press = null, fullscreenAttempt = null;
+   // Respect the frame's delegated fullscreen permission. The standard trusted
+   // click / requestFullscreen path additionally enforces Chromium activation
+@@ -1630,7 +1633,12 @@
+     ensureHost();
+     if (!host) return;
+     let best = null, bestRect, bestScore = 0;
+-    for (const v of videos) {
++    for (const v of mediaHints) {
++      const root = v.getRootNode();
++      if (!v.isConnected || v.ownerDocument !== document ||
++          (root !== document && !mediaRoots.has(root))) mediaHints.delete(v);
++    }
++    for (const v of new Set([...videos, ...mediaHints])) {
+       const r = visible(v);
+       if (!r || !hasMedia(v)) continue;
+       const w = Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left));
+@@ -1735,7 +1743,30 @@
+       });
+     }, 180);
+   }
++  function onVideoMediaEvent(e) {
++    const v = e.target;
++    if (!running || !e.isTrusted || !(v instanceof HTMLVideoElement) ||
++        v.ownerDocument !== document || !v.isConnected) return;
++    const root = v.getRootNode();
++    if (root !== document && !mediaRoots.has(root)) return;
++    // Keep a bounded hint separately: a chunked scan can finish after the
++    // event and replace its whole set, especially on deep or changing pages.
++    mediaHints.delete(v);
++    if (mediaHints.size >= limits.mediaHints) mediaHints.delete(mediaHints.values().next().value);
++    mediaHints.add(v);
++    scheduleLayout();  // Apply the same geometry and media checks in layout.
++  }
++  function forgetMediaRoot(root) {
++    if (!mediaRoots.delete(root)) return;
++    for (const type of mediaEvents) root.removeEventListener(type, onVideoMediaEvent, true);
++  }
+   function observe(root) {
++    if (root !== document && !mediaRoots.has(root) && mediaRoots.size < limits.roots) {
++      mediaRoots.add(root);
++      for (const type of mediaEvents) {
++        root.addEventListener(type, onVideoMediaEvent, {capture:true, passive:true});
++      }
++    }
+     observer?.observe(root, {subtree:true,childList:true,attributes:true,
+       attributeFilter:['src','poster','hidden','style','class','aria-hidden']});
+   }
+@@ -1768,6 +1799,7 @@
+     videos = s.nextVideos; roots = s.nextRoots; scan = null; refresh = true;
+     // Drop observers for detached/replaced shadow trees.
+     observer?.disconnect();
++    for (const root of mediaRoots) if (!roots.has(root)) forgetMediaRoot(root);
+     observe(document); for (const root of roots) observe(root);
+   }
+   function scheduleFrame() {
+@@ -1812,6 +1844,8 @@
+     if (frame) cancelAnimationFrame(frame);
+     clearInterval(clock);
+     frame = clock = 0; refresh = false; scan = null;
++    for (const root of mediaRoots) forgetMediaRoot(root);
++    mediaHints.clear();
+     videos.clear(); roots.clear(); video = null; tapped = null; down = null;
+     host?.remove(); host = null;
+   }
+@@ -1843,6 +1877,9 @@
+   document.addEventListener('visibilitychange', () => {
+     if (document.hidden || hiddenForPage) stop(); else start();
+   });
++  for (const type of mediaEvents) {
++    document.addEventListener(type, onVideoMediaEvent, {capture:true, passive:true});
++  }
+   for (const name of ['play','pause','loadedmetadata','emptied','fullscreenchange',
+                       'webkitbeginfullscreen','webkitendfullscreen','resize','scroll']) {
+     addEventListener(name, e => {
