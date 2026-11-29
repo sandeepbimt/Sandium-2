@@ -177,7 +177,18 @@
          // enums.xml when you add entries here!
 --- a/components/content_settings/core/common/cookie_settings_base.cc
 +++ b/components/content_settings/core/common/cookie_settings_base.cc
-@@ -125,6 +125,7 @@
+@@ -115,6 +115,10 @@
+   return out;
+ }
+ 
++bool CookieSettingsBase::HasRawSCookieRules() const {
++  return false;
++}
++
+ // static
+ const CookieSettingsBase::CookieSettingsTypeSet&
+ CookieSettingsBase::GetContentSettingsTypes() {
+@@ -125,6 +129,7 @@
            ContentSettingsType::STORAGE_ACCESS,
            ContentSettingsType::FEDERATED_IDENTITY_SHARING,
            ContentSettingsType::LEGACY_COOKIE_SCOPE,
@@ -185,7 +196,7 @@
        });
    return kInstance;
  }
-@@ -468,8 +469,55 @@
+@@ -468,8 +473,55 @@
    //
    // This variable is a function of 3PC policy, but is not the final say. Some
    // exemptions can allow 3PCs in this context, even when this variable is true.
@@ -258,7 +269,7 @@
    // if not null. Implementations might only implement a subset of all
    // ContentSettingsTypes. Currently only COOKIES, STORAGE_ACCESS, and
    // FEDERATED_IDENTITY_SHARING are required.
-+  virtual bool HasRawSCookieRules() const { return false; }
++  virtual bool HasRawSCookieRules() const;
 +
    virtual ContentSetting GetContentSetting(const GURL& primary_url,
                                             const GURL& secondary_url,
@@ -277,13 +288,24 @@
  
    if (type == ContentSettingsType::COOKIES) {
      // Cookies use allow-by-default settings, so ensure the default is set
+@@ -328,6 +333,10 @@
+   return content_settings_.at(type);
+ }
+ 
++bool CookieSettings::HasRawSCookieRules() const {
++  return has_raws_cookie_rules_;
++}
++
+ ContentSetting CookieSettings::GetContentSetting(
+     const GURL& primary_url,
+     const GURL& secondary_url,
 --- a/services/network/cookie_settings.h
 +++ b/services/network/cookie_settings.h
 @@ -152,6 +152,7 @@
    // content_settings::CookieSettingsBase:
    bool ShouldAlwaysAllowCookies(const GURL& url,
                                  const GURL& first_party_url) const override;
-+  bool HasRawSCookieRules() const override { return has_raws_cookie_rules_; }
++  bool HasRawSCookieRules() const override;
    ContentSetting GetContentSetting(
        const GURL& primary_url,
        const GURL& secondary_url,
