@@ -1,0 +1,247 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index 442c5456e83dc68f39426db16c73fbfb0afd6719..d4d3c62063af55536b2cf86e0ae9a5857af57344 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -196,6 +196,7 @@ public class ToolbarPhone extends ToolbarLayout
+     private @Nullable PopupWindow mRawSQuickActionsPopup;
+     private boolean mRawSQuickActionsClosing;
+     private int mRawSQuickActionsMotionGeneration;
++    private boolean mRawSQuickActionsOpensBelow;
+     private @Nullable ValueAnimator mRawSChromeReveal;
+     private boolean mRawSImeClosing;
+     private @Nullable WindowInsetsAnimation mRawSImeCloseAnimation;
+@@ -329,14 +330,33 @@ public class ToolbarPhone extends ToolbarLayout
+         updateRawSPageToolbarActions();
+     }
+ 
++    private boolean hasRawSPhoneToolbarPosition() {
++        if (mBrowserControlsStateProvider == null) return false;
++        int position = mBrowserControlsStateProvider.getControlsPosition();
++        return position == ControlsPosition.TOP || position == ControlsPosition.BOTTOM;
++    }
++
++    private boolean isRawSPhoneToolbarOnTop() {
++        return mBrowserControlsStateProvider != null
++                && mBrowserControlsStateProvider.getControlsPosition() == ControlsPosition.TOP;
++    }
++
++    /** Keep the same phone row; only its attachment edge and popup direction change. */
++    public void onRawSPhoneToolbarPositionChanged() {
++        if (!mRawSLegacyCapsuleTrial) return;
++        dismissRawSQuickActions();
++        updateRawSPageToolbarActions();
++        ViewUtils.requestLayout(this, "ToolbarPhone.rawsPhoneToolbarPosition");
++        invalidate();
++    }
++
+     private boolean canUseRawSPageActions() {
+         if (mRawSQuickActionsButton == null
+                 || mRawSAddressShield == null
+                 || mIsToolbarUiRefactorEnabled
+                 || (isIncognitoBranded()
+                         && ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled())
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || mRawSPageWidth < Math.round(340 * getResources().getDisplayMetrics().density)) {
+             return false;
+         }
+@@ -409,6 +429,9 @@ public class ToolbarPhone extends ToolbarLayout
+             tabs.setHasSpaceToShow(!mIsToolbarUiRefactorEnabled && !usePageRow);
+         }
+         if (quick.getVisibility() != visibility) quick.setVisibility(visibility);
++        if (mRawSQuickActionsPopup == null) {
++            quick.setRotation(isRawSPhoneToolbarOnTop() ? 180f : 0f);
++        }
+         if (visibility != VISIBLE) dismissRawSQuickActions();
+         updateRawSQuickForward();
+         if (usePageRow) {
+@@ -595,7 +618,7 @@ public class ToolbarPhone extends ToolbarLayout
+                 ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                 : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+         float distance = rawSDp(12);
+-        float targetY = close ? distance : 0f;
++        float targetY = close ? (mRawSQuickActionsOpensBelow ? -distance : distance) : 0f;
+         float targetAlpha = close ? 0f : 1f;
+         float remaining = Math.max(Math.abs(row.getAlpha() - targetAlpha),
+                 Math.abs(row.getTranslationY() - targetY) / Math.max(1f, distance));
+@@ -630,6 +653,11 @@ public class ToolbarPhone extends ToolbarLayout
+         if (button.getParent() instanceof View glyphHost) glyphHost.invalidate();
+     }
+ 
++    private static int rawSQuickPanelTop(
++            int toolbarTop, int toolbarHeight, int panelHeight, boolean below) {
++        return below ? toolbarTop + toolbarHeight + 1 : toolbarTop - panelHeight - 1;
++    }
++
+     private void toggleRawSQuickActions(ImageView anchor, ToolbarTabController controller) {
+         var existingPopup = mRawSQuickActionsPopup;
+         if (existingPopup != null) {
+@@ -655,8 +683,10 @@ public class ToolbarPhone extends ToolbarLayout
+         Rect visible = new Rect();
+         getWindowVisibleDisplayFrame(visible);
+         int x = anchorOnScreen[0] + (anchor.getWidth() - width) / 2;
+-        int y = toolbarOnScreen[1] - height - 1;
+-        if (x < visible.left || x + width > visible.right || y < visible.top) return;
++        boolean below = isRawSPhoneToolbarOnTop();
++        int y = rawSQuickPanelTop(toolbarOnScreen[1], getHeight(), height, below);
++        if (x < visible.left || x + width > visible.right
++                || y < visible.top || y + height > visible.bottom) return;
+ 
+         int fill = getRawSRestingBackingColor();
+         if (Color.alpha(fill) != 255 && mToolbarBackground != null) {
+@@ -772,7 +802,7 @@ public class ToolbarPhone extends ToolbarLayout
+             row.animate().cancel();
+             mRawSQuickForward = null;
+             if (countSupplier != null) countSupplier.removeObserver(countObserver);
+-            anchor.setRotation(0f);
++            anchor.setRotation(isRawSPhoneToolbarOnTop() ? 180f : 0f);
+             anchor.setContentDescription(
+                     getResources().getString(R.string.raws_toolbar_quick_actions));
+             if (anchor.isShown() && !urlHasFocus() && !isInTabSwitcherMode()) {
+@@ -801,15 +831,16 @@ public class ToolbarPhone extends ToolbarLayout
+         });
+ 
+         mRawSQuickActionsPopup = popup;
+-        anchor.setRotation(180f);
++        mRawSQuickActionsOpensBelow = below;
++        anchor.setRotation(below ? 0f : 180f);
+         anchor.setContentDescription(
+                 getResources().getString(R.string.raws_toolbar_close_quick_actions));
+         if (ValueAnimator.areAnimatorsEnabled()) {
+-            row.setTranslationY(rawSDp(12));
++            row.setTranslationY(below ? -rawSDp(12) : rawSDp(12));
+             row.setAlpha(0f);
+         }
+         // The drop-down API can re-anchor this window to the bottom edge.
+-        // Position the fixed panel above the toolbar in the same space as the chevron.
++        // Anchor to the edge facing the page, aligned with the chevron.
+         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+             popup.setIsLaidOutInScreen(true);
+             popup.showAtLocation(anchor, Gravity.TOP | Gravity.LEFT, x, y);
+@@ -1021,9 +1052,7 @@ public class ToolbarPhone extends ToolbarLayout
+         var background = mLocationBarBackground;
+         if (progress == null || background == null) return;
+ 
+-        boolean paintInCapsule = mRawSPageActionsActive
+-                && mBrowserControlsStateProvider != null
+-                && mBrowserControlsStateProvider.getControlsPosition() == ControlsPosition.BOTTOM
++        boolean paintInCapsule = mRawSPageActionsActive && hasRawSPhoneToolbarPosition()
+                 && !isInTabSwitcherMode() && !mInLayoutTransition;
+         progress.setRawSCapsuleProgressPaintEnabled(paintInCapsule);
+         int alpha = 0;
+@@ -1521,7 +1550,7 @@ public class ToolbarPhone extends ToolbarLayout
+             @ColorInt int toolbarColor, boolean allowRawSColor) {
+         if (isLocationBarShownInGeneralNtp() || mIsInLoadingPhaseFromNtpToWebpage) {
+             if (allowRawSColor && mUseRawSSandiumAddressBarColor
+-                    && isRawSBottomNativeHomeOmnibox()) {
++                    && isRawSNativeHomeOmnibox()) {
+                 return getRawSNativeHomeCapsuleColor(getContext());
+             }
+             return mLocationBarBackgroundColorForNtp;
+@@ -1542,7 +1571,7 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     private void updateRawSSandiumSettledAddressBarColor(@ColorInt int toolbarColor) {
+         if (mUseRawSSandiumAddressBarColor
+-                && (mVisualState == VisualState.NORMAL || isRawSBottomNativeHomeOmnibox())
++                && (mVisualState == VisualState.NORMAL || isRawSNativeHomeOmnibox())
+                 && mLocationBarBackground != null
+                 && mTabSwitcherState == STATIC_TAB
+                 && !mInLayoutTransition
+@@ -1994,7 +2023,7 @@ public class ToolbarPhone extends ToolbarLayout
+         }
+     }
+ 
+-    /** Paint the actual resting bottom toolbar consistently, independent of the page scheme. */
++    /** Paint the actual resting phone toolbar consistently, independent of the page scheme. */
+     private boolean useRawSFlatRestingBar() {
+         return mTabSwitcherState == STATIC_TAB && canPaintRawSFlatBar();
+     }
+@@ -2008,8 +2037,7 @@ public class ToolbarPhone extends ToolbarLayout
+     private boolean canPaintRawSFlatBar() {
+         if (!mRawSLegacyCapsuleTrial || mIsToolbarUiRefactorEnabled
+                 || ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || urlHasFocus() || mUrlFocusChangeInProgress || mUrlFocusChangeFraction != 0f
+                 || isLocationBarShownInNtp()) {
+             return false;
+@@ -2211,7 +2239,8 @@ public class ToolbarPhone extends ToolbarLayout
+         int bandColor = mTextureCaptureMode ? mRawSCapturedSoftBackingColor : rawSBackingColor;
+         if (bandColor == RAWS_TOOLBAR_GRAPHITE
+                 && (useRawSFlatRestingBar() || flatHandoffHasBar)) {
+-            mRawSGraphiteTopEdge.setBounds(0, 0, getWidth(), 1);
++            int y = isRawSPhoneToolbarOnTop() ? Math.max(0, getHeight() - 1) : 0;
++            mRawSGraphiteTopEdge.setBounds(0, y, getWidth(), y + 1);
+             mRawSGraphiteTopEdge.draw(canvas);
+         }
+ 
+@@ -2248,8 +2277,7 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     private @ColorInt int getRawSPillOutlineFill(@ColorInt int overrideFill) {
+         if (useRawSFlatRestingBar() || !mRawSLegacyCapsuleTrial || mLocationBarBackground == null
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
+                 || mTabSwitcherState != STATIC_TAB || isLocationBarShownInNtp()
+                 || !isLocationBarCurrentlyShown()) {
+@@ -2282,10 +2310,9 @@ public class ToolbarPhone extends ToolbarLayout
+      * the non-morphing real toolbar, not the separate fakebox-to-top toolbar path.
+      * This predicate controls decoration only; it never hides or moves an editor.
+      */
+-    private boolean isRawSBottomNativeHomeOmnibox() {
++    private boolean isRawSNativeHomeOmnibox() {
+         if (!mRawSLegacyCapsuleTrial
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || (mVisualState != VisualState.NEW_TAB_SEARCH_ENGINE_NO_LOGO
+                         && !isRawSPassiveHomeDeparture())
+                 || (!isLocationBarShownInGeneralNtp() && !isRawSPassiveHomeDeparture())
+@@ -2299,15 +2326,14 @@ public class ToolbarPhone extends ToolbarLayout
+     }
+ 
+     /**
+-     * Retain the passive bottom pill as the real native Home yields to an HTTP(S) page.
+-     * Never use it for editing, focus animations or Chromium's top/fakebox path.
++     * Retain the passive Sandium toolbar as the real native Home yields to an HTTP(S) page.
++     * Never use it for editing, focus animations or Chromium's fallback fakebox path.
+      */
+     private boolean isRawSPassiveHomeDeparture() {
+         if (!mRawSLegacyCapsuleTrial || !mRawSPageActionsActive || isIncognitoBranded()
+                 || urlHasFocus() || mUrlFocusChangeInProgress || mUrlFocusChangeFraction != 0f
+                 || mTabSwitcherState != STATIC_TAB || isLocationBarShownInNtp()
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || !UrlUtilities.isHttpOrHttps(getToolbarDataProvider().getCurrentGurl())) {
+             return false;
+         }
+@@ -2321,14 +2347,13 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     /** Shared geometry for live paint and the native compositor resource metadata. */
+     private boolean getRawSUnifiedPaintBounds(Rect nativeBounds, Rect output) {
+-        boolean rawSNativeHome = isRawSBottomNativeHomeOmnibox();
++        boolean rawSNativeHome = isRawSNativeHomeOmnibox();
+         boolean rawSHomeDeparture = isRawSPassiveHomeDeparture();
+         if (!mRawSLegacyCapsuleTrial
+                 || mIsToolbarUiRefactorEnabled
+                 || ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
+                 || DeviceFormFactor.isNonMultiDisplayContextOnTablet(getContext())
+-                || mBrowserControlsStateProvider == null
+-                || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
++                || !hasRawSPhoneToolbarPosition()
+                 || (!rawSNativeHome && mVisualState != VisualState.NORMAL
+                         && !(mRawSPageActionsActive && (mVisualState == VisualState.BRAND_COLOR
+                                 || mVisualState == VisualState.INCOGNITO)))
+@@ -3520,7 +3545,7 @@ public class ToolbarPhone extends ToolbarLayout
+     @Override
+     public void getLocationBarContentRect(Rect outRect) {
+         updateLocationBarBackgroundBounds(
+-                outRect, isRawSBottomNativeHomeOmnibox() ? mVisualState : VisualState.NORMAL);
++                outRect, isRawSNativeHomeOmnibox() ? mVisualState : VisualState.NORMAL);
+         // ToolbarControlContainer publishes this to the native nine-patch layer.
+         // Editable field bounds and the foreground capture remain unmodified.
+         if (mRawSLegacyCapsuleTrial) getRawSUnifiedPaintBounds(outRect, outRect);

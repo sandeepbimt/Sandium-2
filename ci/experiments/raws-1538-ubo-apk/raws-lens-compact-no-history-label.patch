@@ -1,0 +1,12 @@
+diff --git a/chrome/android/java/res/values/raws_global_shield_strings.xml b/chrome/android/java/res/values/raws_global_shield_strings.xml
+index e1f0ce47792c575e868e6a56bb48f72276bb8d05..923f73037fd2531d7c52e6a533723cdb3cb1ff4c 100644
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -219,6 +219,7 @@
+     <string name="raws_no_history_title">No History</string>
+     <string name="raws_no_history_summary">Stop saving new visits on all sites. Existing history and sign-ins are kept.</string>
+     <string name="raws_no_history_site_title">No history for %1$s</string>
++    <string name="raws_no_history_site_compact">No history for this site</string>
+     <string name="raws_no_history_site_global">No history on all sites</string>
+     <string name="raws_fingerprint_title">Fingerprint protection</string>
+     <string name="raws_fingerprint_global_summary">Reduce device tracking on new pages. Use Lens to set an exception for a site.</string>

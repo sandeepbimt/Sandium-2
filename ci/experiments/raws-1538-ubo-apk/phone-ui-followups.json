@@ -203,6 +203,118 @@
     {
       "name": "raws-fingerprint-host-string-m158-fix.patch",
       "sha256": "bf358866c0f496c88e37a53763dd4405a966d9b2dd3ae7df56c4ec8c52dc886b"
+    },
+    {
+      "name": "remove-first-run-site-controls-tip.patch",
+      "sha256": "6f5d3ec33f0b6198a13cb19a3c197189e4b7ef42ad23af416752c642d5afe718"
+    },
+    {
+      "name": "raws-settle-blank-home-and-guard-hub-paint.patch",
+      "sha256": "80e5cb8ee3ff621032323b56ad978d01adccfd6d2c04f7ef94273ed0fcc87dff"
+    },
+    {
+      "name": "raws-phone-extension-popup-frame-ready.patch",
+      "sha256": "57cc086caeef874bf433c651866782f59ead3b13d3e3be34e435dee72b89c98a"
+    },
+    {
+      "name": "raws-lens-cookie-hide-explanatory-text.patch",
+      "sha256": "bdd5e6715ec06a0a1c2a500763e11e6dd6a4de90be3a389defad64675f827c31"
+    },
+    {
+      "name": "raws-lens-fingerprint-effective-row.patch",
+      "sha256": "74ed84420ab7b3096e0b5aeffaf3c71deb758f28d7d4a722f8dc2e74549afba0"
+    },
+    {
+      "name": "raws-lens-fingerprint-effective-layout.patch",
+      "sha256": "1d9a7cdf75a2a0c3f5c578b872c9f3fe20e0566ddbe678efa050968772f36a4f"
+    },
+    {
+      "name": "raws-lens-fingerprint-effective-labels.patch",
+      "sha256": "25e3843c3ed4b0248e665444e391feda6a68cc8ada25773bacbb754e83f23fb0"
+    },
+    {
+      "name": "raws-lens-compact-no-history-row.patch",
+      "sha256": "a88daa3d80dbf0ed6ba9427df3cd6f9bb7cfc8629de9297e2dbba756c84a2149"
+    },
+    {
+      "name": "raws-lens-compact-no-history-layout.patch",
+      "sha256": "aa45ba776ffa59f34821e465dd51f52ca245aa6398aa6d566efd2ad88a2ea8e0"
+    },
+    {
+      "name": "raws-lens-compact-no-history-label.patch",
+      "sha256": "12fc00a1a596c88208eeecbcf21d1a2679dbd307d33de3c702304319763a8822"
+    },
+    {
+      "name": "raws-home-typed-omnibox-edit-actions.patch",
+      "sha256": "4422bb2ca0a9739e2e51725bdc14f73d296d11e80ff799acb5a717c800615fe4"
+    },
+    {
+      "name": "raws-video-SandiumVideoGestureState.patch",
+      "sha256": "4db714df4cb9b5154ba6a27e3c648237bb7767ece28c6a1e6cee0aa6fd279968"
+    },
+    {
+      "name": "raws-video-SandiumVideoController.patch",
+      "sha256": "97d5fd342b74ee8f157ee6d85163ef3bd27d3cc271f64eb299ae99fe1b1584f2"
+    },
+    {
+      "name": "raws-video-SandiumVideoSessionAdapter.patch",
+      "sha256": "641e7f94e9ddb09c176567d27f11396e7fe5ebf7d9f17fe9bca6b3e7bc72dd04"
+    },
+    {
+      "name": "raws-video-exclusive_access_context_android.patch",
+      "sha256": "011429467de61edbac2eb8e7e4357533f5d0c602eb7c75527bb8c2bc58d499a8"
+    },
+    {
+      "name": "raws-video-chrome_render_frame_observer.patch",
+      "sha256": "aedb2d492b7746960296cf7dcdf3667f3f748390cee638794d710d8b1c72cc0c"
+    },
+    {
+      "name": "raws-video-raws_main_settings_strings.patch",
+      "sha256": "dbaa0c96c3d439f14e83d827fd854f4c46b06fdd25977f5c0320e045643fc4d6"
+    },
+    {
+      "name": "raws-video-BUILD.patch",
+      "sha256": "17b43f04c54b9a9f9404e0f211ea5dde2af9c22afbce197cefe232e4930f8360"
+    },
+    {
+      "name": "raws-video-RawSParityMenuCatalog.patch",
+      "sha256": "4afc59b5e99c81f540bd8b8246c929c2152a546f64fed3fdb773247f88540969"
+    },
+    {
+      "name": "raws-video-raws_sandium_menu_wallpaper.patch",
+      "sha256": "dedfa14f524ac7b93441105a829c5c997c829d2f146bea002ba517d7db649ae3"
+    },
+    {
+      "name": "raws-video-RawSClearOnExit.patch",
+      "sha256": "0e8983b5a51da63cc6903a130c8f89d0bc932bdbba71127ea0a1f264a73482ee"
+    },
+    {
+      "name": "raws-video-raws_clear_on_exit_strings.patch",
+      "sha256": "91801ee5daadbb66d90c79c28be79122ed19b533cf617a2a4e2f480a9bba3268"
+    },
+    {
+      "name": "raws-video-ToolbarManager.patch",
+      "sha256": "0eed5ec5d90400fbc22dcca7c5b8543eb6f17b36c0b48d902d63ab6a1b23ee98"
+    },
+    {
+      "name": "raws-video-ToolbarPhone.patch",
+      "sha256": "66caa9da3f6eba259c0a66aecc2f098cd0ebc6f4f54994e0e8dc398b53d537ee"
+    },
+    {
+      "name": "raws-video-LocationBarPhone.patch",
+      "sha256": "9b6a6e7fe8474e8b4aa5e45cb53c2b546d1ec26ac8bb8d3a30ee2bed12e13701"
+    },
+    {
+      "name": "raws-video-ToolbarManager-top-parity.patch",
+      "sha256": "933468bdb60a2173b3be3bf778c00c95349c5762b374c291b082a4fdcff16102"
+    },
+    {
+      "name": "raws-video-LocationBarModel.patch",
+      "sha256": "90348f3354553a7c48b5496e9026c5c947b62d26c20a1d90b5c82ebea7327dd7"
+    },
+    {
+      "name": "raws-video-ToolbarPhone-top-parity.patch",
+      "sha256": "9be9e86927929d373a3532027355d5068cd25098c3e12b20ef778bc30f345419"
     }
   ],
   "paths": {
@@ -306,7 +418,7 @@
     },
     "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java": {
       "after": [
-        "a33d2940f196176d7963d2b66b8b3960effa9c482c1525aaa02d97482d74b973"
+        "82bfdd43581cc2d1de65be3c4f7b696c058c99b189704c2560180e18ab95bcc0"
       ],
       "before": [
         "ada379859383af479464dda8f5d80c256b5858cb8d7fb059f5d526b2b2200cea"
@@ -322,7 +434,7 @@
     },
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java": {
       "after": [
-        "62f93b009749a2244205c822e98d4b393f3fec15fc68457a7da93c3d988346c1"
+        "02b7a0625a63ef98defcc4a099d18b3f919e094ab2cefd57512707b915f7b6c7"
       ],
       "before": [
         "7b609c38ce78065d22cc566efdab0f6fd53ba36d04896f7c5d7dcbf2ffa6048f"
@@ -333,7 +445,7 @@
         "140a9577c4a3512afc8be2804649614f3abf924be73c817d162e635d8906decc"
       ],
       "after": [
-        "67683f87a524429ec98d5a63e98a24a069aa09fd1ad2edd8070ef70698698bd0"
+        "fba37104882029969fa608ae5fcbd4d10d52a5cfca716bd178fbb5742d4aa18d"
       ]
     },
     "components/omnibox/browser/autocomplete_result.cc": {
@@ -373,7 +485,7 @@
         "b63cd7861103587e6942f20e49dc27fb77cb4324a8e7732df89eddfcf16cda94"
       ],
       "after": [
-        "790773f08582c9e3be8dbf7ee01125c2eefd81ebee5b1fd9f6b27bc4013a0c12"
+        "bbc14dd3eb32e854b7451c228a65e61d57647fb4a1c37efe61928e4171cb6e64"
       ]
     },
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java": {
@@ -445,7 +557,7 @@
         "fd1232353453eb062e560f5a6bc9b7950451942bffc52739de0001099bc451e5"
       ],
       "after": [
-        "74fe77dfd175ace0934a83f1dcdbfff6a920ff62454f07c60e9bfdb6925fde2a"
+        "95c1988f19bc14cfee867c1e1bcf053eca71f2987569f6b5847dc862627dbbc7"
       ]
     },
     "chrome/android/java/res/layout/raws_global_shield_sheet.xml": {
@@ -453,7 +565,7 @@
         "00511555b11dbd3a69abf1036db2585030ff3384a7f799ec63677904c62c1e1b"
       ],
       "after": [
-        "e71919c139de544694beffff801f37cd67ef121b01d7eb7ff3d0e5256be78c00"
+        "c81d909d318c93611f22a644004603e251bce6e683697b5c3aae4043855b1e14"
       ]
     },
     "chrome/android/java/res/values/raws_main_settings_strings.xml": {
@@ -461,7 +573,7 @@
         "e663d660aa65c062205935360e138ca828c40084e8ccfed7438ec465b08b5908"
       ],
       "after": [
-        "60e37737c1556e84106232381c68d229d268ccccdbe22908a8c1e463f9d574de"
+        "37361e0e0c393bbc318390e31f0780b91fa6031f4cb6557435a6adb503572370"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java": {
@@ -469,7 +581,7 @@
         "2ae47d872794d7996e5f5f2fc4032b557d3445505e25d6bb264b0d2c94771dce"
       ],
       "after": [
-        "99252560a759fe3d3139f9d1163d8bb1b1fd25bd4e119fdb2e8902073f9060e0"
+        "10a748ddc576097ccbc6461ca0acbd55c44f3876aa099ade080340d5acc694ee"
       ]
     },
     "chrome/renderer/raws_element_picker_donor.h": {
@@ -517,7 +629,7 @@
         "2b4e78e9757863f92bc309a85e8e2035ccc56f1bc8a62ac3cbf95e50c684d0ca"
       ],
       "after": [
-        "e54c121a0df16fa34ab5d7f89383e3564aa8c0d335b2fdd735d1e3654e8eae5f"
+        "e7f249e7f87f96de7413fe47eea59f763d189cf6e5b9fbd91ca3162c8c250227"
       ]
     },
     "chrome/browser/raws/raw_element_rules.h": {
@@ -541,7 +653,7 @@
         "b8d169f77bfc0b9eecedb7caadb98e28237e42b36ac0541b9622e42c16ca2194"
       ],
       "after": [
-        "0c3dcb3d57d15312133923566c2144f1e141204609d8cb4bdacfa97cbff8c4bb"
+        "416012e3917269a58aeee84a879a300ca7ec2540ec2e22a7416486ecfe66aa20"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
@@ -701,7 +813,7 @@
         null
       ],
       "after": [
-        "2b4cce846f9d5915191119942fa84214c9e05264deba3b0a6f782b70362923ca"
+        "a95e3e125e0172d5ec7d1ecf373fd194d3966eeb57f9dadfe9d0492f6e22b266"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java": {
@@ -709,7 +821,7 @@
         null
       ],
       "after": [
-        "62ba4da941fa5549df443ebffb875aacfe83fe977e177ed4e448b708a3b1de4c"
+        "d71b37aca5d1688a783a2cd95284afdb426c5d4808b9f3339dd2ec93f9241d65"
       ]
     },
     "chrome/browser/android/browsing_data/browsing_data_bridge.cc": {
@@ -933,7 +1045,7 @@
         null
       ],
       "after": [
-        "db37831f41832d5842dfec5c7f12356066cd8de0cd39a80befcae5267ac2b287"
+        "495eaca47307ccdf453fbc59110034befa6779e3247b01ff6ff07d066a23c92d"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java": {
@@ -1374,6 +1486,70 @@
       ],
       "after": [
         "491c723138726ab782d92ef1aeea9788b16819b784f373460c09605c34460be1"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java": {
+      "before": [
+        "8b7a64dae4d30ca49a71112f4f77cec8559552f8878c230f91cb354a62765af7"
+      ],
+      "after": [
+        "30803a657c7cbdb3abf2395eeeb7134be9dc25dc06df6290476bbc5525503aeb"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java": {
+      "before": [
+        "a4c83e16690d6519d32a163fb575e517da2d77ade1fec6df75761e8030e95804"
+      ],
+      "after": [
+        "db22251bf361aa72c3aa125c13b53e0eac276fcedc30ce51c3ee372b39b44086"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java": {
+      "before": [
+        "66fa74a0575ceb59e617a59f2db97505074224077ac4cfed7d3bc33ae6d1597d"
+      ],
+      "after": [
+        "e3bfb926865e89bc8980ca98902bb16d97edb5f0017f44d83d5ccee888b5c196"
+      ]
+    },
+    "chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc": {
+      "before": [
+        "61abd2cccc3bdfd7c49ef24221e39c066f0b8fcc03d72fa8f48830ebdc136f35"
+      ],
+      "after": [
+        "64deeb12a24cd35c26322312fa4d321eed37a645f54d4a4699fa02feef228887"
+      ]
+    },
+    "chrome/browser/ui/android/appmenu/internal/BUILD.gn": {
+      "before": [
+        "663b9019cdf2aa0c34d8d170fac7fd046f8da27d83175017235c4fa564ef6dcd"
+      ],
+      "after": [
+        "a67cdf111ed96a281e1017aec3c997deb23efdea8718c913ddbe50e5f28cf39a"
+      ]
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuCatalog.java": {
+      "before": [
+        "68572924159bc4e69f0b5fe4990c020af8818a7de4cc5a18474cc481f13e467c"
+      ],
+      "after": [
+        "e0664a7eeaa781a045f73603276e5e7ba5518ca62c9e7ada73cd6413db0a6220"
+      ]
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/res/drawable/raws_sandium_menu_wallpaper.xml": {
+      "before": [
+        null
+      ],
+      "after": [
+        "b92536078ba7e960b3e9e4e5a722b3f053514f05ede9f61539ff93224c6914da"
+      ]
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/LocationBarModel.java": {
+      "before": [
+        "2ec48fba95b30ca27caf48a3af62479ff40e44b114fbd7c76e4fde9e2be65475"
+      ],
+      "after": [
+        "983d3b35820731689da2f2da46f73d827055b5fd05480a6b6e35b2e369e9dac8"
       ]
     }
   }

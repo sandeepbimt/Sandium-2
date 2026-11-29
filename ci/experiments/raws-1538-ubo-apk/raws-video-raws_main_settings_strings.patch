@@ -1,0 +1,13 @@
+diff --git a/chrome/android/java/res/values/raws_main_settings_strings.xml b/chrome/android/java/res/values/raws_main_settings_strings.xml
+index e5ae42f4b64287dd9ba57d5dd279991f2ae203a2..39cc282c1f9ad9cdf1ed0de8fe7801168084cc44 100644
+--- a/chrome/android/java/res/values/raws_main_settings_strings.xml
++++ b/chrome/android/java/res/values/raws_main_settings_strings.xml
+@@ -70,7 +70,7 @@
+     <item name="raws_home_upload_image" type="id" />
+     <string name="raws_home_hide_shortcuts">Hide My shortcuts</string>
+     <string name="raws_home_show_shortcuts">Show My shortcuts</string>
+-    <string name="raws_home_upload_image">Upload an image</string>
++    <string name="raws_home_upload_image">Change Wallpaper</string>
+     <string name="raws_autofill_passwords_row">Passwords</string>
+     <string name="raws_autofill_payments_row">Payment methods</string>
+     <string name="raws_autofill_addresses_row">Addresses</string>

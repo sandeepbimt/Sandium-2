@@ -1,0 +1,152 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index e284a5301eb7545fa6a73e85b13f5a9435bdca5c..263e65ecde6a9ddcca4078527e60a7b81c6e0cae 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -211,6 +211,8 @@ public class ToolbarPhone extends ToolbarLayout
+     private @Nullable Tab mRawSPageObservedTab;
+     private int mRawSPageWidth;
+     private boolean mRawSPageActionsActive;
++    private boolean mRawSTabSwitcherPaintHandoff;
++    private @Nullable Tab mRawSEmptyHomeFocusReturnTab;
+     private int mRawSQuickActionsCaptured;
+     private final TabObserver mRawSPageHistoryObserver =
+             new TabObserver() {
+@@ -315,6 +317,7 @@ public class ToolbarPhone extends ToolbarLayout
+         var tab = getToolbarDataProvider().getTab();
+         if (tab != null && tab.isDestroyed()) tab = null;
+         if (mRawSPageObservedTab != tab) {
++            mRawSEmptyHomeFocusReturnTab = null;
+             resetRawSChromeReveal();
+             mRawSActiveDashboardUrl = null;
+             dismissRawSQuickActions();
+@@ -1653,6 +1656,11 @@ public class ToolbarPhone extends ToolbarLayout
+         if (mRawSQuickActionsButton != null) {
+             mRawSPageWidth = MeasureSpec.getSize(widthMeasureSpec);
+             updateRawSPageToolbarActions();
++            if (shouldSettleRawSEmptyHome()) {
++                // The native Home has no fake search box. Do not carry a prior
++                // NTP scroll fraction into the empty, defocused location bar.
++                mLocationBar.setUrlFocusChangeFraction(0f, 0f);
++            }
+         }
+         if (!mDisableLocationBarRelayout) {
+             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+@@ -1719,6 +1727,22 @@ public class ToolbarPhone extends ToolbarLayout
+         mOptionalButtonCoordinator = optionalButtonCoordinator;
+     }
+ 
++    private boolean shouldSettleRawSEmptyHome() {
++        var tab = mRawSPageObservedTab;
++        return mRawSPageActionsActive
++                && mLocationBar != null
++                && tab != null
++                && tab == mRawSEmptyHomeFocusReturnTab
++                && tab == getToolbarDataProvider().getTab()
++                && !tab.isDestroyed()
++                && mTabSwitcherState == STATIC_TAB
++                && !urlHasFocus()
++                && !mUrlFocusChangeInProgress
++                && mUrlFocusChangeFraction == 0f
++                && isRawSUnifiedNativeHome(tab)
++                && mLocationBar.getUrlBarTextWithoutAutocomplete().isEmpty();
++    }
++
+     @SuppressLint("RtlHardcoded")
+     private boolean layoutLocationBarWithoutAnimationExpansion(int containerWidth) {
+         // Note that Toolbar's direction depends on system layout direction while
+@@ -1733,9 +1757,10 @@ public class ToolbarPhone extends ToolbarLayout
+         // those in this current layout pass as they are needed for animations.
+         boolean changed = updateUnfocusedLocationBarLayoutParams();
+ 
+-        if (mLayoutLocationBarInFocusedMode
+-                || (mVisualState == VisualState.NEW_TAB_NORMAL
+-                        && mTabSwitcherState == STATIC_TAB)) {
++        if (!shouldSettleRawSEmptyHome()
++                && (mLayoutLocationBarInFocusedMode
++                        || (mVisualState == VisualState.NEW_TAB_NORMAL
++                                && mTabSwitcherState == STATIC_TAB))) {
+             if (mIsAuroraEnabled
+                     && mVisualState == VisualState.NEW_TAB_NORMAL
+                     && mTabSwitcherState == STATIC_TAB) {
+@@ -2123,6 +2148,9 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
++        // The Hub owns this frame. Do not paint a partial browsing row after
++        // its Home/provider buttons have switched out but before it is hidden.
++        if (mRawSTabSwitcherPaintHandoff && !mTextureCaptureMode) return;
+         boolean flatHandoff = !mTextureCaptureMode && isRawSFlatTabSwitcherHandoff();
+         boolean flatHandoffHasBar = flatHandoff && isLocationBarCurrentlyShown()
+                 && mLocationBar.getPhoneCoordinator().getVisibility() == VISIBLE
+@@ -2685,8 +2713,9 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+         locationBarBaseTranslationX *= 1f - mUrlExpansionFraction;
+ 
+-        float locationBarTranslationX =
+-                locationBarBaseTranslationX + getLocationBarNtpStartOffset(isLocationBarRtl);
++        float locationBarTranslationX = shouldSettleRawSEmptyHome()
++                ? 0f
++                : locationBarBaseTranslationX + getLocationBarNtpStartOffset(isLocationBarRtl);
+         mLocationBar.getPhoneCoordinator().setTranslationX(locationBarTranslationX);
+ 
+         if (!mOptionalButtonAnimationRunning) {
+@@ -2724,8 +2753,9 @@ public class ToolbarPhone extends ToolbarLayout
+         // A url expansion fraction < 1.0 fades and translates the DSE icon away from its final
+         // state. If the DSE icon is always visible on the NTP, it should stay at full alpha and in
+         // its final location rather than being affected by scroll offset.
+-        float ntpUrlExpansionFraction =
+-                isLocationBarShownInNtp() ? 1.0f : mNtpSearchBoxScrollFraction;
++        float ntpUrlExpansionFraction = shouldSettleRawSEmptyHome()
++                ? 0f
++                : isLocationBarShownInNtp() ? 1.0f : mNtpSearchBoxScrollFraction;
+         mLocationBar.setUrlFocusChangeFraction(ntpUrlExpansionFraction, mUrlFocusChangeFraction);
+     }
+ 
+@@ -3382,7 +3412,8 @@ public class ToolbarPhone extends ToolbarLayout
+             // TODO(crbug.com/40860241): It may be possible to remove the above null check.
+             return CaptureReadinessResult.notReady(
+                     TopToolbarBlockCaptureReason.STATUS_ICON_ANIMATION_IN_PROGRESS);
+-        } else if (isInTabSwitcherMode() || isRawSFlatTabSwitcherHandoff()) {
++        } else if (isInTabSwitcherMode() || mRawSTabSwitcherPaintHandoff
++                || isRawSFlatTabSwitcherHandoff()) {
+             return CaptureReadinessResult.notReady(TopToolbarBlockCaptureReason.TAB_SWITCHER_MODE);
+         } else if (mNtpSearchBoxTranslation.y != 0) {
+             return CaptureReadinessResult.notReady(TopToolbarBlockCaptureReason.NTP_Y_TRANSLATION);
+@@ -3662,6 +3693,8 @@ public class ToolbarPhone extends ToolbarLayout
+             return;
+         }
+ 
++        mRawSTabSwitcherPaintHandoff = canUseRawSPageActions()
++                || (!inTabSwitcherMode && mRawSTabSwitcherPaintHandoff);
+         mTabSwitcherState = inTabSwitcherMode ? ENTERING_TAB_SWITCHER : EXITING_TAB_SWITCHER;
+ 
+         // The width of location bar depends on mTabSwitcherState so layout request is needed. See
+@@ -3699,6 +3732,7 @@ public class ToolbarPhone extends ToolbarLayout
+         if (mTabSwitcherState == EXITING_TAB_SWITCHER) {
+             mLocationBar.setUrlBarFocusable(true);
+             mTabSwitcherState = STATIC_TAB;
++            mRawSTabSwitcherPaintHandoff = false;
+             updateVisualsForLocationBarState();
+         }
+         if (mTabSwitcherState == ENTERING_TAB_SWITCHER) {
+@@ -3847,6 +3881,7 @@ public class ToolbarPhone extends ToolbarLayout
+     @Override
+     public void onUrlFocusChange(final boolean hasFocus) {
+         if (hasFocus) {
++            mRawSEmptyHomeFocusReturnTab = null;
+             dismissRawSQuickActions();
+             resetRawSChromeReveal();
+         }
+@@ -3877,6 +3912,12 @@ public class ToolbarPhone extends ToolbarLayout
+         tabSwitcherButtonCoordinator.onRawSUrlFocusChanged(hasFocus);
+         mHomeButton.setClickable(!hasFocus);
+         updateRawSPageToolbarActions();
++        var tab = mRawSPageObservedTab;
++        if (!hasFocus && mRawSPageActionsActive && tab != null
++                && isRawSUnifiedNativeHome(tab)
++                && mLocationBar.getUrlBarTextWithoutAutocomplete().isEmpty()) {
++            mRawSEmptyHomeFocusReturnTab = tab;
++        }
+         updateRawSAddressShield();
+         triggerUrlFocusAnimation(hasFocus);
+         if (!hasFocus && canRevealRawSChrome()) {

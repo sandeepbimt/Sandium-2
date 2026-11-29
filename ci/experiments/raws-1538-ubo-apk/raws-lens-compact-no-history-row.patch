@@ -1,0 +1,13 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index a7528a77bb393d77f628f8782703445a93fe66b9..e253cf4a2b0f005c4a29dbf333c238199ae46e1c 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -471,7 +471,7 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+                                : R.string.raws_no_history_site_title;
+             String titleText = global ? label.getContext().getString(title)
+                                       : label.getContext().getString(title, currentHost);
+-            label.setText(titleText);
++            label.setText(R.string.raws_no_history_site_compact);
+             toggle.setContentDescription(titleText);
+             toggle.setChecked(global || local);
+             renderSiteSwitchEditability(toggle, R.id.raws_shields_no_history_label,

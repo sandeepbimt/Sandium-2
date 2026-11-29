@@ -21,11 +21,13 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'b63f90525591b5c5d4486c0349723ed61a0376a6'
-COMPLETED_PRODUCER = '2a182bf0f88b65373f167205fc5cc51cf401fa1c'
+PARENT = 'e3b61bff10666c249f1d655825deda5babe9eb91'
+COMPLETED_PRODUCER = 'e3b61bff10666c249f1d655825deda5babe9eb91'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6464383576
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '9d0fe8eb497441bed1cee9d693e4bca3a519205ea02b818102408beba1035938'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
-FOLLOWUPS = '5a3e7b71f70febaf81ce0de8b988d9297935d746dd702d218385940fc830e6d7'
+FOLLOWUPS = 'dc23714cfd88b24ea56e743ca627f5aa35063c7a01b5e987c5484597a6fa045f'
 JOB = 'raws-1538-ubo-apk'
 RECIPE = 'ba0755150c15aba8ed53278aef717dcace3239235e7f6ae352fd74b768d79774'
 PATCH = '98711eb0f37e3111af828ca27bd7779946b3794433c7dcca3325c966c6c3d9b8'
@@ -63,7 +65,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~49') != BASE):
+            or git(ROOT,'rev-parse','HEAD~50') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -272,8 +274,10 @@ def compile_apk():
     else:
         producer = verify_completed_seed()
         proof = slice_state.receipt_at(COMPLETED,completed_identity(producer,args))
-        if proof['status'] != 'compiled_apk':
-            raise ValueError('Requested seed is not a completed compile')
+        if (proof['status'] != 'compiled_apk'
+                or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
+                or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
+            raise ValueError('Requested seed is not the verified #1597 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.

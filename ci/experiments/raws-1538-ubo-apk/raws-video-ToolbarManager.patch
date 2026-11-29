@@ -1,0 +1,69 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+index d58884dd882821b7f5449ee8a55e21399a3d48b4..4e313ed4118bb59060ebaab6ebc08a061d0a7c07 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+@@ -617,6 +617,11 @@ public class ToolbarManager
+ 
+             int res = BackPressResult.SUCCESS;
+ 
++            if (mHandler != null && isRawSHomeBackTarget(mActivityTabProvider.get())) {
++                // If Home committed during the gesture, cancel the old web preview before Back.
++                mHandler.onBackCancelled(mIsGestureMode);
++                mHandler = null;
++            }
+             if (mHandler != null) {
+                 assert mIsGestureMode : "Must be in gesture mode if transition handler is alive";
+                 mHandler.onBackInvoked(mIsGestureMode);
+@@ -694,7 +699,11 @@ public class ToolbarManager
+             mIsGestureMode = UiUtils.isGestureNavigationMode(mActivity.getWindow());
+             mInitialEdge = backEvent.getSwipeEdge();
+             Tab tab = mActivityTabProvider.get();
+-            assert tab != null;
++            if (isRawSHomeBackTarget(tab)) {
++                // Home exits to Android, not to a history entry. Do not capture or animate one.
++                return;
++            }
++            if (tab == null || !tab.canGoBack()) return;
+             // For 3-button mode, record metrics only when back is triggered by swiping.
+             // See NavigationHandler.java.
+             if (mIsGestureMode) {
+@@ -4091,7 +4100,8 @@ public class ToolbarManager
+ 
+     private void onBackPressStateChanged() {
+         Tab tab = mActivityTabProvider.get();
+-        mBackPressStateSupplier.set(tab != null && mToolbarTabController.canGoBack());
++        mBackPressStateSupplier.set(isRawSNativeHome(tab)
++                || (tab != null && mToolbarTabController.canGoBack()));
+     }
+ 
+     private void onBackForwardTransitionAnimationChange() {
+@@ -4104,7 +4114,29 @@ public class ToolbarManager
+         mToolbar.setShowingProgressBarForBackForwardTransition(nativeDrawsProgressBar);
+     }
+ 
++    private boolean isRawSNativeHome(@Nullable Tab tab) {
++        return tab != null
++                && !tab.isDestroyed()
++                && !tab.isOffTheRecord()
++                && tab.getNativePage() instanceof NewTabPage
++                && UrlUtilities.isNtpUrl(tab.getUrl())
++                && "io.github.sandeepbimt.raws".equals(mActivity.getPackageName());
++    }
++
++    private boolean isRawSHomeBackTarget(@Nullable Tab tab) {
++        return isRawSNativeHome(tab)
++                && mLayoutStateProvider != null
++                && mLayoutStateProvider.isLayoutVisible(LayoutType.BROWSING)
++                && !mOmniboxFocusStateSupplier.get()
++                && !mFullscreenManager.getPersistentFullscreenMode();
++    }
++
+     public @BackPressResult int handleBackPress() {
++        if (isRawSHomeBackTarget(mActivityTabProvider.get())) {
++            // Background the task without editing history, closing the tab, or running Exit.
++            mActivity.moveTaskToBack(true);
++            return BackPressResult.SUCCESS;
++        }
+         boolean ret = back();
+         onBackPressStateChanged();
+         return ret ? BackPressResult.SUCCESS : BackPressResult.FAILURE;

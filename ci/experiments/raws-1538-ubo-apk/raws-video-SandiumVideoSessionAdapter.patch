@@ -1,0 +1,20 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+index a769c3a08f99274e2de8143bfb65436c95dbc266..0680066a56467751a1c62708fc927c52f569eb2e 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+@@ -24,6 +24,7 @@ public final class SandiumVideoSessionAdapter implements SandiumVideoGestureView
+         void clearFeedback();
+         void playbackChanged();
+         void controlsTapped();
++        void skipDispatched(long millis);
+     }
+     private final Activity mActivity;
+     private final Owner mOwner;
+@@ -103,6 +104,7 @@ public final class SandiumVideoSessionAdapter implements SandiumVideoGestureView
+     @Override public void seekBy(long millis) {
+         if (seekablePosition() != null && (millis == -10_000 || millis == 10_000)) {
+             mContents.runRawSFullscreenMediaAction(mToken, SEEK_RELATIVE, millis);
++            mOwner.skipDispatched(millis);
+         }
+     }
+ 

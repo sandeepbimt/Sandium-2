@@ -1,0 +1,193 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java b/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
+index f0904de9aae19b5f2be29a2b97084442c1ce8957..f02342880ce3cf6119eeb0d3a5a287dfef34cdcc 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
+@@ -14,10 +14,14 @@ import android.content.SharedPreferences;
+ import android.os.Handler;
+ import android.os.IBinder;
+ import android.os.Looper;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.CompoundButton;
+ import android.widget.Toast;
+ 
+ import androidx.appcompat.app.AlertDialog;
+ import androidx.preference.Preference;
++import androidx.preference.PreferenceViewHolder;
+ 
+ import org.chromium.base.ApplicationStatus;
+ import org.chromium.build.annotations.NullMarked;
+@@ -26,6 +30,7 @@ import org.chromium.chrome.R;
+ import org.chromium.chrome.browser.browsing_data.BrowsingDataBridge;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.profiles.ProfileManager;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ 
+ import java.util.List;
+ 
+@@ -35,6 +40,7 @@ public final class RawSClearOnExit {
+     private static final String PREFS = "raws_clear_on_exit_v1";
+     private static final String PROFILE = "profile";
+     private static final String SELECTED = "selected";
++    private static final String LAST_SELECTION = "last_selection";
+     private static final String PENDING_PROFILE = "pending_profile";
+     private static final String PENDING_MASK = "pending_mask";
+     private static final String PENDING_CUTOFF = "pending_cutoff";
+@@ -80,57 +86,112 @@ public final class RawSClearOnExit {
+     }
+ 
+     public static Preference createPreference(Context context, Profile profile) {
+-        Preference row = new Preference(context);
++        String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
++        SharedPreferences state = prefs(context);
++        ChromeSwitchPreference row = new ChromeSwitchPreference(context) {
++            @Override
++            public void onClick() {
++                // The title opens the checklist; it must not toggle the preference.
++                if (isChecked()) showSelection(context, state, scope, this);
++            }
++
++            @Override
++            public void onBindViewHolder(PreferenceViewHolder holder) {
++                super.onBindViewHolder(holder);
++                CompoundButton toggle = findToggle(holder.itemView);
++                if (toggle == null) return;
++                toggle.setOnCheckedChangeListener(null);
++                toggle.setContentDescription(context.getText(R.string.raws_clear_on_exit_title));
++                toggle.setClickable(true);
++                toggle.setFocusable(true);
++                toggle.setOnClickListener(view -> {
++                    // Reflect the saved state until the operation or dialog succeeds.
++                    toggle.setChecked(isChecked());
++                    if (scope.isEmpty() || sClearing) return;
++                    if (isChecked()) {
++                        saveSelection(context, state, scope, this, 0);
++                        toggle.setChecked(isChecked());
++                    } else {
++                        showSelection(context, state, scope, this);
++                    }
++                });
++            }
++        };
+         row.setKey("raws_clear_on_exit");
+         row.setTitle(R.string.raws_clear_on_exit_title);
+-        row.setSummary(R.string.raws_clear_on_exit_note);
+         row.setPersistent(false);
+-        row.setOnPreferenceClickListener(
+-                ignored -> {
+-                    String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
+-                    if (scope.isEmpty() || sClearing) return true;
+-                    SharedPreferences state = prefs(context);
+-                    int current = selected(state, scope);
+-                    boolean[] choices = new boolean[LABELS.length];
+-                    CharSequence[] items = new CharSequence[LABELS.length];
+-                    for (int i = 0; i < LABELS.length; ++i) {
+-                        items[i] = context.getText(LABELS[i]);
+-                        choices[i] = (current & (1 << i)) != 0;
+-                    }
+-                    new AlertDialog.Builder(context, R.style.ThemeOverlay_BrowserUI_AlertDialog)
+-                            .setTitle(R.string.raws_clear_on_exit_title)
+-                            .setMultiChoiceItems(
+-                                    items, choices, (dialog, i, checked) -> choices[i] = checked)
+-                            .setNegativeButton(android.R.string.cancel, null)
+-                            .setPositiveButton(
+-                                    android.R.string.ok,
+-                                    (dialog, which) -> {
+-                                        int mask = 0;
+-                                        for (int i = 0; i < choices.length; ++i) {
+-                                            if (choices[i]) mask |= 1 << i;
+-                                        }
+-                                        SharedPreferences.Editor editor =
+-                                                state.edit().putString(PROFILE, scope)
+-                                                        .putInt(SELECTED, mask);
+-                                        if (mask == 0 && pending(state, scope) != 0) {
+-                                            clearPending(editor);
+-                                        }
+-                                        if (!editor.commit()) {
+-                                            Toast.makeText(context,
+-                                                    R.string.raws_clear_on_exit_save_failed,
+-                                                    Toast.LENGTH_SHORT).show();
+-                                        } else if (mask == 0) {
+-                                            disarm(context);
+-                                        } else {
+-                                            armFromSettings(context, scope);
+-                                        }
+-                                    })
+-                            .show();
+-                    return true;
+-                });
++        row.setEnabled(!scope.isEmpty());
++        updateRow(row, selected(state, scope));
+         return row;
+     }
+ 
++    private static @Nullable CompoundButton findToggle(View view) {
++        if (view instanceof CompoundButton toggle) return toggle;
++        if (view instanceof ViewGroup group) {
++            for (int i = 0; i < group.getChildCount(); ++i) {
++                CompoundButton toggle = findToggle(group.getChildAt(i));
++                if (toggle != null) return toggle;
++            }
++        }
++        return null;
++    }
++
++    private static void updateRow(ChromeSwitchPreference row, int mask) {
++        row.setChecked(mask != 0);
++        row.setSelectable(mask != 0);
++    }
++
++    private static void showSelection(Context context, SharedPreferences state,
++            String scope, ChromeSwitchPreference row) {
++        if (scope.isEmpty() || sClearing) return;
++        int current = selected(state, scope);
++        if (current == 0 && scope.equals(state.getString(PROFILE, ""))) {
++            current = state.getInt(LAST_SELECTION, 0) & ALL;
++        }
++        boolean[] choices = new boolean[LABELS.length];
++        CharSequence[] items = new CharSequence[LABELS.length];
++        for (int i = 0; i < LABELS.length; ++i) {
++            items[i] = context.getText(LABELS[i]);
++            choices[i] = (current & (1 << i)) != 0;
++        }
++        new AlertDialog.Builder(context, R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                .setTitle(R.string.raws_clear_on_exit_title)
++                .setMultiChoiceItems(items, choices, (dialog, i, checked) -> choices[i] = checked)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    int mask = 0;
++                    for (int i = 0; i < choices.length; ++i) {
++                        if (choices[i]) mask |= 1 << i;
++                    }
++                    saveSelection(context, state, scope, row, mask);
++                })
++                .show();
++    }
++
++    private static void saveSelection(Context context, SharedPreferences state,
++            String scope, ChromeSwitchPreference row, int mask) {
++        if (scope.isEmpty() || sClearing) return;
++        int previous = selected(state, scope);
++        if (previous == mask) return;
++        SharedPreferences.Editor editor =
++                state.edit().putString(PROFILE, scope).putInt(SELECTED, mask);
++        editor.putInt(LAST_SELECTION, mask == 0 ? previous : mask);
++        if (mask == 0 && pending(state, scope) != 0) {
++            clearPending(editor);
++        }
++        if (!editor.commit()) {
++            Toast.makeText(context, R.string.raws_clear_on_exit_save_failed,
++                    Toast.LENGTH_SHORT).show();
++            return;
++        }
++        if (mask == 0) {
++            disarm(context);
++        } else {
++            armFromSettings(context, scope);
++        }
++        updateRow(row, mask);
++    }
++
+     static void onBrowserResumed(ChromeTabbedActivity activity, Profile profile) {
+         String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
+         SharedPreferences state = prefs(activity);

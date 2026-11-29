@@ -1,0 +1,13 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuCatalog.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuCatalog.java
+index 9e72d546204b617a3fa1abcc3ca349672a3b6351..0da389ef51f004b6c8665c1428b90fe57caf863e 100644
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuCatalog.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuCatalog.java
+@@ -86,7 +86,7 @@ final class RawSParityMenuCatalog {
+             case "recent_tabs_menu_id" -> R.drawable.raws_sandium_menu_recent;
+             case "home_menu_id" -> R.drawable.raws_sandium_menu_home;
+             case "raws_home_toggle_shortcuts" -> R.drawable.raws_sandium_menu_home;
+-            case "raws_home_upload_image" -> R.drawable.raws_sandium_menu_add_home;
++            case "raws_home_upload_image" -> R.drawable.raws_sandium_menu_wallpaper;
+             case "all_bookmarks_menu_id" -> R.drawable.raws_sandium_menu_bookmarks;
+             case "open_history_menu_id" -> R.drawable.raws_sandium_menu_history;
+             case "downloads_menu_id" -> R.drawable.raws_sandium_menu_downloads;

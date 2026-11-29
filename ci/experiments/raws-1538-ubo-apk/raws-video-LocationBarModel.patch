@@ -1,0 +1,29 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/LocationBarModel.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/LocationBarModel.java
+index 860f77619460815bcc24e4c4edeb04c5ce217800..0f7e8bde208b7cc6f8e05e06679675bec8fee948 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/LocationBarModel.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/LocationBarModel.java
+@@ -558,9 +558,14 @@ public class LocationBarModel implements ToolbarDataProvider, LocationBarDataPro
+         }
+     }
+ 
++    private boolean hasRawSAddressBarPosition() {
++        int position = mToolbarPositionSupplier.get();
++        return position == ControlsPosition.TOP || position == ControlsPosition.BOTTOM;
++    }
++
+     private boolean shouldHoldRawSHomeDisplay(GURL gurl) {
+         if (!BottomBarConfigUtils.shouldUseRawSUnifiedPhoneToolbar(mContext)
+-                || mToolbarPositionSupplier.get() != ControlsPosition.BOTTOM
++                || !hasRawSAddressBarPosition()
+                 || isOffTheRecord() || !UrlUtilities.isHttpOrHttps(gurl)
+                 || mNtpDelegate.isLocationBarShown() || mTab == null || mTab.isDestroyed()
+                 || mTab.isFrozen() || mTab.isShowingErrorPage()) {
+@@ -573,7 +578,7 @@ public class LocationBarModel implements ToolbarDataProvider, LocationBarDataPro
+ 
+     private boolean canShowRawSConciseIdentity(GURL gurl) {
+         if (!BottomBarConfigUtils.shouldUseRawSUnifiedPhoneToolbar(mContext)
+-                || mToolbarPositionSupplier.get() != ControlsPosition.BOTTOM
++                || !hasRawSAddressBarPosition()
+                 || isOffTheRecord()
+                 || !UrlUtilities.isHttpOrHttps(gurl)
+                 || mTab == null || mTab.isNativePage() || mTab.isShowingErrorPage()

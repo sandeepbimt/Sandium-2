@@ -1,0 +1,35 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index 763537f6b9f51544b506ea07d52fa863c0723fc8..a7528a77bb393d77f628f8782703445a93fe66b9 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -511,7 +511,8 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         final String off = "0 " + host;
+         final String key = "raws.fingerprint.site_rules";
+         var prefs = UserPrefs.get(profile);
+-        TextView row = mContent.findViewById(R.id.raws_shields_fingerprint);
++        View row = mContent.findViewById(R.id.raws_shields_fingerprint_row);
++        Button state = row.findViewById(R.id.raws_shields_fingerprint);
+         row.setVisibility(View.VISIBLE);
+         var labels = new CharSequence[] {
+             row.getContext().getString(R.string.raws_fingerprint_inherit),
+@@ -522,10 +523,17 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+             var rules = java.util.Arrays.asList(prefs.getString(key).split("\n"));
+             return rules.contains(off) ? 2 : rules.contains(on) ? 1 : 0;
+         };
+-        Runnable updateRow = () -> row.setText(row.getContext().getString(
+-                R.string.raws_fingerprint_lens_summary, labels[selectedRule.getAsInt()]));
++        Runnable updateRow = () -> {
++            int rule = selectedRule.getAsInt();
++            boolean enabled = rule == 1
++                    || (rule == 0 && prefs.getBoolean("raws.fingerprint.enabled"));
++            state.setText(enabled ? R.string.raws_fingerprint_state_on
++                                  : R.string.raws_fingerprint_state_off);
++            state.setContentDescription(state.getContext().getString(
++                    R.string.raws_fingerprint_lens_summary, state.getText()));
++        };
+         updateRow.run();
+-        row.setOnClickListener(view -> {
++        state.setOnClickListener(view -> {
+             if (!isCurrent() || !stillOwnsSite()) return;
+             int selected = selectedRule.getAsInt();
+             new AlertDialog.Builder(

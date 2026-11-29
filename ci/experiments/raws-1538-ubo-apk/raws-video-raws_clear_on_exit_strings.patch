@@ -1,0 +1,12 @@
+diff --git a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+index ef555812bf6ca2642887da5bc5f8462af1a2441e..04a72bdea35e950787d795447c3ad095639234a5 100644
+--- a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
++++ b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+@@ -1,7 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="raws_clear_on_exit_title">Clear data on exit</string>
+-    <string name="raws_clear_on_exit_note">Choose what gets cleared when you use Exit in the last Sandium window. Android Recents cleanup works only when Android reports the removal. Going Home does not clear anything. Interrupted cleanup is retried on your next exit. Select nothing to turn off.</string>
+     <string name="raws_clear_on_exit_history">Browsing history</string>
+     <string name="raws_clear_on_exit_site_data">Cookies and site data (signs you out)</string>
+     <string name="raws_clear_on_exit_cache">Cached images and files</string>

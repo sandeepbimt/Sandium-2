@@ -1,0 +1,42 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+index 4e313ed4118bb59060ebaab6ebc08a061d0a7c07..e7adad3ac316a91df33dd42aaaae34358886b27b 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
+@@ -219,7 +219,6 @@ import org.chromium.chrome.browser.toolbar.top.Toolbar;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarActionModeCallback;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarControlContainer;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarLayout;
+-import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;
+ import org.chromium.chrome.browser.toolbar.top.ToolbarUtils.ToolbarComponentId;
+@@ -1786,13 +1785,16 @@ public class ToolbarManager
+                         Tab currentTab = mActivityTabProvider.get();
+                         applyIncognitoNtpAccessibilityOrder(currentTab);
+                         if (BottomBarConfigUtils.shouldUseRawSUnifiedPhoneToolbar(mActivity)) {
++                            // The native input and Home remain the same when the toolbar moves.
++                            if (mToolbarLayout instanceof ToolbarPhone phone) {
++                                phone.onRawSPhoneToolbarPositionChanged();
++                            }
++                            if (mRawSNativeHomeOmniboxNtp != null
++                                    || getNewTabPageForCurrentTab() != null) {
++                                checkIfNtpShowingWithNoPendingLoad();
++                            }
+                             mLocationBarModel.notifyUrlChanged(false);
+                         }
+-                        if (mRawSNativeHomeOmniboxNtp != null
+-                                && controlsPosition == ControlsPosition.TOP
+-                                && AddressBarPreference.isToolbarConfiguredToShowOnTop()) {
+-                            checkIfNtpShowingWithNoPendingLoad();
+-                        }
+                     }
+                 };
+         mBrowserControlsSizer.addObserver(mBrowserControlsObserver);
+@@ -3925,7 +3927,6 @@ public class ToolbarManager
+                 && !mIsTablet
+                 && softwareKeyboardExpected
+                 && BottomBarConfigUtils.shouldUseRawSUnifiedPhoneToolbar(mActivity)
+-                && !AddressBarPreference.isToolbarConfiguredToShowOnTop()
+                 && mLocationBar.getOmniboxStub() != null) {
+             View candidate = mToolbarLayout.findViewById(R.id.url_bar);
+             // IME and browser-controls transitions can briefly reparent the same native field.

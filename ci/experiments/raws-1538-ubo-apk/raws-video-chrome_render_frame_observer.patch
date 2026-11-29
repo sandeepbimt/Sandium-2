@@ -1,0 +1,57 @@
+diff --git a/chrome/renderer/chrome_render_frame_observer.cc b/chrome/renderer/chrome_render_frame_observer.cc
+index 3cfe7eaef062913ae1c23606dd75e25c913c4701..a2b7c53719c9f795ce74c55632fe2dcd5a06a732 100644
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1510,14 +1510,19 @@ void ChromeRenderFrameObserver::InstallRawSFullscreenPill(
+   let videos = new Set(), roots = new Set();
+   const mediaHints = new Set();
+   const mediaRoots = new Set();
+-  const mediaEvents = ['play', 'loadedmetadata'];
++  let playbackHints = new WeakSet();
++  const mediaEvents = ['play', 'playing', 'loadedmetadata', 'loadeddata', 'timeupdate'];
+   let tapped = null, down = null, press = null, fullscreenAttempt = null;
+   // Respect the frame's delegated fullscreen permission. The standard trusted
+   // click / requestFullscreen path additionally enforces Chromium activation
+   // and sandbox policy, including nested cross-origin documents.
+   if (document.fullscreenEnabled === false) return;
+   const visible = v => {
+-    if (!v.isConnected || v.closest('[hidden], [aria-hidden="true"]')) return null;
++    if (!v.isConnected || v.closest('[hidden]')) return null;
++    // Custom controls can mark the underlying video aria-hidden independently
++    // of painting it. Consider only real playback for that case, not posters.
++    if (v.closest('[aria-hidden="true"]') &&
++        (v.paused || v.ended || !(v.currentTime > 0) || !(v.videoWidth > 0))) return null;
+     const r = v.getBoundingClientRect();
+     if (r.width < 140 || r.height < 80 || r.right <= 0 || r.bottom <= 0 ||
+         r.left >= innerWidth || r.top >= innerHeight) return null;
+@@ -1559,7 +1564,7 @@ void ChromeRenderFrameObserver::InstallRawSFullscreenPill(
+     }
+     // Overlay controls are often siblings of the video. Require a nearby
+     // matching player in the input path and an actual geometric overlap.
+-    for (const candidate of videos) {
++    for (const candidate of new Set([...videos, ...mediaHints])) {
+       const r = visible(candidate), owner = playerContainer(candidate);
+       if (r && owner && path.includes(owner) && hasMedia(candidate) &&
+           e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) {
+@@ -1747,6 +1752,13 @@ void ChromeRenderFrameObserver::InstallRawSFullscreenPill(
+     const v = e.target;
+     if (!running || !e.isTrusted || !(v instanceof HTMLVideoElement) ||
+         v.ownerDocument !== document || !v.isConnected) return;
++    // timeupdate is frequent. Retry only for a playing candidate that was
++    // missed, or once for an aria-hidden player that has just begun painting.
++    if (e.type === 'timeupdate') {
++      if (playbackHints.has(v) || !(v.currentTime > 0) ||
++          v.paused || v.ended || !visible(v)) return;
++      playbackHints.add(v);
++    }
+     const root = v.getRootNode();
+     if (root !== document && !mediaRoots.has(root)) return;
+     // Keep a bounded hint separately: a chunked scan can finish after the
+@@ -1846,6 +1858,7 @@ void ChromeRenderFrameObserver::InstallRawSFullscreenPill(
+     frame = clock = 0; refresh = false; scan = null;
+     for (const root of mediaRoots) forgetMediaRoot(root);
+     mediaHints.clear();
++    playbackHints = new WeakSet();
+     videos.clear(); roots.clear(); video = null; tapped = null; down = null;
+     host?.remove(); host = null;
+   }

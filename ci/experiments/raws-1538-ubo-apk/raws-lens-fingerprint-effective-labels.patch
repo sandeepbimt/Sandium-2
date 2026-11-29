@@ -1,0 +1,12 @@
+diff --git a/chrome/android/java/res/values/raws_global_shield_strings.xml b/chrome/android/java/res/values/raws_global_shield_strings.xml
+index 21a454ddbe42accc74d683462b50107f26168c42..e1f0ce47792c575e868e6a56bb48f72276bb8d05 100644
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -226,5 +226,7 @@
+     <string name="raws_fingerprint_on">On for this site</string>
+     <string name="raws_fingerprint_off">Off for this site</string>
+     <string name="raws_fingerprint_lens_summary">Fingerprint protection: %1$s</string>
++    <string name="raws_fingerprint_state_on">On</string>
++    <string name="raws_fingerprint_state_off">Off</string>
+     <string name="raws_fingerprint_reload">Reload the page to apply this change. Existing site workers may need a browser restart.</string>
+ </resources>

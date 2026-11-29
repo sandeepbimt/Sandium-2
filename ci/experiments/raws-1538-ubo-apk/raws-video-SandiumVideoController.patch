@@ -1,0 +1,159 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+index f0399023267cfce360bfac9852c904dcd546c6d1..eabd80a6e5392cfc5d3b439907e20cc96d92510e 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -56,6 +56,9 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+     private final TextView mDurationLabel;
+     private final SeekBar mTimeline;
+     private final TextView mFeedback;
++    private final TextView mSkipText;
++    private int mSkipSeconds;
++    private final Runnable mClearSkipText = this::clearSkipText;
+     private final SeekBar mSwipeTimeline;
+     private boolean mSwipePreviewActive;
+     private boolean mControlsVisible;
+@@ -244,6 +247,17 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         mFeedback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         mRoot.addView(mFeedback, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+         mFeedback.setVisibility(View.GONE);
++        mSkipText = new TextView(activity);
++        mSkipText.setTextColor(0xfff5f5f5);
++        mSkipText.setShadowLayer(dp(3), 0f, dp(1), 0xff151515);
++        mSkipText.setTextSize(20);
++        mSkipText.setGravity(Gravity.CENTER);
++        mSkipText.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        FrameLayout.LayoutParams skipTextLayout =
++                new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL);
++        skipTextLayout.setMargins(dp(32), 0, dp(32), 0);
++        mRoot.addView(mSkipText, skipTextLayout);
++        mSkipText.setVisibility(View.GONE);
+         mRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                 android.graphics.Insets safe = insets.getInsets(
+@@ -330,6 +344,8 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         int action = event.getActionMasked();
+         if (action == MotionEvent.ACTION_DOWN) {
+             if (!bar.isEnabled() || mLocked || mAdapter == null || !mAdapter.canSeek()) return false;
++            clearSkipText();
++            mPlayPause.setVisibility(View.INVISIBLE);
+             mTimelinePointer = event.getPointerId(0);
+             mScrubGeneration = mGeneration;
+             mScrubbing = true;
+@@ -377,7 +393,7 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         mTimelinePointer = -1;
+         bar.setPressed(false);
+         if (bar.getParent() != null) bar.getParent().requestDisallowInterceptTouchEvent(false);
+-        showControls();
++        armControlsHide();
+     }
+ 
+     private void commitTimelineSeek(SeekBar bar, long generation) {
+@@ -486,12 +502,12 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         mGestures = new SandiumVideoGestureView(mActivity, mAdapter);
+         mRoot.addView(mGestures, 0, new FrameLayout.LayoutParams(-1, -1));
+         mLocked = false;
+-        showControls();
+         mControls.announceForAccessibility(mActivity.getString(R.string.sandium_video_enabled));
+     }
+ 
+     private void disable() {
+         mControls.removeCallbacks(mAutoHide);
++        clearSkipText();
+         mLocked = false;
+         mControlsVisible = false;
+         mScrubbing = false;
+@@ -552,7 +568,9 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+ 
+     private void showControls() {
+         if (mAdapter == null || !available() || mLocked) return;
++        clearSkipText();
+         mControlsVisible = true;
++        mPlayPause.setVisibility(View.VISIBLE);
+         mSwipeTimeline.setVisibility(View.GONE);
+         Tab tab = mTabs.get();
+         mTitle.setText(tab == null ? "" : tab.getTitle());
+@@ -566,6 +584,7 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+     private void lockControls() {
+         if (mAdapter == null || !mAdapter.isEligible()) return;
+         mLocked = true;
++        clearSkipText();
+         clearFeedback();
+         mControlsVisible = false;
+         mControls.removeCallbacks(mAutoHide);
+@@ -582,7 +601,6 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         mLockCurtain.setVisibility(View.GONE);
+         mUnlock.setVisibility(View.GONE);
+         clearFeedback();
+-        showControls();
+     }
+ 
+     private void returnToSiteControls() {
+@@ -636,6 +654,36 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+         // A single tap wakes the overlay; only the visible center button toggles play.
+         showControls();
+     }
++    @Override public void skipDispatched(long millis) {
++        if (mLocked || !available()) return;
++        clearFeedback();
++        hideControlsForGesture();
++        int seconds = (int) (millis / 1000);
++        if (!mSkipText.isShown() || Integer.signum(mSkipSeconds) != Integer.signum(seconds)) {
++            mSkipSeconds = 0;
++        }
++        mSkipSeconds += seconds;
++        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mSkipText.getLayoutParams();
++        lp.gravity = Gravity.CENTER_VERTICAL | (seconds < 0 ? Gravity.LEFT : Gravity.RIGHT);
++        mSkipText.setLayoutParams(lp);
++        mSkipText.setText(String.format(Locale.getDefault(), "%+d s", mSkipSeconds));
++        mSkipText.setVisibility(View.VISIBLE);
++        mRoot.removeCallbacks(mClearSkipText);
++        mRoot.postDelayed(mClearSkipText, 1_100);
++    }
++
++    private void clearSkipText() {
++        mRoot.removeCallbacks(mClearSkipText);
++        mSkipSeconds = 0;
++        mSkipText.setVisibility(View.GONE);
++    }
++
++    private void hideControlsForGesture() {
++        mControlsVisible = false;
++        mControls.removeCallbacks(mAutoHide);
++        mControls.setVisibility(View.GONE);
++    }
++
+     @Override public long generation() { return mGeneration; }
+     @Override public void feedback(SandiumVideoGestureState.Kind kind, double delta) {
+         if (kind == SandiumVideoGestureState.Kind.NONE) { clearFeedback(); return; }
+@@ -650,20 +698,21 @@ public final class SandiumVideoController implements SandiumVideoSessionAdapter.
+                 mPositionLabel.setText(timeLabelText(target));
+                 mDurationLabel.setText(timeLabelText(duration));
+                 mTimeline.setProgress(progress);
+-                if (!mControlsVisible) {
+-                    mSwipeTimeline.setProgress(progress);
+-                    mSwipeTimeline.setVisibility(View.VISIBLE);
+-                }
++                clearSkipText();
++                hideControlsForGesture();
++                mFeedback.setVisibility(View.GONE);
++                mSwipeTimeline.setProgress(progress);
++                mSwipeTimeline.setVisibility(View.VISIBLE);
+             } else {
+                 clearSwipeTimeline();
+             }
+-        } else {
+-            clearSwipeTimeline();
++            return;
+         }
+-        mFeedback.setText(kind == SandiumVideoGestureState.Kind.SEEK
+-                ? mActivity.getString(R.string.sandium_video_seek_preview, delta / 1000)
+-                : mActivity.getString(kind == SandiumVideoGestureState.Kind.VOLUME
+-                        ? R.string.sandium_video_volume_preview : R.string.sandium_video_brightness_preview, delta * 100));
++        clearSwipeTimeline();
++        clearSkipText();
++        mFeedback.setText(mActivity.getString(kind == SandiumVideoGestureState.Kind.VOLUME
++                ? R.string.sandium_video_volume_preview : R.string.sandium_video_brightness_preview,
++                delta * 100));
+         mFeedback.setVisibility(View.VISIBLE);
+         armControlsHide();
+     }

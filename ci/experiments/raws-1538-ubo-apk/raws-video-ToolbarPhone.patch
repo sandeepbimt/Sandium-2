@@ -1,0 +1,60 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index 263e65ecde6a9ddcca4078527e60a7b81c6e0cae..442c5456e83dc68f39426db16c73fbfb0afd6719 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -212,7 +212,6 @@ public class ToolbarPhone extends ToolbarLayout
+     private int mRawSPageWidth;
+     private boolean mRawSPageActionsActive;
+     private boolean mRawSTabSwitcherPaintHandoff;
+-    private @Nullable Tab mRawSEmptyHomeFocusReturnTab;
+     private int mRawSQuickActionsCaptured;
+     private final TabObserver mRawSPageHistoryObserver =
+             new TabObserver() {
+@@ -317,7 +316,6 @@ public class ToolbarPhone extends ToolbarLayout
+         var tab = getToolbarDataProvider().getTab();
+         if (tab != null && tab.isDestroyed()) tab = null;
+         if (mRawSPageObservedTab != tab) {
+-            mRawSEmptyHomeFocusReturnTab = null;
+             resetRawSChromeReveal();
+             mRawSActiveDashboardUrl = null;
+             dismissRawSQuickActions();
+@@ -1732,8 +1730,8 @@ public class ToolbarPhone extends ToolbarLayout
+         return mRawSPageActionsActive
+                 && mLocationBar != null
+                 && tab != null
+-                && tab == mRawSEmptyHomeFocusReturnTab
+                 && tab == getToolbarDataProvider().getTab()
++                && UrlUtilities.isNtpUrl(getToolbarDataProvider().getCurrentGurl())
+                 && !tab.isDestroyed()
+                 && mTabSwitcherState == STATIC_TAB
+                 && !urlHasFocus()
+@@ -3881,7 +3879,6 @@ public class ToolbarPhone extends ToolbarLayout
+     @Override
+     public void onUrlFocusChange(final boolean hasFocus) {
+         if (hasFocus) {
+-            mRawSEmptyHomeFocusReturnTab = null;
+             dismissRawSQuickActions();
+             resetRawSChromeReveal();
+         }
+@@ -3912,14 +3909,15 @@ public class ToolbarPhone extends ToolbarLayout
+         tabSwitcherButtonCoordinator.onRawSUrlFocusChanged(hasFocus);
+         mHomeButton.setClickable(!hasFocus);
+         updateRawSPageToolbarActions();
+-        var tab = mRawSPageObservedTab;
+-        if (!hasFocus && mRawSPageActionsActive && tab != null
+-                && isRawSUnifiedNativeHome(tab)
+-                && mLocationBar.getUrlBarTextWithoutAutocomplete().isEmpty()) {
+-            mRawSEmptyHomeFocusReturnTab = tab;
+-        }
+         updateRawSAddressShield();
+         triggerUrlFocusAnimation(hasFocus);
++        // Unfocus can run before the final layout/keyboard transition. A settled
++        // native Home has no fakebox width or status-button offset to inherit.
++        if (!hasFocus && shouldSettleRawSEmptyHome()) {
++            mLocationBar.setUrlFocusChangeFraction(0f, 0f);
++            mLocationBar.getPhoneCoordinator().setTranslationX(0f);
++            ViewUtils.requestLayout(this, "ToolbarPhone.settleRawSEmptyHome");
++        }
+         if (!hasFocus && canRevealRawSChrome()) {
+             mRawSControlsReturning = true;
+             setRawSControlsAlpha(0.65f);

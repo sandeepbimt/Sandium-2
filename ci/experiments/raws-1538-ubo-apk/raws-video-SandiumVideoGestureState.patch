@@ -1,0 +1,31 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+index d8d6a7e5f97885aa158ddbc8bf091df61947ebc0..90421c5861e6af5efecb540bd9a05b1bfa657bd4 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+@@ -88,7 +88,7 @@ public final class SandiumVideoGestureState {
+         if (!mTracking) return NONE;
+         Result last = move(x, y, 1, seekable);
+         if (!mTracking) return NONE;
+-        // Any intentional one-finger tap (outside system-edge exclusion) wakes controls.
++        // Only an intentional center tap wakes the player controls.
+         boolean singleTap = !mMoved && mKind == Kind.NONE && timeMillis >= mDownTime
+                 && timeMillis - mDownTime <= 350
+                 && Math.abs(x - mX) < mSlop && Math.abs(y - mY) < mSlop;
+@@ -104,12 +104,16 @@ public final class SandiumVideoGestureState {
+         if (doubleTap) {
+             result = new Result(Kind.DOUBLE_TAP_SEEK, zone * 10_000, true);
+             forgetTap();
+-        } else if (singleTap) {
++        } else if (singleTap && zone == 0) {
+             result = new Result(Kind.TAP, 0, true);
++            forgetTap();
++        } else if (singleTap && seekable) {
++            // Side taps are silent unless they form a skip pair.
+             mPreviousTapZone = zone;
+             mPreviousTapTime = timeMillis;
+             mPreviousTapX = x;
+             mPreviousTapY = y;
++            result = NONE;
+         } else {
+             result = last.kind == Kind.NONE ? NONE
+                     : new Result(last.kind, last.delta, true);

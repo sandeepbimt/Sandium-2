@@ -1,0 +1,89 @@
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
+index 745e1b168f535ae53e542bb4b343a7882358dc37..56eaa6831bfaca2b1a1c4c173e5ef520c97343be 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
+@@ -74,11 +74,18 @@ public class EditUrlSuggestionProcessor extends BaseSuggestionViewProcessor {
+             return false;
+         }
+ 
+-        if (!suggestion.isWhatYouTyped() || !suggestion.getUrl().equals(activeTab.getUrl())) {
+-            return false;
++        if (!suggestion.isWhatYouTyped()) return false;
++        if (isRawSHome(activeTab)) {
++            // Home has no committed page to share. Use only its leading verbatim
++            // match, so the editing controls never attach to a history suggestion.
++            return !TextUtils.isEmpty(suggestion.getFillIntoEdit());
+         }
++        return suggestion.getUrl().equals(activeTab.getUrl());
++    }
+ 
+-        return true;
++    private static boolean isRawSHome(Tab tab) {
++        return !tab.isOffTheRecord() && tab.isNativePage()
++                && UrlUtilities.isNtpUrl(tab.getUrl());
+     }
+ 
+     @Override
+@@ -101,6 +108,10 @@ public class EditUrlSuggestionProcessor extends BaseSuggestionViewProcessor {
+ 
+         var tab = mTabSupplier.get();
+         assumeNonNull(tab);
++        if (isRawSHome(tab)) {
++            populateRawSHomeEditingActions(input, suggestion, model, tab);
++            return;
++        }
+         var title = suggestion.getDescription();
+         if (!tab.isLoading()) {
+             title = tab.getTitle();
+@@ -175,6 +186,51 @@ public class EditUrlSuggestionProcessor extends BaseSuggestionViewProcessor {
+         fetchSuggestionFavicon(model, suggestion.getUrl());
+     }
+ 
++    private void populateRawSHomeEditingActions(
++            AutocompleteInput input, AutocompleteMatch suggestion, PropertyModel model, Tab tab) {
++        String typed = input.getUserText();
++        var resources = mUiContext.resourceProvider;
++        var label = new SuggestionSpannable(typed);
++        applyTextColor(label, resources.getSuggestionPrimaryTextColor());
++        model.set(SuggestionViewProperties.TEXT_LINE_1_TEXT, label);
++        model.set(SuggestionViewProperties.TEXT_LINE_2_TEXT, null);
++        if (typed.isEmpty()) return;
++        setActionButtons(model, Arrays.asList(
++                new Action(
++                        OmniboxDrawableState.forSmallIcon(resources, R.drawable.ic_content_copy,
++                                true),
++                        mContext.getString(android.R.string.copy),
++                        () -> {
++                            if (ownsRawSHomeEdit(input, tab, typed)) {
++                                Clipboard.getInstance().setText(typed);
++                            }
++                        }),
++                new Action(
++                        OmniboxDrawableState.forSmallIcon(resources,
++                                R.drawable.raws_ic_omnibox_paste, true),
++                        mContext.getString(android.R.string.paste),
++                        () -> {
++                            if (ownsRawSHomeEdit(input, tab, typed)) {
++                                mSuggestionHost.onPasteFromClipboard();
++                            }
++                        }),
++                new Action(
++                        OmniboxDrawableState.forSmallIcon(resources, R.drawable.ic_edit_24dp, true),
++                        suggestion.isSearchSuggestion()
++                                ? resources.getString(R.string.accessibility_omnibox_btn_edit_query,
++                                        typed)
++                                : resources.getString(R.string.accessibility_omnibox_btn_edit_url,
++                                        typed),
++                        () -> {
++                            if (ownsRawSHomeEdit(input, tab, typed)) onEditLink(suggestion);
++                        })));
++    }
++
++    private boolean ownsRawSHomeEdit(AutocompleteInput input, Tab tab, String typed) {
++        return mTabSupplier.get() == tab && !tab.isDestroyed() && isRawSHome(tab)
++                && typed.equals(input.getUserText());
++    }
++
+     @Override
+     protected void onSuggestionClicked(AutocompleteMatch suggestion, int position, int modifiers) {
+         RecordUserAction.record("Omnibox.EditUrlSuggestion.Tap");

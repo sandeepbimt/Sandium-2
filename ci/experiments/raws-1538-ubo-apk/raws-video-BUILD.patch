@@ -1,0 +1,12 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/BUILD.gn b/chrome/browser/ui/android/appmenu/internal/BUILD.gn
+index af4144a6d293e087d9bf9b6e48da6dd3f648d992..4aa8dbabe8e279d16ab4d3da05fa5e748eb8201e 100644
+--- a/chrome/browser/ui/android/appmenu/internal/BUILD.gn
++++ b/chrome/browser/ui/android/appmenu/internal/BUILD.gn
+@@ -59,6 +59,7 @@ android_resources("java_resources") {
+     "java/res/values/raws_panel_motion.xml",
+     "java/res/values/sandium_menu_strings.xml",
+     "java/res/drawable/raws_sandium_menu_add_home.xml",
++    "java/res/drawable/raws_sandium_menu_wallpaper.xml",
+     "java/res/drawable/raws_sandium_menu_bookmark.xml",
+     "java/res/drawable/raws_sandium_menu_bookmark_added.xml",
+     "java/res/drawable/raws_sandium_menu_bookmarks.xml",

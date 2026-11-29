@@ -1,0 +1,25 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java
+index 9ab55e6b1e00a81c540200e9b1318fb74ebd2a6b..6491d44b92f90fee32e220d776e3916da72a0c46 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/RawSCookieSettingsEntry.java
+@@ -181,12 +181,14 @@ public final class RawSCookieSettingsEntry {
+         protect.setChecked(rule.keepSiteData);
+         protect.setEnabled(rule.retentionEditable);
+         body.addView(protect);
+-        var note = new android.widget.TextView(context);
+-        note.setText(R.string.raws_cookie_rules_scope_note);
+-        var retention = new android.widget.TextView(context);
+-        retention.setText(R.string.raws_cookie_rules_retention_note);
+-        body.addView(note);
+-        body.addView(retention);
++        if (!fromLens) {
++            var note = new android.widget.TextView(context);
++            note.setText(R.string.raws_cookie_rules_scope_note);
++            var retention = new android.widget.TextView(context);
++            retention.setText(R.string.raws_cookie_rules_retention_note);
++            body.addView(note);
++            body.addView(retention);
++        }
+         var scroller = new ScrollView(context);
+         scroller.addView(body);
+         var edit = dialog(context).setTitle(rule.label).setView(scroller)

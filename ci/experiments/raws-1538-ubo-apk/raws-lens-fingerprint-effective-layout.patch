@@ -1,0 +1,35 @@
+diff --git a/chrome/android/java/res/layout/raws_global_shield_sheet.xml b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+index 55bc9f8b4f04d73b6eadc3748c624934d47f0411..bcc93c23c40a07eaf41dbd30c44399dd9cfc85e3 100644
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -49,12 +49,25 @@
+                 android:textColor="@color/raws_shields_text"
+                 android:background="?android:attr/selectableItemBackground" />
+             <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+-            <TextView android:id="@+id/raws_shields_fingerprint"
++            <LinearLayout android:id="@+id/raws_shields_fingerprint_row"
+                 android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:minHeight="48dp" android:gravity="center_vertical"
+-                android:paddingStart="16dp" android:paddingEnd="16dp"
+-                android:text="@string/raws_fingerprint_title" android:textSize="16sp"
+-                android:textColor="@color/raws_shields_text" android:visibility="gone" />
++                android:orientation="horizontal" android:gravity="center_vertical"
++                android:paddingHorizontal="12dp" android:paddingVertical="4dp"
++                android:visibility="gone">
++                <TextView
++                    android:layout_width="0dp" android:layout_height="wrap_content"
++                    android:layout_weight="1" android:text="@string/raws_fingerprint_title"
++                    android:textSize="16sp" android:textColor="@color/raws_shields_text"
++                    android:importantForAccessibility="no" />
++                <Button style="?android:attr/borderlessButtonStyle"
++                    android:id="@+id/raws_shields_fingerprint"
++                    android:layout_width="112dp" android:layout_height="48dp"
++                    android:layout_marginStart="8dp" android:gravity="center"
++                    android:background="@drawable/raws_frozen_shields_dns_picker"
++                    android:textColor="@color/raws_shields_text" android:textSize="14sp"
++                    android:paddingHorizontal="10dp" android:maxLines="1"
++                    android:ellipsize="end" android:textAllCaps="false" android:minWidth="0dp" />
++            </LinearLayout>
+             <FrameLayout android:id="@+id/raws_shields_no_history_row"
+                 android:layout_width="match_parent" android:layout_height="wrap_content"
+                 android:minHeight="48dp" android:visibility="gone">

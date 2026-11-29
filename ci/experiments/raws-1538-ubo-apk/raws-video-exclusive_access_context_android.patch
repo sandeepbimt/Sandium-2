@@ -1,0 +1,82 @@
+diff --git a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+index 918106b77c8a15865fbb4e658a0d616c25dc8dd5..340c921154b8bcae0beb198b6c51a6cda92b999b 100644
+--- a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
++++ b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+@@ -12,6 +12,23 @@
+ #include "chrome/browser/ui/android/exclusive_access/exclusive_access_bubble_android.h"
+ #include "content/public/browser/web_contents.h"
+ 
++namespace {
++
++// Keep every other exclusive-access notice, including pointer lock and
++// downloads. Never infer a fullscreen video from its URL or a playing
++// background element; use the active WebContents' fullscreen media state.
++bool IsPlainFullscreenExitInstruction(const ExclusiveAccessBubbleParams& params) {
++  return !params.has_download &&
++         params.type == EXCLUSIVE_ACCESS_BUBBLE_TYPE_FULLSCREEN_EXIT_INSTRUCTION;
++}
++
++bool ShouldOmitVideoExitInstruction(content::WebContents* contents) {
++  return contents && !contents->IsBeingDestroyed() &&
++         contents->HasActiveEffectivelyFullscreenVideo();
++}
++
++}  // namespace
++
+ ExclusiveAccessContextAndroid::ExclusiveAccessContextAndroid(
+     JNIEnv* env,
+     const jni_zero::JavaRef<jobject>& j_window_android,
+@@ -58,6 +75,16 @@ void ExclusiveAccessContextAndroid::EnterFullscreen(
+       fullscreen_tab_params.prefers_status_bar);
+ 
+   auto params = ExclusiveAccessBubbleParams{origin, bubble_type};
++  if (IsPlainFullscreenExitInstruction(params) &&
++      ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess())) {
++    // The player is already fullscreen; only omit the teaching banner.
++    if (!exclusive_access_bubble_ ||
++        IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params())) {
++      params.type = EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE;
++      UpdateExclusiveAccessBubble(params, base::NullCallback());
++    }
++    return;
++  }
+   if (!exclusive_access_bubble_) {
+     exclusive_access_bubble_ = std::make_unique<ExclusiveAccessBubbleAndroid>(
+         params, base::NullCallback(), java_context_);
+@@ -75,8 +102,20 @@ void ExclusiveAccessContextAndroid::ExitFullscreen() {
+ void ExclusiveAccessContextAndroid::UpdateExclusiveAccessBubble(
+     const ExclusiveAccessBubbleParams& params,
+     ExclusiveAccessBubbleHideCallback first_hide_callback) {
+-  if (!params.has_download &&
+-      params.type == EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE) {
++  const bool omit_video_exit_instruction =
++      IsPlainFullscreenExitInstruction(params) &&
++      ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess());
++  if (omit_video_exit_instruction && exclusive_access_bubble_ &&
++      !IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params())) {
++    // Do not replace an independently displayed security/download notice.
++    if (first_hide_callback) {
++      std::move(first_hide_callback)
++          .Run(ExclusiveAccessBubbleHideReason::kNotShown);
++    }
++    return;
++  }
++  if ((!params.has_download && params.type == EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE) ||
++      omit_video_exit_instruction) {
+     if (first_hide_callback) {
+       std::move(first_hide_callback)
+           .Run(ExclusiveAccessBubbleHideReason::kNotShown);
+@@ -138,6 +177,13 @@ void ExclusiveAccessContextAndroid::OnExclusiveAccessUserInput() {
+   // re-snooze the bubble's hide timer or re-show it if the snooze period has
+   // elapsed.
+   if (exclusive_access_bubble_) {
++    if (IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params()) &&
++        ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess())) {
++      auto params = exclusive_access_bubble_->params();
++      params.type = EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE;
++      UpdateExclusiveAccessBubble(params, base::NullCallback());
++      return;
++    }
+     // Prevent a malicious site from indefinitely suppressing the security
+     // notice by repeatedly resetting the snooze timer via interaction.
+     // If the user has interacted many times, we force a re-show regardless.

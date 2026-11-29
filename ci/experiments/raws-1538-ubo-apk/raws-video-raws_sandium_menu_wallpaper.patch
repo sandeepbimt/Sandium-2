@@ -1,0 +1,18 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/drawable/raws_sandium_menu_wallpaper.xml b/chrome/browser/ui/android/appmenu/internal/java/res/drawable/raws_sandium_menu_wallpaper.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..019688300ecb6121d7c3d5c9d7d221c365701c31
+--- /dev/null
++++ b/chrome/browser/ui/android/appmenu/internal/java/res/drawable/raws_sandium_menu_wallpaper.xml
+@@ -0,0 +1,12 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="#000000">
++    <path android:fillColor="@android:color/transparent"
++        android:strokeColor="@android:color/white" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M5,4h14q1.5,0 1.5,1.5v13q0,1.5 -1.5,1.5H5q-1.5,0 -1.5,-1.5v-13Q3.5,4 5,4z
++            M4,16l4,-4 3,3 3.5,-4 5.5,5.5"/>
++    <path android:fillColor="@android:color/white"
++        android:pathData="M9.2,8.5a1.2,1.2 0,1 1,-2.4 0a1.2,1.2 0,1 1,2.4 0z"/>
++</vector>

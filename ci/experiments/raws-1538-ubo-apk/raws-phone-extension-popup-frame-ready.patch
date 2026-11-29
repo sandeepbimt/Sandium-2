@@ -1,0 +1,35 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+index acaa330dea6e95c1c89befabedf9027ebcc5e7c0..9ec158cea77832b9c929b90d21025d777a1a87f3 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+@@ -408,7 +408,10 @@ class ExtensionActionPopup implements Destroyable {
+         if (dialog == null || panel == null || !dialog.isShowing() || mPhoneClosing) return;
+         mPhoneClosing = true;
+         panel.animate().cancel();
+-        panel.animate().alpha(0f).translationY(dp(6)).setDuration(140)
++        // Keep the native frame and the separate compositor surface together.
++        // Dismissing the window removes both; fading the panel does not reliably
++        // fade its SurfaceView on the same frame.
++        panel.animate().translationY(dp(6)).setDuration(140)
+                 .withEndAction(dialog::dismiss).start();
+     }
+ 
+@@ -534,11 +537,15 @@ class ExtensionActionPopup implements Destroyable {
+                         WindowManager.LayoutParams.MATCH_PARENT);
+                 LinearLayout panel = NullUtil.assumeNonNull(mPhonePanel);
+                 panel.setTranslationY(dp(6));
+-                panel.animate().alpha(1f).translationY(0f).setDuration(180)
+-                        .setInterpolator(new DecelerateInterpolator()).start();
+                 View cover = NullUtil.assumeNonNull(mPhoneCover);
+                 mThinWebView.runOnNextFrame(() -> {
+-                    if (!mDestroyed && phoneSheet.isShowing()) cover.setVisibility(View.GONE);
++                    if (mDestroyed || mPhoneClosing || !phoneSheet.isShowing()) return;
++                    // Reveal only after extension content has reached the compositor.
++                    // The initial cover and the translucent shell must not flash first.
++                    cover.setVisibility(View.GONE);
++                    panel.setAlpha(1f);
++                    panel.animate().translationY(0f).setDuration(180)
++                            .setInterpolator(new DecelerateInterpolator()).start();
+                 });
+                 // Do not leave the user in an empty sheet if the compositor never presents.
+                 cover.postDelayed(() -> {

@@ -1,0 +1,67 @@
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
+index 34db32dd7bb8955a5fb0de9962c1a73ccd5ed21c..c8bb2f2c5154d75b1cf72f6346c5eb70112f8bb1 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
+@@ -44,6 +44,7 @@ class LocationBarPhone extends LocationBarLayout {
+ 
+     private boolean mRawSUnifiedRow;
+     private boolean mRawSNativeHome;
++    private boolean mRawSRealFocusAnimating;
+     private float mRawSNativeUrlTextSizePx;
+     private float mRawSNativeUrlTextScaleX = 1f;
+ 
+@@ -160,12 +161,31 @@ class LocationBarPhone extends LocationBarLayout {
+         ImageViewCompat.setImageTintList(mBackButton, colorStateList);
+     }
+ 
++    private boolean isRawSRestingEmptyHome() {
++        return mRawSUnifiedRow && mRawSNativeHome && mUrlBar != null
++                && !mRawSRealFocusAnimating && !mUrlBar.hasFocus() && mUrlBar.length() == 0
++                && mLocationBarDataProvider != null
++                && OmniboxUrlUtils.isNtpUrl(mLocationBarDataProvider.getCurrentGurl());
++    }
++
++    @Override
++    protected void setUrlFocusChangePercent(float ntpSearchBoxScrollFraction,
++            float urlFocusChangeFraction, boolean isUrlFocusChangeInProgress) {
++        mRawSRealFocusAnimating = isUrlFocusChangeInProgress || urlFocusChangeFraction > 0f;
++        // Native Sandium Home has no scrolling fakebox. Keep genuine editing
++        // and focus animations native, but discard a leftover fakebox fraction.
++        if (isRawSRestingEmptyHome()) ntpSearchBoxScrollFraction = 0f;
++        super.setUrlFocusChangePercent(ntpSearchBoxScrollFraction, urlFocusChangeFraction,
++                isUrlFocusChangeInProgress);
++    }
++
+     @Override
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+         try (TraceEvent e = TraceEvent.scoped("LocationBarPhone.onMeasure")) {
+             if (mUrlBar != null) {
+                 mUrlBar.setRawSTrailingPixelFade(mRawSUnifiedRow && !mRawSNativeHome);
+             }
++            if (isRawSRestingEmptyHome()) mUrlBarLaidOutAtFocusedWidth = false;
+             boolean wasCentering = mIsCenteringApplied;
+             boolean shouldCenter = shouldCenterUrlAndStatus();
+             if (shouldCenter != mIsCenteringApplied) {
+@@ -228,16 +248,13 @@ class LocationBarPhone extends LocationBarLayout {
+ 
+     private void resetRawSHomePlaceholderOffset() {
+         var urlBar = mUrlBar;
+-        if (urlBar == null || !mRawSUnifiedRow || !mRawSNativeHome || !mIsCenteringApplied
+-                || mUrlBarLaidOutAtFocusedWidth || urlBar.hasFocus()
+-                || urlBar.getLayoutDirection() != View.LAYOUT_DIRECTION_LTR
+-                || urlBar.length() != 0) {
+-            return;
+-        }
+-        // The inherited focus animation skips translation updates once centering is applied.
+-        // Clear its last horizontal offset only for the resting, empty Home placeholder.
++        if (urlBar == null || !isRawSRestingEmptyHome() || !mIsCenteringApplied) return;
++        // Clear the old editor offset after laying out the actual children.
+         if (urlBar.getTranslationX() != 0f) urlBar.setTranslationX(0f);
+-        if (urlBar.getScrollX() != 0) urlBar.scrollTo(0, 0);
++        if (urlBar.getLayoutDirection() == View.LAYOUT_DIRECTION_LTR
++                && urlBar.getScrollX() != 0) {
++            urlBar.scrollTo(0, 0);
++        }
+     }
+ 
+     @Override
