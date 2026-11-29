@@ -1,0 +1,13 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 8b08ae69b031ccaca0bcebba49e82879d62dfcf6..816cc70e33a6cb659ab6714e2601987aeecc4522 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -2148,7 +2148,7 @@ bool ChromeContentBrowserClient::ShouldApplyRawSFingerprintProtection(
+     return fallback;
+   }
+ 
+-  const std::string host = top_site.host();
++  const std::string host(top_site.host());
+   const std::string on = "1 " + host;
+   const std::string off = "0 " + host;
+   bool site_on = false;

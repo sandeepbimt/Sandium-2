@@ -199,6 +199,10 @@
     {
       "name": "raws-fingerprint-seed-fixed-array-fold.patch",
       "sha256": "43158356168192edadff591c9013c0ce195a0180bc597c3fad3e8408c6d86787"
+    },
+    {
+      "name": "raws-fingerprint-host-string-m158-fix.patch",
+      "sha256": "bf358866c0f496c88e37a53763dd4405a966d9b2dd3ae7df56c4ec8c52dc886b"
     }
   ],
   "paths": {
@@ -1289,7 +1293,7 @@
         "b93e45bd63f1d71ef9e74ca509e8e2a8a68d3a53308ecb3ca59bd3b9e43e8c21"
       ],
       "after": [
-        "a738e70cfdd2d4c3ca59bb2ebb9d59343d7d7b3bbe980c5a8c4a624066b2f2ed"
+        "e270f2c334e0cbc37cf849a43c0f10ca697c4d1298daecaffa47fedafe88877e"
       ]
     },
     "chrome/browser/ui/android/extensions/extension_util_bridge.cc": {
