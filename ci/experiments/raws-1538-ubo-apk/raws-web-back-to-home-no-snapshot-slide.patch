@@ -1,0 +1,28 @@
+diff --git a/content/browser/navigation_transitions/back_forward_transition_animation_manager_android.cc b/content/browser/navigation_transitions/back_forward_transition_animation_manager_android.cc
+--- a/content/browser/navigation_transitions/back_forward_transition_animation_manager_android.cc
++++ b/content/browser/navigation_transitions/back_forward_transition_animation_manager_android.cc
+@@ -12,6 +12,7 @@
+ #include "content/browser/web_contents/web_contents_impl.h"
+ #include "content/browser/web_contents/web_contents_view_android.h"
+ #include "content/public/browser/back_forward_transition_animation_manager.h"
++#include "content/public/browser/browser_context.h"
+ #include "content/public/browser/navigation_entry.h"
+ #include "content/public/browser/web_contents_delegate.h"
+ 
+@@ -84,7 +85,15 @@
+   destination_entry_id_ =
+       destination_entry->navigation_transition_data().unique_id();
+ 
+-  if (!ShouldAnimateNavigationTransition(navigation_direction, edge)) {
++  // The Native Home view paints independently of the outgoing web surface.
++  // Keep the exact history destination selected above, but do not animate a
++  // web snapshot across the native view when navigating Back to Sandium Home.
++  const bool back_to_regular_native_home =
++      navigation_direction == NavigationDirection::kBackward &&
++      destination_entry->GetURL().spec() == "chrome-native://newtab/" &&
++      !navigation_controller_->GetBrowserContext()->IsOffTheRecord();
++  if (back_to_regular_native_home ||
++      !ShouldAnimateNavigationTransition(navigation_direction, edge)) {
+     TRACE_EVENT(
+         "browser,navigation",
+         "BackForwardTransitionAnimationManagerAndroid::OnGestureStarted");

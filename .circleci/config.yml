@@ -2,7 +2,7 @@ version: 2.1
 parameters:
   raws_ubo_completed_seed:
     type: string
-    default: "e3b61bff10666c249f1d655825deda5babe9eb91"
+    default: "1ef8e072f18920420c8d642a0a6ddf081e9c88f8"
 jobs:
   raws-1538-ubo-apk:
     parameters:
@@ -23,14 +23,16 @@ jobs:
       - run:
           name: Verify experiment context and install archive tools
           command: |
+            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -s <<'RAWS_CI_SCRIPT'
             set -eu
             test "$CIRCLE_BRANCH" = "experiment/raws-1538-ubo-apk"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_COMPLETED_SEED" = "e3b61bff10666c249f1d655825deda5babe9eb91" || { echo "Required #1597 completed seed was not selected"; exit 1; }
+            test "$RAWS_UBO_COMPLETED_SEED" = "1ef8e072f18920420c8d642a0a6ddf081e9c88f8" || { echo "Required #1598 completed seed was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c 'import yaml'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml
             fi
+            RAWS_CI_SCRIPT
       - when:
           condition:
             not:
@@ -40,14 +42,14 @@ jobs:
                 at: .ubo-slices
             - run:
                 name: Stop cleanly if the APK already exists
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/build.py skip-if-done
+                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py skip-if-done python3 -u ci/experiments/raws-1538-ubo-apk/build.py skip-if-done
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
             - raws-final-receipt-v1-1okrnzzf7a7dVnuYH3RZUQh3v8ABzZh4G4yc4YAiROY=
       - run:
           name: Validate the #1396 baseline receipt
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
+          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
       - restore_cache:
           name: Restore exact read-only RawS baseline archive
           keys:
@@ -55,24 +57,38 @@ jobs:
       - run:
           name: Extract and verify exact #1396 baseline
           command: |
+            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -s <<'RAWS_CI_SCRIPT'
             python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
             python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
             echo "RESTORED_RAWS_BASELINE=#1396"
+            RAWS_CI_SCRIPT
       - when:
           condition:
             equal: [1, << parameters.slice >>]
           steps:
             - run:
                 name: Validate requested completed checkpoint producer
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/build.py verify-completed-seed
+                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py verify-completed-seed python3 -u ci/experiments/raws-1538-ubo-apk/build.py verify-completed-seed
             - restore_cache:
                 name: Restore the named completed experiment checkpoint
                 keys:
                   - raws-ubo-completed-v1-<< pipeline.parameters.raws_ubo_completed_seed >>
       - run:
           name: Apply corrected #1538 and build isolated ARM64 APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
+          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
           no_output_timeout: 45m
+      - store_artifacts:
+          path: .ubo-apk/RawS-Extensions-MV2-test.apk
+          destination: raws-1538-ubo-experiment/RawS-Extensions-MV2-test.apk
+      - store_artifacts:
+          path: .ubo-apk/apk-receipt.json
+          destination: raws-1538-ubo-experiment/apk-receipt.json
+      - store_artifacts:
+          path: artifacts
+          destination: raws-1538-ubo-experiment
+      - store_artifacts:
+          path: .ubo-ci-logs/build.log
+          destination: raws-1538-ubo-experiment/full-build.log
       - when:
           condition:
             not:
@@ -82,13 +98,13 @@ jobs:
                 root: .ubo-slices
                 paths:
                   - stage-<< parameters.slice >>
-      - store_artifacts:
-          path: artifacts
-          destination: raws-1538-ubo-experiment
       - run:
           name: Archive completed compile after publishing the verified APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
+          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py save-completed python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
           no_output_timeout: 15m
+      - store_artifacts:
+          path: .ubo-ci-logs/checkpoint.log
+          destination: raws-1538-ubo-experiment/checkpoint.log
       - save_cache:
           name: Save completed experiment checkpoint across workflows
           key: raws-ubo-completed-v1-{{ .Revision }}

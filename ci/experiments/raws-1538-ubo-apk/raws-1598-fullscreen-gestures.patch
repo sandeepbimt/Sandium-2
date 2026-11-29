@@ -1,0 +1,215 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+@@ -64,13 +64,16 @@
+         }
+         float dx = x - mX;
+         float dy = y - mY;
+-        if (Math.max(Math.abs(dx), Math.abs(dy)) >= mSlop) mMoved = true;
+-        if (mKind == Kind.NONE && Math.max(Math.abs(dx), Math.abs(dy)) >= mSlop) {
++        // A tap can move a few pixels as the finger lifts. Do not reveal the
++        // timeline until a horizontal motion is clearly a drag.
++        float horizontalSlop = horizontalSlop();
++        if (Math.abs(dx) >= horizontalSlop || Math.abs(dy) >= mSlop) mMoved = true;
++        if (mKind == Kind.NONE && mMoved) {
+             // Direction lock avoids volume changes from a predominantly horizontal seek.
+-            if (Math.abs(dx) > Math.abs(dy) * 1.2f) {
++            if (Math.abs(dx) >= horizontalSlop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                 if (!seekable) { cancel(); return NONE; }
+                 mKind = Kind.SEEK;
+-            } else if (Math.abs(dy) > Math.abs(dx) * 1.2f) {
++            } else if (Math.abs(dy) >= mSlop && Math.abs(dy) > Math.abs(dx) * 1.2f) {
+                 mKind = mX < mWidth / 2 ? Kind.BRIGHTNESS : Kind.VOLUME;
+             } else {
+                 return NONE;
+@@ -88,12 +91,13 @@
+         if (!mTracking) return NONE;
+         Result last = move(x, y, 1, seekable);
+         if (!mTracking) return NONE;
++        // Preserve an edge tap's side from DOWN, even if it grazes a zone boundary.
++        int zone = mX < mWidth / 3 ? -1 : mX > mWidth * 2 / 3 ? 1 : 0;
+         // Only an intentional center tap wakes the player controls.
+         boolean singleTap = !mMoved && mKind == Kind.NONE && timeMillis >= mDownTime
+                 && timeMillis - mDownTime <= 350
+-                && Math.abs(x - mX) < mSlop && Math.abs(y - mY) < mSlop;
+-        // Preserve gesture navigation's edge exclusion (applied on down).
+-        int zone = x < mWidth / 3 ? -1 : x > mWidth * 2 / 3 ? 1 : 0;
++                && Math.abs(x - mX) < (zone == 0 ? mSlop : horizontalSlop())
++                && Math.abs(y - mY) < mSlop;
+         boolean doubleTap = singleTap && seekable && zone != 0
+                 && zone == mPreviousTapZone && mPreviousTapTime >= 0
+                 && timeMillis > mPreviousTapTime
+@@ -123,6 +127,10 @@
+         return result;
+     }
+ 
++    private float horizontalSlop() {
++        return Math.max(2.5f * mSlop, 0.02f * mWidth);
++    }
++
+     public void forgetTap() {
+         mPreviousTapZone = 0;
+         mPreviousTapTime = -1;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+@@ -120,6 +120,11 @@
+         return position == null ? -1 : dragTarget(position, millis);
+     }
+ 
++    /** Delta after clamping against the same anchor and bounds as the committed seek. */
++    public long previewDragDelta(long targetMillis) {
++        return targetMillis >= 0 && mDragStartMillis >= 0 ? targetMillis - mDragStartMillis : 0;
++    }
++
+     @Override public void seekDraggedBy(long millis) {
+         MediaPosition position = seekablePosition();
+         if (position != null && millis != 0) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -700,11 +700,13 @@
+                 mTimeline.setProgress(progress);
+                 clearSkipText();
+                 hideControlsForGesture();
+-                mFeedback.setVisibility(View.GONE);
++                long seconds = Math.round(mAdapter.previewDragDelta(target) / 1000d);
++                mFeedback.setText(String.format(Locale.getDefault(), "%+d s", seconds));
++                mFeedback.setVisibility(View.VISIBLE);
+                 mSwipeTimeline.setProgress(progress);
+                 mSwipeTimeline.setVisibility(View.VISIBLE);
+             } else {
+-                clearSwipeTimeline();
++                clearFeedback();
+             }
+             return;
+         }
+diff --git a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
+--- a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
++++ b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
+@@ -9,6 +9,7 @@
+ 
+ #include "base/memory/weak_ptr.h"
+ #include "base/task/cancelable_task_tracker.h"
++#include "base/timer/timer.h"
+ #include "chrome/browser/ui/exclusive_access/exclusive_access_context.h"
+ #include "third_party/jni_zero/jni_zero.h"
+ 
+@@ -85,12 +86,16 @@
+   }
+ 
+   void DestroyAnyExclusiveAccessBubble();
++  void MaybeShowDeferredExitInstruction(
++      base::WeakPtr<content::WebContents> contents,
++      ExclusiveAccessBubbleParams params);
+ 
+   base::android::ScopedJavaGlobalRef<jobject> java_context_;
+   std::unique_ptr<ExclusiveAccessBubbleAndroid> exclusive_access_bubble_;
+   base::CancelableTaskTracker exclusive_access_bubble_cancelable_task_tracker_;
+   std::optional<base::CancelableTaskTracker::TaskId>
+       exclusive_access_bubble_destruction_task_id_;
++  base::OneShotTimer video_exit_instruction_timer_;
+   base::WeakPtrFactory<ExclusiveAccessContextAndroid> weak_ptr_factory_{
+       this};
+ };
+diff --git a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+--- a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
++++ b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+@@ -7,6 +7,7 @@
+ #include "base/functional/callback.h"
+ #include "base/notreached.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "base/time/time.h"
+ #include "chrome/android/chrome_jni_headers/ExclusiveAccessContext_jni.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/android/exclusive_access/exclusive_access_bubble_android.h"
+@@ -24,7 +25,8 @@
+ 
+ bool ShouldOmitVideoExitInstruction(content::WebContents* contents) {
+   return contents && !contents->IsBeingDestroyed() &&
+-         contents->HasActiveEffectivelyFullscreenVideo();
++         (contents->HasActiveEffectivelyFullscreenVideo() ||
++          contents->GetFullscreenVideoSize().has_value());
+ }
+ 
+ }  // namespace
+@@ -49,6 +51,7 @@
+ }
+ 
+ void ExclusiveAccessContextAndroid::Destroy(JNIEnv* env) {
++  video_exit_instruction_timer_.Stop();
+   Java_ExclusiveAccessContext_destroy(env, java_context_);
+ }
+ 
+@@ -74,9 +77,11 @@
+       fullscreen_tab_params.prefers_navigation_bar,
+       fullscreen_tab_params.prefers_status_bar);
+ 
++  video_exit_instruction_timer_.Stop();
+   auto params = ExclusiveAccessBubbleParams{origin, bubble_type};
++  auto* contents = GetWebContentsForExclusiveAccess();
+   if (IsPlainFullscreenExitInstruction(params) &&
+-      ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess())) {
++      ShouldOmitVideoExitInstruction(contents)) {
+     // The player is already fullscreen; only omit the teaching banner.
+     if (!exclusive_access_bubble_ ||
+         IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params())) {
+@@ -85,6 +90,20 @@
+     }
+     return;
+   }
++  // A wrapper's fullscreen request can reach the browser before its player
++  // publishes fullscreen-media state. Wait before painting a plain exit tip.
++  // A playing background video alone never qualifies for suppression.
++  if (IsPlainFullscreenExitInstruction(params) && contents &&
++      !contents->IsBeingDestroyed() &&
++      contents->GetCurrentlyPlayingVideoCount() > 0 &&
++      !exclusive_access_bubble_) {
++    video_exit_instruction_timer_.Start(
++        FROM_HERE, base::Milliseconds(650),
++        base::BindOnce(
++            &ExclusiveAccessContextAndroid::MaybeShowDeferredExitInstruction,
++            GetAsWeakPtr(), contents->GetWeakPtr(), params));
++    return;
++  }
+   if (!exclusive_access_bubble_) {
+     exclusive_access_bubble_ = std::make_unique<ExclusiveAccessBubbleAndroid>(
+         params, base::NullCallback(), java_context_);
+@@ -94,7 +113,19 @@
+   }
+ }
+ 
++void ExclusiveAccessContextAndroid::MaybeShowDeferredExitInstruction(
++    base::WeakPtr<content::WebContents> contents,
++    ExclusiveAccessBubbleParams params) {
++  if (!contents || contents->IsBeingDestroyed() || !contents->IsFullscreen() ||
++      contents.get() != GetWebContentsForExclusiveAccess() ||
++      ShouldOmitVideoExitInstruction(contents.get())) {
++    return;
++  }
++  UpdateExclusiveAccessBubble(params, base::NullCallback());
++}
++
+ void ExclusiveAccessContextAndroid::ExitFullscreen() {
++  video_exit_instruction_timer_.Stop();
+   JNIEnv* env = jni_zero::AttachCurrentThread();
+   Java_ExclusiveAccessContext_exitFullscreenModeForTab(env, java_context_);
+ }
+@@ -102,6 +133,17 @@
+ void ExclusiveAccessContextAndroid::UpdateExclusiveAccessBubble(
+     const ExclusiveAccessBubbleParams& params,
+     ExclusiveAccessBubbleHideCallback first_hide_callback) {
++  if (video_exit_instruction_timer_.IsRunning()) {
++    if (IsPlainFullscreenExitInstruction(params)) {
++      if (first_hide_callback) {
++        std::move(first_hide_callback)
++            .Run(ExclusiveAccessBubbleHideReason::kNotShown);
++      }
++      return;
++    }
++    // Higher-priority notices must never be delayed or replaced.
++    video_exit_instruction_timer_.Stop();
++  }
+   const bool omit_video_exit_instruction =
+       IsPlainFullscreenExitInstruction(params) &&
+       ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess());

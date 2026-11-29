@@ -315,6 +315,22 @@
     {
       "name": "raws-video-ToolbarPhone-top-parity.patch",
       "sha256": "9be9e86927929d373a3532027355d5068cd25098c3e12b20ef778bc30f345419"
+    },
+    {
+      "name": "raws-welcome-compact-permissions.patch",
+      "sha256": "b67a66153cd57aecd55a69c5a84e0143e50a338dce8881e2219e63c42afeb8e6"
+    },
+    {
+      "name": "raws-1598-fullscreen-gestures.patch",
+      "sha256": "985b43d694d5158c58cf5d3fa6888d7d329a63f428c750bfa87ba59243779de9"
+    },
+    {
+      "name": "raws-1598-keep-typed-home-edit-row.patch",
+      "sha256": "a7204456d55954a8fa423ae3c99659db34309610f6f84da2742d493254bb2978"
+    },
+    {
+      "name": "raws-web-back-to-home-no-snapshot-slide.patch",
+      "sha256": "4a478246d28e0e426043bd80063b76886e1d58ac898f3ef87d8d928af58352b1"
     }
   ],
   "paths": {
@@ -418,7 +434,7 @@
     },
     "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java": {
       "after": [
-        "82bfdd43581cc2d1de65be3c4f7b696c058c99b189704c2560180e18ab95bcc0"
+        "450dc58010853bf9bf5c4b6cebba701491be1899fc97823648093a228c4d6f04"
       ],
       "before": [
         "ada379859383af479464dda8f5d80c256b5858cb8d7fb059f5d526b2b2200cea"
@@ -1461,7 +1477,7 @@
         "4b5df89a4c564f032b46dca9cba2050d046db36bb66490de5d66814fa9256327"
       ],
       "after": [
-        "bf2a920d2b0b573b7713dc5bb3cae13feb861da46dd50a67672607302f04d1ce"
+        "48cc0e7bca5289c339227b47af736dc7a4bffa86dea8ad06c72404dd72572cac"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
@@ -1469,7 +1485,7 @@
         "2b76629230db8409313b1a8758866fbb0ebd5c5366dfdf86e4ac49f6102df6ab"
       ],
       "after": [
-        "a698cf3d3449d3f5febdbb40c704b2e7ff5c21f33720c62aa5189d7555f46c8d"
+        "4178bc76af2f49f72faff34fa51ddec837fbd3972be315c040fd215a67ac6518"
       ]
     },
     "components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java": {
@@ -1493,7 +1509,7 @@
         "8b7a64dae4d30ca49a71112f4f77cec8559552f8878c230f91cb354a62765af7"
       ],
       "after": [
-        "30803a657c7cbdb3abf2395eeeb7134be9dc25dc06df6290476bbc5525503aeb"
+        "3d42ace1748c3855a852f6f2ac76efa22cd3d72ddfa0619429b6b1be500edec9"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java": {
@@ -1501,7 +1517,7 @@
         "a4c83e16690d6519d32a163fb575e517da2d77ade1fec6df75761e8030e95804"
       ],
       "after": [
-        "db22251bf361aa72c3aa125c13b53e0eac276fcedc30ce51c3ee372b39b44086"
+        "025d785db9fd24674e82af259e06dd1805565b5f9485142b0804bf510edfba25"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java": {
@@ -1509,7 +1525,7 @@
         "66fa74a0575ceb59e617a59f2db97505074224077ac4cfed7d3bc33ae6d1597d"
       ],
       "after": [
-        "e3bfb926865e89bc8980ca98902bb16d97edb5f0017f44d83d5ccee888b5c196"
+        "29013be5d9b2aa6788598fe986458489dbc678603f2beb8ec814d071e08886ea"
       ]
     },
     "chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc": {
@@ -1517,7 +1533,7 @@
         "61abd2cccc3bdfd7c49ef24221e39c066f0b8fcc03d72fa8f48830ebdc136f35"
       ],
       "after": [
-        "64deeb12a24cd35c26322312fa4d321eed37a645f54d4a4699fa02feef228887"
+        "a29dcdb1916f4230b3da398cb40a4d1788b3ca9145a0c3f7e1d8aab2674ad82f"
       ]
     },
     "chrome/browser/ui/android/appmenu/internal/BUILD.gn": {
@@ -1550,6 +1566,38 @@
       ],
       "after": [
         "983d3b35820731689da2f2da46f73d827055b5fd05480a6b6e35b2e369e9dac8"
+      ]
+    },
+    "chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h": {
+      "before": [
+        "c1c491543ee609585351d1134da46dd4f6121d81f9a809e262ee65cf71919fd7"
+      ],
+      "after": [
+        "cab1588f8cd79ddfa83ab43063a2577b591b0ae987ae23cd21a096729fd88c20"
+      ]
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/SuggestionViewProperties.java": {
+      "before": [
+        "3112dd628d379ad0719a761d6576b33d93e9d3330f68d9b61a67b7cc4bde1b66"
+      ],
+      "after": [
+        "c9f20d975ad18d2609c2c5623c2826479a66ad1bf858a7bcd9d22171cf6630de"
+      ]
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/DropdownItemViewInfoListBuilder.java": {
+      "before": [
+        "686e57afa6ec398f1fe6da8bef59aa3f8c8de068f76d7f5739ee8980dd3626ca"
+      ],
+      "after": [
+        "4198821ec558c4924309a46ddeac1996adde9749e8be36d4a4eff81b4a35100f"
+      ]
+    },
+    "content/browser/navigation_transitions/back_forward_transition_animation_manager_android.cc": {
+      "before": [
+        "35c07055b0700aa5d0b9faf5993d94ced37f557289ebd531ce109781b8f2d32d"
+      ],
+      "after": [
+        "56f7e1739d64a8e4ccbb2b81968d641898c0b4f6bd29d61912f0789eabd119b3"
       ]
     }
   }

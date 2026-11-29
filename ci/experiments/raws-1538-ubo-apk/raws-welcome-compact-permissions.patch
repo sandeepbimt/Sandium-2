@@ -1,0 +1,37 @@
+diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -48,6 +48,8 @@
+     <string name="raws_setup_starting">Starting in %1$d…</string>
+     <string name="raws_setup_save_failed">Could not save setup. Please try again.</string>
+     <string name="raws_setup_ublock_title">uBlock Origin</string>
++    <string name="raws_setup_ublock_compact_summary">Optional blocker · &lt;PERMISSIONS_LINK&gt;Permissions&lt;/PERMISSIONS_LINK&gt;</string>
++    <string name="raws_setup_ublock_permissions_title">uBlock Origin permissions</string>
+     <string name="raws_setup_ublock_permissions">Optional content blocker. It can read and change data on all websites, access your tabs and browsing activity, block or redirect requests, change privacy settings, and store data. Tap Install to allow these permissions.</string>
+     <string name="raws_setup_ublock_install">Install uBlock Origin</string>
+     <string name="raws_setup_ublock_queued">Installs after you finish setup</string>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+@@ -925,7 +925,20 @@
+         title.setPaddingRelative(dp(12), dp(10), dp(12), 0);
+         title.setAccessibilityHeading(true);
+         group.addView(title);
+-        var disclosure = text(R.string.raws_setup_ublock_permissions, 13, SECONDARY);
++        var disclosure = text(R.string.raws_setup_ublock_compact_summary, 13, SECONDARY);
++        var context = requireContext();
++        disclosure.setText(SpanApplier.applySpans(
++                getString(R.string.raws_setup_ublock_compact_summary),
++                new SpanApplier.SpanInfo("<PERMISSIONS_LINK>", "</PERMISSIONS_LINK>",
++                        new ChromeClickableSpan(context, view -> {
++                            if (!isResumed() || mConfirmed) return;
++                            new AlertDialog.Builder(context)
++                                    .setTitle(R.string.raws_setup_ublock_permissions_title)
++                                    .setMessage(R.string.raws_setup_ublock_permissions)
++                                    .setPositiveButton(android.R.string.ok, null)
++                                    .show();
++                        }))));
++        disclosure.setMovementMethod(LinkMovementMethod.getInstance());
+         disclosure.setPaddingRelative(dp(12), dp(4), dp(12), dp(4));
+         group.addView(disclosure);
+         mWelcomeUblockCard = group;

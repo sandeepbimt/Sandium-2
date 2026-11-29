@@ -1,0 +1,59 @@
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/SuggestionViewProperties.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/SuggestionViewProperties.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/SuggestionViewProperties.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/SuggestionViewProperties.java
+@@ -24,6 +24,9 @@
+     /** Whether suggestion is a search suggestion. */
+     WritableBooleanPropertyKey IS_SEARCH_SUGGESTION = new WritableBooleanPropertyKey();
+ 
++    /** True only for the typed Home editing row; used by list projection, not rendering. */
++    WritableBooleanPropertyKey RAWS_TYPED_HOME_EDIT = new WritableBooleanPropertyKey();
++
+     /** The actual text content for the first line of text. */
+     @VisibleForTesting
+     WritableObjectPropertyKey<SuggestionSpannable> TEXT_LINE_1_TEXT =
+@@ -46,6 +49,7 @@
+             new PropertyKey[] {
+                 CONTENT_DESCRIPTION,
+                 IS_SEARCH_SUGGESTION,
++                RAWS_TYPED_HOME_EDIT,
+                 TEXT_LINE_1_TEXT,
+                 TEXT_LINE_1_WRAP,
+                 TEXT_LINE_2_TEXT,
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java
+@@ -194,7 +194,8 @@
+         applyTextColor(label, resources.getSuggestionPrimaryTextColor());
+         model.set(SuggestionViewProperties.TEXT_LINE_1_TEXT, label);
+         model.set(SuggestionViewProperties.TEXT_LINE_2_TEXT, null);
+-        if (typed.isEmpty()) return;
++        if (typed.isEmpty() || input.isInZeroPrefixContext()) return;
++        model.set(SuggestionViewProperties.RAWS_TYPED_HOME_EDIT, true);
+         setActionButtons(model, Arrays.asList(
+                 new Action(
+                         OmniboxDrawableState.forSmallIcon(resources, R.drawable.ic_content_copy,
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/DropdownItemViewInfoListBuilder.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/DropdownItemViewInfoListBuilder.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/DropdownItemViewInfoListBuilder.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/DropdownItemViewInfoListBuilder.java
+@@ -22,6 +22,7 @@
+ import org.chromium.chrome.browser.omnibox.suggestions.answer.AnswerSuggestionProcessor;
+ import org.chromium.chrome.browser.omnibox.suggestions.basic.BasicSuggestionProcessor;
+ import org.chromium.chrome.browser.omnibox.suggestions.basic.BasicSuggestionProcessor.BookmarkState;
++import org.chromium.chrome.browser.omnibox.suggestions.basic.SuggestionViewProperties;
+ import org.chromium.chrome.browser.omnibox.suggestions.clipboard.ClipboardSuggestionProcessor;
+ import org.chromium.chrome.browser.omnibox.suggestions.editurl.EditUrlSuggestionProcessor;
+ import org.chromium.chrome.browser.omnibox.suggestions.entity.EntitySuggestionProcessor;
+@@ -468,8 +469,11 @@
+ 
+     private static boolean isRawSBottomActionRow(DropdownItemViewInfo row) {
+         int type = row.processor.getViewTypeId();
+-        return type == OmniboxSuggestionUiType.EDIT_URL_SUGGESTION
+-                || type == OmniboxSuggestionUiType.CLIPBOARD_SUGGESTION;
++        // A genuine typed Home edit row belongs with typed search results.
++        // Do not drop it with zero-prefix current-page and clipboard rows.
++        return type == OmniboxSuggestionUiType.CLIPBOARD_SUGGESTION
++                || (type == OmniboxSuggestionUiType.EDIT_URL_SUGGESTION
++                        && !row.model.get(SuggestionViewProperties.RAWS_TYPED_HOME_EDIT));
+     }
+ 
+     private static @PositionalMode int getPositionalMode(boolean isFirstItem, boolean isLastItem) {

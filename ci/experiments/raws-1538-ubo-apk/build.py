@@ -21,18 +21,19 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'e3b61bff10666c249f1d655825deda5babe9eb91'
-COMPLETED_PRODUCER = 'e3b61bff10666c249f1d655825deda5babe9eb91'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6464383576
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '9d0fe8eb497441bed1cee9d693e4bca3a519205ea02b818102408beba1035938'
+PARENT = '1ef8e072f18920420c8d642a0a6ddf081e9c88f8'
+COMPLETED_PRODUCER = '1ef8e072f18920420c8d642a0a6ddf081e9c88f8'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6471026737
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '4b2eae03b545ee470ed2a28ac24873aec1d9cbbe062d93df4a84f29b02d38025'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
-FOLLOWUPS = 'dc23714cfd88b24ea56e743ca627f5aa35063c7a01b5e987c5484597a6fa045f'
+FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
 JOB = 'raws-1538-ubo-apk'
 RECIPE = 'ba0755150c15aba8ed53278aef717dcace3239235e7f6ae352fd74b768d79774'
 PATCH = '98711eb0f37e3111af828ca27bd7779946b3794433c7dcca3325c966c6c3d9b8'
 WORK = ROOT/'work/source'
 ART = ROOT/'artifacts'
+APK_ART = ROOT/'.ubo-apk'
 HANDOFF = ROOT/'.ubo-slices'
 COMPLETED = ROOT/'.ubo-completed'
 APK_NAME = 'RawS-Extensions-MV2-test.apk'
@@ -65,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~50') != BASE):
+            or git(ROOT,'rev-parse','HEAD~51') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -103,8 +104,8 @@ def save_completed():
         return
     if proof['status'] != 'done':
         raise ValueError('Refusing a completed archive without a finished compile')
-    apk = ART/APK_NAME
-    apk_receipt = ART/'apk-receipt.json'
+    apk = APK_ART/APK_NAME
+    apk_receipt = APK_ART/'apk-receipt.json'
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
@@ -277,7 +278,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified #1597 completed archive')
+            raise ValueError('Requested seed is not the verified #1598 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
@@ -333,8 +334,10 @@ def compile_apk():
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
     import shutil
-    shutil.copyfile(apk,ART/APK_NAME)
-    (ART/'apk-receipt.json').write_text(json.dumps({
+    APK_ART.mkdir(exist_ok=False)
+    staged_apk = APK_ART/'.apk.tmp'
+    shutil.copyfile(apk,staged_apk)
+    (APK_ART/'apk-receipt.json').write_text(json.dumps({
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'apk_sha256':file_sha(apk),
@@ -344,6 +347,7 @@ def compile_apk():
     proof = slice_identity(n)
     proof.update(output_dir=out.as_posix(), args_sha256=hashlib.sha256(args).hexdigest())
     slice_state.save(out,target,proof,'done',WORK)
+    staged_apk.replace(APK_ART/APK_NAME)
 
 
 if __name__ == '__main__':
