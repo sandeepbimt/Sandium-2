@@ -23,16 +23,14 @@ jobs:
       - run:
           name: Verify experiment context and install archive tools
           command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -s <<'RAWS_CI_SCRIPT'
-            set -eu
+            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
             test "$CIRCLE_BRANCH" = "experiment/raws-1538-ubo-apk"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "1ef8e072f18920420c8d642a0a6ddf081e9c88f8" || { echo "Required #1598 completed seed was not selected"; exit 1; }
-            if ! command -v zstd || ! python3 -c 'import yaml'; then
+            if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml
-            fi
-            RAWS_CI_SCRIPT
+            fi'
       - when:
           condition:
             not:
@@ -57,11 +55,9 @@ jobs:
       - run:
           name: Extract and verify exact #1396 baseline
           command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -s <<'RAWS_CI_SCRIPT'
-            python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
+            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
             python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1396"
-            RAWS_CI_SCRIPT
+            echo "RESTORED_RAWS_BASELINE=#1396"'
       - when:
           condition:
             equal: [1, << parameters.slice >>]
