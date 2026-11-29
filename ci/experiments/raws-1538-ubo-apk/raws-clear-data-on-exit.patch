@@ -1,0 +1,688 @@
+diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -653,6 +653,7 @@
+   "java/res/values/raws_global_shield_strings.xml",
+   "java/res/values/raws_main_settings_palette.xml",
+   "java/res/values/raws_main_settings_strings.xml",
++  "java/res/values/raws_clear_on_exit_strings.xml",
+   "java/res/values/raws_home_search_strings.xml",
+   "java/res/values/raws_welcome_palette.xml",
+   "java/res/xml/raws_protection_preferences.xml",
+diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -26,6 +26,7 @@
+   "java/src/org/chromium/chrome/browser/ChromeStrictMode.java",
+   "java/src/org/chromium/chrome/browser/ChromeStringConstants.java",
+   "java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java",
++  "java/src/org/chromium/chrome/browser/RawSClearOnExit.java",
+   "java/src/org/chromium/chrome/browser/ChromeTabbedActivity2.java",
+   "java/src/org/chromium/chrome/browser/ChromeWindow.java",
+   "java/src/org/chromium/chrome/browser/ConfirmQuitHelper.java",
+diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/AndroidManifest.xml
+--- a/chrome/android/java/AndroidManifest.xml
++++ b/chrome/android/java/AndroidManifest.xml
+@@ -1261,6 +1261,9 @@
+             android:foregroundServiceType="camera|microphone"
+             {% endif %}
+             android:exported="false"/>
++        <service android:name="org.chromium.chrome.browser.RawSClearOnExit$TaskRemovalService"
++            android:exported="false"
++            android:stopWithTask="false"/>
+         <service android:name="org.chromium.chrome.browser.GracefulShutdownService"
+             android:foregroundServiceType="shortService|dataSync"
+             android:exported="false"/>
+diff --git a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+new file mode 100644
+--- /dev/null
++++ b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="raws_clear_on_exit_title">Clear data on exit</string>
++    <string name="raws_clear_on_exit_note">Choose what gets cleared when you use Exit in the last Sandium window. Android Recents cleanup works only when Android reports the removal. Going Home does not clear anything. Interrupted cleanup is retried on your next exit. Select nothing to turn off.</string>
++    <string name="raws_clear_on_exit_history">Browsing history</string>
++    <string name="raws_clear_on_exit_site_data">Cookies and site data (signs you out)</string>
++    <string name="raws_clear_on_exit_cache">Cached images and files</string>
++    <string name="raws_clear_on_exit_passwords">Saved passwords (including account passwords)</string>
++    <string name="raws_clear_on_exit_autofill">Autofill form data</string>
++    <string name="raws_clear_on_exit_site_settings">Site settings</string>
++    <string name="raws_clear_on_exit_progress">Clearing selected browsing data…</string>
++    <string name="raws_clear_on_exit_failed">Some selected data could not be cleared. You can retry using Exit.</string>
++    <string name="raws_clear_on_exit_other_window">Data was not cleared because Sandium is open in another window.</string>
++    <string name="raws_clear_on_exit_save_failed">Couldn’t save the Clear data on exit setting.</string>
++</resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -1776,6 +1776,11 @@
+         }
+ 
+         super.onResumeWithNative();
++        if (RawSClearOnExit.isAvailable(this)
++                && mSupportedProfileType != SupportedProfileType.OFF_THE_RECORD
++                && ProfileManager.isInitialized()) {
++            RawSClearOnExit.onBrowserResumed(this, getOriginalProfile());
++        }
+         observeRawSSetupHome();
+         if ("io.github.sandeepbimt.raws".equals(getPackageName())) {
+             if (mRawSFullscreenVideo == null) {
+@@ -4603,6 +4608,14 @@
+     }
+ 
+     @Override
++    public void finishAndRemoveTask() {
++        // A programmatic task finish (e.g. forced-incognito redirect) is not a
++        // Recents gesture. Menu Exit already runs its own checked cleanup path.
++        RawSClearOnExit.beforeProgrammaticTaskRemoval(this);
++        super.finishAndRemoveTask();
++    }
++
++    @Override
+     public boolean onMenuOrKeyboardAction(
+             final int id,
+             boolean fromMenu,
+@@ -4619,9 +4632,12 @@
+         if (id == R.id.raws_exit_menu_id) {
+             if (fromMenu && "io.github.sandeepbimt.raws".equals(getPackageName())
+                     && !isFinishing() && !isDestroyed()) {
+-                // Close only this Android browser task. Do not clear data or kill the process.
+-                // Chromium's normal stop/flush lifecycle owns tab persistence.
+-                finishAndRemoveTask();
++                if (mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD
++                        || !ProfileManager.isInitialized()) {
++                    finishAndRemoveTask();
++                } else {
++                    RawSClearOnExit.exitFromMenu(this, getOriginalProfile());
++                }
+             }
+             return true;
+         }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java b/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
+new file mode 100644
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
+@@ -0,0 +1,377 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.Service;
++import android.content.ComponentName;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.os.Handler;
++import android.os.IBinder;
++import android.os.Looper;
++import android.widget.Toast;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.Preference;
++
++import org.chromium.base.ApplicationStatus;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++import org.chromium.chrome.browser.browsing_data.BrowsingDataBridge;
++import org.chromium.chrome.browser.profiles.Profile;
++import org.chromium.chrome.browser.profiles.ProfileManager;
++
++import java.util.List;
++
++/** Explicit-exit deletion, with a durable narrow retry for an observed task removal. */
++@NullMarked
++public final class RawSClearOnExit {
++    private static final String PREFS = "raws_clear_on_exit_v1";
++    private static final String PROFILE = "profile";
++    private static final String SELECTED = "selected";
++    private static final String PENDING_PROFILE = "pending_profile";
++    private static final String PENDING_MASK = "pending_mask";
++    private static final String PENDING_CUTOFF = "pending_cutoff";
++    private static final int[] LABELS = {
++        R.string.raws_clear_on_exit_history,
++        R.string.raws_clear_on_exit_site_data,
++        R.string.raws_clear_on_exit_cache,
++        R.string.raws_clear_on_exit_passwords,
++        R.string.raws_clear_on_exit_autofill,
++        R.string.raws_clear_on_exit_site_settings
++    };
++    private static final int ALL = (1 << LABELS.length) - 1;
++    private static int sArmedTask = -1;
++    private static @Nullable ComponentName sArmedComponent;
++    private static @Nullable String sArmedScope;
++    private static boolean sClearing;
++
++    private RawSClearOnExit() {}
++
++    public static boolean isAvailable(Context context) {
++        return "io.github.sandeepbimt.raws".equals(context.getPackageName());
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++    }
++
++    private static int selected(SharedPreferences prefs, String scope) {
++        if (scope.isEmpty() || !scope.equals(prefs.getString(PROFILE, ""))) return 0;
++        return prefs.getInt(SELECTED, 0) & ALL;
++    }
++
++    private static int pending(SharedPreferences prefs, String scope) {
++        if (scope.isEmpty() || !scope.equals(prefs.getString(PENDING_PROFILE, ""))) return 0;
++        if (prefs.getLong(PENDING_CUTOFF, 0) <= 0) return 0;
++        return prefs.getInt(PENDING_MASK, 0) & ALL;
++    }
++
++    private static void clearPending(SharedPreferences.Editor editor) {
++        editor.remove(PENDING_PROFILE)
++                .remove(PENDING_MASK)
++                .remove(PENDING_CUTOFF);
++    }
++
++    public static Preference createPreference(Context context, Profile profile) {
++        Preference row = new Preference(context);
++        row.setKey("raws_clear_on_exit");
++        row.setTitle(R.string.raws_clear_on_exit_title);
++        row.setSummary(R.string.raws_clear_on_exit_note);
++        row.setPersistent(false);
++        row.setOnPreferenceClickListener(
++                ignored -> {
++                    String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
++                    if (scope.isEmpty() || sClearing) return true;
++                    SharedPreferences state = prefs(context);
++                    int current = selected(state, scope);
++                    boolean[] choices = new boolean[LABELS.length];
++                    CharSequence[] items = new CharSequence[LABELS.length];
++                    for (int i = 0; i < LABELS.length; ++i) {
++                        items[i] = context.getText(LABELS[i]);
++                        choices[i] = (current & (1 << i)) != 0;
++                    }
++                    new AlertDialog.Builder(context, R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                            .setTitle(R.string.raws_clear_on_exit_title)
++                            .setMultiChoiceItems(
++                                    items, choices, (dialog, i, checked) -> choices[i] = checked)
++                            .setNegativeButton(android.R.string.cancel, null)
++                            .setPositiveButton(
++                                    android.R.string.ok,
++                                    (dialog, which) -> {
++                                        int mask = 0;
++                                        for (int i = 0; i < choices.length; ++i) {
++                                            if (choices[i]) mask |= 1 << i;
++                                        }
++                                        SharedPreferences.Editor editor =
++                                                state.edit().putString(PROFILE, scope)
++                                                        .putInt(SELECTED, mask);
++                                        if (mask == 0 && pending(state, scope) != 0) {
++                                            clearPending(editor);
++                                        }
++                                        if (!editor.commit()) {
++                                            Toast.makeText(context,
++                                                    R.string.raws_clear_on_exit_save_failed,
++                                                    Toast.LENGTH_SHORT).show();
++                                        } else if (mask == 0) {
++                                            disarm(context);
++                                        } else {
++                                            armFromSettings(context, scope);
++                                        }
++                                    })
++                            .show();
++                    return true;
++                });
++        return row;
++    }
++
++    static void onBrowserResumed(ChromeTabbedActivity activity, Profile profile) {
++        String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
++        SharedPreferences state = prefs(activity);
++        if (selected(state, scope) == 0) return;
++        // A normal start/resume is never an exit. Some Chromium deletion
++        // backends have no timestamp and could affect this new live session.
++        // A journal left by Android is replayed only on a later verified exit.
++        arm(activity, scope);
++    }
++
++    static void exitFromMenu(ChromeTabbedActivity activity, Profile profile) {
++        String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
++        SharedPreferences state = prefs(activity);
++        int mask = selected(state, scope);
++        if (mask == 0) {
++            activity.finishAndRemoveTask();
++            return;
++        }
++        if (sClearing) return;
++        if (!onlyThisTask(activity, activity.getTaskId())) {
++            Toast.makeText(activity, R.string.raws_clear_on_exit_other_window,
++                    Toast.LENGTH_SHORT).show();
++            activity.finishAndRemoveTask();
++            return;
++        }
++        long cutoff = System.currentTimeMillis();
++        disarm(activity);
++        Toast.makeText(activity, R.string.raws_clear_on_exit_progress, Toast.LENGTH_SHORT).show();
++        Runnable finish = () -> {
++            if (!activity.isDestroyed() && !activity.isFinishing()) {
++                activity.finishAndRemoveTask();
++            }
++        };
++        // Complete older failures first. An explicit new Exit also authorizes the
++        // current selection up to now; succeeding on the old record is not enough.
++        Runnable clearCurrent = () -> {
++            if (activity.isDestroyed() || activity.isFinishing()) return;
++            if (!onlyThisTask(activity, activity.getTaskId())) {
++                reportFailure(activity);
++                return;
++            }
++            if (!journal(state, scope, mask, cutoff)) {
++                reportFailure(activity);
++                return;
++            }
++            runPending(activity, profile, scope, finish, true);
++        };
++        if (pending(state, scope) == 0) {
++            clearCurrent.run();
++        } else {
++            runPending(activity, profile, scope, clearCurrent, true);
++        }
++    }
++
++    private static boolean journal(
++            SharedPreferences state, String scope, int categories, long cutoff) {
++        String oldScope = state.getString(PENDING_PROFILE, "");
++        if (!scope.equals(oldScope) && !oldScope.isEmpty()) return false;
++        if (pending(state, scope) != 0 || categories == 0 || cutoff <= 0) return false;
++        return state.edit().putString(PENDING_PROFILE, scope)
++                .putInt(PENDING_MASK, categories)
++                .putLong(PENDING_CUTOFF, cutoff)
++                .commit();
++    }
++
++    private static void runPending(
++            Context context,
++            Profile profile,
++            String scope,
++            @Nullable Runnable afterSuccess,
++            boolean showFailure) {
++        Context app = context.getApplicationContext();
++        SharedPreferences state = prefs(app);
++        int categories = pending(state, scope);
++        long cutoff = state.getLong(PENDING_CUTOFF, 0);
++        if (sClearing || categories == 0) return;
++        sClearing = true;
++        BrowsingDataBridge.getForProfile(profile).clearRawSExitData(
++                categories, cutoff, failed -> {
++                    int failedSelected = failed & categories;
++                    SharedPreferences.Editor editor = state.edit();
++                    if (failedSelected == 0) {
++                        clearPending(editor);
++                    } else {
++                        editor.putInt(PENDING_MASK, failedSelected);
++                    }
++                    boolean saved = editor.commit();
++                    sClearing = false;
++                    if (!saved || failedSelected != 0) {
++                        if (showFailure) reportFailure(app);
++                        return;
++                    }
++                    if (afterSuccess != null) afterSuccess.run();
++                });
++    }
++
++    private static void reportFailure(Context context) {
++        Toast.makeText(context, R.string.raws_clear_on_exit_failed, Toast.LENGTH_LONG).show();
++    }
++
++    private static boolean noOtherRunningActivity(int taskId) {
++        if (!ApplicationStatus.isInitialized()) return false;
++        for (Activity activity : ApplicationStatus.getRunningActivities()) {
++            if (!activity.isDestroyed() && !activity.isFinishing()
++                    && activity.getTaskId() != taskId) return false;
++        }
++        return true;
++    }
++
++    private static ActivityManager.@Nullable RecentTaskInfo soleTask(Context app, int taskId) {
++        ActivityManager manager = app.getSystemService(ActivityManager.class);
++        if (manager == null || taskId < 0) return null;
++        try {
++            List<ActivityManager.AppTask> tasks = manager.getAppTasks();
++            if (tasks.size() != 1) return null;
++            ActivityManager.RecentTaskInfo info = tasks.get(0).getTaskInfo();
++            return info.taskId == taskId ? info : null;
++        } catch (RuntimeException deniedOrRemoved) {
++            return null;
++        }
++    }
++
++    private static boolean onlyThisTask(Context app, int taskId) {
++        return soleTask(app, taskId) != null && noOtherRunningActivity(taskId);
++    }
++
++    private static void armFromSettings(Context context, String scope) {
++        if (!ApplicationStatus.isInitialized()) return;
++        for (Activity activity : ApplicationStatus.getRunningActivities()) {
++            if (activity instanceof ChromeTabbedActivity chrome
++                    && !chrome.isDestroyed() && !chrome.isFinishing()) {
++                arm(chrome, scope);
++                return;
++            }
++        }
++    }
++
++    private static void arm(ChromeTabbedActivity activity, String scope) {
++        Context app = activity.getApplicationContext();
++        int taskId = activity.getTaskId();
++        ActivityManager.RecentTaskInfo info = soleTask(app, taskId);
++        if (info == null || info.baseIntent == null || !noOtherRunningActivity(taskId)) {
++            disarm(app);
++            return;
++        }
++        ComponentName root = info.baseIntent.getComponent();
++        if (root == null || !app.getPackageName().equals(root.getPackageName())) return;
++        sArmedTask = taskId;
++        sArmedComponent = root;
++        sArmedScope = scope;
++        try {
++            app.startService(new Intent(app, TaskRemovalService.class));
++        } catch (IllegalStateException | SecurityException unavailable) {
++            // Android may decline a background service. Never infer exit.
++            clearArmed();
++        }
++    }
++
++    private static void clearArmed() {
++        sArmedTask = -1;
++        sArmedComponent = null;
++        sArmedScope = null;
++    }
++
++    static void beforeProgrammaticTaskRemoval(Activity activity) {
++        if (sArmedTask >= 0 && sArmedTask == activity.getTaskId()) {
++            disarm(activity);
++        }
++    }
++
++    private static void disarm(Context context) {
++        clearArmed();
++        Context app = context.getApplicationContext();
++        app.stopService(new Intent(app, TaskRemovalService.class));
++    }
++
++    private static boolean noAppTasks(Context context) {
++        ActivityManager manager = context.getSystemService(ActivityManager.class);
++        if (manager == null) return false;
++        try {
++            return manager.getAppTasks().isEmpty();
++        } catch (RuntimeException unavailable) {
++            return false;
++        }
++    }
++
++    /** Receives only a real platform task-removal signal; never a pause/stop/timeout heuristic. */
++    public static final class TaskRemovalService extends Service {
++        @Override
++        public @Nullable IBinder onBind(Intent intent) {
++            return null;
++        }
++
++        @Override
++        public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
++            return START_NOT_STICKY;
++        }
++
++        @Override
++        public void onTaskRemoved(Intent rootIntent) {
++            int taskId = sArmedTask;
++            ComponentName root = sArmedComponent;
++            String scope = sArmedScope;
++            if (taskId < 0 || root == null || scope == null
++                    || !root.equals(rootIntent.getComponent())) return;
++            long cutoff = System.currentTimeMillis();
++            if (noAppTasks(this)) {
++                handleRemoval(taskId, scope, cutoff);
++            } else if (onlyThisTask(this, taskId)) {
++                // Some devices still list the departing task during delivery.
++                // Re-check once for THIS callback, never from pause or a cold start.
++                new Handler(Looper.getMainLooper())
++                        .postDelayed(() -> handleRemoval(taskId, scope, cutoff), 250);
++            }
++        }
++
++        private void handleRemoval(int taskId, String scope, long cutoff) {
++            if (sArmedTask != taskId || !scope.equals(sArmedScope)
++                    || !noAppTasks(this) || !noOtherRunningActivity(taskId) || sClearing
++                    || !ProfileManager.isInitialized()) return;
++
++            Profile profile = ProfileManager.getLastUsedRegularProfile();
++            String currentScope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
++            if (!scope.equals(currentScope)) return;
++            Context app = getApplicationContext();
++            SharedPreferences state = prefs(app);
++            int categories = selected(state, scope);
++            clearArmed();
++            stopSelf();
++            if (categories == 0) return;
++            Runnable clearCurrent = () -> {
++                if (!noAppTasks(app) || !noOtherRunningActivity(taskId)) return;
++                if (journal(state, scope, categories, cutoff)) {
++                    runPending(app, profile, scope, null, false);
++                }
++            };
++            if (pending(state, scope) == 0) {
++                clearCurrent.run();
++            } else {
++                runPending(app, profile, scope, clearCurrent, false);
++            }
++        }
++    }
++}
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -34,6 +34,7 @@
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
++import org.chromium.chrome.browser.RawSClearOnExit;
+ import org.chromium.chrome.browser.enterprise.util.ManagedBrowserUtils;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.incognito.reauth.IncognitoReauthSettingSwitchPreference;
+@@ -178,6 +179,12 @@
+         mIncognitoLockSettings.setUpIncognitoReauthPreference(getActivity());
+ 
+         maybeShowAdvancedProtectionSection();
++        if (RawSClearOnExit.isAvailable(requireContext()) && !getProfile().isOffTheRecord()) {
++            var screen = getPreferenceScreen();
++            if (screen != null) {
++                screen.addPreference(RawSClearOnExit.createPreference(requireContext(), getProfile()));
++            }
++        }
+ 
+         Preference safeBrowsingPreference = findPreference(PREF_SAFE_BROWSING);
+         safeBrowsingPreference.setSummary(
+diff --git a/chrome/browser/android/browsing_data/browsing_data_bridge.cc b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+--- a/chrome/browser/android/browsing_data/browsing_data_bridge.cc
++++ b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+@@ -4,6 +4,7 @@
+ 
+ #include <jni.h>
+ #include <stddef.h>
++#include <stdint.h>
+ 
+ #include <memory>
+ #include <set>
+@@ -17,7 +18,9 @@
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/memory/scoped_refptr.h"
++#include "base/scoped_observation.h"
+ #include "base/supports_user_data.h"
++#include "base/time/time.h"
+ #include "base/trace_event/trace_event.h"
+ #include "base/values.h"
+ #include "chrome/browser/android/browsing_data/browsing_data_model_android_holder.h"
+@@ -29,6 +32,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sync/sync_service_factory.h"
+ #include "chrome/common/channel_info.h"
++#include "chrome/common/pref_names.h"
+ #include "components/browsing_data/content/android/browsing_data_model_android.h"
+ #include "components/browsing_data/content/browsing_data_model.h"
+ #include "components/browsing_data/core/browsing_data_utils.h"
+@@ -63,6 +67,52 @@
+   Java_OnClearBrowsingDataListener_onBrowsingDataCleared(env, callback);
+ }
+ 
++// Bit order is shared with the RawS Clear Data on Exit settings UI. Exact retry
++// masks are narrowed to the failed categories; stock manual clearing is separate.
++constexpr uint64_t kRawSExitDataMasks[] = {
++    chrome_browsing_data_remover::DATA_TYPE_HISTORY,
++    chrome_browsing_data_remover::DATA_TYPE_SITE_DATA,
++    BrowsingDataRemover::DATA_TYPE_CACHE,
++    chrome_browsing_data_remover::DATA_TYPE_PASSWORDS |
++        chrome_browsing_data_remover::DATA_TYPE_ACCOUNT_PASSWORDS,
++    chrome_browsing_data_remover::DATA_TYPE_FORM_DATA,
++    chrome_browsing_data_remover::DATA_TYPE_CONTENT_SETTINGS,
++};
++constexpr int kRawSExitCategories = (1 << 6) - 1;
++
++class RawSExitCleanupObserver : public BrowsingDataRemover::Observer {
++ public:
++  RawSExitCleanupObserver(BrowsingDataRemover* remover,
++                          const JavaRef<jobject>& callback,
++                          int categories,
++                          int rejected_categories)
++      : callback_(callback),
++        categories_(categories),
++        rejected_categories_(rejected_categories) {
++    observation_.Observe(remover);
++  }
++
++  void OnBrowsingDataRemoverDone(uint64_t failures) override {
++    int failed_categories = rejected_categories_;
++    for (int i = 0; i < 6; ++i) {
++      if ((categories_ & (1 << i)) && (failures & kRawSExitDataMasks[i])) {
++        failed_categories |= 1 << i;
++      }
++    }
++    observation_.Reset();
++    Java_RawSExitCleanupCallback_onExitCleanupComplete(
++        AttachCurrentThread(), callback_, failed_categories);
++    delete this;
++  }
++
++ private:
++  ScopedJavaGlobalRef<jobject> callback_;
++  const int categories_;
++  const int rejected_categories_;
++  base::ScopedObservation<BrowsingDataRemover, BrowsingDataRemover::Observer>
++      observation_{this};
++};
++
+ PrefService* GetPrefService(Profile* profile) {
+   return profile->GetOriginalProfile()->GetPrefs();
+ }
+@@ -112,6 +162,53 @@
+ }
+ 
+ }  // namespace
++
++static std::string JNI_BrowsingDataBridge_GetRawSExitScope(JNIEnv* env,
++                                                           Profile* profile) {
++  if (!profile || profile->IsOffTheRecord() || profile->ShutdownStarted()) {
++    return {};
++  }
++  return profile->GetPath().BaseName().AsUTF8Unsafe();
++}
++
++static void JNI_BrowsingDataBridge_ClearRawSExitData(
++    JNIEnv* env,
++    Profile* profile,
++    int32_t categories,
++    int64_t cutoff_millis,
++    const JavaRef<jobject>& callback) {
++  if (!profile || profile->IsOffTheRecord() || profile->ShutdownStarted() ||
++      categories <= 0 || (categories & ~kRawSExitCategories) ||
++      cutoff_millis <= 0) {
++    Java_RawSExitCleanupCallback_onExitCleanupComplete(env, callback,
++                                                        categories);
++    return;
++  }
++  int rejected_categories = 0;
++  // Follow the upstream supervised/managed history deletion restriction.
++  if ((categories & 1) &&
++      !profile->GetPrefs()->GetBoolean(prefs::kAllowDeletingBrowserHistory)) {
++    rejected_categories = 1;
++    categories &= ~1;
++  }
++  uint64_t remove_mask = 0;
++  for (int i = 0; i < 6; ++i) {
++    if (categories & (1 << i)) {
++      remove_mask |= kRawSExitDataMasks[i];
++    }
++  }
++  if (!remove_mask) {
++    Java_RawSExitCleanupCallback_onExitCleanupComplete(env, callback,
++                                                       rejected_categories);
++    return;
++  }
++  BrowsingDataRemover* remover = profile->GetBrowsingDataRemover();
++  remover->RemoveAndReply(
++      base::Time(), base::Time::FromMillisecondsSinceUnixEpoch(cutoff_millis),
++      remove_mask, BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB,
++      new RawSExitCleanupObserver(remover, callback, categories,
++                                  rejected_categories));
++}
+ 
+ static void JNI_BrowsingDataBridge_ClearBrowsingData(
+     JNIEnv* env,
+diff --git a/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java b/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+--- a/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
++++ b/chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java
+@@ -30,6 +30,25 @@
+     public interface OnClearBrowsingDataListener {
+         @CalledByNative
+         void onBrowsingDataCleared();
++    }
++
++    /** Reports the selected categories whose native deletion did not complete. */
++    public interface RawSExitCleanupCallback {
++        @CalledByNative
++        void onExitCleanupComplete(int failedCategories);
++    }
++
++    /** Stable scope for the regular profile; this is never a website or cookie value. */
++    public String getRawSExitScope() {
++        ThreadUtils.assertOnUiThread();
++        return BrowsingDataBridgeJni.get().getRawSExitScope(mProfile);
++    }
++
++    /** Clear only the selected categories through the recorded exit timestamp. */
++    public void clearRawSExitData(
++            int categories, long cutoffMillis, RawSExitCleanupCallback callback) {
++        ThreadUtils.assertOnUiThread();
++        BrowsingDataBridgeJni.get().clearRawSExitData(mProfile, categories, cutoffMillis, callback);
+     }
+ 
+     /** Interface for a class that is fetching important site information. */
+@@ -237,6 +256,15 @@
+ 
+     @NativeMethods
+     public interface Natives {
++        @JniType("std::string")
++        String getRawSExitScope(@JniType("Profile*") Profile profile);
++
++        void clearRawSExitData(
++                @JniType("Profile*") Profile profile,
++                int categories,
++                long cutoffMillis,
++                RawSExitCleanupCallback callback);
++
+         void clearBrowsingData(
+                 @JniType("Profile*") Profile profile,
+                 @Nullable OnClearBrowsingDataListener callback,

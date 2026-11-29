@@ -1,0 +1,590 @@
+diff --git a/chrome/android/java/res/layout/raws_global_shield_sheet.xml b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -46,6 +46,29 @@
+                 <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/raws_shields_third_party_cookies" android:enabled="false" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingVertical="4dp" android:gravity="start|center_vertical" android:textAlignment="viewStart" android:id="@+id/raws_shields_block_cookies" />
+             </FrameLayout>
+             <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
++            <FrameLayout android:id="@+id/raws_shields_no_history_row"
++                android:layout_width="match_parent" android:layout_height="wrap_content"
++                android:minHeight="48dp" android:visibility="gone">
++                <TextView android:id="@+id/raws_shields_no_history_label"
++                    android:layout_width="match_parent" android:layout_height="wrap_content"
++                    android:layout_gravity="center_vertical" android:gravity="center_vertical"
++                    android:text="@string/raws_no_history_site_title" android:textSize="16sp"
++                    android:textColor="@color/raws_shields_text" android:minHeight="48dp"
++                    android:paddingStart="16dp" android:paddingEnd="96dp"
++                    android:paddingVertical="4dp" android:importantForAccessibility="no" />
++                <com.google.android.material.materialswitch.MaterialSwitch
++                    android:id="@+id/raws_shields_no_history"
++                    style="@style/Widget.Sandium.ShieldsSwitch"
++                    android:layout_width="match_parent" android:layout_height="match_parent"
++                    android:minHeight="48dp" android:paddingHorizontal="16dp"
++                    android:paddingVertical="4dp"
++                    android:contentDescription="@string/raws_no_history_site_title" />
++            </FrameLayout>
++            <View android:id="@+id/raws_shields_no_history_divider"
++                android:layout_width="match_parent" android:layout_height="1dp"
++                android:layout_marginHorizontal="16dp"
++                android:background="@color/raws_shields_divider"
++                android:importantForAccessibility="no" android:visibility="gone" />
+             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_shred" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_shred" />
+         </LinearLayout>
+         <LinearLayout android:id="@+id/raws_group_dns" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+diff --git a/chrome/android/java/res/values/raws_global_shield_strings.xml b/chrome/android/java/res/values/raws_global_shield_strings.xml
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -216,4 +216,8 @@
+     <string name="raws_ad_picker_end_preview">Edit</string>
+     <string name="raws_ad_picker_save">Save</string>
+     <string name="raws_ad_picker_save_count">Save (%1$d)</string>
++    <string name="raws_no_history_title">No History</string>
++    <string name="raws_no_history_summary">Stop saving new visits on all sites. Existing history and sign-ins are kept.</string>
++    <string name="raws_no_history_site_title">No history for %1$s</string>
++    <string name="raws_no_history_site_global">No history on all sites</string>
+ </resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -86,6 +86,7 @@
+ @NullMarked
+ public class PrivacySettings extends ChromeBaseSettingsFragment
+         implements Preference.OnPreferenceChangeListener {
++    private static final String PREF_RAWS_NO_HISTORY_ALL_SITES = "raws.no_history.all_sites";
+     private static final String PREF_CAN_MAKE_PAYMENT = "can_make_payment";
+     private static final String PREF_PRELOAD_PAGES = "preload_pages";
+     private static final String PREF_HTTPS_FIRST_MODE = "https_first_mode";
+@@ -142,6 +143,19 @@
+         mPageTitle.set(getString(R.string.prefs_privacy_security));
+ 
+         SettingsUtils.addPreferencesFromResource(this, R.xml.privacy_preferences);
++        var noHistory = new ChromeSwitchPreference(requireContext(), null);
++        noHistory.setKey(PREF_RAWS_NO_HISTORY_ALL_SITES);
++        noHistory.setTitle(R.string.raws_no_history_title);
++        noHistory.setSummary(R.string.raws_no_history_summary);
++        noHistory.setPersistent(false);
++        noHistory.setOrder(1);
++        var userPrefs = UserPrefs.get(getProfile());
++        noHistory.setChecked(userPrefs.getBoolean(PREF_RAWS_NO_HISTORY_ALL_SITES));
++        noHistory.setOnPreferenceChangeListener((preference, value) -> {
++            userPrefs.setBoolean(PREF_RAWS_NO_HISTORY_ALL_SITES, Boolean.TRUE.equals(value));
++            return true;
++        });
++        getPreferenceScreen().addPreference(noHistory);
+ 
+         Preference privacyGuidePreference = findPreference(PREF_PRIVACY_GUIDE);
+         // Record the launch of PG from the S&P link-row entry point
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -61,6 +61,7 @@
+ import org.chromium.components.content_settings.CookieControlsObserver;
+ import org.chromium.components.content_settings.CookieControlsState;
+ import org.chromium.components.embedder_support.util.Origin;
++import org.chromium.components.user_prefs.UserPrefs;
+ import org.chromium.content_public.browser.NavigationHandle;
+ import org.chromium.content_public.browser.WebContents;
+ import org.chromium.ui.interpolators.Interpolators;
+@@ -154,6 +155,7 @@
+         configureDarkPages();
+         mCookieSwitch = mContent.findViewById(R.id.raws_shields_block_cookies);
+         configureCookies();
++        configureSiteNoHistory();
+         mClearSiteData = mContent.findViewById(R.id.raws_shields_shred);
+         configureClearSiteData();
+         configureElementActions();
+@@ -439,6 +441,56 @@
+         });
+     }
+ 
++    private void configureSiteNoHistory() {
++        var tab = mSiteTab;
++        var url = mCommittedSiteUrl;
++        if (tab == null || url == null || !stillOwnsSite()) return;
++        var profile = tab.getProfile();
++        if (!profile.isNativeInitialized() || profile.isOffTheRecord()) return;
++        String host = url.getHost();
++        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
++        if (host.isEmpty() || host.indexOf('\n') >= 0) return;
++        final String currentHost = host;
++
++        var prefs = UserPrefs.get(profile);
++        final String globalPref = "raws.no_history.all_sites";
++        final String hostsPref = "raws.no_history.hosts";
++        SwitchCompat toggle = mContent.findViewById(R.id.raws_shields_no_history);
++        TextView label = mContent.findViewById(R.id.raws_shields_no_history_label);
++        mContent.findViewById(R.id.raws_shields_no_history_row).setVisibility(View.VISIBLE);
++        mContent.findViewById(R.id.raws_shields_no_history_divider).setVisibility(View.VISIBLE);
++        Runnable render = () -> {
++            boolean global = prefs.getBoolean(globalPref);
++            boolean local = java.util.Arrays.asList(prefs.getString(hostsPref).split("\n"))
++                    .contains(currentHost);
++            int title = global ? R.string.raws_no_history_site_global
++                               : R.string.raws_no_history_site_title;
++            String titleText = global ? label.getContext().getString(title)
++                                      : label.getContext().getString(title, currentHost);
++            label.setText(titleText);
++            toggle.setContentDescription(titleText);
++            toggle.setChecked(global || local);
++            renderSiteSwitchEditability(toggle, R.id.raws_shields_no_history_label,
++                    !global && stillOwnsSite());
++        };
++        render.run();
++        toggle.setOnClickListener(view -> {
++            if (!isCurrent() || !stillOwnsSite()) return;
++            if (!prefs.getBoolean(globalPref)) {
++                var hosts = new java.util.TreeSet<String>(
++                        java.util.Arrays.asList(prefs.getString(hostsPref).split("\n")));
++                hosts.remove("");
++                if (toggle.isChecked()) {
++                    hosts.add(currentHost);
++                } else {
++                    hosts.remove(currentHost);
++                }
++                prefs.setString(hostsPref, String.join("\n", hosts));
++            }
++            render.run();
++        });
++    }
++
+     private void configureCookies() {
+         if (mSiteTab == null || mSiteWebContents == null || !stillOwnsSite()) return;
+         var profile = mSiteTab.getProfile();
+diff --git a/chrome/browser/history/history_service_factory.cc b/chrome/browser/history/history_service_factory.cc
+--- a/chrome/browser/history/history_service_factory.cc
++++ b/chrome/browser/history/history_service_factory.cc
+@@ -4,10 +4,16 @@
+ 
+ #include "chrome/browser/history/history_service_factory.h"
+ 
++#include <string>
++#include <string_view>
++
++#include "base/functional/bind.h"
++#include "build/build_config.h"
+ #include "chrome/browser/bookmarks/bookmark_model_factory.h"
+ #include "chrome/browser/history/chrome_history_client.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/common/channel_info.h"
++#include "chrome/common/pref_names.h"
+ #include "components/history/content/browser/content_visit_delegate.h"
+ #include "components/history/content/browser/history_database_helper.h"
+ #include "components/history/core/browser/history_database_params.h"
+@@ -15,8 +21,41 @@
+ #include "components/history/core/common/pref_names.h"
+ #include "components/keyed_service/core/service_access_type.h"
+ #include "components/prefs/pref_service.h"
++#include "url/gurl.h"
+ 
+ namespace {
++
++#if BUILDFLAG(IS_ANDROID)
++bool ShouldRecordRawSLocalVisit(const PrefService* prefs, const GURL& url) {
++  if (prefs->GetBoolean(prefs::kRawSNoHistoryAllSites)) {
++    return false;
++  }
++  if (!url.SchemeIsHTTPOrHTTPS()) {
++    return true;
++  }
++  const std::string& hosts = prefs->GetString(prefs::kRawSNoHistoryHosts);
++  if (hosts.empty()) {
++    return true;
++  }
++  std::string_view host = url.host();
++  if (host.ends_with('.')) {
++    host.remove_suffix(1);
++  }
++  // Match an entire canonical host only, not arbitrary host substrings.
++  std::string_view remaining = hosts;
++  while (!remaining.empty()) {
++    const auto newline = remaining.find('\n');
++    if (!host.empty() && remaining.substr(0, newline) == host) {
++      return false;
++    }
++    if (newline == std::string_view::npos) {
++      break;
++    }
++    remaining.remove_prefix(newline + 1);
++  }
++  return true;
++}
++#endif
+ 
+ std::unique_ptr<KeyedService> BuildHistoryService(
+     content::BrowserContext* context) {
+@@ -25,6 +64,14 @@
+           BookmarkModelFactory::GetForBrowserContext(context)),
+       std::make_unique<history::ContentVisitDelegate>(context),
+       /*device_info_tracker=*/nullptr, /*local_device_info_provider=*/nullptr);
++#if BUILDFLAG(IS_ANDROID)
++  // Used only on the HistoryService UI sequence. Its keyed service shuts down
++  // before the owning profile's preferences.
++  history_service->SetLocalVisitFilter(
++      base::BindRepeating(
++          &ShouldRecordRawSLocalVisit,
++          base::Unretained(Profile::FromBrowserContext(context)->GetPrefs())));
++#endif
+   history_service->Init(history::HistoryDatabaseParamsForPath(
+       context->GetPath(), chrome::GetChannel()));
+   return history_service;
+diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/history/history_tab_helper.cc
+--- a/chrome/browser/history/history_tab_helper.cc
++++ b/chrome/browser/history/history_tab_helper.cc
+@@ -482,6 +482,9 @@
+ 
+ void HistoryTabHelper::OnPasswordStateUpdated(
+     sessions::SerializedNavigationEntry::PasswordState password_state) {
++  if (local_history_blocked_for_document_) {
++    return;
++  }
+   if (history::HistoryService* hs = GetHistoryService()) {
+     NavigationEntry* entry =
+         web_contents()->GetController().GetLastCommittedEntry();
+@@ -501,6 +504,9 @@
+   }
+ 
+   if (navigation_handle->IsInPrimaryMainFrame()) {
++    if (!navigation_handle->IsSameDocument()) {
++      local_history_blocked_for_document_ = false;
++    }
+     is_loading_ = true;
+     num_title_changes_ = 0;
+   } else if (!navigation_handle->IsInMainFrame() &&
+@@ -558,10 +564,33 @@
+       web_contents()->GetLastCommittedURL(), timestamp,
+       last_committed->GetUniqueID(), navigation_handle);
+ 
++  // Save the actual URL/context for policy checks even when the public URL
++  // was rewritten, or when speculative history is flushed later.
++  if (add_page_args.url != navigation_handle->GetURL()) {
++    add_page_args.additional_local_policy_url = navigation_handle->GetURL();
++  }
++  if (!navigation_handle->IsInPrimaryMainFrame()) {
++    add_page_args.local_policy_primary_frame_url =
++        web_contents()->GetLastCommittedURL();
++  }
++  if (auto* history_service = GetHistoryService();
++      history_service && !history_service->CanRecordLocalVisit(add_page_args)) {
++    if (navigation_handle->IsInPrimaryMainFrame()) {
++      local_history_blocked_for_document_ = true;
++    }
++    cached_navigation_state_.reset();
++    history_service->ClearCachedDataForContextID(
++        history::ContextIDForWebContents(web_contents()));
++    return;
++  }
++
+   if (!IsEligibleTab(add_page_args)) {
+     return;
+   }
+ 
++  if (navigation_handle->IsInPrimaryMainFrame()) {
++    local_history_blocked_for_document_ = false;
++  }
+   UpdateHistoryForNavigation(add_page_args);
+ 
+   if (add_page_args.response_code_category ==
+@@ -611,6 +640,9 @@
+ 
+ void HistoryTabHelper::OnLanguageDetermined(
+     const translate::LanguageDetectionDetails& details) {
++  if (local_history_blocked_for_document_) {
++    return;
++  }
+   if (history::HistoryService* hs = GetHistoryService()) {
+     NavigationEntry* entry =
+         web_contents()->GetController().GetLastCommittedEntry();
+@@ -624,6 +656,9 @@
+ }
+ 
+ void HistoryTabHelper::TitleWasSet(NavigationEntry* entry) {
++  if (local_history_blocked_for_document_) {
++    return;
++  }
+   if (!entry) {
+     return;
+   }
+@@ -640,7 +675,7 @@
+   if (is_loading_ || (base::TimeTicks::Now() - last_load_completion_ <
+                       history::GetTitleSettingWindow())) {
+     history::HistoryService* hs = GetHistoryService();
+-    if (hs) {
++    if (hs && hs->CanRecordLocalVisit(entry->GetURL())) {
+       hs->SetPageTitle(entry->GetVirtualURL(), entry->GetTitleForDisplay());
+       ++num_title_changes_;
+     }
+diff --git a/chrome/browser/history/history_tab_helper.h b/chrome/browser/history/history_tab_helper.h
+--- a/chrome/browser/history/history_tab_helper.h
++++ b/chrome/browser/history/history_tab_helper.h
+@@ -125,6 +125,8 @@
+   // True after navigation to a page is complete and the page is currently
+   // loading. Only applies to the main frame of the page.
+   bool is_loading_ = false;
++  // A blocked primary document must not update existing visit metadata.
++  bool local_history_blocked_for_document_ = false;
+ 
+   // Number of title changes since the loading of the navigation started.
+   int num_title_changes_ = 0;
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2054,6 +2054,8 @@
+   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
+ #if BUILDFLAG(IS_ANDROID)
+   sandium::ElementColorRuleStore::RegisterPrefs(registry);
++  registry->RegisterBooleanPref(prefs::kRawSNoHistoryAllSites, false);
++  registry->RegisterStringPref(prefs::kRawSNoHistoryHosts, std::string());
+ #endif
+   // User prefs. Please keep this list alphabetized.
+   AccessibilityLabelsService::RegisterProfilePrefs(registry);
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -29,6 +29,13 @@
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+ namespace prefs {
++
++#if BUILDFLAG(IS_ANDROID)
++// Local user options. These do not modify the managed history policy.
++inline constexpr char kRawSNoHistoryAllSites[] = "raws.no_history.all_sites";
++// Newline-delimited canonical HTTP(S) host names, with no URLs or timestamps.
++inline constexpr char kRawSNoHistoryHosts[] = "raws.no_history.hosts";
++#endif
+ 
+ // *************** PROFILE PREFS ***************
+ // These are attached to the user profile
+diff --git a/components/history/core/browser/history_service.cc b/components/history/core/browser/history_service.cc
+--- a/components/history/core/browser/history_service.cc
++++ b/components/history/core/browser/history_service.cc
+@@ -17,7 +17,9 @@
+ 
+ #include "components/history/core/browser/history_service.h"
+ 
++#include <algorithm>
+ #include <functional>
++#include <optional>
+ #include <vector>
+ 
+ #include "base/command_line.h"
+@@ -74,6 +76,15 @@
+ 
+ namespace history {
+ 
++namespace {
++
++bool IsLocalVisitSource(VisitSource source) {
++  return source == SOURCE_BROWSED || source == SOURCE_EXTENSION ||
++         source == SOURCE_ACTOR;
++}
++
++}  // namespace
++
+ // These values are logged to UMA. Entries should not be renumbered and
+ // numeric values should never be reused. Please keep in sync with
+ // "PageTransitionForVisitedLinks" in tools/metrics/histograms/enums.xml.
+@@ -261,6 +272,9 @@
+   TRACE_EVENT0("browser", "HistoryService::SetKeywordSearchTermsForURL");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!CanRecordLocalVisit(url)) {
++    return;
++  }
+   ScheduleTask(PRIORITY_UI,
+                base::BindOnce(&HistoryBackend::SetKeywordSearchTermsForURL,
+                               history_backend_, url, keyword_id, term));
+@@ -649,10 +663,68 @@
+       /*top_level_url=*/url, /*frame_url=*/url));
+ }
+ 
++void HistoryService::SetLocalVisitFilter(LocalVisitFilter filter) {
++  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  local_visit_filter_ = std::move(filter);
++}
++
++bool HistoryService::CanRecordLocalVisit(const GURL& url) const {
++  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  return !local_visit_filter_ || local_visit_filter_.Run(url);
++}
++
++bool HistoryService::CanRecordLocalVisit(const HistoryAddPageArgs& args) const {
++  // Explicit imports/synced visits are not browsing performed on this device.
++  if (!local_visit_filter_ || !IsLocalVisitSource(args.visit_source)) {
++    return true;
++  }
++  // Never save a partial server-redirect chain containing a hidden host.
++  return CanRecordLocalVisit(args.url) &&
++         (!args.additional_local_policy_url ||
++          CanRecordLocalVisit(*args.additional_local_policy_url)) &&
++         (!args.local_policy_primary_frame_url ||
++          CanRecordLocalVisit(*args.local_policy_primary_frame_url)) &&
++         std::ranges::all_of(args.redirects, [this](const GURL& redirect) {
++           return CanRecordLocalVisit(redirect);
++         });
++}
++
+ void HistoryService::AddPage(HistoryAddPageArgs add_page_args) {
+   TRACE_EVENT0("browser", "HistoryService::AddPage");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++
++  if (!CanRecordLocalVisit(add_page_args)) {
++    if (add_page_args.context_id) {
++      ClearCachedDataForContextID(add_page_args.context_id);
++    }
++    return;
++  }
++
++  // Admission-only URLs must not reach the backend or visited-link delegate.
++  add_page_args.additional_local_policy_url.reset();
++  add_page_args.local_policy_primary_frame_url.reset();
++
++  // Preserve an unrelated destination, but neither its explicit source URLs
++  // nor inferred visit/task linkage may identify a No History source.
++  const auto protected_source = [this](const std::optional<GURL>& url) {
++    return url && !CanRecordLocalVisit(*url);
++  };
++  if (local_visit_filter_ && IsLocalVisitSource(add_page_args.visit_source) &&
++      (protected_source(add_page_args.top_level_url) ||
++       protected_source(add_page_args.frame_url) ||
++       !CanRecordLocalVisit(add_page_args.referrer) ||
++       (add_page_args.opener && !CanRecordLocalVisit(add_page_args.opener->url)))) {
++    if (add_page_args.context_id) {
++      ClearCachedDataForContextID(add_page_args.context_id);
++    }
++    add_page_args.referrer = GURL();
++    add_page_args.top_level_url.reset();
++    add_page_args.frame_url.reset();
++    add_page_args.opener.reset();
++    add_page_args.context_annotations.reset();
++    add_page_args.did_replace_entry = false;
++  }
+ 
+   if (!CanAddURL(add_page_args.url)) {
+     return;
+@@ -758,6 +830,9 @@
+   TRACE_EVENT0("browser", "HistoryService::SetPageTitle");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!CanRecordLocalVisit(url)) {
++    return;
++  }
+   ScheduleTask(PRIORITY_NORMAL, base::BindOnce(&HistoryBackend::SetPageTitle,
+                                                history_backend_, url, title));
+ }
+@@ -769,6 +844,9 @@
+   TRACE_EVENT0("browser", "HistoryService::UpdateWithPageEndTime");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!CanRecordLocalVisit(url)) {
++    return;
++  }
+   ScheduleTask(
+       PRIORITY_NORMAL,
+       base::BindOnce(&HistoryBackend::UpdateWithPageEndTime, history_backend_,
+@@ -782,6 +860,9 @@
+   TRACE_EVENT0("browser", "HistoryService::SetPageLanguageForVisit");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!CanRecordLocalVisit(url)) {
++    return;
++  }
+   ScheduleTask(
+       PRIORITY_NORMAL,
+       base::BindOnce(&HistoryBackend::SetPageLanguageForVisit, history_backend_,
+@@ -796,6 +877,9 @@
+   TRACE_EVENT0("browser", "HistoryService::SetPasswordStateForVisit");
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!CanRecordLocalVisit(url)) {
++    return;
++  }
+   ScheduleTask(PRIORITY_NORMAL,
+                base::BindOnce(&HistoryBackend::SetPasswordStateForVisit,
+                               history_backend_, context_id, nav_entry_id, url,
+@@ -879,7 +963,8 @@
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+   // Filter out unwanted URLs.
+-  if (!CanAddURL(url)) {
++  if (!CanAddURL(url) ||
++      (IsLocalVisitSource(visit_source) && !CanRecordLocalVisit(url))) {
+     return;
+   }
+ 
+@@ -914,11 +999,24 @@
+   DCHECK(backend_runner_) << "History service being called after cleanup";
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+ 
++  std::optional<URLRows> filtered;
++  if (local_visit_filter_ && IsLocalVisitSource(visit_source)) {
++    filtered.emplace();
++    for (const auto& row : info) {
++      if (CanRecordLocalVisit(row.url())) {
++        filtered->push_back(row);
++      }
++    }
++    if (filtered->empty()) {
++      return;
++    }
++  }
++  const URLRows& allowed = filtered ? *filtered : info;
+   // Inform the VisitDelegate of the URLs
+-  if (!info.empty() && visit_delegate_) {
++  if (!allowed.empty() && visit_delegate_) {
+     std::vector<GURL> urls;
+-    urls.reserve(info.size());
+-    for (const auto& row : info) {
++    urls.reserve(allowed.size());
++    for (const auto& row : allowed) {
+       urls.push_back(row.url());
+     }
+     visit_delegate_->AddURLs(urls);
+@@ -929,7 +1027,7 @@
+ 
+   ScheduleTask(PRIORITY_NORMAL,
+                base::BindOnce(&HistoryBackend::AddPagesWithDetails,
+-                              history_backend_, info, visit_source));
++                              history_backend_, allowed, visit_source));
+ }
+ 
+ base::CancelableTaskTracker::TaskId HistoryService::GetFavicon(
+diff --git a/components/history/core/browser/history_service.h b/components/history/core/browser/history_service.h
+--- a/components/history/core/browser/history_service.h
++++ b/components/history/core/browser/history_service.h
+@@ -213,6 +213,13 @@
+   // All AddPage variants end up here.
+   void AddPage(HistoryAddPageArgs add_page_args);
+ 
++  // Optional embedder policy, evaluated on the service/UI sequence only. This
++  // filters new local visits, not history queries, imports or deletion.
++  using LocalVisitFilter = base::RepeatingCallback<bool(const GURL&)>;
++  void SetLocalVisitFilter(LocalVisitFilter filter);
++  bool CanRecordLocalVisit(const GURL& url) const;
++  bool CanRecordLocalVisit(const HistoryAddPageArgs& args) const;
++
+   // Adds an entry for the specified url without creating a visit. This should
+   // only be used when bookmarking a page, otherwise the row leaks in the
+   // history db (it never gets cleaned).
+@@ -1230,6 +1237,7 @@
+ 
+   // The history client, may be null when testing.
+   std::unique_ptr<HistoryClient> history_client_;
++  LocalVisitFilter local_visit_filter_;
+ 
+   // The history service will inform its VisitDelegate of URLs recorded and
+   // removed from the history database. This may be null during testing.
+diff --git a/components/history/core/browser/history_types.h b/components/history/core/browser/history_types.h
+--- a/components/history/core/browser/history_types.h
++++ b/components/history/core/browser/history_types.h
+@@ -1406,6 +1406,10 @@
+   std::optional<Opener> opener;
+   std::optional<int64_t> bookmark_id;
+   std::optional<std::string> app_id;
++  // Browser-side admission only, for deferred local navigation writes and
++  // never consumed by the history backend.
++  std::optional<GURL> additional_local_policy_url;
++  std::optional<GURL> local_policy_primary_frame_url;
+   std::optional<VisitContextAnnotations::OnVisitFields> context_annotations;
+   // `actor_task_id` represents the id of the acting actor task, if it exists.
+   // Id value generated at time of actor task creation.

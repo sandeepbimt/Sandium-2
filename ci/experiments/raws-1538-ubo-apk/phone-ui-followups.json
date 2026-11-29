@@ -111,6 +111,14 @@
     {
       "name": "visible-bfcache-between-critical-events.patch",
       "sha256": "004dc4d19091e9f53f8f1c29fedaaa47fdf6d0562a946f82cb9f42efd454ccdb"
+    },
+    {
+      "name": "raws-no-history.patch",
+      "sha256": "b50f5cbff6328e34f74a533d84cdf8579cd354b0656825deed01387e6a91360a"
+    },
+    {
+      "name": "raws-clear-data-on-exit.patch",
+      "sha256": "018d506853fc85db12cdccc7333d075712016ea6fbc89212720e7ea3892a9b0b"
     }
   ],
   "paths": {
@@ -358,7 +366,7 @@
         "00511555b11dbd3a69abf1036db2585030ff3384a7f799ec63677904c62c1e1b"
       ],
       "after": [
-        "8b0e270e4949b1fc03dc7917469b85156647b956d8960df2bc1e06d6c454c98d"
+        "91b981790675646a87e44d99b9d578062248c1a2c2d4d501e7e9a29150ffe04b"
       ]
     },
     "chrome/android/java/res/values/raws_main_settings_strings.xml": {
@@ -374,7 +382,7 @@
         "2ae47d872794d7996e5f5f2fc4032b557d3445505e25d6bb264b0d2c94771dce"
       ],
       "after": [
-        "7cdf18fd89f3d60fe7beb784a7e4159e40f3bc3d6715d419bc4272b9fa3d6b1b"
+        "3e63eb29ae4f850c6a009f62c43d0e2dc85f5669a6e6a8230c78006c24514282"
       ]
     },
     "chrome/renderer/raws_element_picker_donor.h": {
@@ -446,7 +454,7 @@
         "b8d169f77bfc0b9eecedb7caadb98e28237e42b36ac0541b9622e42c16ca2194"
       ],
       "after": [
-        "71e3eb8739d4dbb77748306a0621191e009975ee40f84ce9de1e0f190396fac8"
+        "a521526d5b9cfad0a562ca0b2d74298ecb544da0b23ad736413b5c6fe8153b15"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
@@ -454,7 +462,7 @@
         "36f5295bd7bcb532b94a22e98e681a36b13a74857484b75b87f157730a386089"
       ],
       "after": [
-        "d55dc61146ea544494109d40f9e0f0889c0ca6019e224526738f3fae1adb54ff"
+        "c802542228bc6e12be1c6cd5ce6e8e920f9219aed48edb7ecc9e314bdab5d925"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java": {
@@ -503,6 +511,134 @@
       ],
       "after": [
         "a8a2b06a8304bd546df5ba9a9ba6cca213440ca5cb9d865d6515e73249390d58"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java": {
+      "before": [
+        "3db9614c8341324b88ab169891981f559eeb48cba7c1235394e106ddf072795e"
+      ],
+      "after": [
+        "16ecd19c4a003a1f636a7fe2a28e812664c6044622ba2b837ffbe4d7b92ba98f"
+      ]
+    },
+    "chrome/browser/history/history_service_factory.cc": {
+      "before": [
+        "613fbdd7e281047b9a3ccfd6590b89969f5cc1d63790e6276217dd02a70704ba"
+      ],
+      "after": [
+        "4ffdc58d10910f87bf37d1669905f0f932d524e85771ba88b8f7fe6f6796c23b"
+      ]
+    },
+    "chrome/browser/history/history_tab_helper.cc": {
+      "before": [
+        "d8f50f1c308dfd6fc940cc28395fb9e15983a31fdbcf1c205daee90c743fb1eb"
+      ],
+      "after": [
+        "cc557c411eb8302a600619f1ae3ca91453e3b39c8da11227e1f37ff28065d415"
+      ]
+    },
+    "chrome/browser/history/history_tab_helper.h": {
+      "before": [
+        "3756fe18c54ea2f40d8313d17a373eb6d78165f90790b72e5a6d10f138c7dc10"
+      ],
+      "after": [
+        "14dcbc4fc08ecea9ad2373c6781e6e99a7959b6debb732c25aa6585ce9b24eee"
+      ]
+    },
+    "chrome/browser/prefs/browser_prefs.cc": {
+      "before": [
+        "2e7e4daf9cd5738ecc47c285416178ee19d8f8ddf06e3992556b1564b7090934"
+      ],
+      "after": [
+        "c0167fb4fc709963162f04e4ecfe402a0ba7ddb1c9e484cd2bcbc6c7c46637b8"
+      ]
+    },
+    "chrome/common/pref_names.h": {
+      "before": [
+        "ec97aedf833a765ebcb4fd8bdc1639be0e7e8792fe13a6abd3c5d3df2c32bed0"
+      ],
+      "after": [
+        "f2ed347bceeb6414369e55ce9a4e23538f8463904b24de95eb06a6630382285e"
+      ]
+    },
+    "components/history/core/browser/history_service.cc": {
+      "before": [
+        "64e970e4a4d579f16ec2b2c76c6e95c3a74d59365b8bb0a856842231cd807798"
+      ],
+      "after": [
+        "a147c514efb23e0903541a1668a48a3ef6bdb372deee395e746d702c46b47886"
+      ]
+    },
+    "components/history/core/browser/history_service.h": {
+      "before": [
+        "afc82a818186ec3b14b4a5c93b46164ff9e898dc324cd281c8bc13dabd8cd412"
+      ],
+      "after": [
+        "b617316ea2de41440da040181bcd570e2c709b4ad112769d9749c1496dd992a7"
+      ]
+    },
+    "components/history/core/browser/history_types.h": {
+      "before": [
+        "a22f448f9032810b7fd7de699b85e8094ddbe49e34940638dfb4f12c969736f1"
+      ],
+      "after": [
+        "60db999e4954a764a1303490b05cae6ac171c6f9a2ece5cc5b35bb86fdf9c3cb"
+      ]
+    },
+    "chrome/android/chrome_java_resources.gni": {
+      "before": [
+        "d75aa8dc99ce759d3ee01e14e9b7ee9f5864c4bf6e6f66ba9bb4171fee5fa9dc"
+      ],
+      "after": [
+        "ae66653baebf4c5d699938c0d9a3a9f35dfef278f54472f1dc322ac22dc45cc3"
+      ]
+    },
+    "chrome/android/chrome_java_sources.gni": {
+      "before": [
+        "51644ae957fc4a486ac76bde0dc3a6881fd7b88ea4569155a21bbd49e0f4dd80"
+      ],
+      "after": [
+        "639bf5952e4a744591c79dd79a769092c7cbbf618d6ca0d2ce692fa3f6137675"
+      ]
+    },
+    "chrome/android/java/AndroidManifest.xml": {
+      "before": [
+        "a9a9fc6d5087e5594894a63765043386a78e2fe1b9e8cc67881eec01e3a4da25"
+      ],
+      "after": [
+        "dced23902b94bd3ba06b752c277403192a3548b218fa7c82763c4d912d653c34"
+      ]
+    },
+    "chrome/android/java/res/values/raws_clear_on_exit_strings.xml": {
+      "before": [
+        null
+      ],
+      "after": [
+        "f5b083529bfae1da0028473b7beb9fdfcdc9377802501abbcb195d9404295f05"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java": {
+      "before": [
+        null
+      ],
+      "after": [
+        "62ba4da941fa5549df443ebffb875aacfe83fe977e177ed4e448b708a3b1de4c"
+      ]
+    },
+    "chrome/browser/android/browsing_data/browsing_data_bridge.cc": {
+      "before": [
+        "8c8709a254e345447c106ca8e940cd5741a3ec42a2415f571d83b9f659cf60b1"
+      ],
+      "after": [
+        "109e906ec58bf7d8d8516531b698503fdb11ec773644f251f87e29524e9833dd"
+      ]
+    },
+    "chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java": {
+      "before": [
+        "b49a1cbb2096d8ef7b01d24e8ad308ef26670d0f59553170c429204d0439b025"
+      ],
+      "after": [
+        "cec56ce8595576c486c7a25e85c027acaa91caeed330de5acd86ead24276b1d5"
       ]
     }
   }
