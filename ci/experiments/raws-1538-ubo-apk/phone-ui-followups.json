@@ -183,6 +183,18 @@
     {
       "name": "welcome-ublock-combined-local.patch",
       "sha256": "bdd4c35483f2b1a2dc728f18c101e638e99b2c0fb20a67fcd2e14465818755e0"
+    },
+    {
+      "name": "raws-fingerprint-seed-m158-compile-fix.patch",
+      "sha256": "292eca6d23732a0025f0b0d2630748fa374e803a72a5ebf13a35bc7edd8fa7a0"
+    },
+    {
+      "name": "raws-main-lens-distance-motion.patch",
+      "sha256": "860068329d5c0e3b2cb1e05e46e98ec2699a0cb857439cec2b3f569450700ca9"
+    },
+    {
+      "name": "raws-toolbar-live-controls-motion.patch",
+      "sha256": "0fbb75285bd4a15d2b432e1f87140938f1c03356d09f7ef6de86eddd441023ab"
     }
   ],
   "paths": {
@@ -313,7 +325,7 @@
         "140a9577c4a3512afc8be2804649614f3abf924be73c817d162e635d8906decc"
       ],
       "after": [
-        "2d038881d85a2ec722109452baf060086a1a50241533443fcc90e60b70747d9a"
+        "67683f87a524429ec98d5a63e98a24a069aa09fd1ad2edd8070ef70698698bd0"
       ]
     },
     "components/omnibox/browser/autocomplete_result.cc": {
@@ -449,7 +461,7 @@
         "2ae47d872794d7996e5f5f2fc4032b557d3445505e25d6bb264b0d2c94771dce"
       ],
       "after": [
-        "6a22450f74eedabb86db939d4a94267f01518261e8f8eedd488c6c6c9550d476"
+        "99252560a759fe3d3139f9d1163d8bb1b1fd25bd4e119fdb2e8902073f9060e0"
       ]
     },
     "chrome/renderer/raws_element_picker_donor.h": {
@@ -961,7 +973,7 @@
         null
       ],
       "after": [
-        "c54f69d0855ddec8d4e66bb81c9893e70d3acdd213706c9ea55504a58042b80f"
+        "509f8eed1277d30d3a473d136c8d19a1f4d9b062c61fa130ed146b0ade7cc049"
       ]
     },
     "content/browser/renderer_host/render_frame_host_impl.cc": {
@@ -1338,6 +1350,22 @@
       ],
       "after": [
         "a698cf3d3449d3f5febdbb40c704b2e7ff5c21f33720c62aa5189d7555f46c8d"
+      ]
+    },
+    "components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java": {
+      "before": [
+        "a702aebe54f31ae8a21e7126e0b21c5e56373c013e75ea5adb182667626ee4ca"
+      ],
+      "after": [
+        "bc196a314a44b5d41ecee1989639074fbe93beccd8a22af57bfc86e93cc69e8b"
+      ]
+    },
+    "components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java": {
+      "before": [
+        "ddc9e24345302d3d63d23ebc2f9eadc38c595d108dbb10033f9b4f1baa215a30"
+      ],
+      "after": [
+        "491c723138726ab782d92ef1aeea9788b16819b784f373460c09605c34460be1"
       ]
     }
   }

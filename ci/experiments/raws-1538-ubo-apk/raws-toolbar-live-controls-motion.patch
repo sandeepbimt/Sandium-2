@@ -1,0 +1,287 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index 1c7fa18ea6d3b361c6e777db3f86162f065e7537..e284a5301eb7545fa6a73e85b13f5a9435bdca5c 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -7,6 +7,7 @@ package org.chromium.chrome.browser.toolbar.top;
+ import static org.chromium.build.NullUtil.assumeNonNull;
+ 
+ import android.animation.Animator;
++import android.animation.AnimatorListenerAdapter;
+ import android.animation.AnimatorSet;
+ import android.animation.ObjectAnimator;
+ import android.animation.TimeInterpolator;
+@@ -46,6 +47,8 @@ import android.view.MotionEvent;
+ import android.view.View;
+ import android.view.ViewDebug;
+ import android.view.ViewGroup;
++import android.view.WindowInsets;
++import android.view.WindowInsetsAnimation;
+ import android.view.ViewOutlineProvider;
+ import android.view.ViewStub;
+ import android.widget.Button;
+@@ -193,6 +196,13 @@ public class ToolbarPhone extends ToolbarLayout
+     private @Nullable PopupWindow mRawSQuickActionsPopup;
+     private boolean mRawSQuickActionsClosing;
+     private int mRawSQuickActionsMotionGeneration;
++    private @Nullable ValueAnimator mRawSChromeReveal;
++    private boolean mRawSImeClosing;
++    private @Nullable WindowInsetsAnimation mRawSImeCloseAnimation;
++    private boolean mRawSControlsReturning;
++    private float mRawSControlsAlpha = 1f;
++    private float mRawSImeRevealStart = 1f;
++    private @Nullable GURL mRawSActiveDashboardUrl;
+     private @Nullable Button mRawSQuickForward;
+     private @Nullable Runnable mRawSQuickNewTab;
+     private @Nullable Runnable mRawSQuickSwitchTabs;
+@@ -247,6 +257,7 @@ public class ToolbarPhone extends ToolbarLayout
+                             && !navigation.isSameDocument()) {
+                         clearRawSSoftWebColor();
+                         refreshRawSSoftBacking();
++                        updateRawSDashboardMotion();
+                     }
+                 }
+ 
+@@ -304,6 +315,8 @@ public class ToolbarPhone extends ToolbarLayout
+         var tab = getToolbarDataProvider().getTab();
+         if (tab != null && tab.isDestroyed()) tab = null;
+         if (mRawSPageObservedTab != tab) {
++            resetRawSChromeReveal();
++            mRawSActiveDashboardUrl = null;
+             dismissRawSQuickActions();
+             clearRawSSoftWebColor();
+             if (mRawSPageObservedTab != null) {
+@@ -403,6 +416,7 @@ public class ToolbarPhone extends ToolbarLayout
+             updateButtonVisibility();
+         }
+         updateRawSAddressShield();
++        updateRawSDashboardMotion();
+         if (switched && mLocationBar != null) {
+             updateOptionalButton(mButtonData);
+         }
+@@ -412,6 +426,142 @@ public class ToolbarPhone extends ToolbarLayout
+         }
+     }
+ 
++    private boolean canRevealRawSChrome() {
++        var tab = mRawSPageObservedTab;
++        return mRawSLegacyCapsuleTrial
++                && mRawSPageActionsActive
++                && mTabSwitcherState == STATIC_TAB
++                && !isInTabSwitcherMode()
++                && !isLocationBarShownInNtp()
++                && !urlHasFocus()
++                && isAttachedToWindow()
++                && isShown()
++                && getWindowVisibility() == VISIBLE
++                && ValueAnimator.areAnimatorsEnabled()
++                && tab != null
++                && tab == getToolbarDataProvider().getTab()
++                && !tab.isDestroyed()
++                && !tab.isNativePage()
++                && !tab.isShowingErrorPage()
++                && (UrlUtilities.isHttpOrHttps(tab.getUrl()) || isRawSExtensionPage(tab));
++    }
++
++    private void setRawSControlsAlpha(float alpha) {
++        mRawSControlsAlpha = alpha;
++        applyRawSControlsAlpha();
++    }
++
++    private void applyRawSControlsAlpha() {
++        // Keep captures at their settled opacity, even during a live reveal.
++        float alpha = mTextureCaptureMode ? 1f : mRawSControlsAlpha;
++        var shield = mRawSAddressShield;
++        if (shield != null) shield.setAlpha(alpha);
++        var quick = mRawSQuickActionsButton;
++        if (quick != null) quick.setAlpha(alpha);
++    }
++
++    private void cancelRawSChromeRevealAnimator() {
++        var animator = mRawSChromeReveal;
++        mRawSChromeReveal = null;
++        if (animator != null) animator.cancel();
++    }
++
++    private void resetRawSChromeReveal() {
++        cancelRawSChromeRevealAnimator();
++        mRawSControlsReturning = false;
++        if (mRawSControlsAlpha != 1f) setRawSControlsAlpha(1f);
++    }
++
++    private void animateRawSControlsToRest(long duration) {
++        cancelRawSChromeRevealAnimator();
++        var animator = ValueAnimator.ofFloat(mRawSControlsAlpha, 1f);
++        mRawSChromeReveal = animator;
++        animator.setDuration(duration);
++        animator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN_INTERPOLATOR);
++        animator.addUpdateListener(value -> {
++            if (mRawSChromeReveal != value) return;
++            if (!canRevealRawSChrome()) {
++                resetRawSChromeReveal();
++                return;
++            }
++            setRawSControlsAlpha((float) value.getAnimatedValue());
++        });
++        animator.addListener(new AnimatorListenerAdapter() {
++            @Override
++            public void onAnimationEnd(Animator finished) {
++                if (mRawSChromeReveal != finished) return;
++                mRawSChromeReveal = null;
++                mRawSControlsReturning = false;
++                setRawSControlsAlpha(1f);
++            }
++        });
++        animator.start();
++    }
++
++    private void updateRawSDashboardMotion() {
++        var tab = mRawSPageObservedTab;
++        // Match only a committed extension document, not a pending URL.
++        var contents = tab == null || tab.isDestroyed() ? null : tab.getWebContents();
++        GURL dashboard = null;
++        if (tab != null && contents != null && !contents.isDestroyed()
++                && isRawSExtensionPage(tab)
++                && tab.getUrl().equals(contents.getLastCommittedUrl())) {
++            dashboard = tab.getUrl();
++        }
++        if (java.util.Objects.equals(mRawSActiveDashboardUrl, dashboard)) return;
++        mRawSActiveDashboardUrl = dashboard;
++        if (mRawSControlsReturning) return;
++        resetRawSChromeReveal();
++        if (dashboard != null && canRevealRawSChrome()) {
++            setRawSControlsAlpha(0.75f);
++            animateRawSControlsToRest(140);
++        }
++    }
++
++    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.R)
++    private void observeRawSImeMotion() {
++        // Observe only. Keep Chromium's own focus/keyboard lifecycle and pass insets onward.
++        setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(
++                WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
++            @Override
++            public void onPrepare(WindowInsetsAnimation animation) {
++                var insets = getRootWindowInsets();
++                if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0
++                        && insets != null && insets.isVisible(WindowInsets.Type.ime())) {
++                    mRawSImeCloseAnimation = animation;
++                    mRawSImeClosing = true;
++                }
++            }
++
++            @Override
++            public WindowInsets onProgress(WindowInsets insets,
++                    List<WindowInsetsAnimation> runningAnimations) {
++                var closing = mRawSImeCloseAnimation;
++                if (closing == null || !mRawSImeClosing || !mRawSControlsReturning
++                        || !runningAnimations.contains(closing) || !canRevealRawSChrome()) {
++                    return insets;
++                }
++                // Start from the frame already shown if Chromium's focus loss preceded onPrepare.
++                if (mRawSChromeReveal != null) {
++                    mRawSImeRevealStart = mRawSControlsAlpha;
++                    cancelRawSChromeRevealAnimator();
++                }
++                float progress = Math.max(0f, Math.min(1f, closing.getInterpolatedFraction()));
++                float alpha = mRawSImeRevealStart + (1f - mRawSImeRevealStart) * progress;
++                setRawSControlsAlpha(Math.max(mRawSControlsAlpha, alpha));
++                return insets;
++            }
++
++            @Override
++            public void onEnd(WindowInsetsAnimation animation) {
++                if (animation != mRawSImeCloseAnimation) return;
++                mRawSImeCloseAnimation = null;
++                mRawSImeClosing = false;
++                if (mRawSControlsReturning) resetRawSChromeReveal();
++            }
++        });
++    }
++
+     private int getRawSQuickActionsCaptureState() {
+         var quick = mRawSQuickActionsButton;
+         return quick != null && quick.getVisibility() == VISIBLE ? 1 : 0;
+@@ -1177,6 +1327,9 @@ public class ToolbarPhone extends ToolbarLayout
+             if (menuButton != null) menuButton.setRawSSandiumMenuIcon();
+             quick.setOnClickListener(v -> toggleRawSQuickActions(quick, tabController));
+             observeRawSPageHistoryTab();
++            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
++                observeRawSImeMotion();
++            }
+         }
+     }
+ 
+@@ -1250,6 +1403,11 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     @Override
+     public void destroy() {
++        resetRawSChromeReveal();
++        if (mRawSQuickActionsButton != null
++                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
++            setWindowInsetsAnimationCallback(null);
++        }
+         var progress = mRawSProgressBar;
+         mRawSProgressBar = null;
+         if (progress != null) progress.setSandiumCapsuleProgressListener(null);
+@@ -3348,7 +3506,10 @@ public class ToolbarPhone extends ToolbarLayout
+     @Override
+     public void onWindowVisibilityChanged(int visibility) {
+         super.onWindowVisibilityChanged(visibility);
+-        if (visibility != VISIBLE) dismissRawSQuickActions();
++        if (visibility != VISIBLE) {
++            dismissRawSQuickActions();
++            resetRawSChromeReveal();
++        }
+         updateButtonVisibility();
+     }
+ 
+@@ -3407,6 +3568,7 @@ public class ToolbarPhone extends ToolbarLayout
+     public void setTextureCaptureMode(boolean textureMode) {
+         assert mTextureCaptureMode != textureMode;
+         mTextureCaptureMode = textureMode;
++        applyRawSControlsAlpha();
+         if (mTextureCaptureMode) {
+             if (ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()) {
+                 updateLocationBarBackgroundBounds(mLocationBarBackgroundBounds, mVisualState);
+@@ -3475,7 +3637,10 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     @Override
+     public void setTabSwitcherMode(boolean inTabSwitcherMode) {
+-        if (inTabSwitcherMode) dismissRawSQuickActions();
++        if (inTabSwitcherMode) {
++            dismissRawSQuickActions();
++            resetRawSChromeReveal();
++        }
+         // On entering the tab switcher, set the focusability of the url bar to be false. This will
+         // occur at the start of the enter event, and will later be reset to true upon finishing the
+         // exit event.
+@@ -3681,7 +3846,10 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     @Override
+     public void onUrlFocusChange(final boolean hasFocus) {
+-        if (hasFocus) dismissRawSQuickActions();
++        if (hasFocus) {
++            dismissRawSQuickActions();
++            resetRawSChromeReveal();
++        }
+         super.onUrlFocusChange(hasFocus);
+         updateHairlineVisibility();
+ 
+@@ -3711,6 +3879,17 @@ public class ToolbarPhone extends ToolbarLayout
+         updateRawSPageToolbarActions();
+         updateRawSAddressShield();
+         triggerUrlFocusAnimation(hasFocus);
++        if (!hasFocus && canRevealRawSChrome()) {
++            mRawSControlsReturning = true;
++            setRawSControlsAlpha(0.65f);
++            if (mRawSImeClosing) {
++                mRawSImeRevealStart = mRawSControlsAlpha;
++                // Also provide a fallback when an ancestor consumes progress callbacks.
++                animateRawSControlsToRest(180);
++            } else {
++                animateRawSControlsToRest(120);
++            }
++        }
+     }
+ 
+     private void updateLayoutParamsForMultiline() {

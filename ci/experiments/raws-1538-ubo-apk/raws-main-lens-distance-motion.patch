@@ -1,0 +1,73 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index 6a0a3af4ec980c5339133d9f7d1de99e88e5cd27..763537f6b9f51544b506ea07d52fa863c0723fc8 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -1658,6 +1658,7 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+     @Override public int getVerticalScrollOffset() { return mContent.getScrollY(); }
+     @Override public int getPriority() { return ContentPriority.LOW; }
+     @Override public boolean swipeToDismissEnabled() { return true; }
++    @Override public boolean useDistanceAwareSettleAnimation() { return true; }
+     @Override public float getFullHeightRatio() { return HeightMode.WRAP_CONTENT; }
+     @Override public int getSheetHalfHeightAccessibilityStringId() {
+         return R.string.raws_ui_protection;
+diff --git a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
+index a081c2986ad81983c848fba19d9b6ca49334f94d..9ed0e780771c601dcad123c7dd835bb3610f0125 100644
+--- a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
++++ b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
+@@ -663,6 +663,18 @@ class BottomSheetCoordinator
+         }
+     }
+ 
++    static long distanceAwareSettleDuration(long fullDuration, float start,
++            float target, float travel) {
++        if (fullDuration <= 0 || !Float.isFinite(start) || !Float.isFinite(target)
++                || !Float.isFinite(travel) || travel <= 0f) {
++            return fullDuration;
++        }
++        float distance = Math.abs(target - start);
++        if (distance < 0.5f) return 0L;
++        float remaining = Math.min(1f, distance / travel);
++        return Math.min(fullDuration, Math.max(80L, Math.round(fullDuration * remaining)));
++    }
++
+     /**
+      * Creates the sheet's animation to a target state.
+      *
+@@ -672,9 +684,16 @@ class BottomSheetCoordinator
+     private void createSettleAnimation(
+             @SheetState final int targetState, @StateChangeReason final int reason) {
+         mMediator.setTargetSheetState(targetState);
+-        mSettleAnimator =
+-                ValueAnimator.ofFloat(getCurrentOffsetPx(), getSheetHeightForState(targetState));
++        float start = getCurrentOffsetPx();
++        float target = getSheetHeightForState(targetState);
++        mSettleAnimator = ValueAnimator.ofFloat(start, target);
+         long duration = mMediator.getSettleDuration(targetState);
++        BottomSheetContent content = getCurrentSheetContent();
++        if (content != null && content.useDistanceAwareSettleAnimation()) {
++            float travel = getSheetHeightForState(SheetState.FULL)
++                    - getSheetHeightForState(SheetState.HIDDEN);
++            duration = distanceAwareSettleDuration(duration, start, target, travel);
++        }
+         mSettleAnimator.setDuration(duration);
+         mSettleAnimator.setInterpolator(Interpolators.EMPHASIZED);
+ 
+diff --git a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
+index 6d6e819a0a8d8afd37f573fc6a661534d6a529d5..53064f2674196b31fcb3630404b923f679cdb716 100644
+--- a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
++++ b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
+@@ -190,6 +190,14 @@ public interface BottomSheetContent {
+      */
+     boolean swipeToDismissEnabled();
+ 
++    /**
++     * Whether to shorten a settle when this sheet has already traveled part of its height.
++     * The default retains the standard sheet timing.
++     */
++    default boolean useDistanceAwareSettleAnimation() {
++        return false;
++    }
++
+     /**
+      * @return Whether the sheet will always skip the half state once it was fully extended.
+      */

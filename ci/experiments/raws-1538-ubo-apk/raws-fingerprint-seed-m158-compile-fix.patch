@@ -1,0 +1,37 @@
+diff --git a/content/browser/raws_fingerprint_seed.h b/content/browser/raws_fingerprint_seed.h
+index 074dbf83e4995a889b7ef56834a36312f877c9ad..4e127e47c83bd0f14185c1ddf3dc73a535ec23f0 100644
+--- a/content/browser/raws_fingerprint_seed.h
++++ b/content/browser/raws_fingerprint_seed.h
+@@ -13,7 +13,6 @@
+ #include <utility>
+ 
+ #include "base/containers/span.h"
+-#include "base/numerics/byte_conversions.h"
+ #include "base/rand_util.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/supports_user_data.h"
+@@ -29,7 +28,11 @@ namespace content::raws {
+ 
+ class FingerprintSessionKey final : public base::SupportsUserData::Data {
+  public:
+-  const std::array<uint8_t, 32> bytes = base::RandBytesAsArray<32>();
++  const std::array<uint8_t, 32> bytes = [] {
++    std::array<uint8_t, 32> result;
++    base::RandBytes(result);
++    return result;
++  }();
+ };
+ 
+ // Called on the browser UI sequence with validated site/storage inputs. No
+@@ -67,7 +70,10 @@ inline uint64_t DeriveFingerprintSeed(
+   add(nonce ? nonce->ToString() : "");
+   const auto digest =
+       crypto::hmac::SignSha256(key->bytes, base::as_byte_span(scope));
+-  const uint64_t seed = base::U64FromBigEndian(base::span(digest).first<8>());
++  uint64_t seed = 0;
++  for (const uint8_t byte : base::span(digest).first(8)) {
++    seed = (seed << 8) | byte;
++  }
+   return seed ? seed : 1;
+ }
+ 
