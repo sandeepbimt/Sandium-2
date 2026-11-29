@@ -1,0 +1,102 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index df994bf9add38c38d35a3a998939e4d770ed8e48..6cdffd3b9b8284a6da244e9ed78a28dff29f427c 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -1764,12 +1764,22 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     /** Paint the actual resting bottom toolbar consistently, independent of the page scheme. */
+     private boolean useRawSFlatRestingBar() {
++        return mTabSwitcherState == STATIC_TAB && canPaintRawSFlatBar();
++    }
++
++    private boolean isRawSFlatTabSwitcherHandoff() {
++        return (mTabSwitcherState == ENTERING_TAB_SWITCHER
++                        || mTabSwitcherState == EXITING_TAB_SWITCHER)
++                && canPaintRawSFlatBar();
++    }
++
++    private boolean canPaintRawSFlatBar() {
+         if (!mRawSLegacyCapsuleTrial || mIsToolbarUiRefactorEnabled
+                 || ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
+                 || mBrowserControlsStateProvider == null
+                 || mBrowserControlsStateProvider.getControlsPosition() != ControlsPosition.BOTTOM
+                 || urlHasFocus() || mUrlFocusChangeInProgress || mUrlFocusChangeFraction != 0f
+-                || mTabSwitcherState != STATIC_TAB || isLocationBarShownInNtp()) {
++                || isLocationBarShownInNtp()) {
+             return false;
+         }
+         var tab = getToolbarDataProvider().getTab();
+@@ -1793,6 +1803,10 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     private @ColorInt int getRawSRestingBackingColor() {
+         if (!useRawSFlatRestingBar()) return getRawSSoftBackingColor();
++        return getRawSFlatBarColor();
++    }
++
++    private @ColorInt int getRawSFlatBarColor() {
+         // Keep Chromium's foreground palette paired with a contrasting background.
+         int scheme = mThemeColorProvider.getBrandedColorScheme();
+         if (isIncognitoBranded()) return Color.BLACK;
+@@ -1900,9 +1914,20 @@ public class ToolbarPhone extends ToolbarLayout
+ 
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
+-        int rawSBackingColor =
+-                mTextureCaptureMode ? Color.TRANSPARENT : getRawSRestingBackingColor();
+-        int slimPillColor = getRawSSlimPillColor(rawSBackingColor);
++        boolean flatHandoff = !mTextureCaptureMode && isRawSFlatTabSwitcherHandoff();
++        boolean flatHandoffHasBar = flatHandoff && isLocationBarCurrentlyShown()
++                && mLocationBar.getPhoneCoordinator().getVisibility() == VISIBLE
++                && mLocationBar.getPhoneCoordinator().getAlpha() > 0f;
++        int rawSBackingColor = Color.TRANSPARENT;
++        if (!mTextureCaptureMode) {
++            if (!flatHandoff) {
++                rawSBackingColor = getRawSRestingBackingColor();
++            } else if (flatHandoffHasBar) {
++                rawSBackingColor = getRawSFlatBarColor();
++            }
++        }
++        int slimPillColor =
++                flatHandoff ? Color.TRANSPARENT : getRawSSlimPillColor(rawSBackingColor);
+         // Home and web use the same opaque band; only the native compositor
+         // paints that band when it owns the separately captured toolbar.
+         if (rawSBackingColor != Color.TRANSPARENT) {
+@@ -1925,7 +1950,8 @@ public class ToolbarPhone extends ToolbarLayout
+                     mRawSSoftShade.draw(canvas);
+                 }
+             }
+-        } else if (!mTextureCaptureMode && mToolbarBackground.getColor() != Color.TRANSPARENT) {
++        } else if (!flatHandoff && !mTextureCaptureMode
++                && mToolbarBackground.getColor() != Color.TRANSPARENT) {
+             // Update to compensate for orientation changes.
+             mToolbarBackground.setBounds(0, 0, getWidth(), getHeight());
+             if (!ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()) {
+@@ -1948,7 +1974,8 @@ public class ToolbarPhone extends ToolbarLayout
+         }
+ 
+         int bandColor = mTextureCaptureMode ? mRawSCapturedSoftBackingColor : rawSBackingColor;
+-        if (bandColor == RAWS_TOOLBAR_GRAPHITE && useRawSFlatRestingBar()) {
++        if (bandColor == RAWS_TOOLBAR_GRAPHITE
++                && (useRawSFlatRestingBar() || flatHandoffHasBar)) {
+             mRawSGraphiteTopEdge.setBounds(0, 0, getWidth(), 1);
+             mRawSGraphiteTopEdge.draw(canvas);
+         }
+@@ -1957,7 +1984,8 @@ public class ToolbarPhone extends ToolbarLayout
+             drawRawSPillOutlineForCapture(canvas);
+             drawWithoutBackground(canvas);
+         } else {
+-            mRawSLegacyCapsuleDrawn = drawRawSLegacyCapsuleBehindControls(canvas, slimPillColor);
++            mRawSLegacyCapsuleDrawn =
++                    flatHandoff || drawRawSLegacyCapsuleBehindControls(canvas, slimPillColor);
+             try {
+                 super.dispatchDraw(canvas);
+             } finally {
+@@ -3145,7 +3173,7 @@ public class ToolbarPhone extends ToolbarLayout
+             // TODO(crbug.com/40860241): It may be possible to remove the above null check.
+             return CaptureReadinessResult.notReady(
+                     TopToolbarBlockCaptureReason.STATUS_ICON_ANIMATION_IN_PROGRESS);
+-        } else if (isInTabSwitcherMode()) {
++        } else if (isInTabSwitcherMode() || isRawSFlatTabSwitcherHandoff()) {
+             return CaptureReadinessResult.notReady(TopToolbarBlockCaptureReason.TAB_SWITCHER_MODE);
+         } else if (mNtpSearchBoxTranslation.y != 0) {
+             return CaptureReadinessResult.notReady(TopToolbarBlockCaptureReason.NTP_Y_TRANSLATION);

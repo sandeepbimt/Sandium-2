@@ -1,0 +1,50 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index 961c1190bd6bcaf57569024605c2ed8eacdf7aaf..1c7fa18ea6d3b361c6e777db3f86162f065e7537 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -3585,9 +3585,18 @@ public class ToolbarPhone extends ToolbarLayout
+         // avoid mixing horizontal and vertical motion; the suggestions translate in vertically.
+         int toolbarButtonFadeDuration =
+                 animatingSuggestionsListOnNtp() ? 0 : URL_FOCUS_TOOLBAR_BUTTONS_DURATION_MS;
++        // Bring the neighboring controls to rest with the RawS web address bar.
++        // Do not change the animation duration: it also gates the keyboard.
++        TimeInterpolator controlsInterpolator =
++                mRawSLegacyCapsuleTrial
++                                && mTabSwitcherState == STATIC_TAB
++                                && mVisualState == VisualState.NORMAL
++                                && !isLocationBarShownInNtp()
++                        ? Interpolators.FAST_OUT_SLOW_IN_INTERPOLATOR
++                        : Interpolators.FAST_OUT_LINEAR_IN_INTERPOLATOR;
+         animator = getMenuButtonCoordinator().getUrlFocusingAnimator(true);
+         animator.setDuration(toolbarButtonFadeDuration);
+-        animator.setInterpolator(Interpolators.FAST_OUT_LINEAR_IN_INTERPOLATOR);
++        animator.setInterpolator(controlsInterpolator);
+         animators.add(animator);
+ 
+         animator =
+@@ -3596,7 +3605,7 @@ public class ToolbarPhone extends ToolbarLayout
+                         TRANSLATION_X,
+                         MathUtils.flipSignIf(-mHomeButton.getWidth() * density, isRtl));
+         animator.setDuration(toolbarButtonFadeDuration);
+-        animator.setInterpolator(Interpolators.FAST_OUT_LINEAR_IN_INTERPOLATOR);
++        animator.setInterpolator(controlsInterpolator);
+         animators.add(animator);
+ 
+         if (getTabSwitcherButtonCoordinator() != null) {
+@@ -3606,14 +3615,14 @@ public class ToolbarPhone extends ToolbarLayout
+                             TRANSLATION_X,
+                             toolbarButtonTranslationX);
+             animator.setDuration(toolbarButtonFadeDuration);
+-            animator.setInterpolator(Interpolators.FAST_OUT_LINEAR_IN_INTERPOLATOR);
++            animator.setInterpolator(controlsInterpolator);
+             animators.add(animator);
+ 
+             animator =
+                     ObjectAnimator.ofFloat(
+                             getTabSwitcherButtonCoordinator().getContainerView(), ALPHA, 0);
+             animator.setDuration(toolbarButtonFadeDuration);
+-            animator.setInterpolator(Interpolators.FAST_OUT_LINEAR_IN_INTERPOLATOR);
++            animator.setInterpolator(controlsInterpolator);
+             animators.add(animator);
+         }
+ 

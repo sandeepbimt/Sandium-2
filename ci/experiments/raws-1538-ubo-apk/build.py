@@ -21,11 +21,11 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '3a85a6ae22541f84a0d87d227f3ee98670468b72'
+PARENT = '38e5badbcda2b5aaac88c1942797b1b255da38d0'
 COMPLETED_PRODUCER = '2a182bf0f88b65373f167205fc5cc51cf401fa1c'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
-FOLLOWUPS = '6c4c16f47a12dde665340ac3d70f460a7dade27f821f9cd914f59e1d0ef4369a'
+FOLLOWUPS = '6877d38874bc5c80abfb1400c6a16e36a7edc288cedfa2fa7f6129c88fd4bea0'
 JOB = 'raws-1538-ubo-apk'
 RECIPE = 'ba0755150c15aba8ed53278aef717dcace3239235e7f6ae352fd74b768d79774'
 PATCH = '98711eb0f37e3111af828ca27bd7779946b3794433c7dcca3325c966c6c3d9b8'
@@ -63,7 +63,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~45') != BASE):
+            or git(ROOT,'rev-parse','HEAD~46') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')

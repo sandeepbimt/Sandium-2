@@ -1,0 +1,138 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
+@@ -56,8 +56,10 @@
+ final class RawSExtensionsManagerDialog extends Dialog {
+     private static final String MANAGE_URL = "chrome://extensions/?sandium=manage";
+     private static final String STORE_URL = "https://chromewebstore.google.com/category/extensions";
+-    private static final int ENTER_MS = 350;
+-    private static final int EXIT_MS = 250;
++    private static final int ENTER_MS = 225;
++    private static final int EXIT_MS = 160;
++    private static final int SHELL_TRAVEL_DP = 28;
++    private static final int CONTENT_REVEAL_MS = 115;
+ 
+     private final ActivityWindowAndroid mIsolatedWindow;
+     private final IntentRequestTracker mIntentTracker;
+@@ -248,9 +250,7 @@
+                     if (mDestroyed || mClosing || mLoadingCover.getVisibility() != View.VISIBLE) {
+                         return;
+                     }
+-                    extensionContents.setImportantForAccessibility(
+-                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+-                    mLoadingCover.setVisibility(View.GONE);
++                    revealPaintedContent(mLoadingCover, extensionContents);
+                 });
+             }
+         };
+@@ -364,14 +364,7 @@
+             public void didFirstVisuallyNonEmptyPaint() {
+                 cover.postOnAnimation(() -> {
+                     if (mOptionsContents != contents || mClosing || mDestroyed) return;
+-                    page.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+-                    if (ValueAnimator.areAnimatorsEnabled()) {
+-                        page.setAlpha(0f);
+-                        page.setTranslationY(dpPx(12));
+-                        page.animate().alpha(1f).translationY(0f).setDuration(180)
+-                                .setInterpolator(Interpolators.EMPHASIZED).start();
+-                    }
+-                    cover.setVisibility(View.GONE);
++                    revealPaintedContent(cover, page);
+                 });
+             }
+ 
+@@ -390,7 +383,7 @@
+                     new LoadUrlParams(url, PageTransition.AUTO_TOPLEVEL));
+         });
+         cover.postDelayed(() -> {
+-            if (mOptionsContents == contents && cover.getVisibility() == View.VISIBLE) {
++            if (mOptionsContents == contents && cover.isClickable()) {
+                 cover.setText("Couldn’t load extension options. Press Back to return.");
+             }
+         }, 8000);
+@@ -408,7 +401,9 @@
+         mOptionsView = null;
+         // Only the existing manager view and loading cover are permanent children.
+         while (mBody.getChildCount() > 2) {
+-            mBody.removeViewAt(mBody.getChildCount() - 1);
++            int index = mBody.getChildCount() - 1;
++            mBody.getChildAt(index).animate().cancel();
++            mBody.removeViewAt(index);
+         }
+         if (view != null) view.destroy();
+         contents.destroy();
+@@ -456,6 +451,8 @@
+                 // Allow Chromium's real confirmation or completion modal to take
+                 // focus. Do not dismiss or reload the manager or its JS install state.
+                 mYieldingToHostModal = true;
++                mPanel.animate().cancel();
++                mPanel.setTranslationY(0f);
+                 hide();
+             }
+         } else if (mYieldingToHostModal) {
+@@ -477,15 +474,15 @@
+         mRoot.requestApplyInsets();
+         if (mHostDialogs != null) mHostDialogs.addObserver(mHostDialogObserver);
+         syncHostModalVisibility();
+-        if (ValueAnimator.areAnimatorsEnabled()) {
+-            mPanel.setTranslationY(dpPx(48));
+-            mPanel.animate().translationY(0).setDuration(ENTER_MS)
+-                    .setInterpolator(Interpolators.EMPHASIZED).start();
++        if (ValueAnimator.areAnimatorsEnabled() && !mYieldingToHostModal) {
++            mPanel.setTranslationY(dpPx(SHELL_TRAVEL_DP));
++            mPanel.animate().translationY(0f).setDuration(ENTER_MS)
++                    .setInterpolator(Interpolators.EMPHASIZED_DECELERATE).start();
+         }
+         mContents.getNavigationController().loadUrl(
+                 new LoadUrlParams(MANAGE_URL, PageTransition.AUTO_TOPLEVEL));
+         mLoadingCover.postDelayed(() -> {
+-            if (!mDestroyed && !mClosing && mLoadingCover.getVisibility() == View.VISIBLE) {
++            if (!mDestroyed && !mClosing && mLoadingCover.isClickable()) {
+                 mLoadingCover.setText("Extensions are taking longer to load.");
+             }
+         }, 8000);
+@@ -508,15 +505,33 @@
+         }
+     }
+ 
++    private static void revealPaintedContent(View cover, View content) {
++        if (!cover.isClickable()) return;
++        cover.setClickable(false);
++        cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
++        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
++        // Only the native cover animates. Leave the separate compositor at full opacity and size.
++        if (ValueAnimator.areAnimatorsEnabled() && cover.isShown()) {
++            cover.animate().alpha(0f).setDuration(CONTENT_REVEAL_MS)
++                    .setInterpolator(Interpolators.LINEAR_INTERPOLATOR)
++                    .withEndAction(() -> cover.setVisibility(View.GONE)).start();
++        } else {
++            cover.setVisibility(View.GONE);
++        }
++    }
++
+     private int dpPx(int value) {
+         return Math.round(value * getContext().getResources().getDisplayMetrics().density);
+     }
+ 
+     private void closeAnimated() {
+         mClosing = true;
+-        if (ValueAnimator.areAnimatorsEnabled() && mRoot.isAttachedToWindow()) {
+-            mPanel.animate().translationY(mPanel.getHeight()).setDuration(EXIT_MS)
+-                    .setInterpolator(Interpolators.EMPHASIZED).withEndAction(this::finish).start();
++        if (ValueAnimator.areAnimatorsEnabled() && mRoot.isShown() && !mYieldingToHostModal) {
++            // A quick Back can interrupt entry; retarget from the visible current position.
++            mPanel.animate().cancel();
++            mPanel.animate().translationY(dpPx(SHELL_TRAVEL_DP)).setDuration(EXIT_MS)
++                    .setInterpolator(Interpolators.EMPHASIZED_ACCELERATE)
++                    .withEndAction(this::finish).start();
+         } else {
+             finish();
+         }
+@@ -536,6 +551,7 @@
+         mSourceTab.removeObserver(mSourceTabObserver);
+         if (mHostDialogs != null) mHostDialogs.removeObserver(mHostDialogObserver);
+         mPanel.animate().cancel();
++        mLoadingCover.animate().cancel();
+         mPaintObserver.observe(null);
+         closeExtensionOptions();
+         mAfterClose = null;

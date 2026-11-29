@@ -1,0 +1,97 @@
+diff --git a/chrome/android/java/res/anim/raws_settings_fade_in.xml b/chrome/android/java/res/anim/raws_settings_fade_in.xml
+index 648277d33782c62be91118e4cdbe217843ba1018..45340b260cc6d77734d5e27d1b1b1af05f944ca1 100644
+--- a/chrome/android/java/res/anim/raws_settings_fade_in.xml
++++ b/chrome/android/java/res/anim/raws_settings_fade_in.xml
+@@ -1,2 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="100" android:interpolator="@android:interpolator/linear" android:fromAlpha="0" android:toAlpha="1" />
++<alpha xmlns:android="http://schemas.android.com/apk/res/android"
++    android:duration="150"
++    android:interpolator="@android:interpolator/linear_out_slow_in"
++    android:fromAlpha="0"
++    android:toAlpha="1" />
+diff --git a/chrome/android/java/res/anim/raws_settings_fade_out.xml b/chrome/android/java/res/anim/raws_settings_fade_out.xml
+index 77e8f246b8b47dcce6e720e1a60801dfc08f0698..7c93a9be9334d7a22cce590421e8b2abf3dabdda 100644
+--- a/chrome/android/java/res/anim/raws_settings_fade_out.xml
++++ b/chrome/android/java/res/anim/raws_settings_fade_out.xml
+@@ -1,2 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="80" android:interpolator="@android:interpolator/linear" android:fromAlpha="1" android:toAlpha="0" />
++<alpha xmlns:android="http://schemas.android.com/apk/res/android"
++    android:duration="100"
++    android:interpolator="@android:interpolator/fast_out_linear_in"
++    android:fromAlpha="1"
++    android:toAlpha="0" />
+diff --git a/chrome/android/java/res/animator/raws_settings_fade_in.xml b/chrome/android/java/res/animator/raws_settings_fade_in.xml
+index 244c5efe2ca5590efbf1862ac24895b2f53b84b0..15e6a7a0a1d88dd1bca6be5446d6d24951dd6142 100644
+--- a/chrome/android/java/res/animator/raws_settings_fade_in.xml
++++ b/chrome/android/java/res/animator/raws_settings_fade_in.xml
+@@ -1,2 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android" android:duration="100" android:interpolator="@android:interpolator/linear" android:propertyName="alpha" android:valueType="floatType" android:valueFrom="0" android:valueTo="1" />
++<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
++    android:duration="150"
++    android:interpolator="@android:interpolator/linear_out_slow_in"
++    android:propertyName="alpha"
++    android:valueType="floatType"
++    android:valueFrom="0"
++    android:valueTo="1" />
+diff --git a/chrome/android/java/res/animator/raws_settings_fade_out.xml b/chrome/android/java/res/animator/raws_settings_fade_out.xml
+index 5e3e775654cc939dc0c830dce671c6e12bfc3d1c..650ba65c6ac337ad393254d06f97c50817f19ba0 100644
+--- a/chrome/android/java/res/animator/raws_settings_fade_out.xml
++++ b/chrome/android/java/res/animator/raws_settings_fade_out.xml
+@@ -1,2 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android" android:duration="80" android:interpolator="@android:interpolator/linear" android:propertyName="alpha" android:valueType="floatType" android:valueFrom="1" android:valueTo="0" />
++<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
++    android:duration="100"
++    android:interpolator="@android:interpolator/fast_out_linear_in"
++    android:propertyName="alpha"
++    android:valueType="floatType"
++    android:valueFrom="1"
++    android:valueTo="0" />
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java
+index 746abef03f3569c366a40efe81dbbef284c624aa..aff21ed713723d8466cb99c02af23e9457ba8c42 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java
+@@ -546,9 +546,26 @@ public class MultiColumnSettings extends PreferenceHeaderFragmentCompat
+             fragmentManager.popBackStack(entry.getId(), FragmentManager.POP_BACK_STACK_INCLUSIVE);
+         }
+ 
++        // Let SlidingPaneLayout animate the first opening. Apply Settings motion only
++        // when replacing already visible detail content, not while restoring state or
++        // collapsing multiple old entries. FragmentManager still owns every back action.
++        Fragment currentDetail = fragmentManager.findFragmentById(R.id.preferences_detail);
++        View currentDetailView = currentDetail == null ? null : currentDetail.getView();
++        boolean animateDetailSwap =
++                isResumed()
++                        && currentDetailView != null
++                        && !(currentDetail instanceof EmptyFragment)
++                        && ViewCompat.isLaidOut(currentDetailView)
++                        && isLayoutOpen()
++                        && (addToBackStack || fragmentManager.getBackStackEntryCount() == 0);
++
+         // Then, open the fragment.
+         var transaction = fragmentManager.beginTransaction();
+-        transaction.setReorderingAllowed(true).replace(R.id.preferences_detail, fragment);
++        transaction.setReorderingAllowed(true);
++        if (animateDetailSwap) {
++            SettingsActivity.setFragmentAnimation(transaction, fragment);
++        }
++        transaction.replace(R.id.preferences_detail, fragment);
+         if (addToBackStack) {
+             transaction.addToBackStack(tag);
+         }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+index a92e9b17917871a40abf91699fab7fb50a0df291..8fc9685f3acae6c4de3d845ac2f2bd288e924761 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+@@ -713,7 +713,7 @@ public class SettingsActivity extends ChromeBaseAppCompatActivity
+         return SettingsFragment.AnimationType.TWEEN;
+     }
+ 
+-    private static void setFragmentAnimation(FragmentTransaction transaction, Fragment fragment) {
++    static void setFragmentAnimation(FragmentTransaction transaction, Fragment fragment) {
+         // Keep Chromium's Settings transaction and predictive-back ownership.
+         if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+             transaction.setCustomAnimations(0, 0, 0, 0);

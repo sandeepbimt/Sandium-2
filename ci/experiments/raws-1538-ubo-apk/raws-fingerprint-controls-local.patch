@@ -1,0 +1,339 @@
+diff --git a/chrome/android/java/res/layout/raws_global_shield_sheet.xml b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+index ea67b99c27f43e73408f32933ae240eaed8a0d8f..55bc9f8b4f04d73b6eadc3748c624934d47f0411 100644
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -49,6 +49,12 @@
+                 android:textColor="@color/raws_shields_text"
+                 android:background="?android:attr/selectableItemBackground" />
+             <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
++            <TextView android:id="@+id/raws_shields_fingerprint"
++                android:layout_width="match_parent" android:layout_height="wrap_content"
++                android:minHeight="48dp" android:gravity="center_vertical"
++                android:paddingStart="16dp" android:paddingEnd="16dp"
++                android:text="@string/raws_fingerprint_title" android:textSize="16sp"
++                android:textColor="@color/raws_shields_text" android:visibility="gone" />
+             <FrameLayout android:id="@+id/raws_shields_no_history_row"
+                 android:layout_width="match_parent" android:layout_height="wrap_content"
+                 android:minHeight="48dp" android:visibility="gone">
+diff --git a/chrome/android/java/res/values/raws_global_shield_strings.xml b/chrome/android/java/res/values/raws_global_shield_strings.xml
+index 30ade75279cd94acfc0c3363f529447653f7ff83..21a454ddbe42accc74d683462b50107f26168c42 100644
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -220,4 +220,11 @@
+     <string name="raws_no_history_summary">Stop saving new visits on all sites. Existing history and sign-ins are kept.</string>
+     <string name="raws_no_history_site_title">No history for %1$s</string>
+     <string name="raws_no_history_site_global">No history on all sites</string>
++    <string name="raws_fingerprint_title">Fingerprint protection</string>
++    <string name="raws_fingerprint_global_summary">Reduce device tracking on new pages. Use Lens to set an exception for a site.</string>
++    <string name="raws_fingerprint_inherit">Follow global setting</string>
++    <string name="raws_fingerprint_on">On for this site</string>
++    <string name="raws_fingerprint_off">Off for this site</string>
++    <string name="raws_fingerprint_lens_summary">Fingerprint protection: %1$s</string>
++    <string name="raws_fingerprint_reload">Reload the page to apply this change. Existing site workers may need a browser restart.</string>
+ </resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+index 109cc5f83ae8e4e14ca3a0b39e8510b906dbcc1a..eec202bfeaec2eaf48bf2cf76424627a6951cc6f 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -157,6 +157,20 @@ public class PrivacySettings extends ChromeBaseSettingsFragment
+             return true;
+         });
+         getPreferenceScreen().addPreference(noHistory);
++        if (!getProfile().isOffTheRecord()) {
++            var fingerprint = new ChromeSwitchPreference(requireContext(), null);
++            fingerprint.setKey("raws.fingerprint.enabled");
++            fingerprint.setTitle(R.string.raws_fingerprint_title);
++            fingerprint.setSummary(R.string.raws_fingerprint_global_summary);
++            fingerprint.setPersistent(false);
++            fingerprint.setChecked(userPrefs.getBoolean("raws.fingerprint.enabled"));
++            fingerprint.setOrder(2);
++            fingerprint.setOnPreferenceChangeListener((preference, value) -> {
++                userPrefs.setBoolean("raws.fingerprint.enabled", Boolean.TRUE.equals(value));
++                return true;
++            });
++            getPreferenceScreen().addPreference(fingerprint);
++        }
+         if (RawSClearOnExit.isAvailable(requireContext()) && !getProfile().isOffTheRecord()) {
+             getPreferenceScreen().addPreference(
+                     RawSCookieSettingsEntry.create(requireContext(), getProfile()));
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index fb9ee9943ec84a74d35a90c31979885e4239be13..cf385f76ef33d2f53fcadc6ec543cf45ab2bb838 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -151,6 +151,7 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         mCookieControl = mContent.findViewById(R.id.raws_shields_cookie_control);
+         configureCookies();
+         configureSiteNoHistory();
++        configureFingerprintProtection();
+         mClearSiteData = mContent.findViewById(R.id.raws_shields_shred);
+         configureClearSiteData();
+         configureElementActions();
+@@ -486,6 +487,66 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         });
+     }
+ 
++    private void configureFingerprintProtection() {
++        var tab = mSiteTab;
++        var url = mCommittedSiteUrl;
++        if (tab == null || url == null || !stillOwnsSite()) return;
++        var profile = tab.getProfile();
++        if (!profile.isNativeInitialized() || profile.isOffTheRecord()) return;
++        String domain =
++                org.chromium.components.embedder_support.util.UrlUtilities.getDomainAndRegistry(
++                        url.getSpec(), true);
++        if (domain.isEmpty()) domain = url.getHost();
++        if (domain.isEmpty() || domain.contains("\n")) return;
++        final String host = domain;
++        final String on = "1 " + host;
++        final String off = "0 " + host;
++        final String key = "raws.fingerprint.site_rules";
++        var prefs = UserPrefs.get(profile);
++        TextView row = mContent.findViewById(R.id.raws_shields_fingerprint);
++        row.setVisibility(View.VISIBLE);
++        var labels = new CharSequence[] {
++            row.getContext().getString(R.string.raws_fingerprint_inherit),
++            row.getContext().getString(R.string.raws_fingerprint_on),
++            row.getContext().getString(R.string.raws_fingerprint_off),
++        };
++        java.util.function.IntSupplier selectedRule = () -> {
++            var rules = java.util.Arrays.asList(prefs.getString(key).split("\n"));
++            return rules.contains(off) ? 2 : rules.contains(on) ? 1 : 0;
++        };
++        Runnable updateRow = () -> row.setText(row.getContext().getString(
++                R.string.raws_fingerprint_lens_summary, labels[selectedRule.getAsInt()]));
++        updateRow.run();
++        row.setOnClickListener(view -> {
++            if (!isCurrent() || !stillOwnsSite()) return;
++            int selected = selectedRule.getAsInt();
++            new AlertDialog.Builder(
++                            view.getContext(), R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                    .setTitle(R.string.raws_fingerprint_title)
++                    .setSingleChoiceItems(labels, selected, (dialog, which) -> {
++                        if (!isCurrent() || !stillOwnsSite()) {
++                            dialog.dismiss();
++                            return;
++                        }
++                        var latest = new java.util.TreeSet<String>(
++                                java.util.Arrays.asList(prefs.getString(key).split("\n")));
++                        latest.remove("");
++                        latest.remove(on);
++                        latest.remove(off);
++                        if (which == 1) latest.add(on);
++                        if (which == 2) latest.add(off);
++                        prefs.setString(key, String.join("\n", latest));
++                        updateRow.run();
++                        dialog.dismiss();
++                        android.widget.Toast.makeText(view.getContext(),
++                                R.string.raws_fingerprint_reload,
++                                android.widget.Toast.LENGTH_SHORT).show();
++                    })
++                    .setNegativeButton(android.R.string.cancel, null)
++                    .show();
++        });
++    }
++
+     private void configureCookies() {
+         boolean supported = mSiteTab != null && mCommittedSiteUrl != null && stillOwnsSite()
+                 && RawSCookieSettingsEntry.isSupportedSite(mSiteTab.getProfile(), mCommittedSiteUrl);
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 565bd580ba6172469d31079a4e455eb05020488c..d4529b01aa820b85427abf1b9f7ad4aaf566af2e 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1899,6 +1899,39 @@ void ChromeContentBrowserClient::RenderProcessWillLaunch(
+   }
+ }
+ 
++bool ChromeContentBrowserClient::ShouldApplyRawSFingerprintProtection(
++    content::BrowserContext* browser_context, const GURL& top_site) {
++  if (!browser_context || !top_site.SchemeIsHTTPOrHTTPS()) {
++    return false;
++  }
++  auto* profile = Profile::FromBrowserContext(browser_context);
++  if (!profile || profile->ShutdownStarted()) {
++    return false;
++  }
++  // Incognito inherits settings, but derives its own fresh session seed.
++  const auto* config = profile->GetOriginalProfile()->GetPrefs();
++  const bool fallback = config->GetBoolean(prefs::kRawSFingerprintDefault);
++  const std::string& saved_rules =
++      config->GetString(prefs::kRawSFingerprintSiteRules);
++  if (saved_rules.empty()) {
++    return fallback;
++  }
++
++  const std::string host = top_site.host();
++  const std::string on = "1 " + host;
++  const std::string off = "0 " + host;
++  bool site_on = false;
++  for (std::string_view rule : base::SplitStringPiece(
++           saved_rules, "\n", base::KEEP_WHITESPACE,
++           base::SPLIT_WANT_NONEMPTY)) {
++    if (rule == off) {
++      return false;
++    }
++    site_on |= rule == on;
++  }
++  return site_on || fallback;
++}
++
+ std::optional<GURL> ChromeContentBrowserClient::GetEffectiveURL(
+     content::BrowserContext* browser_context,
+     const GURL& url) {
+diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chrome_content_browser_client.h
+index f363c71769f87ad341d1755f564635a9c7f65d09..dd8fdddfe9e59d3683818801be74920e3599b6eb 100644
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -209,6 +209,8 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
+       content::WebContents* web_contents) override;
+   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
+   bool AllowGpuLaunchRetryOnIOThread() override;
++  bool ShouldApplyRawSFingerprintProtection(
++      content::BrowserContext* browser_context, const GURL& top_site) override;
+   std::optional<GURL> GetEffectiveURL(content::BrowserContext* browser_context,
+                                       const GURL& url) override;
+   void OnRendererProcessLockedStateUpdated(content::RenderProcessHost* host,
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+index 53d353f6c86af86990186be727e6c1f573af2936..2b415df981391a18c64d078206ce069599f97e1b 100644
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2055,6 +2055,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+ #if BUILDFLAG(IS_ANDROID)
+   sandium::ElementColorRuleStore::RegisterPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kRawSNoHistoryAllSites, false);
++  registry->RegisterBooleanPref(prefs::kRawSFingerprintDefault, false);
++  registry->RegisterStringPref(prefs::kRawSFingerprintSiteRules, std::string());
+   registry->RegisterStringPref(prefs::kRawSNoHistoryHosts, std::string());
+   registry->RegisterListPref(prefs::kRawSCookieProtectedSites);
+ #endif
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+index a484bc66fb156928a83bdde00868be3b2f93f9bb..d23081499a657abd801b6d04ee204137b8a72e1d 100644
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -33,6 +33,8 @@ namespace prefs {
+ #if BUILDFLAG(IS_ANDROID)
+ // Local user options. These do not modify the managed history policy.
+ inline constexpr char kRawSNoHistoryAllSites[] = "raws.no_history.all_sites";
++inline constexpr char kRawSFingerprintDefault[] = "raws.fingerprint.enabled";
++inline constexpr char kRawSFingerprintSiteRules[] = "raws.fingerprint.site_rules";
+ // Newline-delimited canonical HTTP(S) host names, with no URLs or timestamps.
+ inline constexpr char kRawSNoHistoryHosts[] = "raws.no_history.hosts";
+ // Canonical eTLD+1 sites (including private registries) exempt from routine
+diff --git a/content/browser/raws_fingerprint_seed.h b/content/browser/raws_fingerprint_seed.h
+index 712c282e1c756f3938e382a46b722e3e21296a8e..074dbf83e4995a889b7ef56834a36312f877c9ad 100644
+--- a/content/browser/raws_fingerprint_seed.h
++++ b/content/browser/raws_fingerprint_seed.h
+@@ -13,17 +13,17 @@
+ #include <utility>
+ 
+ #include "base/containers/span.h"
+-#include "base/feature_list.h"
+ #include "base/numerics/byte_conversions.h"
+ #include "base/rand_util.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/supports_user_data.h"
+ #include "base/unguessable_token.h"
+ #include "content/public/browser/browser_context.h"
++#include "content/public/browser/content_browser_client.h"
++#include "content/public/common/content_client.h"
+ #include "content/public/browser/storage_partition_config.h"
+ #include "crypto/hmac.h"
+ #include "net/base/schemeful_site.h"
+-#include "third_party/blink/public/common/features.h"
+ 
+ namespace content::raws {
+ 
+@@ -39,9 +39,9 @@ inline uint64_t DeriveFingerprintSeed(
+     const StoragePartitionConfig& partition,
+     const net::SchemefulSite& top_site,
+     const std::optional<base::UnguessableToken>& nonce) {
+-  if (!base::FeatureList::IsEnabled(
+-          blink::features::kRawSFingerprintProtection) ||
+-      top_site.opaque() || !top_site.GetURL().SchemeIsHTTPOrHTTPS()) {
++  if (top_site.opaque() || !top_site.GetURL().SchemeIsHTTPOrHTTPS() ||
++      !GetContentClient()->browser()->ShouldApplyRawSFingerprintProtection(
++          &context, top_site.GetURL())) {
+     return 0;
+   }
+ 
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
+index d127c0082c1c95ac871b36c8ef5647ed996c0185..a0482ae6d5bebd49b2a6b9aaca2d615b9776fef4 100644
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -154,6 +154,11 @@ bool ContentBrowserClient::CanShutdownGpuProcessNowOnIOThread() {
+   return false;
+ }
+ 
++bool ContentBrowserClient::ShouldApplyRawSFingerprintProtection(
++    BrowserContext* browser_context, const GURL& top_site) {
++  return false;
++}
++
+ std::optional<GURL> ContentBrowserClient::GetEffectiveURL(
+     BrowserContext* browser_context,
+     const GURL& url) {
+diff --git a/content/public/browser/content_browser_client.h b/content/public/browser/content_browser_client.h
+index afb78e0cca326fc20516a5c75dc26d55909e38b3..f742c519003ae1c3d488279f4ab7b34dd5d13706 100644
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -432,6 +432,10 @@ class CONTENT_EXPORT ContentBrowserClient {
+   // Gets the effective URL for the given actual URL, to allow an embedder to
+   // group different url schemes in the same SiteInstance. If there is no
+   // effective URL for the given URL, return std::nullopt.
++  // Default off. Called on the browser UI thread for a schemeful top site.
++  virtual bool ShouldApplyRawSFingerprintProtection(
++      BrowserContext* browser_context, const GURL& top_site);
++
+   virtual std::optional<GURL> GetEffectiveURL(BrowserContext* browser_context,
+                                               const GURL& url);
+ 
+diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+index 3fba6f5ba99ad584a1698a5902445b0f5358b4f2..63cc4878f532072419f729b67b155496553c152e 100644
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -74,6 +74,7 @@
+ #include "third_party/blink/renderer/bindings/core/v8/v8_union_htmlcanvaselement_offscreencanvas.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_webgl_copy_element_image_config.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/webgl_any.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+@@ -4295,7 +4296,7 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
+-        if (RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++        if ((Host() && RawSFingerprintSeed(Host()->GetTopExecutionContext())) ||
+             RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled()) {
+           return WebGLAny(script_state, String("WebKit WebGL"));
+         }
+@@ -4308,7 +4309,7 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
+-        if (RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++        if ((Host() && RawSFingerprintSeed(Host()->GetTopExecutionContext())) ||
+             RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled()) {
+           return WebGLAny(script_state, String("WebKit"));
+         }
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+index bfbf6f5e1f949f84a1f17fa291a1faa49779e224..d4a1c7e1f7ebcaed1c5bf81498f1126d842dc8a3 100644
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -10,6 +10,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_device_descriptor.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_queue_descriptor.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_request_adapter_options.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ #include "third_party/blink/renderer/core/dom/dom_exception.h"
+ #include "third_party/blink/renderer/core/inspector/console_message.h"
+ #include "third_party/blink/renderer/modules/webgpu/dawn_enum_conversions.h"
+@@ -98,7 +99,7 @@ GPUAdapter::GPUAdapter(
+   // Omit identifying adapter strings without affecting Dawn selection,
+   // feature availability, limits, or the ability to request a device.
+   const bool protect_gpu_identity =
+-      RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++      RawSFingerprintSeed(gpu_->GetExecutionContext()) ||
+       RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled();
+   if (!protect_gpu_identity) {
+     vendor_ = String::FromUtf8(info.vendor);

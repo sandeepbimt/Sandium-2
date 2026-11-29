@@ -143,6 +143,46 @@
     {
       "name": "raws-cookie-control-wiring.patch",
       "sha256": "458a600dc8617041204ff8bea6b74a93f06db1cb93c3822e8b74b3c93f0d856a"
+    },
+    {
+      "name": "raws-browsing-data-bridge-compile-fix.patch",
+      "sha256": "d4434ebff8e2e0637bf51982efa9e4d17cadb1c97aa6463420c4c30a9b78e2b7"
+    },
+    {
+      "name": "raws-settings-motion.patch",
+      "sha256": "8d1b0f66317b2a9597ecde8afced9e07ae7a45da3e8467e101a40a4d5c659200"
+    },
+    {
+      "name": "raws-extension-shell-motion.patch",
+      "sha256": "9cf9390e3804bdd2014b453361d74fbdca23ac87ff0def6145c342e4e4fd9825"
+    },
+    {
+      "name": "raws-overlay-motion.patch",
+      "sha256": "aea4f0ed92c812d7c8574260fa25f96bc29b116eb3577bbe4ca5ea974ff19f80"
+    },
+    {
+      "name": "raws-tab-switcher-address-paint.patch",
+      "sha256": "15d4e7fd7259d46d7f18bf38f50c598961130d28eae45e94b511ccb7147329b1"
+    },
+    {
+      "name": "raws-fingerprint-protection.patch",
+      "sha256": "3273c6de291e705420c3c1d03cf637e34790a11b3662a81141e88e0d5085ef99"
+    },
+    {
+      "name": "raws-main-menu-motion.patch",
+      "sha256": "c0ccb6d2040d5dbf3bdd3c4d5bf514d7ab4f02dbfb2ab96d00cd306580f07415"
+    },
+    {
+      "name": "raws-omnibox-focus-motion.patch",
+      "sha256": "10f5d4d084b470551d3c24bdd6aac5c55b3b4732eadd7090c70dfbb6a5d75344"
+    },
+    {
+      "name": "raws-fingerprint-controls-local.patch",
+      "sha256": "1faa956e5f359c31ba38de3fc128188c4d17d8090633582bd9a16f73bb7806d2"
+    },
+    {
+      "name": "welcome-ublock-combined-local.patch",
+      "sha256": "bdd4c35483f2b1a2dc728f18c101e638e99b2c0fb20a67fcd2e14465818755e0"
     }
   ],
   "paths": {
@@ -273,7 +313,7 @@
         "140a9577c4a3512afc8be2804649614f3abf924be73c817d162e635d8906decc"
       ],
       "after": [
-        "67cc2e9b78ed4e3837e132fc0fe8e33efa1e94f93f17357cd23dcc7c4797e5b0"
+        "2d038881d85a2ec722109452baf060086a1a50241533443fcc90e60b70747d9a"
       ]
     },
     "components/omnibox/browser/autocomplete_result.cc": {
@@ -321,7 +361,7 @@
         "731a8159d0b4e55025cce5ce541d625bcd216921128bfe468551daa21b5ea05d"
       ],
       "after": [
-        "1d00989ab35867a3304222a763f771c7c471e3576c18a034e4750fa5ce78efd2"
+        "71ea73a66f29053784de2eed031c327fb47f794c6fd4aa535dca9484b9276cad"
       ]
     },
     "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java": {
@@ -329,7 +369,7 @@
         "86fbefc821a75613a68c593af1109e74a038c08f54b8f8f64c58620b06fa2d46"
       ],
       "after": [
-        "929d1a1daced9a274f062bdcbcfc20512443c9510e6dec9129ccfe0dcca080e1"
+        "d01ebc30fc8a333c66631988ed83badf182c70cb1a8a7068cbb370648ceb8a0f"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": {
@@ -393,7 +433,7 @@
         "00511555b11dbd3a69abf1036db2585030ff3384a7f799ec63677904c62c1e1b"
       ],
       "after": [
-        "6e75385de35720c2d331764265e034ca8d2759b245364efe6aae0b5433b6d1f0"
+        "e71919c139de544694beffff801f37cd67ef121b01d7eb7ff3d0e5256be78c00"
       ]
     },
     "chrome/android/java/res/values/raws_main_settings_strings.xml": {
@@ -409,7 +449,7 @@
         "2ae47d872794d7996e5f5f2fc4032b557d3445505e25d6bb264b0d2c94771dce"
       ],
       "after": [
-        "c393f71646c719e9eac66c358160a669a02cfed23442bb5d1235b79b41074335"
+        "6a22450f74eedabb86db939d4a94267f01518261e8f8eedd488c6c6c9550d476"
       ]
     },
     "chrome/renderer/raws_element_picker_donor.h": {
@@ -481,7 +521,7 @@
         "b8d169f77bfc0b9eecedb7caadb98e28237e42b36ac0541b9622e42c16ca2194"
       ],
       "after": [
-        "a521526d5b9cfad0a562ca0b2d74298ecb544da0b23ad736413b5c6fe8153b15"
+        "0c3dcb3d57d15312133923566c2144f1e141204609d8cb4bdacfa97cbff8c4bb"
       ]
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
@@ -497,7 +537,7 @@
         "bd8a1290ccddbd5d94ddf18d2c2294044bc23ce4c528282dd683bcdad1de2dbb"
       ],
       "after": [
-        "0165ef36c8874129eb442776b74194a734c1edd83f5aca9838175aef9c216813"
+        "bb5e77887b97705e65b7887806a588dcf749b1a6d3ff0c1fd30f2f03b2353958"
       ]
     },
     "chrome/browser/ui/android/toolbar/BUILD.gn": {
@@ -545,7 +585,7 @@
         "3db9614c8341324b88ab169891981f559eeb48cba7c1235394e106ddf072795e"
       ],
       "after": [
-        "404cd5752baea3d46bd03a035d33fda93130cccec3ae2c8b2c342bf1b65c2a02"
+        "564287fa611f6be494656b040ec50e67682ed61a671b25c8c6beeb69307fe0a0"
       ]
     },
     "chrome/browser/history/history_service_factory.cc": {
@@ -577,7 +617,7 @@
         "2e7e4daf9cd5738ecc47c285416178ee19d8f8ddf06e3992556b1564b7090934"
       ],
       "after": [
-        "01ee1db02f177aa25011284f67ca56a3a963e6a1d946a999464dbe2bec95e781"
+        "6570e30cea8b8d67b5d8a395d593222d9feccb38645d1719a3c7d7584fa63ad2"
       ]
     },
     "chrome/common/pref_names.h": {
@@ -585,7 +625,7 @@
         "ec97aedf833a765ebcb4fd8bdc1639be0e7e8792fe13a6abd3c5d3df2c32bed0"
       ],
       "after": [
-        "ca82f5959f4ce5ff2645efe77cd540f118ead6286ff19852ba24c3bcf89133b4"
+        "9a74693c3c68471f9b43a4942aa8a8b9927dbcd80fa9d1e1202477206009a1e8"
       ]
     },
     "components/history/core/browser/history_service.cc": {
@@ -657,7 +697,7 @@
         "8c8709a254e345447c106ca8e940cd5741a3ec42a2415f571d83b9f659cf60b1"
       ],
       "after": [
-        "d6a21e035e8bf3e055750f7c711142403564c42e65bf34bfc8a2229c7fc51d21"
+        "70695daef7be96282aab81e3e1cb2a3ac76e095b581512b508bfbd093d990eae"
       ]
     },
     "chrome/browser/browsing_data/android/java/src/org/chromium/chrome/browser/browsing_data/BrowsingDataBridge.java": {
@@ -874,6 +914,430 @@
       ],
       "after": [
         "db37831f41832d5842dfec5c7f12356066cd8de0cd39a80befcae5267ac2b287"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/MultiColumnSettings.java": {
+      "before": [
+        "a92db2e3dd7b900955590312599083ef86b0db997277b9e87bacef07ea9c1741"
+      ],
+      "after": [
+        "ee114dbb7ac2ac2994f330be6201d16ffc9221020cf9d1841fe0bb2ad97eafbd"
+      ]
+    },
+    "chrome/android/java/res/anim/raws_settings_fade_in.xml": {
+      "before": [
+        "b0a3058547dda12c18a072fd46a2aedcd7131658f2fd700de3a9fd0aab3ce927"
+      ],
+      "after": [
+        "30cc3d41b0efcf930819d6fda70617e05e6f2fede8b4b29680adb59de8f89b99"
+      ]
+    },
+    "chrome/android/java/res/anim/raws_settings_fade_out.xml": {
+      "before": [
+        "94f1965c068f0930859a2fac6585e2e0b4f44dece7fdb3e301b7b4fadc76932c"
+      ],
+      "after": [
+        "04f8e03c50c873f229b02dbf9c254802609b8426d0c84a8a46ab864a9db3b958"
+      ]
+    },
+    "chrome/android/java/res/animator/raws_settings_fade_in.xml": {
+      "before": [
+        "0d4c7c35a6ddb21046e322b58acad82a1eeb1fb6646f8639dba094dc458f8a63"
+      ],
+      "after": [
+        "aff07badb3eb7b767edbe861c450e6a01ccc1aa572a353f7d7dfb041418f1ee2"
+      ]
+    },
+    "chrome/android/java/res/animator/raws_settings_fade_out.xml": {
+      "before": [
+        "0ccf7971b894dcadae815183e97469799951aff2f4d2550053019acb65e61502"
+      ],
+      "after": [
+        "20d8210884f1f73af103b5ba94cba5a355c2b07a01481d46cfa10028e3d7a3b8"
+      ]
+    },
+    "content/browser/raws_fingerprint_seed.h": {
+      "before": [
+        null
+      ],
+      "after": [
+        "c54f69d0855ddec8d4e66bb81c9893e70d3acdd213706c9ea55504a58042b80f"
+      ]
+    },
+    "content/browser/renderer_host/render_frame_host_impl.cc": {
+      "before": [
+        "78bbbbb21ac7991bc4cefbf8e77fe0e45484a7515e875231d6da4b30cd3d603c"
+      ],
+      "after": [
+        "7c3253715df3b07619848d0b7daa1210c3554b4b6876c3ed9b6aa483f49aa908"
+      ]
+    },
+    "content/browser/service_worker/embedded_worker_instance.cc": {
+      "before": [
+        "505c88bc16e44fb29004e685526a124efcd3bc76df6b98995427833b82816c0c"
+      ],
+      "after": [
+        "6631f6049ed8b94edcba1de8db4b9d49edf1e1d8a0136ff53f6cbda255805532"
+      ]
+    },
+    "content/browser/worker_host/shared_worker_host.cc": {
+      "before": [
+        "5cc1ae2d23845591fbc7efc84b55fb1ebd618045f3f8dc3e0fdcee77e395f4cb"
+      ],
+      "after": [
+        "93afcb99643c0a042cae0412b88fe6986414df8250a414f706878fc559f3b502"
+      ]
+    },
+    "content/renderer/service_worker/embedded_worker_instance_client_impl.cc": {
+      "before": [
+        "37e7c63d819f002f9c64c460af590c33270c5ecb2d45093eeff95bd295727639"
+      ],
+      "after": [
+        "4fe861f3cb612da2875c95ee6a2f0152e0f07b8b023e0af429a5c0bc21b72f89"
+      ]
+    },
+    "content/renderer/worker/embedded_shared_worker_stub.cc": {
+      "before": [
+        "4f62cd86cb35c79185845b574d670ca61152ad3caeb89e499b8ff1a732a593b4"
+      ],
+      "after": [
+        "c20fc1af01f601ae4c5a199f6cbf95bb34c7cc6577bf0e5627d9219c9d4eedd1"
+      ]
+    },
+    "third_party/blink/common/navigation/navigation_params.cc": {
+      "before": [
+        "21c9dac5bf4982ae2e2699c98dafe519cd8b128c2a5025e10b6278572e3ec09a"
+      ],
+      "after": [
+        "532d51ace153de786d96368641c5153b690ce28e681fade3f6cd3e678fd9a9b3"
+      ]
+    },
+    "third_party/blink/public/mojom/navigation/renderer_content_settings.mojom": {
+      "before": [
+        "afbfe3abb83138b81ba4c75ec8b28fe7329a89d583fdce59329119171dc16301"
+      ],
+      "after": [
+        "72242b70292c01dd52f85eb32e1735afc432b7902d40d4343837622bf5fad25e"
+      ]
+    },
+    "third_party/blink/public/mojom/service_worker/embedded_worker.mojom": {
+      "before": [
+        "09349cb6b351fa7d490ad231066988143a2d4778a6addc0d90083dfd5437a273"
+      ],
+      "after": [
+        "230e3d36be7fdfc686e83848136a6b9bd9f4e1f416149b17b5c1bb5d7e352f89"
+      ]
+    },
+    "third_party/blink/public/mojom/worker/shared_worker_info.mojom": {
+      "before": [
+        "3c03966e8a4799274b8f859a7a1392db378073ab25d90edac62b6a3d2e7b8155"
+      ],
+      "after": [
+        "d2fee1eee6a400014dcd016d3f664491531d923a69485abe7d4102d78975a161"
+      ]
+    },
+    "third_party/blink/public/web/web_embedded_worker_start_data.h": {
+      "before": [
+        "fbc883690693e78d668e35921fa69ffda6c8b2b8fc0c27a83f176cb8bd44635a"
+      ],
+      "after": [
+        "2fe86ddfc57b4cea96065154ad04403aca11705412dd73a525814068e076d18c"
+      ]
+    },
+    "third_party/blink/public/web/web_shared_worker.h": {
+      "before": [
+        "ba13ce2608509b175e474d00d24cee0667ab965da321b57141ec93163466cfd9"
+      ],
+      "after": [
+        "143fe3bc62d58a19982fe32b8fd0487d2d194218631567c82b864713e6f9a32c"
+      ]
+    },
+    "third_party/blink/renderer/core/execution_context/execution_context.h": {
+      "before": [
+        "8ddc532f1cdecaaa6bb3319356c3680eb1e56788625e60e1dbe9426072b1ce98"
+      ],
+      "after": [
+        "79abf4c0e654c280cb47b9c16f692bc4bd46682d3b2b342aca91689e0bc7546e"
+      ]
+    },
+    "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h": {
+      "before": [
+        null
+      ],
+      "after": [
+        "78ae75c59e673bcf6aaaaf791211ed6d40cf3a3232203d540661fa95664d0a6a"
+      ]
+    },
+    "third_party/blink/renderer/core/exported/web_shared_worker_impl.cc": {
+      "before": [
+        "5a490f21126b91708d10ec9be7ffa53ac869f3f09b5f9b4ef6fb058d8ed53b77"
+      ],
+      "after": [
+        "b15658eb6384c21c08157155e551a055fc746bd629d6b4c2ad67e2ebce7d5919"
+      ]
+    },
+    "third_party/blink/renderer/core/exported/web_shared_worker_impl.h": {
+      "before": [
+        "01367bc2f3301623569bdb5b4c34a07797e3ad2f28ff9cba6d8817157db2e5c9"
+      ],
+      "after": [
+        "34e21925243514219bbb15c97f5a396b44cdbc56a69c3b7fa02fad80ed947b5b"
+      ]
+    },
+    "third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc": {
+      "before": [
+        "91ff2f3915260cebc8b13ba491534d1b64302f06e243ed25a5bfd35c79cb0f9b"
+      ],
+      "after": [
+        "6daa3c837c8b8614d5a58558ee58e5b70f4cc199cff6c82c93f1d570b06a5c2d"
+      ]
+    },
+    "third_party/blink/renderer/core/html/canvas/html_canvas_element.cc": {
+      "before": [
+        "79c7ca7063ed7acfba0a709c7fda9f746953122877961143a15fb866c9de3025"
+      ],
+      "after": [
+        "bece66636eea41c96f07bea9f67d2cae3f1a9d3721330618bfe54d89f1e91065"
+      ]
+    },
+    "third_party/blink/renderer/core/loader/document_loader.cc": {
+      "before": [
+        "9dd9bf3e9b57cb06e026e91f2679c316dbc99373600d025829bb00ac07b3a37a"
+      ],
+      "after": [
+        "96ca1aa98d911418548504c354d3684a45bf340a1b76a976573603fbafc48dc8"
+      ]
+    },
+    "third_party/blink/renderer/core/workers/dedicated_worker.cc": {
+      "before": [
+        "78a416f1a57ce13f0153b17cccdca326a2e98d2b9f33d0fd0d12b799cc241762"
+      ],
+      "after": [
+        "17114ae54b21de65c4dac091d1e82575037be764fdc5fd8407a1015bea422b1a"
+      ]
+    },
+    "third_party/blink/renderer/core/workers/global_scope_creation_params.h": {
+      "before": [
+        "f5ec63ca270b06da77b69564cd377ccc5239c0e9fc51598fdce61a496067a7d3"
+      ],
+      "after": [
+        "64fe90bc01dcfaea87571e08a61116cfb0c052526a205325d291add4bc46ec89"
+      ]
+    },
+    "third_party/blink/renderer/core/workers/shared_worker_client_holder.cc": {
+      "before": [
+        "bc2cafa03908a9af1f15153d4a06845ce193c4067da377f8f0404cc0acaa31ac"
+      ],
+      "after": [
+        "41dda6d750f47bda588115b7e72d6ac27f6eca57a9e5331976b89e0a28798407"
+      ]
+    },
+    "third_party/blink/renderer/core/workers/worker_global_scope.cc": {
+      "before": [
+        "de9d7afc0478ef2684acbcdfbb35652e64e821b89644e775c52955a7af42000d"
+      ],
+      "after": [
+        "69e42971f6f9c77853aed1fea04574ba3d8c80b85817a3e82b1128644c41fece"
+      ]
+    },
+    "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc": {
+      "before": [
+        "6a1811ca15b17e440634a4de01f8c9ae8c0f3ef346b62c1201451a7db96ed059"
+      ],
+      "after": [
+        "847bbdc7b3be260008667d2540d0bcdaf4661a9f7267a4e27491734c4ba8766b"
+      ]
+    },
+    "third_party/blink/renderer/modules/exported/web_embedded_worker_impl.cc": {
+      "before": [
+        "414c57c5d3eab8dcceeb9d0c4c7eea45b8fcc6151e2c1df6942c7e75927ac0c7"
+      ],
+      "after": [
+        "ecae606fc64c10d7c707fae7b996d871823695e554bb428182288446f9301c54"
+      ]
+    },
+    "third_party/blink/renderer/modules/webaudio/analyser_handler.cc": {
+      "before": [
+        "90c0e7a08551465f08732ffb4d18a0a07785b51d76246b2425e7ca1c06eb8c90"
+      ],
+      "after": [
+        "d8d99828600be620e9db83ec20d80bfd694da755f5ad672216119b4cd2641126"
+      ]
+    },
+    "third_party/blink/renderer/modules/webaudio/offline_audio_context.cc": {
+      "before": [
+        "c9307da9c70dfb38fcf72d7a487bf05e307079cb8aff5b75aa92c324302eface"
+      ],
+      "after": [
+        "a6af871811b3449d80828c4f6e9c39082ea103460fac403ea4b2d3db21b4c403"
+      ]
+    },
+    "third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h": {
+      "before": [
+        null
+      ],
+      "after": [
+        "57223ee484e7d952d3671c9e625a99f4ed6ebcfba43240f8c1d0a71724f86cc7"
+      ]
+    },
+    "third_party/blink/renderer/modules/webaudio/realtime_analyser.cc": {
+      "before": [
+        "2ee5a2c615607a56fbbfe07459f5c006ca7adc22d9c50f4a3af3a09b93c8a39f"
+      ],
+      "after": [
+        "e51fb05015e96cfabc0a7d897e534309e7f7aac6d25921ff0ac032ac8aad936d"
+      ]
+    },
+    "third_party/blink/renderer/modules/webaudio/realtime_analyser.h": {
+      "before": [
+        "551e42737c99b3c02afdb29ea8215b3282833505fba91ef938852ba916ebb13f"
+      ],
+      "after": [
+        "2e8aa573b323926f228a9a55146da20ca2cabcad52ba6b14627526ddd577034f"
+      ]
+    },
+    "third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc": {
+      "before": [
+        "f0855d5e4e04022da0046e7f3bd232d4c4573519cbd9374c68b2b7ccfa5dbeb3"
+      ],
+      "after": [
+        "34d6a71582c0a7d0b47ca372f87605e74734b283037f580a6c07f8fab2f8f840"
+      ]
+    },
+    "third_party/blink/renderer/modules/webgpu/gpu_adapter.cc": {
+      "before": [
+        "adce5605571613435cfe5c3ebe7f27271f0f8feb443138b72a934d13b687b6bf"
+      ],
+      "after": [
+        "7236dca465de8e92fd6632c0c32e320759b90f660508e87ba688ec42ede1dd1f"
+      ]
+    },
+    "third_party/blink/renderer/platform/graphics/image_data_buffer.h": {
+      "before": [
+        "ed326c9490b60d86715f932f7a74c0bf7572fec674e9b8fa33957a16a6c1df91"
+      ],
+      "after": [
+        "3e2133e778786aaccb35a02f808dd8d1909e212ec0c89685e15760853db2183e"
+      ]
+    },
+    "third_party/blink/renderer/platform/graphics/raws_canvas_pixel_noise.h": {
+      "before": [
+        null
+      ],
+      "after": [
+        "34f639f3f4a3090fc091d2a15a8b9d1b26626f13f5f0f754b5f237bc2cc61b80"
+      ]
+    },
+    "third_party/blink/renderer/platform/graphics/raws_canvas_readback.h": {
+      "before": [
+        null
+      ],
+      "after": [
+        "eb89da4d0e701562301aa929ef6040b86d01cd9f438ba35eaf92a9f328ceb823"
+      ]
+    },
+    "third_party/blink/renderer/platform/runtime_enabled_features.json5": {
+      "before": [
+        "3cc049104f67fd25e139e9e205651f1de0b0de0f0bada088b14758086d38785e"
+      ],
+      "after": [
+        "4fb5a300077e1afa4bc273f061e71498a96fbe574388f5f7f02efd6a09716f83"
+      ]
+    },
+    "content/public/browser/content_browser_client.h": {
+      "before": [
+        "8e5d9fddd510755ad04f850eac26313674c41e4e7b0aa6a8fcb475864896ab0f"
+      ],
+      "after": [
+        "16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af"
+      ]
+    },
+    "content/public/browser/content_browser_client.cc": {
+      "before": [
+        "bff5b5545456257cc53350f5bed9c5b24ffc73953796bcbad2160dd39d7cb469"
+      ],
+      "after": [
+        "4872bcd769c1bb791f55864ac51d447d07b120f98aa90972804581275b1fd7ac"
+      ]
+    },
+    "chrome/browser/chrome_content_browser_client.h": {
+      "before": [
+        "9361521f1a214622e3e7261b5e5084957b93097696739de8b970a4b3a3cd157b"
+      ],
+      "after": [
+        "c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9"
+      ]
+    },
+    "chrome/browser/chrome_content_browser_client.cc": {
+      "before": [
+        "b93e45bd63f1d71ef9e74ca509e8e2a8a68d3a53308ecb3ca59bd3b9e43e8c21"
+      ],
+      "after": [
+        "a738e70cfdd2d4c3ca59bb2ebb9d59343d7d7b3bbe980c5a8c4a624066b2f2ed"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/extension_util_bridge.cc": {
+      "before": [
+        "9916c17e6e1b13e906bc01ec61d84f6e73a73c9ef1e2e6a482e244d2ac3346f1"
+      ],
+      "after": [
+        "3ddd1badc024bd5e54fb8a34991cb7d363393262d66ba6067d52a9323ff8fefe"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/BUILD.gn": {
+      "before": [
+        "ce48ba0ffc7af3e5a5d9c2bced88da6964e2d910e7f4e2c1eb95e266eadc2b19"
+      ],
+      "after": [
+        "b844c36d8f457dcaea10c1285e0c97048871a4e6e0879f6a0cd86d1f05ac662e"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUi.java": {
+      "before": [
+        "ad8e2d6cf33cead0c2f1de9cb4d46db6ebb1328dfa56a3b0df518d9ce1c12d2a"
+      ],
+      "after": [
+        "38a80b9efadae6f9590dd11f16f36d1a0754264618f2715134a9a05491e7cfdd"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackend.java": {
+      "before": [
+        "eef069327bfe17eefe1e04ef8048751a0037838cc4d60b319d9823d3ceca7111"
+      ],
+      "after": [
+        "d3be30169083858aaf126e971abed89b74089584f11ea9db4be8914946dccff4"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java": {
+      "before": [
+        "d9da904d88ff7d780d3e7e0e9826ca4033c389129b61b859ac235c43e77f1d04"
+      ],
+      "after": [
+        "f0ddc2a41473300b8dc97e039002b3b266e0f6233feba1c6e70aa3ee2446e125"
+      ]
+    },
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackendImpl.java": {
+      "before": [
+        "61c32783ef05d19c2e05c488d828043c558c80fc5f2d9fce9baa77631dbeeb92"
+      ],
+      "after": [
+        "6f6f46507d114ec481f05d09b89be12b73da0356055b83d5e79faf0172502b11"
+      ]
+    },
+    "chrome/android/java/res/values/raws_welcome_palette.xml": {
+      "before": [
+        "4b5df89a4c564f032b46dca9cba2050d046db36bb66490de5d66814fa9256327"
+      ],
+      "after": [
+        "bf2a920d2b0b573b7713dc5bb3cae13feb861da46dd50a67672607302f04d1ce"
+      ]
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
+      "before": [
+        "2b76629230db8409313b1a8758866fbb0ebd5c5366dfdf86e4ac49f6102df6ab"
+      ],
+      "after": [
+        "a698cf3d3449d3f5febdbb40c704b2e7ff5c21f33720c62aa5189d7555f46c8d"
       ]
     }
   }

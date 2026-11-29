@@ -1,0 +1,1080 @@
+diff --git a/content/browser/raws_fingerprint_seed.h b/content/browser/raws_fingerprint_seed.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..712c282e1c756f3938e382a46b722e3e21296a8e
+--- /dev/null
++++ b/content/browser/raws_fingerprint_seed.h
+@@ -0,0 +1,76 @@
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CONTENT_BROWSER_RAWS_FINGERPRINT_SEED_H_
++#define CONTENT_BROWSER_RAWS_FINGERPRINT_SEED_H_
++
++#include <array>
++#include <cstdint>
++#include <memory>
++#include <optional>
++#include <string>
++#include <string_view>
++#include <utility>
++
++#include "base/containers/span.h"
++#include "base/feature_list.h"
++#include "base/numerics/byte_conversions.h"
++#include "base/rand_util.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/supports_user_data.h"
++#include "base/unguessable_token.h"
++#include "content/public/browser/browser_context.h"
++#include "content/public/browser/storage_partition_config.h"
++#include "crypto/hmac.h"
++#include "net/base/schemeful_site.h"
++#include "third_party/blink/public/common/features.h"
++
++namespace content::raws {
++
++class FingerprintSessionKey final : public base::SupportsUserData::Data {
++ public:
++  const std::array<uint8_t, 32> bytes = base::RandBytesAsArray<32>();
++};
++
++// Called on the browser UI sequence with validated site/storage inputs. No
++// renderer gets the session key, and BrowserContext owns its entire lifetime.
++inline uint64_t DeriveFingerprintSeed(
++    BrowserContext& context,
++    const StoragePartitionConfig& partition,
++    const net::SchemefulSite& top_site,
++    const std::optional<base::UnguessableToken>& nonce) {
++  if (!base::FeatureList::IsEnabled(
++          blink::features::kRawSFingerprintProtection) ||
++      top_site.opaque() || !top_site.GetURL().SchemeIsHTTPOrHTTPS()) {
++    return 0;
++  }
++
++  static const int kSessionKeySlot = 0;
++  auto* key = static_cast<FingerprintSessionKey*>(
++      context.GetUserData(&kSessionKeySlot));
++  if (!key) {
++    auto created = std::make_unique<FingerprintSessionKey>();
++    key = created.get();
++    context.SetUserData(&kSessionKeySlot, std::move(created));
++  }
++
++  std::string scope = "RawS web API readback seed v1:";
++  const auto add = [&scope](std::string_view field) {
++    scope += base::NumberToString(field.size());
++    scope += ':';
++    scope.append(field);
++  };
++  add(top_site.Serialize());
++  add(partition.partition_domain());
++  add(partition.partition_name());
++  add(partition.in_memory() ? "memory" : "disk");
++  add(nonce ? nonce->ToString() : "");
++  const auto digest =
++      crypto::hmac::SignSha256(key->bytes, base::as_byte_span(scope));
++  const uint64_t seed = base::U64FromBigEndian(base::span(digest).first<8>());
++  return seed ? seed : 1;
++}
++
++}  // namespace content::raws
++
++#endif  // CONTENT_BROWSER_RAWS_FINGERPRINT_SEED_H_
+diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
+index ae294eab673e6e39b3e536f0ce00ae447beec5d2..b6328e9141cdeff5cab5ddb21de093107bfa3093 100644
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "content/browser/renderer_host/render_frame_host_impl.h"
+ 
++#include "content/browser/raws_fingerprint_seed.h"
++
+ #include <algorithm>
+ #include <cstdint>
+ #include <limits>
+@@ -17743,6 +17745,20 @@ void RenderFrameHostImpl::SendCommitNavigation(
+   url::Origin origin_to_commit =
+       navigation_request->GetOriginToCommit().value();
+ 
++  if (commit_params->content_settings &&
++      (origin_to_commit.opaque() ||
++       origin_to_commit.GetURL().SchemeIsHTTPOrHTTPS())) {
++    const auto& isolation_key =
++        navigation_request->isolation_info_for_subresources()
++            .network_isolation_key();
++    if (const auto& top_site = isolation_key.GetTopFrameSite()) {
++      commit_params->content_settings->raws_fingerprint_seed =
++          raws::DeriveFingerprintSeed(*GetBrowserContext(),
++                                      GetStoragePartition()->GetConfig(),
++                                      *top_site, isolation_key.GetNonce());
++    }
++  }
++
+   // PDF processes should not need to access cookies or storage, so do not set
+   // up those interfaces for them.
+   bool should_block_storage_access_for_pdf =
+diff --git a/content/browser/service_worker/embedded_worker_instance.cc b/content/browser/service_worker/embedded_worker_instance.cc
+index 721bf7f48915a5457aa071a1d5f48dc458604264..22c4695eace74bec5dcd65c27da2a2a15d05aa84 100644
+--- a/content/browser/service_worker/embedded_worker_instance.cc
++++ b/content/browser/service_worker/embedded_worker_instance.cc
+@@ -35,6 +35,7 @@
+ #include "content/browser/service_worker/service_worker_context_wrapper.h"
+ #include "content/browser/service_worker/service_worker_host.h"
+ #include "content/browser/service_worker/service_worker_script_loader_factory.h"
++#include "content/browser/raws_fingerprint_seed.h"
+ #include "content/browser/storage_partition_impl.h"
+ #include "content/browser/url_loader_factory_params_helper.h"
+ #include "content/browser/usb/web_usb_service_impl.h"
+@@ -408,6 +409,12 @@ void EmbeddedWorkerInstance::Start(
+   // while the worker is running.
+   CHECK(context_->wrapper()->browser_context() || process_manager->IsShutdown(),
+         base::NotFatalUntil::M159);
++  if (auto* browser_context = context_->wrapper()->browser_context()) {
++    const auto& storage_key = owner_version_->key();
++    params->raws_fingerprint_seed = raws::DeriveFingerprintSeed(
++        *browser_context, rph->GetStoragePartition()->GetConfig(),
++        storage_key.top_level_site(), storage_key.nonce());
++  }
+   params->renderer_preferences = blink::RendererPreferences();
+   UpdateRendererPreferencesForWorkerHelper(
+       context_->wrapper()->browser_context(), &params->renderer_preferences);
+diff --git a/content/browser/worker_host/shared_worker_host.cc b/content/browser/worker_host/shared_worker_host.cc
+index 673f6767b7951da8258cf2c3eecb7506850eb745..74a74ccaf974c9b5a72a82c546cfb311f0de2d93 100644
+--- a/content/browser/worker_host/shared_worker_host.cc
++++ b/content/browser/worker_host/shared_worker_host.cc
+@@ -28,6 +28,7 @@
+ #include "content/browser/service_worker/service_worker_client.h"
+ #include "content/browser/service_worker/service_worker_context_core.h"
+ #include "content/browser/service_worker/service_worker_main_resource_handle.h"
++#include "content/browser/raws_fingerprint_seed.h"
+ #include "content/browser/storage_partition_impl.h"
+ #include "content/browser/url_loader_factory_params_helper.h"
+ #include "content/browser/websockets/websocket_connector_impl.h"
+@@ -401,12 +402,17 @@ void SharedWorkerHost::Start(
+ 
+   auto options = blink::mojom::WorkerOptions::New(
+       instance_.script_type(), instance_.credentials_mode(), instance_.name());
++  const auto& storage_key = instance_.worker_storage_key();
++  const uint64_t raws_seed = raws::DeriveFingerprintSeed(
++      *GetProcessHost()->GetBrowserContext(),
++      GetStoragePartitionImpl()->GetConfig(), storage_key.top_level_site(),
++      storage_key.nonce());
+   blink::mojom::SharedWorkerInfoPtr info(blink::mojom::SharedWorkerInfo::New(
+       instance_.url(), std::move(options),
+       mojo::Clone(content_security_policies_),
+       std::move(outside_fetch_client_settings_object),
+       instance_.same_site_cookies(), instance_.extended_lifetime(),
+-      instance_.permissions_policy()));
++      instance_.permissions_policy(), raws_seed));
+ 
+   auto renderer_preferences = blink::RendererPreferences();
+   UpdateRendererPreferencesForWorkerHelper(
+diff --git a/content/renderer/service_worker/embedded_worker_instance_client_impl.cc b/content/renderer/service_worker/embedded_worker_instance_client_impl.cc
+index 5a85ad9a264b8498a220bfc0e87ff618478b917a..de061125153c316729138adaeaa0afaaaa58e68c 100644
+--- a/content/renderer/service_worker/embedded_worker_instance_client_impl.cc
++++ b/content/renderer/service_worker/embedded_worker_instance_client_impl.cc
+@@ -97,6 +97,7 @@ void EmbeddedWorkerInstanceClientImpl::StartWorker(
+       ToWebPolicyContainer(std::move(params->policy_container));
+ 
+   start_data->is_cross_origin_isolated = params->cross_origin_isolated;
++  start_data->raws_fingerprint_seed = params->raws_fingerprint_seed;
+ 
+   // `cache_storage` may be null if COEP is not enabled, we cannot bind
+   // eagerly in that case.
+diff --git a/content/renderer/worker/embedded_shared_worker_stub.cc b/content/renderer/worker/embedded_shared_worker_stub.cc
+index 8ad602c215627b70b3f667487daa84ad3d307dac..366710e553beb097e9c915d4b95a5dc0aa5a5400 100644
+--- a/content/renderer/worker/embedded_shared_worker_stub.cc
++++ b/content/renderer/worker/embedded_shared_worker_stub.cc
+@@ -141,7 +141,8 @@ EmbeddedSharedWorkerStub::EmbeddedSharedWorkerStub(
+       std::move(web_worker_fetch_context), std::move(host), this, ukm_source_id,
+       require_cross_site_request_for_cookies,
+       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
+-      cross_origin_isolated, info->permissions_policy);
++      cross_origin_isolated, info->permissions_policy,
++      info->raws_fingerprint_seed);
+ 
+   // If the host drops its connection, then self-destruct.
+   receiver_.set_disconnect_handler(base::BindOnce(
+diff --git a/third_party/blink/common/navigation/navigation_params.cc b/third_party/blink/common/navigation/navigation_params.cc
+index ee5525154194b9612542141408fe594fd8abd7b5..887d8f5cd2d905afbd3bc597317bd440c114e471 100644
+--- a/third_party/blink/common/navigation/navigation_params.cc
++++ b/third_party/blink/common/navigation/navigation_params.cc
+@@ -43,7 +43,8 @@ mojom::RendererContentSettingsPtr CreateDefaultRendererContentSettings() {
+   //   allow_image is not supported on Android), then these defaults are used.
+   return mojom::RendererContentSettings::New(
+       /*allow_script=*/true, /*allow_image=*/true, /*allow_popup=*/false,
+-      /*allow_mixed_content=*/false, /*allow_controlled_frame=*/false);
++      /*allow_mixed_content=*/false, /*allow_controlled_frame=*/false,
++      /*raws_fingerprint_seed=*/0);
+ }
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/public/mojom/navigation/renderer_content_settings.mojom b/third_party/blink/public/mojom/navigation/renderer_content_settings.mojom
+index 5a40e83edd0360d7b5d53b6afb485885db299aee..dfe4048d9df8f19cb694e28b04a3e4a37bddf423 100644
+--- a/third_party/blink/public/mojom/navigation/renderer_content_settings.mojom
++++ b/third_party/blink/public/mojom/navigation/renderer_content_settings.mojom
+@@ -12,4 +12,6 @@ struct RendererContentSettings {
+   bool allow_popup;
+   bool allow_mixed_content;
+   bool allow_controlled_frame;
++  // Browser-derived, ephemeral. Zero means disabled.
++  uint64 raws_fingerprint_seed;
+ };
+diff --git a/third_party/blink/public/mojom/service_worker/embedded_worker.mojom b/third_party/blink/public/mojom/service_worker/embedded_worker.mojom
+index a863f8280663bf5ca2e2972da07037a1c22b059e..93363073bb398f79a3c3bb6c8c09f25dbb3e0ccd 100644
+--- a/third_party/blink/public/mojom/service_worker/embedded_worker.mojom
++++ b/third_party/blink/public/mojom/service_worker/embedded_worker.mojom
+@@ -163,6 +163,9 @@ struct EmbeddedWorkerStartParams {
+   // Used to check whether the ServiceWorker has access to cross-origin
+   // isolated APIs or not.
+   bool cross_origin_isolated;
++
++  // Browser-derived and scoped to the worker registration partition.
++  uint64 raws_fingerprint_seed;
+ };
+ 
+ // Holds timing information about the start worker sequence for UMA.
+diff --git a/third_party/blink/public/mojom/worker/shared_worker_info.mojom b/third_party/blink/public/mojom/worker/shared_worker_info.mojom
+index ab838432a7ae20feee4643ae72cc33954f9499a9..802d1a7bc8d413106957340a61102a949c24ecb6 100644
+--- a/third_party/blink/public/mojom/worker/shared_worker_info.mojom
++++ b/third_party/blink/public/mojom/worker/shared_worker_info.mojom
+@@ -40,4 +40,7 @@ struct SharedWorkerInfo {
+   // The permissions policy which keys this shared worker, parsed from the
+   // 'allow' member of SharedWorkerOptions.
+   network.mojom.PermissionsPolicyFeaturesBitset permissions_policy;
++
++  // Set by the browser before starting the destination worker.
++  uint64 raws_fingerprint_seed;
+ };
+diff --git a/third_party/blink/public/web/web_embedded_worker_start_data.h b/third_party/blink/public/web/web_embedded_worker_start_data.h
+index a3bfdd9c15d3cfc5053c2a36767ea7964f2740fd..da8fb592092160aabf8d62e592c9efc7e0de8e16 100644
+--- a/third_party/blink/public/web/web_embedded_worker_start_data.h
++++ b/third_party/blink/public/web/web_embedded_worker_start_data.h
+@@ -64,6 +64,7 @@ struct WebEmbeddedWorkerStartData {
+ 
+   // Whether the worker has access to cross-origin isolated APIs.
+   bool is_cross_origin_isolated = false;
++  uint64_t raws_fingerprint_seed = 0;
+ 
+   // Unique token that identifies this worker across the browser and renderer
+   // processes. This is not persistent across worker restarts.
+diff --git a/third_party/blink/public/web/web_shared_worker.h b/third_party/blink/public/web/web_shared_worker.h
+index f0bff3195c1274c33cc72a075af85d8baf2da61d..f57cee069686026b8a06e47deff74a4fc350d675 100644
+--- a/third_party/blink/public/web/web_shared_worker.h
++++ b/third_party/blink/public/web/web_shared_worker.h
+@@ -104,7 +104,8 @@ class BLINK_EXPORT WebSharedWorker {
+       CrossVariantMojoReceiver<mojom::ReportingObserverInterfaceBase>
+           dip_reporting_observer,
+       bool cross_origin_isolated,
+-      const network::PermissionsPolicyFeaturesBitset& permissions_policy);
++      const network::PermissionsPolicyFeaturesBitset& permissions_policy,
++      uint64_t raws_fingerprint_seed = 0);
+ 
+   // Sends a connect event to the SharedWorker context.
+   virtual void Connect(int connection_request_id,
+diff --git a/third_party/blink/renderer/core/execution_context/execution_context.h b/third_party/blink/renderer/core/execution_context/execution_context.h
+index 07c9dd9c4ffa9b0b805187acce4f0eef4b641ceb..279ab55a6474456be09d76d951e6b68022046e21 100644
+--- a/third_party/blink/renderer/core/execution_context/execution_context.h
++++ b/third_party/blink/renderer/core/execution_context/execution_context.h
+@@ -188,6 +188,9 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
+   }
+ 
+   const SecurityOrigin* GetSecurityOrigin() const;
++
++  uint64_t GetRawSFingerprintSeed() const { return raws_fingerprint_seed_; }
++  void SetRawSFingerprintSeed(uint64_t seed) { raws_fingerprint_seed_ = seed; }
+   SecurityOrigin* GetMutableSecurityOrigin();
+ 
+   ContentSecurityPolicy* GetContentSecurityPolicy() const;
+@@ -520,6 +523,8 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
+   void ResetAgent(Agent* agent) { agent_ = agent; }
+ 
+  private:
++  uint64_t raws_fingerprint_seed_ = 0;
++
+   // ConsoleLogger implementation.
+   void AddConsoleMessageImpl(
+       mojom::blink::ConsoleMessageSource,
+diff --git a/third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h b/third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd1587bc8a3b3d95e5acdad1c83d2a2a360af03d
+--- /dev/null
++++ b/third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h
+@@ -0,0 +1,19 @@
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_EXECUTION_CONTEXT_RAWS_FINGERPRINT_SEED_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_EXECUTION_CONTEXT_RAWS_FINGERPRINT_SEED_H_
++
++#include <stdint.h>
++
++#include "third_party/blink/renderer/core/execution_context/execution_context.h"
++
++namespace blink {
++
++inline uint64_t RawSFingerprintSeed(const ExecutionContext* context) {
++  return context ? context->GetRawSFingerprintSeed() : 0;
++}
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_EXECUTION_CONTEXT_RAWS_FINGERPRINT_SEED_H_
+diff --git a/third_party/blink/renderer/core/exported/web_shared_worker_impl.cc b/third_party/blink/renderer/core/exported/web_shared_worker_impl.cc
+index 91bfa4f72e6f5b3e71b5b83d567e27e955f45a44..96474ecad1d66f05888249509291eba1a33e7a83 100644
+--- a/third_party/blink/renderer/core/exported/web_shared_worker_impl.cc
++++ b/third_party/blink/renderer/core/exported/web_shared_worker_impl.cc
+@@ -236,7 +236,8 @@ void WebSharedWorkerImpl::StartWorkerContext(
+     CrossVariantMojoReceiver<mojom::blink::ReportingObserverInterfaceBase>
+         dip_reporting_observer,
+     bool is_cross_origin_isolated,
+-    const network::PermissionsPolicyFeaturesBitset& permissions_policy) {
++    const network::PermissionsPolicyFeaturesBitset& permissions_policy,
++    uint64_t raws_fingerprint_seed) {
+   DCHECK(IsMainThread());
+   DCHECK(web_worker_fetch_context);
+   CHECK(constructor_origin.Get()->CanAccessSharedWorkers() ||
+@@ -304,6 +305,8 @@ void WebSharedWorkerImpl::StartWorkerContext(
+           url::Origin(origin_from_browser)),
+       std::move(coep_reporting_observer), std::move(dip_reporting_observer));
+ 
++  creation_params->raws_fingerprint_seed = raws_fingerprint_seed;
++
+   if (RuntimeEnabledFeatures::PermissionsPolicyForSharedWorkersEnabled()) {
+     const url::Origin worker_origin =
+         (creation_params->origin_to_use
+@@ -403,7 +406,8 @@ std::unique_ptr<WebSharedWorker> WebSharedWorker::CreateAndStart(
+     CrossVariantMojoReceiver<mojom::blink::ReportingObserverInterfaceBase>
+         dip_reporting_observer,
+     bool is_cross_origin_isolated,
+-    const network::PermissionsPolicyFeaturesBitset& permissions_policy) {
++    const network::PermissionsPolicyFeaturesBitset& permissions_policy,
++    uint64_t raws_fingerprint_seed) {
+   auto worker =
+       base::WrapUnique(new WebSharedWorkerImpl(token, std::move(host), client));
+   worker->StartWorkerContext(
+@@ -416,7 +420,7 @@ std::unique_ptr<WebSharedWorker> WebSharedWorker::CreateAndStart(
+       std::move(policy_container), std::move(web_worker_fetch_context),
+       ukm_source_id, require_cross_site_request_for_cookies,
+       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
+-      is_cross_origin_isolated, permissions_policy);
++      is_cross_origin_isolated, permissions_policy, raws_fingerprint_seed);
+   return worker;
+ }
+ 
+diff --git a/third_party/blink/renderer/core/exported/web_shared_worker_impl.h b/third_party/blink/renderer/core/exported/web_shared_worker_impl.h
+index 6c0c9bdd3be7b15213ea18bd8bdbf43e6b8aa018..7f3569affbefbc2ae0dd49ed6238f77f041de802 100644
+--- a/third_party/blink/renderer/core/exported/web_shared_worker_impl.h
++++ b/third_party/blink/renderer/core/exported/web_shared_worker_impl.h
+@@ -136,7 +136,8 @@ class CORE_EXPORT WebSharedWorkerImpl final : public WebSharedWorker {
+       CrossVariantMojoReceiver<mojom::blink::ReportingObserverInterfaceBase>
+           dip_reporting_observer,
+       bool is_cross_origin_isolated,
+-      const network::PermissionsPolicyFeaturesBitset& permissions_policy);
++      const network::PermissionsPolicyFeaturesBitset& permissions_policy,
++      uint64_t raws_fingerprint_seed);
+ 
+   void DispatchPendingConnections();
+   void ConnectToChannel(int connection_request_id,
+diff --git a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+index e2a22f203b7ac2a27c9fd24e26f6d9539a8f36ef..4c6a082f44f3b602fb129d4621df02d51704d8fc 100644
+--- a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
++++ b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+@@ -14,9 +14,11 @@
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/dom_exception.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ #include "third_party/blink/renderer/core/fileapi/blob.h"
+ #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
+ #include "third_party/blink/renderer/platform/graphics/image_data_buffer.h"
++#include "third_party/blink/renderer/platform/graphics/raws_canvas_readback.h"
+ #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
+ #include "third_party/blink/renderer/platform/graphics/unaccelerated_static_bitmap_image.h"
+ #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+@@ -221,6 +223,23 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobCreator(
+                            std::min(info.height(), max_dimension));
+         src_data_.reset(info, src_data_.addr(), src_data_.rowBytes());
+       }
++      // src_data_ aliases an image snapshot. Give the encoders private
++      // ownership before perturbing it, including OffscreenCanvas callers.
++      const uint64_t seed = RawSFingerprintSeed(context);
++      if (seed && RawSCanPerturbCanvas(src_data_)) {
++        SkBitmap protected_export;
++        if (RawSCopyAndPerturbCanvas(src_data_, seed, protected_export)) {
++          protected_export.setImmutable();
++          sk_sp<SkImage> protected_image = protected_export.asImage();
++          static_bitmap_image_loaded_ =
++              protected_image && protected_image->peekPixels(&src_data_);
++          if (static_bitmap_image_loaded_) {
++            skia_image_ = std::move(protected_image);
++          }
++        } else {
++          static_bitmap_image_loaded_ = false;
++        }
++      }
+     }
+   }
+ 
+diff --git a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
+index 5d9d963d79a9457b85372bfa38701b5c75b6eda6..3f7e55842da6d1b86432b0dd41470ef4137f0358 100644
+--- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
++++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
+@@ -26,6 +26,7 @@
+  */
+ 
+ #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ 
+ #include <math.h>
+ 
+@@ -124,6 +125,7 @@
+ #include "third_party/blink/renderer/platform/graphics/memory_managed_paint_recorder.h"
+ #include "third_party/blink/renderer/platform/graphics/paint/float_clip_rect.h"
+ #include "third_party/blink/renderer/platform/graphics/paint/paint_canvas.h"
++#include "third_party/blink/renderer/platform/graphics/raws_canvas_readback.h"
+ #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image_to_video_frame_copier.h"
+@@ -141,6 +143,7 @@
+ #include "ui/gfx/geometry/size_conversions.h"
+ #include "ui/gfx/geometry/skia_conversions.h"
+ #include "v8/include/v8.h"
++#include "third_party/skia/include/core/SkBitmap.h"
+ 
+ namespace blink {
+ 
+@@ -1443,6 +1446,24 @@ String HTMLCanvasElement::ToDataURLInternal(
+     if (!data_buffer)
+       return String("data:,");
+ 
++    // ImageSourceURL uses the front buffer internally. Protect only the
++    // script export, which has already performed its origin-clean check.
++    const uint64_t seed = source_buffer == kBackBuffer
++                              ? RawSFingerprintSeed(GetExecutionContext())
++                              : 0;
++    SkBitmap protected_export;
++    if (seed &&
++        RawSCanPerturbCanvas(data_buffer->PixmapForReadbackProtection())) {
++      if (!RawSCopyAndPerturbCanvas(
++              data_buffer->PixmapForReadbackProtection(), seed,
++              protected_export)) {
++        return String("data:,");
++      }
++      data_buffer = ImageDataBuffer::Create(protected_export.pixmap());
++      if (!data_buffer) {
++        return String("data:,");
++      }
++    }
+     String data_url = data_buffer->ToDataURL(encoding_mime_type, quality);
+     base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
+     float sqrt_pixels =
+diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
+index 84f8dd186a76fa20301287d6e38062b7ded6c30b..d05956d68477fbbb272aac5fda06bb18e42561fe 100644
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -2999,6 +2999,22 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
+   // browser once the browser will be able to compute the origin in all cases.
+   frame_->DomWindow()->SetStorageKey(storage_key.WithOrigin(security_origin));
+ 
++  // Browser-committed documents receive an already scoped seed. A synchronous
++  // owned about:blank inherits only within the same nonce compartment.
++  uint64_t raws_seed =
++      content_settings_ ? content_settings_->raws_fingerprint_seed : 0;
++  const bool inherits_origin =
++      Url().IsEmpty() || Url().IsAboutBlankUrl() || Url().IsAboutSrcdocUrl();
++  if (!raws_seed && inherits_origin && owner_document &&
++      owner_document->domWindow() && !security_origin->IsOpaque() &&
++      security_origin->IsSameOriginWith(
++          owner_document->domWindow()->GetSecurityOrigin()) &&
++      storage_key.GetNonce() ==
++          owner_document->domWindow()->GetStorageKey().GetNonce()) {
++    raws_seed = owner_document->domWindow()->GetRawSFingerprintSeed();
++  }
++  frame_->DomWindow()->SetRawSFingerprintSeed(raws_seed);
++
+   // Conceptually, SecurityOrigin doesn't have to be initialized after sandbox
+   // flags are applied, but there's a UseCounter in SetSecurityOrigin() that
+   // wants to inspect sandbox flags.
+diff --git a/third_party/blink/renderer/core/workers/dedicated_worker.cc b/third_party/blink/renderer/core/workers/dedicated_worker.cc
+index 64be4c4900fb44971d3e6b6b18e0eb98e9ae958a..de08f54720132c4783486c0e56016550a0a7c6b6 100644
+--- a/third_party/blink/renderer/core/workers/dedicated_worker.cc
++++ b/third_party/blink/renderer/core/workers/dedicated_worker.cc
+@@ -573,6 +573,7 @@ DedicatedWorker::CreateGlobalScopeCreationParams(
+       /*require_cross_site_request_for_cookies=*/false,
+       origin_ ? origin_->IsolatedCopy() : nullptr,
+       std::move(coep_reporting_observer), std::move(dip_reporting_observer));
++  params->raws_fingerprint_seed = execution_context->GetRawSFingerprintSeed();
+   params->dedicated_worker_start_time = start_time_;
+ 
+   // Store the creator's document policy for inheritance by local-scheme
+diff --git a/third_party/blink/renderer/core/workers/global_scope_creation_params.h b/third_party/blink/renderer/core/workers/global_scope_creation_params.h
+index 334882e5f645a3df16942186836cedd7ca943a24..41320926e8a0f0f2ee52813fa4ad99ef1428b98a 100644
+--- a/third_party/blink/renderer/core/workers/global_scope_creation_params.h
++++ b/third_party/blink/renderer/core/workers/global_scope_creation_params.h
+@@ -254,6 +254,8 @@ struct CORE_EXPORT GlobalScopeCreationParams final {
+ 
+   // Timestamp of the dedicated worker start.
+   // i.e. when DedicatedWorkerStart() was called.
++  uint64_t raws_fingerprint_seed = 0;
++
+   std::optional<base::TimeTicks> dedicated_worker_start_time;
+ 
+   // Initiator URL for the dedicated worker script's ResourceTiming entry.
+diff --git a/third_party/blink/renderer/core/workers/shared_worker_client_holder.cc b/third_party/blink/renderer/core/workers/shared_worker_client_holder.cc
+index 6771dad012c7737db77774f84e3e3d97f02615bd..ea9febfd6e6dee9042d08afe765e1ba901a11070 100644
+--- a/third_party/blink/renderer/core/workers/shared_worker_client_holder.cc
++++ b/third_party/blink/renderer/core/workers/shared_worker_client_holder.cc
+@@ -125,7 +125,8 @@ void SharedWorkerClientHolder::Connect(
+               .Clone(),
+           KURL(outside_fetch_client_settings_object->GetOutgoingReferrer()),
+           insecure_requests_policy),
+-      same_site_cookies, extended_lifetime, permissions_policy);
++      same_site_cookies, extended_lifetime, permissions_policy,
++      /*raws_fingerprint_seed=*/0);
+ 
+   const HeapMojoRemote<mojom::blink::SharedWorkerConnector>& connector =
+       connector_override ? *connector_override : connector_;
+diff --git a/third_party/blink/renderer/core/workers/worker_global_scope.cc b/third_party/blink/renderer/core/workers/worker_global_scope.cc
+index c34c1f7f0ae060946720feafbc84229286fe5355..b88df36c3354310ad6a60a8f5e2c45ff8cd245e7 100644
+--- a/third_party/blink/renderer/core/workers/worker_global_scope.cc
++++ b/third_party/blink/renderer/core/workers/worker_global_scope.cc
+@@ -944,6 +944,7 @@ WorkerGlobalScope::WorkerGlobalScope(
+   // Workers should always maintain the default world of an isolate.
+   CHECK(creation_params->is_default_world_of_isolate);
+   TRACE_EVENT("blink.worker", "WorkerGlobalScope::WorkerGlobalScope");
++  SetRawSFingerprintSeed(creation_params->raws_fingerprint_seed);
+   TRACE_EVENT_BEGIN(
+       "blink.worker", "WorkerGlobalScope setup",
+       perfetto::NamedTrack::FromPointer("blink::WorkerGlobalScope", this));
+diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
+index eaa71b910d565e940e69b4ef9f203097f92bc0a1..a89b788a2e4739ca57428e2b99f4d060cb20677d 100644
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
+@@ -57,6 +57,7 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_text_rendering.h"
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_draw_element_image_options.h"
+ #include "third_party/blink/renderer/core/css/properties/computed_style_utils.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ #include "third_party/blink/renderer/core/css/style_change_reason.h"
+ #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
+ #include "third_party/blink/renderer/core/dom/element.h"
+@@ -103,6 +104,7 @@
+ #include "third_party/blink/renderer/platform/graphics/image_data_buffer.h"
+ #include "third_party/blink/renderer/platform/graphics/paint/float_clip_rect.h"
+ #include "third_party/blink/renderer/platform/graphics/paint/paint_image.h"
++#include "third_party/blink/renderer/platform/graphics/raws_canvas_readback.h"
+ #include "third_party/blink/renderer/platform/graphics/scoped_raster_timer.h"
+ #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
+ #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
+@@ -930,7 +932,11 @@ ImageData* BaseRenderingContext2D::getImageDataInternal(
+         snapshot->PaintImageForCurrentFrame().readPixels(
+             image_data_pixmap.info(), image_data_pixmap.writable_addr(),
+             image_data_pixmap.rowBytes(), sx, sy);
+-    if (!read_pixels_successful) {
++    if (read_pixels_successful) {
++      RawSPerturbCanvasPixels(
++          image_data_pixmap, RawSFingerprintSeed(GetTopExecutionContext()),
++          sx, sy);
++    } else {
+       SkIRect bounds =
+           snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();
+       DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));
+diff --git a/third_party/blink/renderer/modules/exported/web_embedded_worker_impl.cc b/third_party/blink/renderer/modules/exported/web_embedded_worker_impl.cc
+index 630b499aec0699ee4566298db8292ba7d83d19d3..726e5698ef08d1be749b0f681ad15279f266002c 100644
+--- a/third_party/blink/renderer/modules/exported/web_embedded_worker_impl.cc
++++ b/third_party/blink/renderer/modules/exported/web_embedded_worker_impl.cc
+@@ -250,6 +250,9 @@ void WebEmbeddedWorkerImpl::StartWorkerThread(
+       /*origin_to_use=*/nullptr, std::move(coep_reporting_observer),
+       std::move(dip_reporting_observer));
+ 
++  global_scope_creation_params->raws_fingerprint_seed =
++      worker_start_data->raws_fingerprint_seed;
++
+   worker_thread_ = std::make_unique<ServiceWorkerThread>(
+       std::make_unique<ServiceWorkerGlobalScopeProxy>(
+           *this, *worker_context_client_, initiator_thread_task_runner),
+diff --git a/third_party/blink/renderer/modules/webaudio/analyser_handler.cc b/third_party/blink/renderer/modules/webaudio/analyser_handler.cc
+index 425da8d27525a8a254139d13df4c5c29446a99c8..809ac57a99327bd59465d47e34e02491fc4a97c9 100644
+--- a/third_party/blink/renderer/modules/webaudio/analyser_handler.cc
++++ b/third_party/blink/renderer/modules/webaudio/analyser_handler.cc
+@@ -6,6 +6,8 @@
+ 
+ #include <bit>
+ 
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
++#include "third_party/blink/renderer/modules/webaudio/audio_node.h"
+ #include "third_party/blink/renderer/modules/webaudio/audio_node_input.h"
+ #include "third_party/blink/renderer/modules/webaudio/audio_node_output.h"
+ #include "third_party/blink/renderer/modules/webaudio/base_audio_context.h"
+@@ -24,7 +26,8 @@ constexpr unsigned kDefaultNumberOfOutputChannels = 1;
+ }  // namespace
+ 
+ AnalyserHandler::AnalyserHandler(AudioNode& node, float sample_rate)
+-    : AudioHandler(NodeType::kNodeTypeAnalyser, node, sample_rate) {
++    : AudioHandler(NodeType::kNodeTypeAnalyser, node, sample_rate),
++      analyser_(RawSFingerprintSeed(node.GetExecutionContext())) {
+   AddInput();
+   channel_count_ = kDefaultNumberOfInputChannels;
+   AddOutput(kDefaultNumberOfOutputChannels);
+diff --git a/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc b/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
+index baf8b320c672053f77e9cc0a65c0928a06d32898..959cbd5b46eed019974df78808b61b3f6be09e0b 100644
+--- a/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
++++ b/third_party/blink/renderer/modules/webaudio/offline_audio_context.cc
+@@ -37,12 +37,15 @@
+ #include "third_party/blink/renderer/bindings/modules/v8/v8_union_audiocontextrendersizecategory_unsignedlong.h"
+ #include "third_party/blink/renderer/core/dom/dom_exception.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/execution_context/raws_fingerprint_seed.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
++#include "third_party/blink/renderer/modules/webaudio/audio_buffer.h"
+ #include "third_party/blink/renderer/modules/webaudio/audio_listener.h"
+ #include "third_party/blink/renderer/modules/webaudio/deferred_task_handler.h"
+ #include "third_party/blink/renderer/modules/webaudio/offline_audio_completion_event.h"
+ #include "third_party/blink/renderer/modules/webaudio/offline_audio_destination_handler.h"
+ #include "third_party/blink/renderer/modules/webaudio/offline_audio_destination_node.h"
++#include "third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h"
+ #include "third_party/blink/renderer/platform/audio/audio_utilities.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_messages.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_state.h"
+@@ -578,6 +581,20 @@ void OfflineAudioContext::OnChunkRendered() {
+   Member<AudioBuffer> rendered_buffer = pending_render_targets_.front();
+ 
+   CHECK(rendered_buffer);
++  if (const uint64_t seed = RawSFingerprintSeed(GetExecutionContext())) {
++    // The offline render has finished and the target has not reached script.
++    // Adjust it once so copying, writable views, and the completion event
++    // agree. Do not modify the live audio graph or decoded/source buffers.
++    for (unsigned channel = 0; channel < rendered_buffer->numberOfChannels();
++         ++channel) {
++      auto samples = rendered_buffer->getChannelData(channel)->AsSpan();
++      const uint64_t offset = static_cast<uint64_t>(channel) << 32;
++      for (size_t i = 0; i < samples.size(); ++i) {
++        samples[i] = RawSFarbleAudioSample(
++            samples[i], seed, RawSAudioSurface::kOfflineSamples, offset + i);
++      }
++    }
++  }
+   // Keep the target queued across `Resolve()` so synchronous thenable getters
+   // can enqueue more chunks without starting a duplicate render.
+   resolver->Resolve(rendered_buffer.Get());
+diff --git a/third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h b/third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..112441375602d86923efbadba7400914b1474c63
+--- /dev/null
++++ b/third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h
+@@ -0,0 +1,45 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_WEBAUDIO_RAWS_AUDIO_FARBLING_H_
++#define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBAUDIO_RAWS_AUDIO_FARBLING_H_
++
++#include <cmath>
++#include <cstdint>
++
++namespace blink {
++
++enum class RawSAudioSurface : uint64_t {
++  kOfflineSamples = 0xc4b3ca17cdd1655bULL,
++  kAnalyserTime = 0xf57eec2dbffaac85ULL,
++  kAnalyserFrequency = 0x54d1ddf3f872faceULL,
++};
++
++// Deterministic, sub-0.1% attenuation on the values exposed to script only.
++// Float and byte views of the same analyser data use the same adjusted value.
++// Preserve silence, signed zero and non-finite values.
++inline float RawSFarbleAudioSample(float sample,
++                                  uint64_t seed,
++                                  RawSAudioSurface surface,
++                                  uint64_t index) {
++  if (!seed || sample == 0.0f || !std::isfinite(sample)) {
++    return sample;
++  }
++
++  // SplitMix64 finalizer. This is not a token derivation function: use only
++  // the site/session-specific token from the browser, not a profile secret.
++  uint64_t mixed =
++      seed ^ static_cast<uint64_t>(surface) ^
++      (index * 0x9e3779b97f4a7c15ULL);
++  mixed = (mixed ^ (mixed >> 30)) * 0xbf58476d1ce4e5b9ULL;
++  mixed = (mixed ^ (mixed >> 27)) * 0x94d049bb133111ebULL;
++  mixed ^= mixed >> 31;
++  constexpr float kUnit = 1.0f / 65536.0f;
++  const float fraction = static_cast<float>(mixed >> 48) * kUnit;
++  return sample * (1.0f - 0.001f * fraction);
++}
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_MODULES_WEBAUDIO_RAWS_AUDIO_FARBLING_H_
+diff --git a/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc b/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc
+index 3a6e46a39f4a5687fa7a781d96433251f9dda581..38150e1817bc7eee4a6a47e61e2a23d5718855a7 100644
+--- a/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc
++++ b/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc
+@@ -33,6 +33,7 @@
+ 
+ #include "base/compiler_specific.h"
+ #include "media/base/audio_bus.h"
++#include "third_party/blink/renderer/modules/webaudio/raws_audio_farbling.h"
+ #include "third_party/blink/renderer/platform/audio/audio_bus.h"
+ #include "third_party/blink/renderer/platform/audio/audio_utilities.h"
+ #include "third_party/blink/renderer/platform/audio/vector_math.h"
+@@ -71,7 +72,8 @@ float EnsureFinite(float x, float default_value) {
+ 
+ }  // namespace
+ 
+-RealtimeAnalyser::RealtimeAnalyser() : fft_size_(kDefaultFFTSize) {}
++RealtimeAnalyser::RealtimeAnalyser(uint64_t script_readback_seed)
++    : script_readback_seed_(script_readback_seed), fft_size_(kDefaultFFTSize) {}
+ 
+ bool RealtimeAnalyser::InitializeBuffers(unsigned render_quantum_frames) {
+   down_mix_bus_ = AudioBus::TryCreate(1, render_quantum_frames);
+@@ -126,7 +128,9 @@ void RealtimeAnalyser::GetFloatFrequencyData(DOMFloat32Array* destination_array,
+   if (len > 0) {
+     base::span<float> destination = destination_array->AsSpan();
+     for (unsigned i = 0; i < len; ++i) {
+-      const float linear_value = magnitude_buffer_[i];
++      const float linear_value = RawSFarbleAudioSample(
++          magnitude_buffer_[i], script_readback_seed_,
++          RawSAudioSurface::kAnalyserFrequency, i);
+       const double db_mag = audio_utilities::LinearToDecibels(linear_value);
+       destination[i] = static_cast<float>(db_mag);
+     }
+@@ -159,7 +163,9 @@ void RealtimeAnalyser::GetByteFrequencyData(DOMUint8Array* destination_array,
+ 
+     base::span<unsigned char> destination = destination_array->AsSpan();
+     for (unsigned i = 0; i < len; ++i) {
+-      const float linear_value = magnitude_buffer_[i];
++      const float linear_value = RawSFarbleAudioSample(
++          magnitude_buffer_[i], script_readback_seed_,
++          RawSAudioSurface::kAnalyserFrequency, i);
+       const double db_mag = audio_utilities::LinearToDecibels(linear_value);
+ 
+       // The range m_minDecibels to m_maxDecibels will be scaled to byte values
+@@ -195,7 +201,8 @@ void RealtimeAnalyser::GetFloatTimeDomainData(
+           input_buffer_[(i + write_index - fft_size + kInputBufferSize) %
+                         kInputBufferSize];
+ 
+-      destination[i] = value;
++      destination[i] = RawSFarbleAudioSample(
++          value, script_readback_seed_, RawSAudioSurface::kAnalyserTime, i);
+     }
+   }
+ }
+@@ -221,7 +228,9 @@ void RealtimeAnalyser::GetByteTimeDomainData(DOMUint8Array* destination_array) {
+                         kInputBufferSize];
+ 
+       // Scale from nominal -1 -> +1 to unsigned byte.
+-      const double scaled_value = 128 * (value + 1);
++      const float script_value = RawSFarbleAudioSample(
++          value, script_readback_seed_, RawSAudioSurface::kAnalyserTime, i);
++      const double scaled_value = 128 * (script_value + 1);
+ 
+       // Clip to valid range.
+       destination[i] =
+diff --git a/third_party/blink/renderer/modules/webaudio/realtime_analyser.h b/third_party/blink/renderer/modules/webaudio/realtime_analyser.h
+index e730d013fc346658846f0b3570ca2708bc09aa9b..68f41b1d0c09397ad52ace9233d002aa70b2ff5b 100644
+--- a/third_party/blink/renderer/modules/webaudio/realtime_analyser.h
++++ b/third_party/blink/renderer/modules/webaudio/realtime_analyser.h
+@@ -27,6 +27,7 @@
+ #define THIRD_PARTY_BLINK_RENDERER_MODULES_WEBAUDIO_REALTIME_ANALYSER_H_
+ 
+ #include <atomic>
++#include <cstdint>
+ #include <memory>
+ 
+ #include "third_party/blink/renderer/core/typed_arrays/dom_typed_array.h"
+@@ -46,7 +47,7 @@ class RealtimeAnalyser final {
+   static constexpr unsigned kMinFFTSize = 32;
+   static constexpr unsigned kMaxFFTSize = 32768;
+ 
+-  RealtimeAnalyser();
++  explicit RealtimeAnalyser(uint64_t script_readback_seed = 0);
+ 
+   RealtimeAnalyser(const RealtimeAnalyser&) = delete;
+   RealtimeAnalyser& operator=(const RealtimeAnalyser&) = delete;
+@@ -94,6 +95,7 @@ class RealtimeAnalyser final {
+   // Input audio is downmixed to this bus before copying to m_inputBuffer.
+   scoped_refptr<AudioBus> down_mix_bus_;
+ 
++  const uint64_t script_readback_seed_;
+   uint32_t fft_size_;
+   std::unique_ptr<FFTFrame> analysis_frame_;
+   // doFFTAnalysis() stores the floating-point magnitude analysis data here.
+diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+index 1a00418d114d8fee6401328e446d2c61212647a3..3fba6f5ba99ad584a1698a5902445b0f5358b4f2 100644
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -4295,6 +4295,10 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++            RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled()) {
++          return WebGLAny(script_state, String("WebKit WebGL"));
++        }
+         return WebGLAny(script_state,
+                         String(ContextGL()->GetString(GL_RENDERER)));
+       }
+@@ -4304,6 +4308,10 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++            RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled()) {
++          return WebGLAny(script_state, String("WebKit"));
++        }
+         return WebGLAny(script_state,
+                         String(ContextGL()->GetString(GL_VENDOR)));
+       }
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+index 5d35a355c7743111841128548855e86338bbd7c2..bfbf6f5e1f949f84a1f17fa291a1faa49779e224 100644
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -95,19 +95,26 @@ GPUAdapter::GPUAdapter(
+   // TODO(crbug.com/359418629): Report xr compatibility in GetInfo()
+   is_xr_compatible_ = options->xrCompatible();
+ 
+-  vendor_ = String::FromUtf8(info.vendor);
+-  architecture_ = String::FromUtf8(info.architecture);
+-  if (info.deviceID <= 0xffff) {
+-    device_ = Format("0x{:04x}", info.deviceID);
+-  } else {
+-    device_ = Format("0x{:08x}", info.deviceID);
++  // Omit identifying adapter strings without affecting Dawn selection,
++  // feature availability, limits, or the ability to request a device.
++  const bool protect_gpu_identity =
++      RuntimeEnabledFeatures::RawSFingerprintProtectionEnabled() ||
++      RuntimeEnabledFeatures::RawSGpuIdProtectionEnabled();
++  if (!protect_gpu_identity) {
++    vendor_ = String::FromUtf8(info.vendor);
++    architecture_ = String::FromUtf8(info.architecture);
++    if (info.deviceID <= 0xffff) {
++      device_ = Format("0x{:04x}", info.deviceID);
++    } else {
++      device_ = Format("0x{:08x}", info.deviceID);
++    }
++    description_ = String::FromUtf8(info.device);
++    driver_ = String::FromUtf8(info.description);
+   }
+-  description_ = String::FromUtf8(info.device);
+-  driver_ = String::FromUtf8(info.description);
+   if (supportsPropertiesD3D) {
+     d3d_shader_model_ = d3dProperties.shaderModel;
+   }
+-  if (supportsPropertiesVk) {
++  if (supportsPropertiesVk && !protect_gpu_identity) {
+     vk_driver_version_ = vkProperties.driverVersion;
+   }
+   subgroup_min_size_ = info.subgroupMinSize;
+diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.h b/third_party/blink/renderer/platform/graphics/image_data_buffer.h
+index 7788473df7e915a0f5d53b7c134cf1ad8177582e..836b048fa933de4a4b5d978d3747b305ebf60a6f 100644
+--- a/third_party/blink/renderer/platform/graphics/image_data_buffer.h
++++ b/third_party/blink/renderer/platform/graphics/image_data_buffer.h
+@@ -58,6 +58,7 @@ class PLATFORM_EXPORT ImageDataBuffer {
+                    Vector<unsigned char>* encoded_image) const;
+ 
+   base::span<const uint8_t> PixelData() const;
++  const SkPixmap& PixmapForReadbackProtection() const { return pixmap_; }
+ 
+  private:
+   ImageDataBuffer(const SkPixmap&);
+diff --git a/third_party/blink/renderer/platform/graphics/raws_canvas_pixel_noise.h b/third_party/blink/renderer/platform/graphics/raws_canvas_pixel_noise.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5cf6c9d11fa65d579bfa16dd32767c0c52034bc
+--- /dev/null
++++ b/third_party/blink/renderer/platform/graphics/raws_canvas_pixel_noise.h
+@@ -0,0 +1,78 @@
++// Local experimental RawS canvas readback protection.
++#ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_PIXEL_NOISE_H_
++#define THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_PIXEL_NOISE_H_
++
++#include <cstddef>
++#include <cstdint>
++
++namespace blink::raws_canvas_noise {
++
++inline uint64_t Mix(uint64_t value) {
++  value ^= value >> 30;
++  value *= UINT64_C(0xbf58476d1ce4e5b9);
++  value ^= value >> 27;
++  value *= UINT64_C(0x94d049bb133111eb);
++  return value ^ (value >> 31);
++}
++
++// This mask is stable across readback subrectangles. Its input excludes the
++// changed bit, so re-reading exported bytes with the same coordinates cannot
++// compound the noise. This is a keyed perturbation, not an encryption primitive.
++inline uint64_t PixelMask(uint64_t seed, uint32_t x, uint32_t y,
++                          uint64_t rgb) {
++  const uint64_t position = (static_cast<uint64_t>(y) << 32) | x;
++  return Mix(Mix(seed ^ UINT64_C(0xc47a3a600ce27e1d)) ^ Mix(position) ^
++             Mix(rgb ^ UINT64_C(0x26d7a53db1ad7ff9)));
++}
++
++inline void PerturbPixel8(uint64_t seed, uint32_t x, uint32_t y,
++                          uint8_t& r, uint8_t& g, uint8_t& b, uint8_t alpha,
++                          bool premultiplied) {
++  if (!seed || !alpha) {
++    return;
++  }
++  const uint64_t rgb = (static_cast<uint64_t>(r & 0xfe) << 16) |
++                       (static_cast<uint64_t>(g & 0xfe) << 8) | (b & 0xfe);
++  const uint64_t mask = PixelMask(seed, x, y, rgb);
++  if ((mask & 7) != 0) {
++    return;
++  }
++  const unsigned channel = (mask >> 3) % 3;
++  uint8_t& value = channel == 0 ? r : channel == 1 ? g : b;
++  const uint8_t noisy = (value & 0xfe) | ((mask >> 11) & 1);
++  if (!premultiplied || (value < alpha && noisy < alpha)) {
++    value = noisy;
++  }
++}
++
++inline void PerturbPixelF16(uint64_t seed, uint32_t x, uint32_t y,
++                            uint16_t& r, uint16_t& g, uint16_t& b,
++                            uint16_t alpha, bool premultiplied) {
++  // Leave transparent, negative, NaN and infinite alpha untouched.
++  if (!seed || (alpha & 0x7fff) == 0 || alpha >= 0x7c00) {
++    return;
++  }
++  const uint64_t rgb = (static_cast<uint64_t>(r & 0xfffe) << 32) |
++                       (static_cast<uint64_t>(g & 0xfffe) << 16) |
++                       (b & 0xfffe);
++  const uint64_t mask = PixelMask(seed, x, y, rgb);
++  if ((mask & 7) != 0) {
++    return;
++  }
++  const unsigned channel = (mask >> 3) % 3;
++  uint16_t& value = channel == 0 ? r : channel == 1 ? g : b;
++  const uint16_t abs_value = value & 0x7fff;
++  // Preserve zero / smallest subnormal and Inf / NaN pairs.
++  if ((abs_value & 0xfffe) == 0 || abs_value >= 0x7c00) {
++    return;
++  }
++  const uint16_t noisy = (value & 0xfffe) | ((mask >> 11) & 1);
++  if (!premultiplied ||
++      (abs_value < alpha && (noisy & 0x7fff) < alpha)) {
++    value = noisy;
++  }
++}
++
++}  // namespace blink::raws_canvas_noise
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_PIXEL_NOISE_H_
+diff --git a/third_party/blink/renderer/platform/graphics/raws_canvas_readback.h b/third_party/blink/renderer/platform/graphics/raws_canvas_readback.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7192d385ccd59e7c65b502f598eea92de193b71
+--- /dev/null
++++ b/third_party/blink/renderer/platform/graphics/raws_canvas_readback.h
+@@ -0,0 +1,86 @@
++// Local experimental RawS canvas readback protection.
++#ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_READBACK_H_
++#define THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_READBACK_H_
++
++#include <array>
++#include <cstdint>
++
++#include "base/containers/span.h"
++#include "third_party/blink/renderer/platform/graphics/raws_canvas_pixel_noise.h"
++#include "third_party/skia/include/core/SkBitmap.h"
++#include "third_party/skia/include/core/SkPixmap.h"
++#include "ui/gfx/skia_span_util.h"
++
++namespace blink {
++
++inline bool RawSCanPerturbCanvas(const SkPixmap& pixmap) {
++  switch (pixmap.colorType()) {
++    case kRGBA_8888_SkColorType:
++    case kBGRA_8888_SkColorType:
++    case kRGBA_F16_SkColorType:
++    case kRGBA_F16Norm_SkColorType:
++      return pixmap.width() > 0 && pixmap.height() > 0 && pixmap.addr();
++    default:
++      return false;
++  }
++}
++
++// Call only for exclusively owned mutable data after taint and successful read.
++// Do not use on a pixmap aliased to the original canvas or a SkImage.
++inline void RawSPerturbCanvasPixels(const SkPixmap& pixmap, uint64_t seed,
++                                   int origin_x = 0, int origin_y = 0) {
++  if (!seed || !RawSCanPerturbCanvas(pixmap)) {
++    return;
++  }
++  const bool premul = pixmap.alphaType() == kPremul_SkAlphaType;
++  const bool opaque = pixmap.alphaType() == kOpaque_SkAlphaType;
++  const bool bgra = pixmap.colorType() == kBGRA_8888_SkColorType;
++  const bool half_float = pixmap.colorType() == kRGBA_F16_SkColorType ||
++                          pixmap.colorType() == kRGBA_F16Norm_SkColorType;
++  const size_t bytes_per_pixel = half_float ? 8 : 4;
++  auto bytes = gfx::SkPixmapToWritableSpan(pixmap);
++  const size_t minimum_row_bytes = pixmap.info().minRowBytes();
++  const size_t stride = pixmap.rowBytes();
++  if (!minimum_row_bytes || stride < minimum_row_bytes ||
++      bytes.size() < minimum_row_bytes ||
++      static_cast<size_t>(pixmap.height() - 1) >
++          (bytes.size() - minimum_row_bytes) / stride) {
++    return;
++  }
++  for (int y = 0; y < pixmap.height(); ++y) {
++    auto row = bytes.subspan(static_cast<size_t>(y) * stride,
++                             minimum_row_bytes);
++    for (int x = 0; x < pixmap.width(); ++x) {
++      auto pixel = row.subspan(static_cast<size_t>(x) * bytes_per_pixel,
++                               bytes_per_pixel);
++      const uint32_t canvas_x = static_cast<uint32_t>(origin_x) + x;
++      const uint32_t canvas_y = static_cast<uint32_t>(origin_y) + y;
++      if (half_float) {
++        std::array<uint16_t, 4> sample;
++        base::as_writable_byte_span(sample).copy_from(pixel);
++        raws_canvas_noise::PerturbPixelF16(
++            seed, canvas_x, canvas_y, sample[0], sample[1], sample[2],
++            opaque ? 0x3c00 : sample[3], premul);
++        pixel.copy_from(base::as_byte_span(sample));
++      } else {
++        raws_canvas_noise::PerturbPixel8(
++            seed, canvas_x, canvas_y, pixel[bgra ? 2 : 0], pixel[1],
++            pixel[bgra ? 0 : 2], opaque ? 255 : pixel[3], premul);
++      }
++    }
++  }
++}
++
++inline bool RawSCopyAndPerturbCanvas(const SkPixmap& copy_from,
++                                    uint64_t seed, SkBitmap& owned) {
++  if (!owned.tryAllocPixels(copy_from.info()) ||
++      !copy_from.readPixels(owned.pixmap())) {
++    return false;
++  }
++  RawSPerturbCanvasPixels(owned.pixmap(), seed);
++  return true;
++}
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_RAWS_CANVAS_READBACK_H_
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 5730001e65b1fcdd345bd1f5220ab6ba36b2d15c..a9ac9430d4ee8614bbf8f0f345375877c1a4c2a9 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -5403,6 +5403,15 @@
+       name: "RateLimitPointerLockRequests",
+       status: "stable",
+     },
++    {
++      // Local opt-in. Do not expose via experimental web platform features.
++      name: "RawSFingerprintProtection",
++      base_feature_status: "disabled",
++    },
++    {
++      name: "RawSGpuIdProtection",
++      base_feature_status: "disabled",
++    },
+     {
+       // Enables support for a 'min' option in ReadableStream BYOBReader.read(),
+       // allowing callers to specify the minimum number of bytes to be read into

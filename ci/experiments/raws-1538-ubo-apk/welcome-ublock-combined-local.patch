@@ -1,0 +1,787 @@
+diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
+index 77da7ca097c183c1b82b67a1b3f9e0a033666444..1e15154672293323d317d2492cf8e959acbf4b34 100644
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -47,4 +47,11 @@
+     <string name="raws_setup_restarting">Restarting in %1$d…</string>
+     <string name="raws_setup_starting">Starting in %1$d…</string>
+     <string name="raws_setup_save_failed">Could not save setup. Please try again.</string>
++    <string name="raws_setup_ublock_title">uBlock Origin</string>
++    <string name="raws_setup_ublock_permissions">Optional content blocker. It can read and change data on all websites, access your tabs and browsing activity, block or redirect requests, change privacy settings, and store data. Tap Install to allow these permissions.</string>
++    <string name="raws_setup_ublock_install">Install uBlock Origin</string>
++    <string name="raws_setup_ublock_queued">Installs after you finish setup</string>
++    <string name="raws_setup_ublock_installing">Installing…</string>
++    <string name="raws_setup_ublock_installed">Installed</string>
++    <string name="raws_setup_ublock_retry">Retry uBlock Origin install</string>
+ </resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+index 599066d821a7252d63665f1e6aa21c8bb0502d4c..d1d23d12c28318e6a6255a2e4644de4e6f9f3f10 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+@@ -50,6 +50,7 @@ import org.chromium.chrome.browser.settings.RawsProtectionCopy;
+ import org.chromium.chrome.browser.settings.RawsProtectionCopy.AdSubscriptionState;
+ import org.chromium.chrome.browser.settings.SandiumBalancedTracer;
+ import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
++import org.chromium.chrome.browser.ui.extensions.ExtensionUi;
+ import org.chromium.components.content_settings.CookieControlsMode;
+ import org.chromium.ui.text.ChromeClickableSpan;
+ import org.chromium.ui.text.SpanApplier;
+@@ -85,6 +86,45 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+     private final Handler mUi = new Handler(Looper.getMainLooper());
+     private final java.util.ArrayList<View> mFrozenControls = new java.util.ArrayList<>();
+     private @Nullable Profile mProfile;
++    private @Nullable LinearLayout mWelcomeUblockCard;
++    private @Nullable Button mWelcomeUblockButton;
++    private boolean mWelcomeUblockRequested;
++    private @Nullable WelcomeUblockState mRenderedWelcomeUblockState;
++
++    private enum WelcomeUblockState {
++        UNAVAILABLE, INSTALL, QUEUED, INSTALLING, INSTALLED, RETRY
++    }
++
++    private interface WelcomeUblockInstaller {
++        /** INSTALLED must come from the regular profile's verified extension registry. */
++        WelcomeUblockState state(Profile profile);
++
++        /** Starts only the fixed, strictly approved uBlock Origin package. Idempotent. */
++        void requestFromWelcome(Profile profile);
++    }
++
++    private static final WelcomeUblockInstaller PINNED_WELCOME_UBLOCK_INSTALLER =
++            new WelcomeUblockInstaller() {
++                @Override
++                public WelcomeUblockState state(Profile profile) {
++                    return switch (ExtensionUi.getWelcomeUblockState(profile)) {
++                        case ExtensionUi.WELCOME_UBLOCK_INSTALL -> WelcomeUblockState.INSTALL;
++                        case ExtensionUi.WELCOME_UBLOCK_INSTALLING -> WelcomeUblockState.INSTALLING;
++                        case ExtensionUi.WELCOME_UBLOCK_INSTALLED -> WelcomeUblockState.INSTALLED;
++                        case ExtensionUi.WELCOME_UBLOCK_RETRY -> WelcomeUblockState.RETRY;
++                        default -> WelcomeUblockState.UNAVAILABLE;
++                    };
++                }
++
++                @Override
++                public void requestFromWelcome(Profile profile) {
++                    ExtensionUi.requestWelcomeUblockInstall(profile);
++                }
++            };
++
++    private static @Nullable WelcomeUblockInstaller getWelcomeUblockInstaller() {
++        return PINNED_WELCOME_UBLOCK_INSTALLER;
++    }
+     private @Nullable TextView mHeader;
+     private @Nullable TextView mStatus;
+     private @Nullable Button mStart;
+@@ -225,6 +265,12 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+                 mBlockThirdPartyCookies, !profilePrefs.isManagedPreference(COOKIE_CONTROLS_MODE),
+                 enabled -> mBlockThirdPartyCookies = enabled);
+ 
++        if (getWelcomeUblockInstaller() != null) {
++            mWelcomeUblockRequested = state != null
++                    && state.getBoolean("raws_welcome_ublock_requested", false);
++            addWelcomeUblockCard(body);
++        }
++
+         TextView later = text(R.string.raws_setup_later, 13, SECONDARY);
+         later.setPadding(dp(4), dp(10), dp(4), dp(4));
+         body.addView(later);
+@@ -257,6 +303,7 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+         state.putString("blur", mStagedBlur);
+         state.putBoolean("notifications", mRequestNotifications);
+         state.putBoolean("cookie_block", mBlockThirdPartyCookies);
++        if (mWelcomeUblockRequested) state.putBoolean("raws_welcome_ublock_requested", true);
+     }
+ 
+     @Override
+@@ -292,6 +339,9 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+         mUi.removeCallbacksAndMessages(null);
+         if (mTracer != null) mTracer.close();
+         mTermsDisclosure = null;
++        mWelcomeUblockCard = null;
++        mWelcomeUblockButton = null;
++        mRenderedWelcomeUblockState = null;
+         mTracer = null;
+         mHeader = null;
+         mProfile = null;
+@@ -403,6 +453,7 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+             retry.setEnabled(canRetry && SystemClock.uptimeMillis() - mLastRetryMs >= 1000);
+         }
+         if (mCountdownEnd == 0) updateButton();
++        refreshWelcomeUblockCard();
+         mUi.postDelayed(this::poll, 400);
+     }
+ 
+@@ -698,6 +749,7 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+             // are all required. Preserve Chromium's single acceptance owner.
+             delegate.acceptTermsOfService(/* allowMetricsAndCrashUploading= */ false);
+         }
++        startQueuedWelcomeUblock(profile);
+         delegate.advanceToNextPage();
+     }
+ 
+@@ -865,6 +917,84 @@ public final class RawSSetupFirstRunFragment extends Fragment implements FirstRu
+         parent.addView(line, p);
+     }
+ 
++    private void addWelcomeUblockCard(LinearLayout body) {
++        var group = card(body);
++        group.setVisibility(View.GONE);
++        var title = text(R.string.raws_setup_ublock_title, 16, TEXT);
++        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
++        title.setPaddingRelative(dp(12), dp(10), dp(12), 0);
++        title.setAccessibilityHeading(true);
++        group.addView(title);
++        var disclosure = text(R.string.raws_setup_ublock_permissions, 13, SECONDARY);
++        disclosure.setPaddingRelative(dp(12), dp(4), dp(12), dp(4));
++        group.addView(disclosure);
++        mWelcomeUblockCard = group;
++        var button = rowButton(group, R.string.raws_setup_ublock_install, this::onWelcomeUblockTap);
++        button.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
++        mWelcomeUblockButton = button;
++        refreshWelcomeUblockCard();
++    }
++
++    private void onWelcomeUblockTap() {
++        var installer = getWelcomeUblockInstaller();
++        var profile = mProfile;
++        if (installer == null || profile == null || profile.isOffTheRecord() || !isResumed()
++                || mConfirmed || mAdsWritePending || mCountdownEnd != 0 || mWelcomeUblockRequested
++                || !(getActivity() instanceof FirstRunActivity activity)
++                || !activity.isRawSSetupCurrent()) {
++            return;
++        }
++        var state = installer.state(profile);
++        if (state != WelcomeUblockState.INSTALL && state != WelcomeUblockState.RETRY) return;
++        if (FirstRunUtils.isFirstRunEulaAccepted()) {
++            installer.requestFromWelcome(profile);
++        } else {
++            // The tap opts in once. Wait for Welcome's existing terms acceptance
++            // before connecting to the package server, without a second install tap.
++            mWelcomeUblockRequested = true;
++        }
++        refreshWelcomeUblockCard();
++    }
++
++    private void startQueuedWelcomeUblock(Profile profile) {
++        if (!mWelcomeUblockRequested || !FirstRunUtils.isFirstRunEulaAccepted()) return;
++        mWelcomeUblockRequested = false;
++        var installer = getWelcomeUblockInstaller();
++        if (installer == null || profile.isOffTheRecord()) return;
++        var state = installer.state(profile);
++        if (state == WelcomeUblockState.INSTALL || state == WelcomeUblockState.RETRY) {
++            installer.requestFromWelcome(profile);
++        }
++    }
++
++    private void refreshWelcomeUblockCard() {
++        var card = mWelcomeUblockCard;
++        var button = mWelcomeUblockButton;
++        var installer = getWelcomeUblockInstaller();
++        var profile = mProfile;
++        if (card == null || button == null || installer == null || profile == null
++                || mConfirmed || mAdsWritePending || mCountdownEnd != 0) {
++            return;
++        }
++        var state = installer.state(profile);
++        if (mWelcomeUblockRequested
++                && (state == WelcomeUblockState.INSTALL || state == WelcomeUblockState.RETRY)) {
++            state = WelcomeUblockState.QUEUED;
++        }
++        if (state == mRenderedWelcomeUblockState) return;
++        mRenderedWelcomeUblockState = state;
++        card.setVisibility(state == WelcomeUblockState.UNAVAILABLE ? View.GONE : View.VISIBLE);
++        int label = switch (state) {
++            case UNAVAILABLE, INSTALL -> R.string.raws_setup_ublock_install;
++            case QUEUED -> R.string.raws_setup_ublock_queued;
++            case INSTALLING -> R.string.raws_setup_ublock_installing;
++            case INSTALLED -> R.string.raws_setup_ublock_installed;
++            case RETRY -> R.string.raws_setup_ublock_retry;
++        };
++        button.setText(label);
++        button.setEnabled(state == WelcomeUblockState.INSTALL || state == WelcomeUblockState.RETRY);
++    }
++
+     private Button rowButton(LinearLayout parent, int title, Runnable action) {
+         Button button = new Button(requireContext(), null, android.R.attr.borderlessButtonStyle);
+         button.setAllCaps(false);
+diff --git a/chrome/browser/ui/android/extensions/BUILD.gn b/chrome/browser/ui/android/extensions/BUILD.gn
+index 2944d5a7789831a1027364902100a5c6c9548979..7408adfbc2ac2648b50d0d558a275781d03ed277 100644
+--- a/chrome/browser/ui/android/extensions/BUILD.gn
++++ b/chrome/browser/ui/android/extensions/BUILD.gn
+@@ -67,10 +67,13 @@ if (enable_extensions_core) {
+       "//chrome/common",
+       "//components/input",
+       "//content/public/browser",
++      "//crypto",
+       "//extensions/browser",
+       "//extensions/browser:extension_action_enums",
+       "//extensions/common",
+       "//net",
++      "//services/network/public/cpp",
++      "//services/network/public/mojom",
+       "//ui/display",
+       "//ui/menus",
+       "//url",
+diff --git a/chrome/browser/ui/android/extensions/extension_util_bridge.cc b/chrome/browser/ui/android/extensions/extension_util_bridge.cc
+index 73ac3be2b89022488c726ed0309f4e305af4f422..d81396b4c6ad28de6d757d3b0ef3847e860749f6 100644
+--- a/chrome/browser/ui/android/extensions/extension_util_bridge.cc
++++ b/chrome/browser/ui/android/extensions/extension_util_bridge.cc
+@@ -4,18 +4,49 @@
+ 
+ #include "chrome/browser/ui/android/extensions/extension_util_bridge.h"
+ 
++#include <memory>
+ #include <optional>
++#include <string>
++#include <utility>
++#include <vector>
+ 
+ #include "base/android/jni_android.h"
+ #include "base/android/jni_array.h"
+ #include "base/android/jni_string.h"
+ #include "base/android/scoped_java_ref.h"
++#include "base/containers/span.h"
++#include "base/feature_list.h"
+ #include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/json/json_reader.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/supports_user_data.h"
++#include "base/task/thread_pool.h"
++#include "base/time/time.h"
++#include "base/version.h"
+ #include "chrome/browser/extensions/api/omnibox/omnibox_api.h"
++#include "chrome/browser/extensions/extension_management.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "content/public/browser/browser_thread.h"
++#include "content/public/browser/storage_partition.h"
+ #include "content/public/browser/web_contents.h"
++#include "crypto/sha2.h"
++#include "extensions/browser/crx_installer.h"
++#include "extensions/browser/extension_registry.h"
++#include "extensions/browser/extension_system.h"
++#include "extensions/browser/install_approval.h"
++#include "extensions/browser/install/crx_install_error.h"
++#include "extensions/browser/raws_pinned_ubo.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "extensions/common/extension.h"
+ #include "net/base/url_util.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "net/url_request/redirect_info.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
+ #include "ui/base/window_open_disposition.h"
+ #include "ui/gfx/android/java_bitmap.h"
+ #include "ui/gfx/image/image.h"
+@@ -26,6 +57,412 @@
+ 
+ namespace extensions {
+ 
++namespace {
++
++BASE_FEATURE(kRawSWelcomePinnedUblock, base::FEATURE_ENABLED_BY_DEFAULT);
++
++enum class WelcomeUblockState {
++  kUnavailable = 0,
++  kInstall = 1,
++  kInstalling = 2,
++  kInstalled = 3,
++  kRetry = 4,
++};
++
++constexpr char kWelcomeUblockInstallKey[] = "RawSWelcomePinnedUblock";
++constexpr char kReviewedUpdateUrl[] =
++    "https://cdn.jsdelivr.net/gh/gorhill/uBlock@master/dist/chromium/update.xml";
++
++// Extracted from the reviewed, publisher-signed CRX3 with the pinned digest.
++// Strict equality with the unpacked manifest is required by CrxInstaller.
++constexpr char kReviewedWelcomeManifest[] = R"rawsubo(
++{
++  "author": "Raymond Hill & contributors",
++  "background": {
++    "page": "background.html"
++  },
++  "browser_action": {
++    "default_icon": {
++      "16": "img/icon_16.png",
++      "32": "img/icon_32.png",
++      "64": "img/icon_64.png"
++    },
++    "default_popup": "popup-fenix.html",
++    "default_title": "uBlock Origin"
++  },
++  "commands": {
++    "launch-element-picker": {
++      "description": "__MSG_popupTipPicker__"
++    },
++    "launch-element-zapper": {
++      "description": "__MSG_popupTipZapper__"
++    },
++    "launch-logger": {
++      "description": "__MSG_popupTipLog__"
++    },
++    "open-dashboard": {
++      "description": "__MSG_popupTipDashboard__"
++    },
++    "relax-blocking-mode": {
++      "description": "__MSG_relaxBlockingMode__"
++    },
++    "toggle-cosmetic-filtering": {
++      "description": "__MSG_toggleCosmeticFiltering__"
++    },
++    "toggle-javascript": {
++      "description": "__MSG_toggleJavascript__"
++    }
++  },
++  "content_scripts": [
++    {
++      "all_frames": true,
++      "js": [
++        "/js/vapi.js",
++        "/js/vapi-client.js",
++        "/js/contentscript.js"
++      ],
++      "match_about_blank": true,
++      "matches": [
++        "http://*/*",
++        "https://*/*"
++      ],
++      "run_at": "document_start"
++    },
++    {
++      "all_frames": false,
++      "js": [
++        "/js/scriptlets/subscriber.js"
++      ],
++      "matches": [
++        "https://easylist.to/*",
++        "https://*.fanboy.co.nz/*",
++        "https://filterlists.com/*",
++        "https://forums.lanik.us/*",
++        "https://github.com/*",
++        "https://*.github.io/*"
++      ],
++      "run_at": "document_idle"
++    },
++    {
++      "all_frames": false,
++      "js": [
++        "/js/scriptlets/updater.js"
++      ],
++      "matches": [
++        "https://github.com/uBlockOrigin/*",
++        "https://ublockorigin.github.io/*",
++        "https://*.reddit.com/r/uBlockOrigin/*"
++      ],
++      "run_at": "document_idle"
++    }
++  ],
++  "content_security_policy": "script-src 'self'; object-src 'self'",
++  "default_locale": "en",
++  "description": "__MSG_extShortDesc__",
++  "icons": {
++    "128": "img/icon_128.png",
++    "16": "img/icon_16.png",
++    "32": "img/icon_32.png",
++    "64": "img/icon_64.png"
++  },
++  "incognito": "split",
++  "manifest_version": 2,
++  "minimum_chrome_version": "98.0",
++  "name": "uBlock Origin",
++  "options_ui": {
++    "open_in_tab": true,
++    "page": "dashboard.html"
++  },
++  "permissions": [
++    "alarms",
++    "contextMenus",
++    "privacy",
++    "storage",
++    "tabs",
++    "unlimitedStorage",
++    "webNavigation",
++    "webRequest",
++    "webRequestBlocking",
++    "<all_urls>"
++  ],
++  "short_name": "uBlock₀",
++  "storage": {
++    "managed_schema": "managed_storage.json"
++  },
++  "update_url": "https://cdn.jsdelivr.net/gh/gorhill/uBlock@master/dist/chromium/update.xml",
++  "version": "1.77.2",
++  "web_accessible_resources": [
++    "/web_accessible_resources/*"
++  ]
++}
++)rawsubo";
++constexpr size_t kPinnedWelcomeCrxSize = 6127282;
++
++bool IsWelcomePackageUrl(const GURL& url) {
++  return url.SchemeIs("https") && !url.has_username() && !url.has_password() &&
++         (url.host() == "github.com" ||
++          url.host() == "release-assets.githubusercontent.com");
++}
++
++bool IsWelcomeUblockAvailable(Profile* profile) {
++  if (!base::FeatureList::IsEnabled(kRawSWelcomePinnedUblock) || !profile ||
++      !profile->IsRegularProfile() || profile->ShutdownStarted()) {
++    return false;
++  }
++  auto* system = ExtensionSystem::Get(profile);
++  return system && system->is_ready();
++}
++
++bool IsWelcomeUblockPolicyAllowed(Profile* profile) {
++  auto* management = ExtensionManagementFactory::GetForBrowserContext(profile);
++  return management &&
++         management->GetInstallationMode(raws_pinned_ubo::kExtensionId,
++                                         kReviewedUpdateUrl) ==
++             ManagedInstallationMode::kAllowed;
++}
++
++bool IsInstalledWelcomePin(const Extension& extension) {
++  return raws_pinned_ubo::IsPinnedManifest(
++      extension.manifest_version(),
++      extension.is_extension() &&
++          extension.location() == mojom::ManifestLocation::kInternal,
++      extension.id(), extension.version().GetString(), extension.public_key());
++}
++
++base::FilePath VerifyWelcomePackage(base::FilePath path) {
++  std::string bytes;
++  if (!base::ReadFileToStringWithMaxSize(path, &bytes, kPinnedWelcomeCrxSize) ||
++      bytes.size() != kPinnedWelcomeCrxSize) {
++    base::DeleteFile(path);
++    return {};
++  }
++  const std::string digest = crypto::SHA256HashString(bytes);
++  if (base::HexEncodeLower(base::as_byte_span(digest)) !=
++      raws_pinned_ubo::kCrxSha256) {
++    base::DeleteFile(path);
++    return {};
++  }
++  return path;
++}
++
++void DeleteWelcomeTempPackage(base::FilePath path) {
++  if (!path.empty()) {
++    base::ThreadPool::PostTask(
++        FROM_HERE, {base::MayBlock()},
++        base::BindOnce([](const base::FilePath& file) { base::DeleteFile(file); },
++                       std::move(path)));
++  }
++}
++
++class WelcomeUblockInstall final : public base::SupportsUserData::Data {
++ public:
++  explicit WelcomeUblockInstall(Profile* profile) : profile_(profile) {}
++
++  static WelcomeUblockState State(Profile* profile) {
++    DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
++    if (!IsWelcomeUblockAvailable(profile)) {
++      return WelcomeUblockState::kUnavailable;
++    }
++    auto* registry = ExtensionRegistry::Get(profile);
++    if (!registry) {
++      return WelcomeUblockState::kUnavailable;
++    }
++    if (const auto* installed =
++            registry->GetInstalledExtension(raws_pinned_ubo::kExtensionId)) {
++      if (IsInstalledWelcomePin(*installed)) {
++        return WelcomeUblockState::kInstalled;
++      }
++      if (installed->public_key() != raws_pinned_ubo::kSigningPublicKey ||
++          installed->version().CompareTo(
++              base::Version(raws_pinned_ubo::kVersion)) >= 0) {
++        return WelcomeUblockState::kUnavailable;
++      }
++    }
++    if (!IsWelcomeUblockPolicyAllowed(profile)) {
++      return WelcomeUblockState::kUnavailable;
++    }
++    auto* job = Get(profile);
++    if (!job) {
++      return WelcomeUblockState::kInstall;
++    }
++    if (job->operation_in_progress_) {
++      return WelcomeUblockState::kInstalling;
++    }
++    return job->failed_ ? WelcomeUblockState::kRetry
++                        : WelcomeUblockState::kInstall;
++  }
++
++  static void RequestFromBrowserWelcome(Profile* profile) {
++    DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
++    const auto state = State(profile);
++    if (state != WelcomeUblockState::kInstall &&
++        state != WelcomeUblockState::kRetry) {
++      return;
++    }
++    auto* job = Get(profile);
++    if (!job) {
++      auto data = std::make_unique<WelcomeUblockInstall>(profile);
++      job = data.get();
++      profile->SetUserData(&kWelcomeUblockInstallKey, std::move(data));
++    }
++    job->Start();
++  }
++
++ private:
++  static WelcomeUblockInstall* Get(Profile* profile) {
++    return static_cast<WelcomeUblockInstall*>(
++        profile->GetUserData(&kWelcomeUblockInstallKey));
++  }
++
++  void Start() {
++    failed_ = false;
++    operation_in_progress_ = true;
++    constexpr auto annotation = net::DefineNetworkTrafficAnnotation(
++        "raws_welcome_pinned_ublock", R"(
++          semantics {
++            sender: "Sandium Welcome"
++            description: "Download one fixed uBlock Origin extension package "
++                         "after the user consents on the Welcome page."
++            trigger: "User expressly taps Install on the Welcome card."
++            data: "Fixed download URL. No cookies, referrer, or page data."
++            destination: OTHER
++            destination_other: "GitHub releases and its download CDN."
++          }
++          policy {
++            cookies_allowed: NO
++            setting: "Optional, inactive unless a user chooses Install."
++            policy_exception_justification: "Uses the browser's extension "
++                "installation policy and a package-specific manifest approval."
++          })");
++    auto request = std::make_unique<network::ResourceRequest>();
++    request->url = GURL(raws_pinned_ubo::kDownloadUrl);
++    request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++    loader_ = network::SimpleURLLoader::Create(std::move(request), annotation);
++    loader_->SetTimeoutDuration(base::Minutes(2));
++    loader_->SetOnRedirectCallback(base::BindRepeating(
++        &WelcomeUblockInstall::OnRedirect, weak_factory_.GetWeakPtr()));
++    // The fixed CRX is larger than the bounded string-download ceiling.
++    loader_->DownloadToTempFile(
++        profile_->GetDefaultStoragePartition()
++            ->GetURLLoaderFactoryForBrowserProcess().get(),
++        base::BindOnce(&WelcomeUblockInstall::Downloaded,
++                       weak_factory_.GetWeakPtr()),
++        kPinnedWelcomeCrxSize);
++  }
++
++  void OnRedirect(const GURL&, const net::RedirectInfo& info,
++                  const network::mojom::URLResponseHead&,
++                  std::vector<std::string>*) {
++    if (!IsWelcomePackageUrl(info.new_url)) {
++      loader_.reset();
++      MarkFailed();
++    }
++  }
++
++  void Downloaded(base::FilePath path) {
++    const bool accepted =
++        !path.empty() && IsWelcomePackageUrl(loader_->GetFinalURL());
++    loader_.reset();
++    if (!accepted || !IsWelcomeUblockAvailable(profile_) ||
++        !IsWelcomeUblockPolicyAllowed(profile_)) {
++      DeleteWelcomeTempPackage(std::move(path));
++      MarkFailed();
++      return;
++    }
++    base::ThreadPool::PostTaskAndReplyWithResult(
++        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++        base::BindOnce(&VerifyWelcomePackage, std::move(path)),
++        base::BindOnce(
++            [](base::WeakPtr<WelcomeUblockInstall> job, base::FilePath path) {
++              if (job) {
++                job->Install(std::move(path));
++              } else {
++                DeleteWelcomeTempPackage(std::move(path));
++              }
++            },
++            weak_factory_.GetWeakPtr()));
++  }
++
++  void Install(base::FilePath path) {
++    if (path.empty() || !IsWelcomeUblockAvailable(profile_) ||
++        !IsWelcomeUblockPolicyAllowed(profile_)) {
++      DeleteWelcomeTempPackage(std::move(path));
++      MarkFailed();
++      return;
++    }
++    const base::Version version(raws_pinned_ubo::kVersion);
++    auto* registry = ExtensionRegistry::Get(profile_);
++    const auto* existing =
++        registry ? registry->GetInstalledExtension(raws_pinned_ubo::kExtensionId)
++                 : nullptr;
++    if (existing && (IsInstalledWelcomePin(*existing) ||
++                     existing->version().CompareTo(version) >= 0)) {
++      DeleteWelcomeTempPackage(std::move(path));
++      operation_in_progress_ = false;
++      return;
++    }
++    auto manifest = base::JSONReader::ReadDict(kReviewedWelcomeManifest, 0);
++    if (!manifest || !registry || !version.IsValid() ||
++        (existing && existing->public_key() != raws_pinned_ubo::kSigningPublicKey) ||
++        !manifest->FindString("version") ||
++        *manifest->FindString("version") != raws_pinned_ubo::kVersion) {
++      DeleteWelcomeTempPackage(std::move(path));
++      MarkFailed();
++      return;
++    }
++
++    // The first-party click is the prompt for this exact, permission-disclosed
++    // package. Retain strict manifest, pin, CRX3 proof, management policy,
++    // requirements, and blocklist verification in the ordinary installer.
++    auto approval = InstallApproval::CreateWithNoInstallPrompt(
++        profile_, raws_pinned_ubo::kExtensionId, std::move(*manifest),
++        /*strict_manifest_check=*/true);
++    approval->skip_post_install_ui = true;
++    auto installer = CrxInstaller::Create(profile_, nullptr, approval.get());
++    installer->set_expected_id(raws_pinned_ubo::kExtensionId);
++    installer->set_expected_version(version, /*fail_if_unexpected=*/true);
++    installer->set_allow_silent_install(true);
++    installer->set_was_triggered_by_user_download();
++    installer->set_off_store_install_allow_reason(
++        CrxInstaller::OffStoreInstallAllowedFromSettingsPage);
++    installer->set_error_on_unsupported_requirements(true);
++    installer->set_install_immediately(true);
++    installer->set_delete_source(true);
++    installer->AddInstallerCallback(base::BindOnce(
++        &WelcomeUblockInstall::Installed, weak_factory_.GetWeakPtr()));
++    installer->InstallCrx(path);
++  }
++
++  void Installed(const std::optional<CrxInstallError>& error) {
++    operation_in_progress_ = false;
++    if (error || !IsWelcomeUblockAvailable(profile_)) {
++      failed_ = true;
++      return;
++    }
++    auto* registry = ExtensionRegistry::Get(profile_);
++    const auto* extension =
++        registry ? registry->GetInstalledExtension(raws_pinned_ubo::kExtensionId)
++                 : nullptr;
++    failed_ = !extension || !IsInstalledWelcomePin(*extension);
++    // State() always interrogates the registry for the pinned version; this
++    // callback is not in itself permission to show Installed.
++  }
++
++  void MarkFailed() {
++    failed_ = true;
++    operation_in_progress_ = false;
++  }
++
++  const raw_ptr<Profile> profile_;
++  std::unique_ptr<network::SimpleURLLoader> loader_;
++  bool operation_in_progress_ = false;
++  bool failed_ = false;
++  base::WeakPtrFactory<WelcomeUblockInstall> weak_factory_{this};
++};
++
++}  // namespace
++
++
+ std::optional<base::FilePath> GetFileUnderDownloads(
+     const std::string& file_name) {
+   if (file_name.empty()) {
+@@ -111,4 +548,15 @@ void JNI_ExtensionUtilBridge_OnOmniboxExtensionInputEntered(
+       web_contents, std::string(url.host()), input_text, disposition);
+ }
+ 
++static jint JNI_ExtensionUtilBridge_GetWelcomeUblockState(JNIEnv* env,
++                                                         Profile* profile) {
++  return static_cast<jint>(extensions::WelcomeUblockInstall::State(profile));
++}
++
++static void JNI_ExtensionUtilBridge_RequestWelcomeUblockInstall(
++    JNIEnv* env,
++    Profile* profile) {
++  extensions::WelcomeUblockInstall::RequestFromBrowserWelcome(profile);
++}
++
+ DEFINE_JNI(ExtensionUtilBridge)
+diff --git a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUi.java b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUi.java
+index 17186e7966522505819825af978ef1f72cc15687..ce8fee88ade16f8283c3d419c090f194ef401182 100644
+--- a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUi.java
++++ b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUi.java
+@@ -23,6 +23,23 @@ public class ExtensionUi {
+ 
+     private ExtensionUi() {}
+ 
++    // Browser-private state for the single pinned Welcome card. No generic
++    // package identity, URL, or approval is passed through this interface.
++    public static final int WELCOME_UBLOCK_UNAVAILABLE = 0;
++    public static final int WELCOME_UBLOCK_INSTALL = 1;
++    public static final int WELCOME_UBLOCK_INSTALLING = 2;
++    public static final int WELCOME_UBLOCK_INSTALLED = 3;
++    public static final int WELCOME_UBLOCK_RETRY = 4;
++
++    public static int getWelcomeUblockState(Profile profile) {
++        return sBackend == null ? WELCOME_UBLOCK_UNAVAILABLE
++                : sBackend.getWelcomeUblockState(profile);
++    }
++
++    public static void requestWelcomeUblockInstall(Profile profile) {
++        if (sBackend != null) sBackend.requestWelcomeUblockInstall(profile);
++    }
++
+     /** Injects a backend for testing. */
+     public static void setBackendForTesting(@Nullable ExtensionUiBackend backend) {
+         sBackend = backend;
+diff --git a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackend.java b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackend.java
+index c433f977ceadc5bfe0622f66162d52745f29db38..b435a3ed87589e430b0533c8cea7729f35577bd5 100644
+--- a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackend.java
++++ b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackend.java
+@@ -36,6 +36,12 @@ public interface ExtensionUiBackend {
+      */
+     boolean isEnabled(Profile profile);
+ 
++    default int getWelcomeUblockState(Profile profile) {
++        return ExtensionUi.WELCOME_UBLOCK_UNAVAILABLE;
++    }
++
++    default void requestWelcomeUblockInstall(Profile profile) {}
++
+     /**
+      * Fetches the omnibox icon for a given extension ID.
+      *
+diff --git a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackendImpl.java b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackendImpl.java
+index 3b26ce12a0041cf837003468fd0bf5b773c98f05..670299b17258c2a47ae8659a06bafa4b680909cd 100644
+--- a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackendImpl.java
++++ b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUiBackendImpl.java
+@@ -18,6 +18,16 @@ import org.chromium.content_public.browser.WebContents;
+ public class ExtensionUiBackendImpl implements ExtensionUiBackend {
+     public ExtensionUiBackendImpl() {}
+ 
++    @Override
++    public int getWelcomeUblockState(Profile profile) {
++        return ExtensionUtilBridgeJni.get().getWelcomeUblockState(profile);
++    }
++
++    @Override
++    public void requestWelcomeUblockInstall(Profile profile) {
++        ExtensionUtilBridgeJni.get().requestWelcomeUblockInstall(profile);
++    }
++
+     @Override
+     public boolean isEnabled(Profile profile) {
+         return true;
+diff --git a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java
+index 98c4cce3dd95de022037b13d86205aefb3f27efa..89d076d183d1cc14dbaf5225e9acb542d3a4bd9f 100644
+--- a/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java
++++ b/chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java
+@@ -166,6 +166,9 @@ public class ExtensionUtilBridge {
+ 
+     @NativeMethods
+     interface Natives {
++        int getWelcomeUblockState(@JniType("Profile*") Profile profile);
++        void requestWelcomeUblockInstall(@JniType("Profile*") Profile profile);
++
+         @Nullable Bitmap getExtensionOmniboxIcon(
+                 @JniType("Profile*") Profile profile, @JniType("std::string") String extensionId);
+ 

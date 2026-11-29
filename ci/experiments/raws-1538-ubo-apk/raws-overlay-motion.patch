@@ -1,0 +1,192 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index fb9ee9943ec84a74d35a90c31979885e4239be13..8ccf4b4d3077221c6ae7e93c0a44b72a9d032f94 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -267,6 +267,13 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         dialog.show();
+     }
+ 
++    // Optional Lens child surfaces keep the native sheet's nominal timing at full travel.
++    // If dismissed while entering, settle only the remaining distance from the current frame.
++    private static long lensSettleDuration(float start, float target, int height, int fullMs) {
++        float fraction = Math.min(1f, Math.abs(target - start) / Math.max(1, height));
++        return Math.max(64L, Math.round(fullMs * fraction));
++    }
++
+     /** Modal chooser: Shields motion, and no site input while it is painting or closing. */
+     private static final class DnsProviderDialog extends android.app.Dialog {
+         private static final int SHIELDS_EXPAND_MS = 350;
+@@ -352,14 +359,15 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+ 
+         private void settleTo(float target, int duration, Runnable onEnd) {
+             cancelMotion();
+-            if (!ValueAnimator.areAnimatorsEnabled()) {
++            float start = mPanel.getTranslationY();
++            if (!ValueAnimator.areAnimatorsEnabled() || Math.abs(target - start) < 0.5f) {
+                 mPanel.setTranslationY(target);
+                 onEnd.run();
+                 return;
+             }
+-            var animator = ValueAnimator.ofFloat(mPanel.getTranslationY(), target);
++            var animator = ValueAnimator.ofFloat(start, target);
+             mMotion = animator;
+-            animator.setDuration(duration);
++            animator.setDuration(lensSettleDuration(start, target, mPanel.getHeight(), duration));
+             animator.setInterpolator(Interpolators.EMPHASIZED);
+             animator.addUpdateListener(update -> {
+                 if (mMotion == update) mPanel.setTranslationY((float) update.getAnimatedValue());
+@@ -1504,14 +1512,15 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+ 
+         private void settleTo(float target, int duration, Runnable onEnd) {
+             cancelSettle();
+-            if (!ValueAnimator.areAnimatorsEnabled()) {
++            float start = mCard.getTranslationY();
++            if (!ValueAnimator.areAnimatorsEnabled() || Math.abs(target - start) < 0.5f) {
+                 mCard.setTranslationY(target);
+                 onEnd.run();
+                 return;
+             }
+-            var animator = ValueAnimator.ofFloat(mCard.getTranslationY(), target);
++            var animator = ValueAnimator.ofFloat(start, target);
+             mSettleAnimator = animator;
+-            animator.setDuration(duration);
++            animator.setDuration(lensSettleDuration(start, target, mViewport.getHeight(), duration));
+             animator.setInterpolator(Interpolators.EMPHASIZED);
+             animator.addUpdateListener(update -> {
+                 if (mSettleAnimator == update) {
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index df994bf9add38c38d35a3a998939e4d770ed8e48..82c86dfb234a5990b849f0af719788455d4177d9 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -48,7 +48,6 @@ import android.view.ViewDebug;
+ import android.view.ViewGroup;
+ import android.view.ViewOutlineProvider;
+ import android.view.ViewStub;
+-import android.view.animation.DecelerateInterpolator;
+ import android.widget.Button;
+ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+@@ -192,6 +191,8 @@ public class ToolbarPhone extends ToolbarLayout
+     private int mRawSPageCapturedShield;
+     private @Nullable ImageView mRawSQuickActionsButton;
+     private @Nullable PopupWindow mRawSQuickActionsPopup;
++    private boolean mRawSQuickActionsClosing;
++    private int mRawSQuickActionsMotionGeneration;
+     private @Nullable Button mRawSQuickForward;
+     private @Nullable Runnable mRawSQuickNewTab;
+     private @Nullable Runnable mRawSQuickSwitchTabs;
+@@ -427,6 +428,48 @@ public class ToolbarPhone extends ToolbarLayout
+         if (popup != null) popup.dismiss();
+     }
+ 
++    // Keep the popup's current transform when the explicit toggle is reversed. Native
++    // outside/back dismissal and toolbar teardown must still remove it immediately.
++    private void settleRawSQuickActions(PopupWindow popup, boolean close) {
++        if (mRawSQuickActionsPopup != popup || !popup.isShowing()) return;
++        View row = popup.getContentView();
++        if (row == null) {
++            if (close) popup.dismiss();
++            return;
++        }
++        int generation = ++mRawSQuickActionsMotionGeneration;
++        mRawSQuickActionsClosing = close;
++        row.animate().cancel();
++        row.setImportantForAccessibility(close
++                ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
++                : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
++        float distance = rawSDp(12);
++        float targetY = close ? distance : 0f;
++        float targetAlpha = close ? 0f : 1f;
++        float remaining = Math.max(Math.abs(row.getAlpha() - targetAlpha),
++                Math.abs(row.getTranslationY() - targetY) / Math.max(1f, distance));
++        if (!ValueAnimator.areAnimatorsEnabled() || remaining < 0.01f) {
++            row.setTranslationY(targetY);
++            row.setAlpha(targetAlpha);
++            if (close) popup.dismiss();
++            return;
++        }
++        long duration = Math.round((close ? 145 : 195) * Math.min(1f, remaining));
++        row.animate()
++                .translationY(targetY)
++                .alpha(targetAlpha)
++                .setDuration(Math.max(64L, duration))
++                .setInterpolator(Interpolators.FAST_OUT_SLOW_IN_INTERPOLATOR)
++                .withEndAction(() -> {
++                    if (close && mRawSQuickActionsPopup == popup
++                            && mRawSQuickActionsClosing
++                            && mRawSQuickActionsMotionGeneration == generation) {
++                        popup.dismiss();
++                    }
++                })
++                .start();
++    }
++
+     private void updateRawSQuickForward() {
+         var button = mRawSQuickForward;
+         if (button == null) return;
+@@ -437,8 +480,9 @@ public class ToolbarPhone extends ToolbarLayout
+     }
+ 
+     private void toggleRawSQuickActions(ImageView anchor, ToolbarTabController controller) {
+-        if (mRawSQuickActionsPopup != null) {
+-            dismissRawSQuickActions();
++        var existingPopup = mRawSQuickActionsPopup;
++        if (existingPopup != null) {
++            settleRawSQuickActions(existingPopup, !mRawSQuickActionsClosing);
+             return;
+         }
+         var tab = mRawSPageObservedTab;
+@@ -572,6 +616,9 @@ public class ToolbarPhone extends ToolbarLayout
+         popup.setOnDismissListener(() -> {
+             if (mRawSQuickActionsPopup != popup) return;
+             mRawSQuickActionsPopup = null;
++            mRawSQuickActionsClosing = false;
++            ++mRawSQuickActionsMotionGeneration;
++            row.animate().cancel();
+             mRawSQuickForward = null;
+             if (countSupplier != null) countSupplier.removeObserver(countObserver);
+             anchor.setRotation(0f);
+@@ -583,17 +630,20 @@ public class ToolbarPhone extends ToolbarLayout
+             }
+         });
+         add.setOnClickListener(v -> {
++            if (mRawSQuickActionsPopup != popup || mRawSQuickActionsClosing) return;
+             popup.dismiss();
+             if (tab == mRawSPageObservedTab && canUseRawSPageActions() && !urlHasFocus()
+                     && !isInTabSwitcherMode()) newTab.run();
+         });
+         forward.setOnClickListener(v -> {
++            if (mRawSQuickActionsPopup != popup || mRawSQuickActionsClosing) return;
+             popup.dismiss();
+             if (tab == mRawSPageObservedTab && canUseRawSPageActions() && !urlHasFocus()
+                     && !isInTabSwitcherMode() && canGoRawSForward()) controller.forward();
+         });
+ 
+         tabs.setOnClickListener(v -> {
++            if (mRawSQuickActionsPopup != popup || mRawSQuickActionsClosing) return;
+             popup.dismiss();
+             if (tab == mRawSPageObservedTab && canUseRawSPageActions() && !urlHasFocus()
+                     && !isInTabSwitcherMode()) switchTabs.run();
+@@ -603,8 +653,10 @@ public class ToolbarPhone extends ToolbarLayout
+         anchor.setRotation(180f);
+         anchor.setContentDescription(
+                 getResources().getString(R.string.raws_toolbar_close_quick_actions));
+-        row.setTranslationY(rawSDp(12));
+-        row.setAlpha(0f);
++        if (ValueAnimator.areAnimatorsEnabled()) {
++            row.setTranslationY(rawSDp(12));
++            row.setAlpha(0f);
++        }
+         // The drop-down API can re-anchor this window to the bottom edge.
+         // Position the fixed panel above the toolbar in the same space as the chevron.
+         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+@@ -620,8 +672,7 @@ public class ToolbarPhone extends ToolbarLayout
+         if (countSupplier != null && mRawSQuickActionsPopup == popup) {
+             countSupplier.addSyncObserverAndPostIfNonNull(countObserver);
+         }
+-        row.animate().translationY(0f).alpha(1f).setDuration(190)
+-                .setInterpolator(new DecelerateInterpolator()).start();
++        settleRawSQuickActions(popup, false);
+     }
+ 
+     private Button makeRawSQuickButton(int label, @ColorInt int color) {

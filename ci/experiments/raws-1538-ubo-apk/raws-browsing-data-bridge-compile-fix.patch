@@ -1,0 +1,38 @@
+diff --git a/chrome/browser/android/browsing_data/browsing_data_bridge.cc b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+index b797204a7d1edfe78d756bc92e3e7be8bee373b6..02c8c89ad06c5aca00202571e13613495e436d5d 100644
+--- a/chrome/browser/android/browsing_data/browsing_data_bridge.cc
++++ b/chrome/browser/android/browsing_data/browsing_data_bridge.cc
+@@ -6,6 +6,7 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ 
++#include <array>
+ #include <memory>
+ #include <set>
+ #include <string>
+@@ -44,6 +45,7 @@
+ #include "components/content_settings/core/browser/host_content_settings_map.h"
+ #include "components/content_settings/core/common/content_settings.h"
+ #include "components/content_settings/core/common/pref_names.h"
++#include "components/history/core/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/sync/service/sync_service.h"
+ #include "content/public/browser/browser_context.h"
+@@ -79,7 +81,7 @@ void OnBrowsingDataRemoverDone(const ScopedJavaGlobalRef<jobject>& callback,
+ 
+ // Bit order is shared with the RawS Clear Data on Exit settings UI. Exact retry
+ // masks are narrowed to the failed categories.
+-constexpr uint64_t kRawSExitDataMasks[] = {
++constexpr std::array<uint64_t, 6> kRawSExitDataMasks = {
+     chrome_browsing_data_remover::DATA_TYPE_HISTORY,
+     chrome_browsing_data_remover::DATA_TYPE_SITE_DATA,
+     BrowsingDataRemover::DATA_TYPE_CACHE,
+@@ -465,7 +467,7 @@ static bool JNI_BrowsingDataBridge_SetRawSCookieRule(
+     return false;
+   }
+   if (mode != before.mode) {
+-    static constexpr ContentSetting kModes[] = {
++    static constexpr std::array<ContentSetting, 4> kModes = {
+         CONTENT_SETTING_DEFAULT, CONTENT_SETTING_BLOCK,
+         CONTENT_SETTING_ASK, CONTENT_SETTING_ALLOW};
+     map->SetContentSettingCustomScope(ContentSettingsPattern::Wildcard(),

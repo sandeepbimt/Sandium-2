@@ -1,0 +1,71 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+index 32c617cd751c34c8c4a4b1b823adb92d966a2f14..702974c06702ae68c8b7dbc717dd611460c2fdd4 100644
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -703,10 +703,11 @@ final class SandiumPagedMenu extends FrameLayout {
+         }
+         mPanelOffset = opening ? 1f : closingStart;
+         updatePanelTranslation();
+-        var animator = android.animation.ValueAnimator.ofFloat(
+-                mPanelOffset, opening ? 0f : 1f);
++        float target = opening ? 0f : 1f;
++        var animator = android.animation.ValueAnimator.ofFloat(mPanelOffset, target);
+         mPanelAnimator = animator;
+-        animator.setDuration(opening ? PANEL_ENTER_MS : PANEL_EXIT_MS);
++        animator.setDuration(remainingMotionMs(mPanelOffset, target,
++                opening ? PANEL_ENTER_MS : PANEL_EXIT_MS));
+         animator.setInterpolator(Interpolators.EMPHASIZED);
+         animator.addUpdateListener(current -> {
+             if (mPanelAnimator != current) return;
+@@ -724,6 +725,11 @@ final class SandiumPagedMenu extends FrameLayout {
+         animator.start();
+     }
+ 
++    private static long remainingMotionMs(float start, float target, int fullMs) {
++        float distance = Math.min(1f, Math.abs(target - start));
++        return Math.max(64L, Math.round(distance * fullMs));
++    }
++
+     private void updatePanelTranslation() {
+         View target = mOutgoingPanel == null ? mMotionPanel : mOutgoingPanel;
+         if (target != null) target.setTranslationY(mPanelOffset * getHeight());
+@@ -741,7 +747,8 @@ final class SandiumPagedMenu extends FrameLayout {
+ 
+     private void slidePage(View oldPage, int direction) {
+         if (oldPage == null || mPageContent == null || mPageViewport == null
+-                || mDragging != null || !isAttachedToWindow()
++                || oldPage.getWidth() <= 0 || mDragging != null || !isAttachedToWindow()
++                || org.chromium.base.SysUtils.isLowEndDevice()
+                 || !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+         if (oldPage.getParent() instanceof ViewGroup) {
+             ((ViewGroup) oldPage.getParent()).removeView(oldPage);
+@@ -753,8 +760,11 @@ final class SandiumPagedMenu extends FrameLayout {
+         FrameLayout viewport = mPageViewport;
+         View incoming = mPageContent;
+         viewport.addView(oldPage, 0, new FrameLayout.LayoutParams(-1, -2));
+-        int initialSign = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -direction : direction;
+-        incoming.setTranslationX(initialSign * Math.max(1, getWidth()));
++        int sign = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -direction : direction;
++        // Use the previous grid's actual width. Keep it for the first painted
++        // frame and the animation so the gutter cannot cause a one-frame jump.
++        float width = oldPage.getWidth();
++        incoming.setTranslationX(sign * width);
+         int generation = mPageMotionGeneration;
+         viewport.post(() -> {
+             if (generation != mPageMotionGeneration || viewport != mPageViewport
+@@ -762,13 +772,11 @@ final class SandiumPagedMenu extends FrameLayout {
+             if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                 finishPageMotion(); return;
+             }
+-            float width = viewport.getWidth();
+-            int sign = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -direction : direction;
+-            incoming.setTranslationX(sign * width);
+             mPageAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+             mPageAnimator.setDuration(180);
+-            mPageAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator());
++            mPageAnimator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN_INTERPOLATOR);
+             mPageAnimator.addUpdateListener(animation -> {
++                if (generation != mPageMotionGeneration || mPageAnimator != animation) return;
+                 float progress = (float) animation.getAnimatedValue();
+                 incoming.setTranslationX(sign * width * (1f - progress));
+                 oldPage.setTranslationX(-sign * width * progress);
