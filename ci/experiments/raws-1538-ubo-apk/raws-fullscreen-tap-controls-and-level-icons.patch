@@ -1,0 +1,239 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -47,7 +47,7 @@
+     private final Activity mActivity;
+     private final ActivityTabProvider mTabs;
+     private final FrameLayout mRoot;
+-    private static final long CONTROLS_HIDE_MS = 3_000;
++    private static final long CONTROLS_HIDE_MS = 1_500;
+     private static final int TIMELINE_STEPS = 1_000;
+     private static final int VIDEO_BLUE = 0xffa8c7fa;
+     private static final int VIDEO_GLASS_SURFACE = 0xcb222f44;
+@@ -161,7 +161,7 @@
+                 new LinearLayout.LayoutParams(dp(48), dp(48)));
+         mControls.addView(header, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
+ 
+-        mPlayPause = button("Ⅱ", this::togglePlaybackFromCenter);
++        mPlayPause = button("Ⅱ", this::togglePlayback);
+         mPlayPause.setTextSize(22);
+         mPlayPause.setTextColor(VIDEO_BLUE);
+         mPlayPause.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33a8c7fa),
+@@ -270,8 +270,8 @@
+         mFeedback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         mRoot.addView(mFeedback, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+         mFeedback.setVisibility(View.GONE);
+-        mBrightnessIndicator = addLevelIndicator(activity, Gravity.LEFT);
+-        mVolumeIndicator = addLevelIndicator(activity, Gravity.RIGHT);
++        mBrightnessIndicator = addLevelIndicator(activity, Gravity.LEFT, true);
++        mVolumeIndicator = addLevelIndicator(activity, Gravity.RIGHT, false);
+         mSkipText = new TextView(activity);
+         // Keep skip feedback text-only. No bounding chip, seekbar or other controls.
+         mSkipText.setTextColor(VIDEO_BLUE);
+@@ -338,8 +338,8 @@
+         return b;
+     }
+ 
+-    private LevelIndicator addLevelIndicator(Context context, int side) {
+-        var indicator = new LevelIndicator(context);
++    private LevelIndicator addLevelIndicator(Context context, int side, boolean brightness) {
++        var indicator = new LevelIndicator(context, brightness);
+         var lp = new FrameLayout.LayoutParams(dp(34), dp(126),
+                 Gravity.CENTER_VERTICAL | side);
+         lp.setMargins(dp(16), 0, dp(16), 0);
+@@ -352,10 +352,13 @@
+     private static final class LevelIndicator extends View {
+         private final android.graphics.Paint mPaint =
+                 new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++        private final android.graphics.Path mGlyph = new android.graphics.Path();
++        private final boolean mBrightness;
+         private float mLevel;
+ 
+-        LevelIndicator(Context context) {
++        LevelIndicator(Context context, boolean brightness) {
+             super(context);
++            mBrightness = brightness;
+         }
+ 
+         void showLevel(double level) {
+@@ -374,12 +377,46 @@
+             mPaint.setColor(0xcb222f44);
+             canvas.drawRoundRect(0, 0, width, height, center, center, mPaint);
+             mPaint.setColor(0x668fadd8);
+-            float bottom = height - pad;
++            float bottom = height - width * 1.03f;
+             float knob = bottom - mLevel * (bottom - pad);
+             canvas.drawRoundRect(center - width * .055f, pad, center + width * .055f,
+                     bottom, width * .055f, width * .055f, mPaint);
+             mPaint.setColor(0xffa8c7fa);
+             canvas.drawCircle(center, knob, radius, mPaint);
++            drawGlyph(canvas, center, height - width * .50f, width * .46f);
++        }
++
++        private void drawGlyph(android.graphics.Canvas canvas, float x, float y, float size) {
++            canvas.save();
++            canvas.translate(x - size / 2, y - size / 2);
++            canvas.scale(size / 24, size / 24);
++            if (mBrightness) {
++                mPaint.setStyle(android.graphics.Paint.Style.STROKE);
++                mPaint.setStrokeWidth(1.8f);
++                mPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
++                canvas.drawCircle(12, 12, 4.4f, mPaint);
++                for (int i = 0; i < 8; i++) {
++                    canvas.drawLine(12, 4.0f, 12, 1.8f, mPaint);
++                    canvas.rotate(45f, 12, 12);
++                }
++            } else {
++                mGlyph.reset();
++                mGlyph.moveTo(3, 9);
++                mGlyph.lineTo(7, 9);
++                mGlyph.lineTo(12, 5);
++                mGlyph.lineTo(12, 19);
++                mGlyph.lineTo(7, 15);
++                mGlyph.lineTo(3, 15);
++                mGlyph.close();
++                canvas.drawPath(mGlyph, mPaint);
++                mPaint.setStyle(android.graphics.Paint.Style.STROKE);
++                mPaint.setStrokeWidth(1.8f);
++                mPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
++                canvas.drawArc(8, 7, 18, 17, -55, 110, false, mPaint);
++                canvas.drawArc(4, 3, 22, 21, -55, 110, false, mPaint);
++            }
++            mPaint.setStyle(android.graphics.Paint.Style.FILL);
++            canvas.restore();
+         }
+     }
+ 
+@@ -737,11 +774,10 @@
+         mWasPaused = paused;
+     }
+     @Override public void controlsTapped() {
+-        togglePlaybackFromCenter();
+-    }
+-
+-    /** Both the center gesture and the accessible button toggle once. */
+-    private void togglePlaybackFromCenter() {
++        showControls();
++    }
++
++    private void togglePlayback() {
+         var adapter = mAdapter;
+         if (adapter == null || mLocked || !available() || !adapter.isEligible()) return;
+         adapter.togglePlayback();
+@@ -759,7 +795,7 @@
+         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mSkipText.getLayoutParams();
+         lp.gravity = Gravity.CENTER_VERTICAL | (seconds < 0 ? Gravity.LEFT : Gravity.RIGHT);
+         mSkipText.setLayoutParams(lp);
+-        mSkipText.setText(String.format(Locale.getDefault(), "%+d s", mSkipSeconds));
++        mSkipText.setText(String.format(Locale.getDefault(), "%+ds", mSkipSeconds));
+         mSkipText.setVisibility(View.VISIBLE);
+         mRoot.removeCallbacks(mClearSkipText);
+         mRoot.postDelayed(mClearSkipText, 1_100);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureState.java
+@@ -4,7 +4,9 @@
+ 
+ /** Pure gesture policy. The native host owns eligibility, playback and window/audio state. */
+ public final class SandiumVideoGestureState {
+-    public enum Kind { NONE, TAP, SEEK, DOUBLE_TAP_SEEK, BRIGHTNESS, VOLUME }
++    public enum Kind { NONE, TAP, PENDING_TAP, SEEK, DOUBLE_TAP_SEEK, BRIGHTNESS, VOLUME }
++
++    static final long DOUBLE_TAP_MS = 320;
+     public static final class Result {
+         public final Kind kind;
+         // SEEK is relative milliseconds; brightness/volume are relative fractions of range.
+@@ -93,7 +95,7 @@
+         if (!mTracking) return NONE;
+         // Preserve an edge tap's side from DOWN, even if it grazes a zone boundary.
+         int zone = mX < mWidth / 3 ? -1 : mX > mWidth * 2 / 3 ? 1 : 0;
+-        // Only an intentional center tap wakes the player controls.
++        // Confirm side taps after the skip window so controls never flash on a pair.
+         boolean singleTap = !mMoved && mKind == Kind.NONE && timeMillis >= mDownTime
+                 && timeMillis - mDownTime <= 350
+                 && Math.abs(x - mX) < (zone == 0 ? mSlop : horizontalSlop())
+@@ -101,23 +103,22 @@
+         boolean doubleTap = singleTap && seekable && zone != 0
+                 && zone == mPreviousTapZone && mPreviousTapTime >= 0
+                 && timeMillis > mPreviousTapTime
+-                && timeMillis - mPreviousTapTime <= 320
++                && timeMillis - mPreviousTapTime <= DOUBLE_TAP_MS
+                 && Math.abs(x - mPreviousTapX) < Math.max(mSlop * 7, 96)
+                 && Math.abs(y - mPreviousTapY) < Math.max(mSlop * 7, 96);
+         Result result;
+         if (doubleTap) {
+             result = new Result(Kind.DOUBLE_TAP_SEEK, zone * 10_000, true);
+             forgetTap();
+-        } else if (singleTap && zone == 0) {
++        } else if (singleTap && (zone == 0 || !seekable)) {
+             result = new Result(Kind.TAP, 0, true);
+             forgetTap();
+-        } else if (singleTap && seekable) {
+-            // Side taps are silent unless they form a skip pair.
++        } else if (singleTap) {
+             mPreviousTapZone = zone;
+             mPreviousTapTime = timeMillis;
+             mPreviousTapX = x;
+             mPreviousTapY = y;
+-            result = NONE;
++            result = new Result(Kind.PENDING_TAP, 0, false);
+         } else {
+             result = last.kind == Kind.NONE ? NONE
+                     : new Result(last.kind, last.delta, true);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureView.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureView.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureView.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoGestureView.java
+@@ -39,6 +39,15 @@
+     private final SandiumVideoGestureState mState;
+     private boolean mTracking;
+     private long mGeneration;
++    private long mPendingTapGeneration;
++    private final Runnable mConfirmTap = this::confirmTap;
++
++    private void confirmTap() {
++        mState.forgetTap();
++        if (!mTracking && mPendingTapGeneration == mHost.generation() && mHost.isEligible()) {
++            performClick();
++        }
++    }
+ 
+     public SandiumVideoGestureView(Context context, Host host) {
+         super(context);
+@@ -57,11 +66,16 @@
+         }
+         switch (event.getActionMasked()) {
+             case MotionEvent.ACTION_DOWN:
++                // If a second finger-down starts during the skip window, do not
++                // reveal anything while its up/cancel is still undecided.
++                removeCallbacks(mConfirmTap);
+                 mTracking = mState.down(event.getX(), event.getY(), getWidth(), getHeight(),
+                         event.getEventTime());
+                 if (mTracking) {
+                     mGeneration = mHost.generation();
+                     mHost.beginAdjustment();
++                } else {
++                    mState.forgetTap();
+                 }
+                 return mTracking;
+             case MotionEvent.ACTION_POINTER_DOWN:
+@@ -80,6 +94,12 @@
+                 var result = mState.up(event.getX(), event.getY(), event.getEventTime(),
+                         mHost.canSeek());
+                 mTracking = false;
++                if (result.kind == SandiumVideoGestureState.Kind.PENDING_TAP
++                        && mHost.isEligible() && mGeneration == mHost.generation()) {
++                    mPendingTapGeneration = mGeneration;
++                    // One extra millisecond keeps the inclusive boundary available.
++                    postDelayed(mConfirmTap, SandiumVideoGestureState.DOUBLE_TAP_MS + 1);
++                }
+                 if (!result.commit || !mHost.isEligible() || mGeneration != mHost.generation()) {
+                     mHost.clearPreview();
+                     return true;
+@@ -112,6 +132,7 @@
+     }
+ 
+     public void cancelGesture() {
++        removeCallbacks(mConfirmTap);
+         mTracking = false;
+         mState.cancel();
+         mState.forgetTap();

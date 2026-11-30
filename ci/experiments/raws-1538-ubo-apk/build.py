@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '549123f6e7cd544a4febe78a1c0bc505761d0d43'
-COMPLETED_PRODUCER = '38d804d4975e50e0df68253346d85a8ce86f3a02'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6478510113
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '617eb151fe257d19748344f79fa6d6cb2cb02d69abdad1c4ad0a2fbaac75235d'
+PARENT = '3e86d88012170a4a2654eb2807b5ae143776626e'
+COMPLETED_PRODUCER = '3e86d88012170a4a2654eb2807b5ae143776626e'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6487282174
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'a8998012303194e13174ec418225545e1eaa33ffb0e957043a48e0fd3a3cba1f'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~57') != BASE):
+            or git(ROOT,'rev-parse','HEAD~58') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -273,6 +273,7 @@ def compile_apk():
         ('raws-thumb-only-level-indicators.patch', '3ffbe6fa0fe02ba941fec4842657f40d4c2ba79ee2d9f29a7156ad7c1c82e9a3'),
         ('raws-home-grid-remeasure.patch', '4869a22fe630792856dbb476dd0f1f6c028ae5d530ec3f792c02512253dd6ff1'),
         ('raws-lens-four-section-sheet.patch', 'c64d45122d47b64246e1d08d9164356813ab60180d473404f89b2c41ea9bb6c5'),
+        ('raws-fullscreen-tap-controls-and-level-icons.patch', '4450d57f5cd2dcb18e017d2104910b8d8d56d611797011faf7688cac67963bdb'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
