@@ -1,0 +1,12 @@
+diff --git a/chrome/android/java/res/values/raws_global_shield_strings.xml b/chrome/android/java/res/values/raws_global_shield_strings.xml
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -61,7 +61,7 @@
+     <string name="raws_shields_color_preset">Color %1$s</string>
+     <string name="raws_shields_color_hex">Color: #RRGGBB</string>
+     <string name="raws_shields_color_editor_help">Preview before saving. Image artwork recolors the selected image, including its emblem, but keeps transparent areas. Opaque images become a solid color. Some elements cannot be selected.</string>
+-    <string name="raws_shields_color_save">Save for site</string>
++    <string name="raws_shields_color_save">Save</string>
+     <string name="raws_shields_color_preview">Preview</string>
+     <string name="raws_shields_color_invalid">Enter a color such as #EEEEEE.</string>
+     <string name="raws_shields_color_preview_failed">Couldn’t preview on the selected element.</string>

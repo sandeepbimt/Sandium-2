@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '4db4fe148ce03c85ac55154f506283080df4e3c3'
-COMPLETED_PRODUCER = '033abb2e85005437426002368360eb64506e682d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6452152657
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '88da72aca8f60a4a2a8d20a0d2c6e73878b540e67b4c17a68f5deb8807abe6ad'
+PARENT = '28cd5cc3b98564d29c62546c55a34767db5dd561'
+COMPLETED_PRODUCER = '28cd5cc3b98564d29c62546c55a34767db5dd561'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6460542143
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'f5b4a3bbda999dbe80479e8bc5e418cbe52509df48a84d3d29be2586c5c75a21'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~61') != BASE):
+            or git(ROOT,'rev-parse','HEAD~62') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -279,6 +279,8 @@ def compile_apk():
         ('raws-lens-compact-expand.patch', 'c1b3cf9bad9527c8f07e8ff8390e857155c97c1d0f4f1e18f28491ca14a3192c'),
         ('raws-welcome-background-filter-refresh.patch', 'e3490a2367b806c07563635024b7254ef5ed5dedd86ef7781397cde3591188a4'),
         ('raws-native-ad-block-off-default.patch', '36550c170794da8f28b586098100e247f273e4c9a3bf0f28e89f42496f828a4c'),
+        ('raws-menu-lens-swipe.patch', 'e4d35d2d0ebf228827723638a6db107e7c90d6f44ace4f2ef5fb7a7065efd813'),
+        ('raws-lens-save-label.patch', 'f424021e63062d832e3f1af18a92a3a834c088e9a96b3101852079443fbab871'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
@@ -306,7 +308,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified #1609 completed archive')
+            raise ValueError('Requested seed is not the verified previous combined completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.

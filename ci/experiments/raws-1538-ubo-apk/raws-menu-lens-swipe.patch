@@ -1,0 +1,204 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
+--- a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
++++ b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
+@@ -2,7 +2,8 @@
+ <resources>
+   <string name="sandium_menu_title">Menu</string>
+   <string name="sandium_menu_all">All menu</string>
+-  <string name="sandium_menu_all_description">All menu actions and customization</string>
++  <string name="sandium_menu_all_description">Show all menu actions</string>
++  <string name="sandium_menu_swipe_up">↑  Swipe up for all actions</string>
+   <string name="sandium_menu_cancel">Cancel</string>
+   <string name="sandium_menu_cancel_edits">Cancel menu edits</string>
+   <string name="sandium_menu_edit">Edit</string>
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -62,6 +62,10 @@
+     private static final String EXTENSIONS = "extensions_menu_menu_id";
+     private static final String EMPTY_SLOT = "sandium:empty-slot";
+     private boolean mAllMenu;
++    private boolean mTrackingDirectorySwipe;
++    private boolean mConsumedDirectorySwipe;
++    private float mDirectoryDownX;
++    private float mDirectoryDownY;
+     private final int mGroupColor, mPanelColor, mTextColor, mSecondaryTextColor, mDividerColor, mAccentColor;
+     private final int mHeaderActionColor;
+     private final ModelList mModels;
+@@ -562,6 +566,24 @@
+     void setResizeListener(Runnable resize) { mResize = resize; }
+     private int pagerHeight() { return quickPageCount() > 1 ? dp(32) : 0; }
+ 
++    private boolean isCompactMenu() {
++        return !mAllMenu && mDraft == null && !mNativeVisible;
++    }
++
++    private void openAllMenu() {
++        if (!isCompactMenu()) return;
++        mAllMenu = true;
++        render();
++    }
++
++    private void revealMenuActions(View section, boolean expanded) {
++        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
++        section.setAlpha(0f);
++        section.setTranslationY(dp(8) * (expanded ? 1f : -1f));
++        section.animate().alpha(1f).translationY(0f).setDuration(220)
++                .setInterpolator(Interpolators.EMPHASIZED).start();
++    }
++
+     private boolean showsOriginalControlsInHeader() {
+         if (!mReadOnlyPrivateMenu && mUncataloguedNativeRow >= 0) {
+             return mDraft == null;
+@@ -587,7 +609,7 @@
+         // Reserve five full rows even on pages with fewer applicable actions. Never
+         // truncate a conditional action if a future catalog needs more than five.
+         return Math.max(ALL_MENU_ACTION_ROWS,
+-                (editableKeys().size() + columns() - 1) / columns());
++                (allMenuKeys().size() + columns() - 1) / columns());
+     }
+     int preferredHeight(int width, int available) {
+         if (mAllMenu && mDraft == null) {
+@@ -612,7 +634,7 @@
+             return Math.max(1, Math.min(available, editorHeight));
+         }
+         return Math.max(1, Math.min(available,
+-                styledHeightWithoutTiles() + pagerHeight() + rows * tileHeight()));
++                styledHeightWithoutTiles() + dp(48) + rows * tileHeight()));
+     }
+ 
+     private void finishPanelMotion() {
+@@ -802,8 +824,12 @@
+         mPageViewport = null; mPageContent = null;
+         boolean transition = mRenderedScreen != -1
+                 && (screen != mRenderedScreen || mNativeVisible);
++        boolean directoryTransition = !mNativeVisible
++                && ((mRenderedScreen == 0 && screen == 1)
++                        || (mRenderedScreen == 1 && screen == 0));
+         boolean closing = mNativeVisible || screen < mRenderedScreen;
+-        View outgoing = transition && closing ? mMotionPanel : null;
++        View outgoing = transition && closing && !directoryTransition ? mMotionPanel : null;
++        if (directoryTransition) finishPanelMotion();
+         mRenderedScreen = screen; mRenderedPage = mPage;
+         clearPendingNativeAction();
+         mPagerTargets.clear(); clearPagerTouchDelegate();
+@@ -814,7 +840,7 @@
+         addView(panel, new LayoutParams(-1, -1));
+         // Model refresh replaces the live target without restarting its motion.
+         mMotionPanel = panel;
+-        if (transition) startPanelMotion(outgoing);
++        if (transition && !directoryTransition) startPanelMotion(outgoing);
+         else updatePanelTranslation();
+         LinearLayout heading = row(); mHeading = heading;
+         int headerHeight = headingHeight();
+@@ -909,6 +935,19 @@
+             actionsGroup.setMinimumHeight(
+                     2 * dp(CARD_PADDING_DP) + allMenuActionRows() * tileHeight());
+             grid(actionsGroup, allMenuKeys(), false);
++            if (directoryTransition) revealMenuActions(actionsGroup, true);
++            return;
++        }
++        if (mDraft == null) {
++            grid(actionsGroup, quickKeys(), false);
++            TextView more = button(s(R.string.sandium_menu_swipe_up),
++                    s(R.string.sandium_menu_all_description), this::openAllMenu);
++            more.setTextColor(mHeaderActionColor);
++            more.setMinHeight(dp(48));
++            more.setGravity(Gravity.CENTER);
++            more.setTag(ALL_MENU);
++            actionsGroup.addView(more, new LinearLayout.LayoutParams(-1, -2));
++            if (directoryTransition) revealMenuActions(actionsGroup, false);
+             return;
+         }
+         mPageGestureArea = actionsGroup;
+@@ -1402,8 +1441,12 @@
+     }
+ 
+     private List<String> allMenuKeys() {
+-        // Hidden actions stay available to re-add in the editor, not in the displayed menu.
+-        return pinExit(mSaved.visibleKeys(editableKeys()));
++        // Quick-menu hiding only affects shortcuts. The directory exposes the whole
++        // live catalog without bypassing enablement, policy, or context checks.
++        Set<String> available = editableKeys();
++        Set<String> ordered = new java.util.LinkedHashSet<>(mSaved.visibleKeys(available));
++        ordered.addAll(available);
++        return pinExit(new ArrayList<>(ordered));
+     }
+ 
+     private List<String> pinExit(List<String> keys) {
+@@ -1417,13 +1460,18 @@
+         // Saved legacy positions of All menu are ignored, not destructively migrated.
+         // Preserve every user action's order/hidden state; append product navigation last.
+         List<String> keys = state().visibleKeys(quickAvailable());
+-        if (mDraft == null) keys = pinExit(keys);
+-        // Keep All menu after fixed Exit even on an otherwise sparse first page.
++        if (mDraft == null) {
++            keys = pinExit(keys);
++            return keys.subList(0, Math.min(PAGE_SIZE, keys.size()));
++        }
++        // The legacy fixed directory slot in the editor is presentation only.
+         List<String> withDirectory = new ArrayList<>(keys);
+         withDirectory.add(ALL_MENU);
+         return withDirectory;
+     }
+-    private int quickPageCount() { return (quickKeys().size() + PAGE_SIZE - 1) / PAGE_SIZE; }
++    private int quickPageCount() {
++        return Math.max(1, (quickKeys().size() + PAGE_SIZE - 1) / PAGE_SIZE);
++    }
+ 
+     private void bindMove(View tile, String key) {
+         tile.setOnLongClickListener(v -> {
+@@ -1587,8 +1635,42 @@
+         // event so MOVE/UP cannot reach new controls without a matching DOWN.
+     }
+     @Override public boolean dispatchTouchEvent(MotionEvent event) {
++        int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            mConsumedDirectorySwipe = false;
++            mTrackingDirectorySwipe = isCompactMenu();
++            mDirectoryDownX = event.getX();
++            mDirectoryDownY = event.getY();
++        }
++        if (mConsumedDirectorySwipe) {
++            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++                mConsumedDirectorySwipe = false;
++            }
++            return true;
++        }
++        if (mTrackingDirectorySwipe && action == MotionEvent.ACTION_MOVE) {
++            float up = mDirectoryDownY - event.getY();
++            float sideways = Math.abs(event.getX() - mDirectoryDownX);
++            int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
++            if (isCompactMenu() && up > slop && up > sideways * 1.25f) {
++                mTrackingDirectorySwipe = false;
++                mConsumedDirectorySwipe = true;
++                MotionEvent cancel = MotionEvent.obtain(event);
++                cancel.setAction(MotionEvent.ACTION_CANCEL);
++                super.dispatchTouchEvent(cancel);
++                cancel.recycle();
++                openAllMenu();
++                return true;
++            }
++            if (up < -slop || sideways > slop && sideways > Math.abs(up)) {
++                mTrackingDirectorySwipe = false;
++            }
++        }
++        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
++                || action == MotionEvent.ACTION_POINTER_DOWN) {
++            mTrackingDirectorySwipe = false;
++        }
+         // Resolve current bounds on every new touch, including after editor scrolling.
+-        int action = event.getActionMasked();
+         if (action == MotionEvent.ACTION_DOWN) {
+             clearPagerTouchDelegate(); mPagerSequenceOwned = false;
+             mPagerTouchDelegate = pagerTouchExtension();
+@@ -1622,7 +1704,8 @@
+                 || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+             clearPagerTouchDelegate(false); mPagerSequenceOwned = false;
+         }
+-        return owned || delegated || super.dispatchTouchEvent(event);
++        return owned || delegated || super.dispatchTouchEvent(event)
++                || (action == MotionEvent.ACTION_DOWN && mTrackingDirectorySwipe);
+     }
+ 
+     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
