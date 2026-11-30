@@ -1,0 +1,285 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSMenuStore.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSMenuStore.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSMenuStore.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSMenuStore.java
+@@ -15,18 +15,29 @@
+     // before a worker's disk write finishes. This namespace has no other writers.
+     private static final String WEB = "layout";
+     private static final String RECENT = "layout.recent-tabs";
++    private static final String DIRECTORY = "layout.all-menu";
++    private static final String RECENT_DIRECTORY = "layout.recent-tabs.all-menu";
++    private static volatile String committedDirectory = "";
++    private static volatile String committedRecentDirectory = "";
+     private static volatile String committed;
+     private static volatile @org.chromium.build.annotations.Nullable String committedRecent;
+     private final SharedPreferences preferences;
+     private final boolean recent;
++    private final boolean directory;
+     RawSMenuStore(Context context) { this(context, false); }
+     RawSMenuStore(Context context, boolean recent) {
++        this(context, recent, false);
++    }
++    RawSMenuStore(Context context, boolean recent, boolean directory) {
++        this.directory = directory;
+         preferences = context.getApplicationContext().getSharedPreferences(
+                 "raws.menu.layout.v1", Context.MODE_PRIVATE);
+         this.recent = recent;
+         if (committed == null) {
+             synchronized (WRITE_LOCK) {
+                 if (committed == null) {
++                    committedDirectory = preferences.getString(DIRECTORY, "");
++                    committedRecentDirectory = preferences.getString(RECENT_DIRECTORY, "");
+                     committedRecent = preferences.getString(RECENT, null);
+                     committed = preferences.getString(WEB, "");
+                 }
+@@ -34,6 +45,7 @@
+         }
+     }
+     @Override public String read() {
++        if (directory) return recent ? committedRecentDirectory : committedDirectory;
+         String recentValue = committedRecent;
+         if (recent && recentValue != null) return recentValue;
+         return committed == null ? "" : committed;
+@@ -50,14 +62,18 @@
+         if (Looper.myLooper() == Looper.getMainLooper())
+             throw new IllegalStateException("Menu disk commit must run off the UI thread");
+         synchronized (WRITE_LOCK) {
+-            String key = recent ? RECENT : WEB;
+-            String before = recent ? committedRecent : committed;
+-            boolean freezeInheritedRecent = !recent && committedRecent == null;
++            String key = directory ? (recent ? RECENT_DIRECTORY : DIRECTORY)
++                                   : (recent ? RECENT : WEB);
++            String before = directory ? read() : (recent ? committedRecent : committed);
++            boolean freezeInheritedRecent = !directory && !recent && committedRecent == null;
+             try {
+                 var transaction = preferences.edit().putString(key, value);
+                 if (freezeInheritedRecent) transaction.putString(RECENT, read());
+                 if (transaction.commit()) {
+-                    if (recent) committedRecent = value;
++                    if (directory) {
++                        if (recent) committedRecentDirectory = value;
++                        else committedDirectory = value;
++                    } else if (recent) committedRecent = value;
+                     else {
+                         if (freezeInheritedRecent) committedRecent = before;
+                         committed = value;
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuPreferences.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuPreferences.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuPreferences.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/RawSParityMenuPreferences.java
+@@ -18,7 +18,11 @@
+     private String expected;
+ 
+     RawSParityMenuPreferences(Context context, boolean recent) {
+-        this.store = new RawSMenuStore(context, recent);
++        this(context, recent, false);
++    }
++
++    RawSParityMenuPreferences(Context context, boolean recent, boolean directory) {
++        this.store = new RawSMenuStore(context, recent, directory);
+         this.recent = recent;
+         expected = store.read();
+     }
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -44,6 +44,8 @@
+ @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck") // Private versioned UI layout, not browser preferences.
+ final class SandiumPagedMenu extends FrameLayout {
+     private final RawSParityMenuPreferences mPreferences;
++    private final RawSParityMenuPreferences mDirectoryPreferences;
++    private SandiumMenuState mDirectorySaved;
+     private final boolean mRecentTabs;
+     private final boolean mReadOnlyPrivateMenu;
+     private static final int PAGE_SIZE = 8;
+@@ -166,6 +168,7 @@
+         super(context);
+         // This is an app-wide layout containing action IDs only; private mode never edits it.
+         mPreferences = new RawSParityMenuPreferences(context, recentTabs);
++        mDirectoryPreferences = new RawSParityMenuPreferences(context, recentTabs, true);
+         mRecentTabs = recentTabs;
+         mReadOnlyPrivateMenu = readOnlyPrivateMenu;
+         Context palette = context;
+@@ -186,6 +189,8 @@
+         refreshCatalog();
+         mSaved = SandiumMenuState.loadQuickLayout(mPreferences.load(),
+                 mCatalog.keySet(), nativeExtrasHidden(), mRecentTabs);
++        mDirectorySaved = SandiumMenuState.load(
++                mDirectoryPreferences.load(), initialDirectoryKeys(), Set.of());
+         render();
+     }
+ 
+@@ -280,7 +285,11 @@
+         refreshCatalog();
+         Set<String> hidden = SandiumMenuState.quickDefaultHidden(nativeExtrasHidden(), mRecentTabs);
+         mSaved.reconcile(mCatalog.keySet(), hidden);
+-        if (mDraft != null) mDraft.reconcile(mCatalog.keySet(), hidden);
++        mDirectorySaved.reconcile(directoryAvailable(), Set.of());
++        if (mDraft != null) {
++            if (mAllMenu) mDraft.reconcile(directoryAvailable(), Set.of());
++            else mDraft.reconcile(mCatalog.keySet(), hidden);
++        }
+         if (!mNativeVisible) {
+             int scrollY = mScroll == null ? 0 : mScroll.getScrollY();
+             View focus = findFocus();
+@@ -537,15 +546,27 @@
+     // This bounded layout write is performed only on user edits, never during scrolling.
+     // RawS keeps its established worker-thread durable CAS write and explicit
+     // Done/Cancel. No draft operation touches SharedPreferences until Done.
++    private boolean beginEditing() {
++        if (mReadOnlyPrivateMenu || mDraft != null || mWriteInFlight) return false;
++        mDraft = (mAllMenu ? mDirectorySaved : mSaved).copy();
++        mPage = 0;
++        render();
++        return true;
++    }
++
+     private void finishEditing() {
+         if (mReadOnlyPrivateMenu || mDraft == null || mWriteInFlight) return;
+         SandiumMenuState snapshot = mDraft.copy();
+         mWriteInFlight = true;
+-        mPreferences.save(snapshot, saved -> {
++        boolean directory = mAllMenu;
++        (directory ? mDirectoryPreferences : mPreferences).save(snapshot, saved -> {
+             mWriteInFlight = false;
+             if (!isAttachedToWindow()) return;
+-            if (saved) { mSaved = snapshot; mDraft = null; }
+-            else android.widget.Toast.makeText(getContext(), R.string.sandium_menu_save_failed,
++            if (saved) {
++                if (directory) mDirectorySaved = snapshot;
++                else mSaved = snapshot;
++                mDraft = null;
++            } else android.widget.Toast.makeText(getContext(), R.string.sandium_menu_save_failed,
+                     android.widget.Toast.LENGTH_LONG).show();
+             render();
+         });
+@@ -630,7 +651,7 @@
+             // to force an impossible fit in a small/landscape/accessibility viewport.
+             int quickRows = (PAGE_SIZE + columns() - 1) / columns();
+             int editorHeight = styledHeightWithoutTiles() + 2 * dp(24) + pagerHeight()
+-                    + (quickRows + EDITOR_AVAILABLE_ROWS) * tileHeight();
++                    + (quickRows + (mAllMenu ? 0 : EDITOR_AVAILABLE_ROWS)) * tileHeight();
+             return Math.max(1, Math.min(available, editorHeight));
+         }
+         return Math.max(1, Math.min(available,
+@@ -876,11 +897,11 @@
+             startTitle = title;
+             heading.addView(title, new LinearLayout.LayoutParams(0, headerHeight, 1));
+ 
+-            if (!mAllMenu && !mReadOnlyPrivateMenu) {
++            if (!mReadOnlyPrivateMenu) {
+                 View edit = headerIconButton(
+                         pencilIcon(), s(R.string.sandium_menu_edit_description),
+                         "control:" + s(R.string.sandium_menu_edit_description),
+-                        () -> { mDraft = mSaved.copy(); render(); });
++                        this::beginEditing);
+                 heading.addView(edit, new LinearLayout.LayoutParams(actionWidth, headerHeight));
+             }
+             if (extensions != null) {
+@@ -1029,7 +1050,7 @@
+                 actionsGroup.addView(pagerScroll);
+             }
+         }
+-        if (mDraft != null) {
++        if (mDraft != null && !mAllMenu) {
+             LinearLayout availableGroup = group(body);
+             TextView availableTitle = text(s(R.string.sandium_menu_available), 12, mSecondaryTextColor);
+             availableTitle.setMinHeight(dp(24));
+@@ -1052,8 +1073,15 @@
+                     if (mDraft == null || mDraft != editing) return;
+                     List<String> defaults = new ArrayList<>(mCatalog.keySet());
+                     for (String known : mDraft.knownKeys()) if (!defaults.contains(known)) defaults.add(known);
+-                    mDraft = SandiumMenuState.reset(SandiumMenuState.quickDefaultOrder(defaults, mRecentTabs),
+-                            SandiumMenuState.quickDefaultHidden(nativeExtrasHidden(), mRecentTabs));
++                    mDraft = mAllMenu
++                            ? SandiumMenuState.reset(pinExit(SandiumMenuState.quickDefaultOrder(
++                                    defaults.stream().filter(key -> !library(key)
++                                            && !EXTENSIONS.equals(key)).toList(), mRecentTabs)),
++                                    Set.of())
++                            : SandiumMenuState.reset(
++                                    SandiumMenuState.quickDefaultOrder(defaults, mRecentTabs),
++                                    SandiumMenuState.quickDefaultHidden(
++                                            nativeExtrasHidden(), mRecentTabs));
+                     mPage = 0; render();
+                 }).show();
+     }
+@@ -1206,9 +1234,7 @@
+ 
+                 }
+                 if (!mReadOnlyPrivateMenu) {
+-                    tile.setOnLongClickListener(v -> {
+-                        mDraft = mSaved.copy(); render(); return true;
+-                    });
++                    tile.setOnLongClickListener(v -> beginEditing());
+                 }
+                 if (mDraft != null) { disableTree(tile); tile.setAlpha(.45f); }
+                 tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+@@ -1441,12 +1467,25 @@
+     }
+ 
+     private List<String> allMenuKeys() {
+-        // Quick-menu hiding only affects shortcuts. The directory exposes the whole
+-        // live catalog without bypassing enablement, policy, or context checks.
++        Set<String> available = directoryAvailable();
++        Set<String> ordered = new java.util.LinkedHashSet<>(mDirectorySaved.visibleKeys(available));
++        ordered.addAll(available);
++        return new ArrayList<>(ordered);
++    }
++
++    private Set<String> directoryAvailable() {
++        Set<String> available = editableKeys();
++        if (hasFixedExit()) available.add(EXIT);
++        return available;
++    }
++
++    private List<String> initialDirectoryKeys() {
+         Set<String> available = editableKeys();
+         Set<String> ordered = new java.util.LinkedHashSet<>(mSaved.visibleKeys(available));
+         ordered.addAll(available);
+-        return pinExit(new ArrayList<>(ordered));
++        List<String> initial = pinExit(new ArrayList<>(ordered));
++        initial.removeIf(EMPTY_SLOT::equals);
++        return initial;
+     }
+ 
+     private List<String> pinExit(List<String> keys) {
+@@ -1455,7 +1494,9 @@
+                 : keys;
+     }
+ 
+-    private Set<String> quickAvailable() { return editableKeys(); }
++    private Set<String> quickAvailable() {
++        return mAllMenu && mDraft != null ? directoryAvailable() : editableKeys();
++    }
+     private List<String> quickKeys() {
+         // Saved legacy positions of All menu are ignored, not destructively migrated.
+         // Preserve every user action's order/hidden state; append product navigation last.
+@@ -1464,6 +1505,7 @@
+             keys = pinExit(keys);
+             return keys.subList(0, Math.min(PAGE_SIZE, keys.size()));
+         }
++        if (mAllMenu) return keys;
+         // The legacy fixed directory slot in the editor is presentation only.
+         List<String> withDirectory = new ArrayList<>(keys);
+         withDirectory.add(ALL_MENU);
+@@ -1549,6 +1591,22 @@
+         if (mWriteInFlight) return;
+         Entry entry = mCatalog.get(key);
+         if (ALL_MENU.equals(key) || entry == null || mDraft == null) return;
++        final boolean directory = mAllMenu;
++        final SandiumMenuState draft = mDraft;
++        if (directory) {
++            String[] moves = {s(R.string.sandium_menu_earlier), s(R.string.sandium_menu_later),
++                    s(R.string.sandium_menu_previous_page), s(R.string.sandium_menu_next_page)};
++            new AlertDialog.Builder(getContext()).setTitle(title(entry))
++                    .setItems(moves, (dialog, which) -> {
++                        if (mDraft != draft || mWriteInFlight) return;
++                        int index = quickKeys().indexOf(key);
++                        if (index < 0) return;
++                        mDraft.move(key, index + new int[] {-1, 1, -PAGE_SIZE, PAGE_SIZE}[which],
++                                directoryAvailable());
++                        render();
++                    }).show();
++            return;
++        }
+         final boolean hidden = mDraft.isHidden(key);
+         String[] options = hidden ? new String[] {s(R.string.sandium_menu_add)} : new String[] {
+                 s(R.string.sandium_menu_earlier), s(R.string.sandium_menu_later), s(R.string.sandium_menu_previous_page), s(R.string.sandium_menu_next_page), s(R.string.sandium_menu_remove)};
