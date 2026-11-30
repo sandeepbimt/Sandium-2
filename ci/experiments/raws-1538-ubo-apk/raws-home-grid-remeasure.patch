@@ -1,0 +1,37 @@
+From fa30098bbb0dc4afe26b77f9e65f4d7c3c941a55 Mon Sep 17 00:00:00 2001
+From: Sandium research <sandium-research@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 01:17:01 +0530
+Subject: [PATCH] Reuse Home shortcut row buffer on unchanged layout geometry
+
+---
+ .../suggestions/tile/MostVisitedTilesLayout.java       | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+index 8d831ac..3139d93 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -128,11 +128,19 @@ public class MostVisitedTilesLayout extends TilesLinearLayout {
+         return Math.max(0, range - Math.max(0, fromBottom));
+     }
+ 
++    // Resize only when the number of rows changes. Theme, keyboard and
++    // viewport relayouts commonly remeasure the same shortcut structure.
++    static int[] resetRawSGridHeights(int[] heights, int rows) {
++        if (heights.length != rows) return new int[rows];
++        java.util.Arrays.fill(heights, 0);
++        return heights;
++    }
++
+     private void measureRawSGrid(int width) {
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+         int count = getTileCount();
+         int rows = (count + RAWS_GRID_COLUMNS - 1) / RAWS_GRID_COLUMNS;
+-        mRawSGridHeights = new int[rows];
++        mRawSGridHeights = resetRawSGridHeights(mRawSGridHeights, rows);
+         for (int i = 0; i < count; ++i) {
+             TileView tile = getTileAt(i);
+             int row = rawSGridRow(i, count);
+-- 
+2.56.1
+

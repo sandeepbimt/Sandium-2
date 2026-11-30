@@ -1,0 +1,178 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -61,6 +61,8 @@
+     private final TextView mDurationLabel;
+     private final SeekBar mTimeline;
+     private final TextView mFeedback;
++    private final LevelIndicator mBrightnessIndicator;
++    private final LevelIndicator mVolumeIndicator;
+     private final TextView mSkipText;
+     private int mSkipSeconds;
+     private final Runnable mClearSkipText = this::clearSkipText;
+@@ -268,6 +270,8 @@
+         mFeedback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         mRoot.addView(mFeedback, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+         mFeedback.setVisibility(View.GONE);
++        mBrightnessIndicator = addLevelIndicator(activity, Gravity.LEFT);
++        mVolumeIndicator = addLevelIndicator(activity, Gravity.RIGHT);
+         mSkipText = new TextView(activity);
+         // Keep skip feedback text-only. No bounding chip, seekbar or other controls.
+         mSkipText.setTextColor(VIDEO_BLUE);
+@@ -332,6 +336,56 @@
+         b.setBackground(bg);
+         b.setOnClickListener(v -> action.run());
+         return b;
++    }
++
++    private LevelIndicator addLevelIndicator(Context context, int side) {
++        var indicator = new LevelIndicator(context);
++        var lp = new FrameLayout.LayoutParams(dp(34), dp(126),
++                Gravity.CENTER_VERTICAL | side);
++        lp.setMargins(dp(16), 0, dp(16), 0);
++        indicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        indicator.setVisibility(View.GONE);
++        mRoot.addView(indicator, lp);
++        return indicator;
++    }
++
++    private static final class LevelIndicator extends View {
++        private final android.graphics.Paint mPaint =
++                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++        private float mLevel;
++
++        LevelIndicator(Context context) {
++            super(context);
++        }
++
++        void showLevel(double level) {
++            mLevel = (float) SandiumVideoGestureState.clamp(level, 0, 1);
++            setVisibility(View.VISIBLE);
++            invalidate();
++        }
++
++        @Override protected void onDraw(android.graphics.Canvas canvas) {
++            super.onDraw(canvas);
++            float width = getWidth();
++            float height = getHeight();
++            float pad = width * .37f;
++            float center = width / 2f;
++            float radius = width * .24f;
++            mPaint.setColor(0xcb222f44);
++            canvas.drawRoundRect(0, 0, width, height, center, center, mPaint);
++            mPaint.setColor(0x668fadd8);
++            float bottom = height - pad;
++            float knob = bottom - mLevel * (bottom - pad);
++            canvas.drawRoundRect(center - width * .055f, pad, center + width * .055f,
++                    bottom, width * .055f, width * .055f, mPaint);
++            mPaint.setColor(0xffa8c7fa);
++            canvas.drawCircle(center, knob, radius, mPaint);
++        }
++    }
++
++    private void hideLevelIndicators() {
++        mBrightnessIndicator.setVisibility(View.GONE);
++        mVolumeIndicator.setVisibility(View.GONE);
+     }
+ 
+     private ImageButton iconButton(int icon, String description, Runnable action) {
+@@ -726,6 +780,12 @@
+     @Override public long generation() { return mGeneration; }
+     @Override public void feedback(SandiumVideoGestureState.Kind kind, double delta) {
+         if (kind == SandiumVideoGestureState.Kind.NONE) { clearFeedback(); return; }
++        if (kind != SandiumVideoGestureState.Kind.BRIGHTNESS) {
++            mBrightnessIndicator.setVisibility(View.GONE);
++        }
++        if (kind != SandiumVideoGestureState.Kind.VOLUME) {
++            mVolumeIndicator.setVisibility(View.GONE);
++        }
+         if (kind == SandiumVideoGestureState.Kind.SEEK && !mScrubbing && !mLocked
+                 && mAdapter != null && mAdapter.canSeek()) {
+             long duration = mAdapter.durationMillis();
+@@ -751,10 +811,17 @@
+         }
+         clearSwipeTimeline();
+         clearSkipText();
+-        mFeedback.setText(mActivity.getString(kind == SandiumVideoGestureState.Kind.VOLUME
+-                ? R.string.sandium_video_volume_preview : R.string.sandium_video_brightness_preview,
+-                delta * 100));
+-        mFeedback.setVisibility(View.VISIBLE);
++        mFeedback.setVisibility(View.GONE);
++        if (mLocked || mAdapter == null) return;
++        double level = mAdapter.previewAdjustmentLevel(kind, delta);
++        if (Double.isFinite(level)) {
++            hideControlsForGesture();
++            var indicator = kind == SandiumVideoGestureState.Kind.BRIGHTNESS
++                    ? mBrightnessIndicator : mVolumeIndicator;
++            indicator.showLevel(level);
++        } else {
++            hideLevelIndicators();
++        }
+         armControlsHide();
+     }
+     private void clearSwipeTimeline() {
+@@ -766,6 +833,7 @@
+     }
+ 
+     @Override public void clearFeedback() {
++        hideLevelIndicators();
+         clearSwipeTimeline();
+         mFeedback.setText("");
+         mFeedback.setVisibility(View.GONE);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+@@ -153,11 +153,41 @@
+     @Override public void preview(SandiumVideoGestureState.Kind kind, double delta) {
+         if (isEligible()) mOwner.feedback(kind, delta);
+     }
++    static double brightnessTarget(double start, double fraction) {
++        return SandiumVideoGestureState.clamp(start + fraction, .02, 1);
++    }
++
++    static int volumeTarget(int start, double fraction, int min, int max) {
++        return (int) Math.round(SandiumVideoGestureState.clamp(
++                start + fraction * (max - min), min, max));
++    }
++
++    /** Absolute level projected by this drag; identical to the release calculation. */
++    double previewAdjustmentLevel(SandiumVideoGestureState.Kind kind, double fraction) {
++        if (!isEligible() || !Double.isFinite(fraction)) return Double.NaN;
++        if (kind == SandiumVideoGestureState.Kind.BRIGHTNESS) {
++            return brightnessTarget(mBrightnessAtDown, fraction);
++        }
++        if (kind != SandiumVideoGestureState.Kind.VOLUME
++                || mAudio == null || mVolumeAtDown < 0) {
++            return Double.NaN;
++        }
++        try {
++            if (mAudio.isVolumeFixed()) return Double.NaN;
++            int max = mAudio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
++            int min = mAudio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
++            if (max <= min) return Double.NaN;
++            return (double) (volumeTarget(mVolumeAtDown, fraction, min, max) - min)
++                    / (max - min);
++        } catch (SecurityException ignored) {
++            return Double.NaN;
++        }
++    }
++
+     @Override public void adjustBrightness(double fraction) {
+         if (!isEligible()) return;
+         WindowManager.LayoutParams params = mActivity.getWindow().getAttributes();
+-        params.screenBrightness = (float) SandiumVideoGestureState.clamp(
+-                mBrightnessAtDown + fraction, .02, 1);
++        params.screenBrightness = (float) brightnessTarget(mBrightnessAtDown, fraction);
+         mActivity.getWindow().setAttributes(params);
+         mBrightnessChanged = true;
+     }
+@@ -167,8 +197,7 @@
+             if (mAudio.isVolumeFixed()) return;
+             int max = mAudio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+             int min = mAudio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
+-            int target = (int) Math.round(SandiumVideoGestureState.clamp(
+-                    mVolumeAtDown + fraction * (max - min), min, max));
++            int target = volumeTarget(mVolumeAtDown, fraction, min, max);
+             mAudio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
+         } catch (SecurityException ignored) {
+             // Managed-device/audio-policy restrictions keep system behavior; no bypass.

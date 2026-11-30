@@ -1,0 +1,31 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -151,10 +151,7 @@
+                 new LinearLayout.LayoutParams(dp(48), dp(48)));
+         mControls.addView(header, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
+ 
+-        mPlayPause = button("Ⅱ", () -> {
+-            if (mAdapter != null && mAdapter.isEligible()) mAdapter.togglePlayback();
+-            showControls();
+-        });
++        mPlayPause = button("Ⅱ", this::togglePlaybackFromCenter);
+         mPlayPause.setTextSize(22);
+         mPlayPause.setAlpha(.72f);
+         mPlayPause.setOnFocusChangeListener((view, focused) -> armControlsHide());
+@@ -651,7 +648,14 @@
+         mWasPaused = paused;
+     }
+     @Override public void controlsTapped() {
+-        // A single tap wakes the overlay; only the visible center button toggles play.
++        togglePlaybackFromCenter();
++    }
++
++    /** Both the center gesture and the accessible button toggle once. */
++    private void togglePlaybackFromCenter() {
++        var adapter = mAdapter;
++        if (adapter == null || mLocked || !available() || !adapter.isEligible()) return;
++        adapter.togglePlayback();
+         showControls();
+     }
+     @Override public void skipDispatched(long millis) {

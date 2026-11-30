@@ -1,0 +1,215 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoSessionAdapter.java
+@@ -103,8 +103,8 @@
+     }
+     @Override public void seekBy(long millis) {
+         if (seekablePosition() != null && (millis == -10_000 || millis == 10_000)) {
++            mOwner.skipDispatched(millis);
+             mContents.runRawSFullscreenMediaAction(mToken, SEEK_RELATIVE, millis);
+-            mOwner.skipDispatched(millis);
+         }
+     }
+ 
+diff --git a/content/browser/web_contents/web_contents_android.cc b/content/browser/web_contents/web_contents_android.cc
+--- a/content/browser/web_contents/web_contents_android.cc
++++ b/content/browser/web_contents/web_contents_android.cc
+@@ -1006,10 +1006,10 @@
+   if (action == 1 && millis >= 0 &&
+       millis <= position->duration().InMilliseconds()) {
+     player->RequestSeekTo(base::Milliseconds(millis));
+-  } else if (action == 2 && millis == 10000) {
+-    player->RequestSeekForward(base::Seconds(10));
+-  } else if (action == 2 && millis == -10000) {
+-    player->RequestSeekBackward(base::Seconds(10));
++  } else if (action == 2 && (millis == 10000 || millis == -10000)) {
++    // Sandium owns feedback for this exact fullscreen double-tap. Blink
++    // should still seek and fire page events without waking its own controls.
++    player->RequestRawSFullscreenSkip(base::Milliseconds(millis));
+   }
+ }
+ 
+diff --git a/media/mojo/mojom/media_player.mojom b/media/mojo/mojom/media_player.mojom
+--- a/media/mojo/mojom/media_player.mojom
++++ b/media/mojo/mojom/media_player.mojom
+@@ -73,6 +73,10 @@
+ 
+   // Request the media player to save the current video frame.
+   RequestSaveVideoFrame();
++
++  // Signed ten-second skip from the browser's fullscreen video overlay.
++  // The page still receives normal seek events; native controls do not wake.
++  RequestRawSFullscreenSkip(mojo_base.mojom.TimeDelta offset);
+ };
+ 
+ // Implemented by the MediaWebContentsObserver. The remote lives in the renderer
+diff --git a/content/browser/media/media_web_contents_observer_unittest.cc b/content/browser/media/media_web_contents_observer_unittest.cc
+--- a/content/browser/media/media_web_contents_observer_unittest.cc
++++ b/content/browser/media/media_web_contents_observer_unittest.cc
+@@ -32,6 +32,7 @@
+   void RequestPause(bool triggered_by_user) override {}
+   void RequestSeekForward(base::TimeDelta seek_time) override {}
+   void RequestSeekBackward(base::TimeDelta seek_time) override {}
++  void RequestRawSFullscreenSkip(base::TimeDelta offset) override {}
+   void RequestSeekTo(base::TimeDelta seek_time) override {}
+   void RequestEnterPictureInPicture(
+       const std::optional<gfx::Size>& min_size) override {}
+diff --git a/third_party/blink/renderer/core/html/media/html_media_element.h b/third_party/blink/renderer/core/html/media/html_media_element.h
+--- a/third_party/blink/renderer/core/html/media/html_media_element.h
++++ b/third_party/blink/renderer/core/html/media/html_media_element.h
+@@ -52,6 +52,7 @@
+ #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
+ #include "third_party/blink/renderer/platform/audio/audio_source_provider.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_state.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
+ #include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
+ #include "third_party/blink/renderer/platform/heap/prefinalizer.h"
+ #include "third_party/blink/renderer/platform/media/media_player_client.h"
+@@ -289,6 +290,7 @@
+ 
+   // controls
+   bool ShouldShowControls() const;
++  bool ConsumeRawSFullscreenSkipEvent(Event& event);
+   bool ShouldShowAllControls() const;
+   DOMTokenList* controlsList() const;
+   HTMLMediaElementControlsList* ControlsListInternal() const;
+@@ -672,6 +674,7 @@
+   void RequestSeekForward(base::TimeDelta seek_time) override;
+   void RequestSeekBackward(base::TimeDelta seek_time) override;
+   void RequestSeekTo(base::TimeDelta seek_time) override;
++  void RequestRawSFullscreenSkip(base::TimeDelta offset) override;
+   void RequestEnterPictureInPicture(
+       const std::optional<gfx::Size>& min_size) override {}
+   void RequestMute(bool mute) override;
+@@ -696,7 +699,7 @@
+   void StartProgressEventTimer();
+   void StopPeriodicTimers();
+ 
+-  void Seek(double time);
++  void Seek(double time, bool raws_fullscreen_skip = false);
+   void FinishSeek();
+   void AddPlayedRange(double start, double end);
+ 
+@@ -846,6 +849,8 @@
+ 
+   Member<TimeRanges> played_time_ranges_;
+   Member<EventQueue> async_event_queue_;
++  // Weak so canceling a queued event never keeps it or its target alive.
++  HeapHashSet<WeakMember<Event>> raws_fullscreen_skip_events_;
+ 
+   double playback_rate_ = 1.0;
+   double default_playback_rate_ = 1.0;
+diff --git a/third_party/blink/renderer/core/html/media/html_media_element.cc b/third_party/blink/renderer/core/html/media/html_media_element.cc
+--- a/third_party/blink/renderer/core/html/media/html_media_element.cc
++++ b/third_party/blink/renderer/core/html/media/html_media_element.cc
+@@ -2672,7 +2672,7 @@
+   SetPlayerPreload();
+ }
+ 
+-void HTMLMediaElement::Seek(double time) {
++void HTMLMediaElement::Seek(double time, bool raws_fullscreen_skip) {
+   DVLOG(2) << "seek(" << *this << ", " << time << ")";
+ 
+   // 1 - Set the media element's show poster flag to false.
+@@ -2743,7 +2743,14 @@
+   last_seek_time_ = time;
+ 
+   // 10 - Queue a task to fire a simple event named seeking at the element.
+-  ScheduleNamedEvent(event_type_names::kSeeking);
++  if (raws_fullscreen_skip) {
++    Event* event = Event::CreateCancelable(event_type_names::kSeeking);
++    event->SetTarget(this);
++    raws_fullscreen_skip_events_.insert(event);
++    ScheduleEvent(event);
++  } else {
++    ScheduleNamedEvent(event_type_names::kSeeking);
++  }
+ 
+   // 11 - Set the current playback position to the given new playback position.
+   web_media_player_->Seek(time);
+@@ -4872,6 +4879,7 @@
+   visitor->Trace(removed_from_document_timer_);
+   visitor->Trace(played_time_ranges_);
+   visitor->Trace(async_event_queue_);
++  visitor->Trace(raws_fullscreen_skip_events_);
+   visitor->Trace(error_);
+   visitor->Trace(current_source_node_);
+   visitor->Trace(next_child_node_to_consider_);
+@@ -5424,6 +5432,31 @@
+   }
+ }
+ 
++void HTMLMediaElement::RequestRawSFullscreenSkip(base::TimeDelta offset) {
++  if (!IsA<HTMLVideoElement>(this) || ready_state_ == kHaveNothing ||
++      (offset != base::Seconds(10) && offset != base::Seconds(-10))) {
++    return;
++  }
++
++  double time = currentTime() + offset.InSecondsF();
++  time = offset.is_positive() ? std::min(time, duration())
++                              : std::max(time, EarliestPossiblePosition());
++  if (!CanSeekTo(time)) {
++    return;
++  }
++  Seek(time, /*raws_fullscreen_skip=*/true);
++  ReportCurrentTimeToMediaSource();
++}
++
++bool HTMLMediaElement::ConsumeRawSFullscreenSkipEvent(Event& event) {
++  auto it = raws_fullscreen_skip_events_.find(&event);
++  if (it == raws_fullscreen_skip_events_.end()) {
++    return false;
++  }
++  raws_fullscreen_skip_events_.erase(it);
++  return true;
++}
++
+ void HTMLMediaElement::RequestMute(bool mute) {
+   setMuted(mute);
+ }
+diff --git a/third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.cc b/third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.cc
+--- a/third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.cc
++++ b/third_party/blink/renderer/modules/media_controls/media_controls_media_event_listener.cc
+@@ -240,7 +240,8 @@
+     return;
+   }
+   if (event->type() == event_type_names::kSeeking) {
+-    media_controls_->OnSeeking();
++    media_controls_->OnSeeking(
++        !GetMediaElement().ConsumeRawSFullscreenSkipEvent(*event));
+     return;
+   }
+   if (event->type() == event_type_names::kSeeked) {
+diff --git a/third_party/blink/renderer/modules/media_controls/media_controls_impl.cc b/third_party/blink/renderer/modules/media_controls/media_controls_impl.cc
+--- a/third_party/blink/renderer/modules/media_controls/media_controls_impl.cc
++++ b/third_party/blink/renderer/modules/media_controls/media_controls_impl.cc
+@@ -2055,12 +2055,16 @@
+   UpdateCSSClassFromState();
+ }
+ 
+-void MediaControlsImpl::OnSeeking() {
++void MediaControlsImpl::OnSeeking(bool show_controls) {
+   UpdateTimeIndicators();
+   if (!is_scrubbing_) {
+     is_scrubbing_ = true;
+     UpdateCSSClassFromState();
+   }
++
++  // The RawS overlay owns feedback for its own double-tap skip only.
++  if (!show_controls)
++    return;
+ 
+   // Don't try to show the controls if the seek was caused by the video being
+   // looped.
+diff --git a/third_party/blink/renderer/modules/media_controls/media_controls_impl.h b/third_party/blink/renderer/modules/media_controls/media_controls_impl.h
+--- a/third_party/blink/renderer/modules/media_controls/media_controls_impl.h
++++ b/third_party/blink/renderer/modules/media_controls/media_controls_impl.h
+@@ -363,7 +363,7 @@
+   void OnPlay();
+   void OnPlaying();
+   void OnPause();
+-  void OnSeeking();
++  void OnSeeking(bool show_controls = true);
+   void OnSeeked();
+   void OnTextTracksAddedOrRemoved();
+   void OnTextTracksChanged();

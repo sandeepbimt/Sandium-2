@@ -1,0 +1,70 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+@@ -96,12 +96,14 @@
+ import org.chromium.chrome.browser.suggestions.SuggestionsNavigationDelegate;
+ import org.chromium.chrome.browser.suggestions.SuggestionsUiDelegateImpl;
+ import org.chromium.chrome.browser.suggestions.mostvisited.MostVisitedSitesBridge;
++import org.chromium.chrome.browser.suggestions.tile.TileRenderer;
+ import org.chromium.chrome.browser.suggestions.tile.Tile;
+ import org.chromium.chrome.browser.suggestions.tile.MostVisitedTilesLayout;
+ import org.chromium.chrome.browser.suggestions.tile.TileGroup;
+ import org.chromium.chrome.browser.suggestions.tile.TileGroupDelegateImpl;
+ import org.chromium.chrome.browser.suggestions.tile.TileUtils;
+ import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabFavicon;
+ import org.chromium.chrome.browser.tab.TabHidingType;
+ import org.chromium.chrome.browser.tab.TabObserver;
+ import org.chromium.chrome.browser.tab.TabSelectionType;
+@@ -1309,7 +1311,10 @@
+         // bridge. Leave existing shortcuts/order intact; C++ owns duplicates and capacity.
+         MostVisitedSitesBridge bridge = new MostVisitedSitesBridge(profile);
+         try {
+-            return bridge.addCustomLink(title, url, /* pos= */ 0);
++            boolean added = bridge.addCustomLink(title, url, /* pos= */ 0);
++            if (added) TileRenderer.saveRawSManualShortcutFavicon(
++                    profile, url, TabFavicon.getBitmap(tab));
++            return added;
+         } finally {
+             bridge.destroy();
+         }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+@@ -41,6 +41,7 @@
+ import org.chromium.components.browser_ui.widget.RoundedIconGenerator;
+ import org.chromium.components.browser_ui.widget.tile.TileView;
+ import org.chromium.components.favicon.IconType;
++import org.chromium.url.GURL;
+ import org.chromium.components.favicon.LargeIconBridge;
+ import org.chromium.components.feature_engagement.EventConstants;
+ import org.chromium.components.feature_engagement.Tracker;
+@@ -108,9 +109,26 @@
+                     Math.max(1, Math.round(icon.getHeight() * scale)), true);
+         }
+         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+-        if (!bounded.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+-                || bytes.size() > RAWS_FAVICON_MAX_PNG) return "";
++        if (!bounded.compress(Bitmap.CompressFormat.PNG, 100, bytes)) return "";
++        if (bytes.size() > RAWS_FAVICON_MAX_PNG) {
++            bounded = Bitmap.createScaledBitmap(bounded, Math.max(1, bounded.getWidth() / 2),
++                    Math.max(1, bounded.getHeight() / 2), true);
++            bytes.reset();
++            if (!bounded.compress(Bitmap.CompressFormat.PNG, 100, bytes)
++                    || bytes.size() > RAWS_FAVICON_MAX_PNG) return "";
++        }
+         return Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
++    }
++
++    /** Seed a newly pinned manual shortcut before the browsing cache can be cleared. */
++    public static void saveRawSManualShortcutFavicon(
++            Profile profile, GURL url, @Nullable Bitmap icon) {
++        if (icon == null || !profile.isNativeInitialized() || profile.isOffTheRecord()) return;
++        String ticket = MostVisitedSitesBridge.getRawSManualFaviconTicket(profile, url);
++        if (ticket.isEmpty()) return;
++        String png = encodeRawSManualFavicon(icon);
++        if (!png.isEmpty()) MostVisitedSitesBridge.saveRawSManualFavicon(
++                profile, url, ticket, png);
+     }
+ 
+     private class LargeIconCallbackImpl implements LargeIconBridge.LargeIconCallback {

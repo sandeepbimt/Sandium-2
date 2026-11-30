@@ -1,0 +1,12 @@
+diff --git a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+--- a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
++++ b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+@@ -944,7 +944,7 @@
+ 
+     /** Don't paint over Chromium's current or still-loading custom color or image. */
+     private boolean canUseRawSDefaultWallpaper() {
+-        if (!mShowDarkBackground || !NtpCustomizationUtils.isNtpThemeCustomizationEnabled()) {
++        if (!NtpCustomizationUtils.isNtpThemeCustomizationEnabled()) {
+             return false;
+         }
+         NtpCustomizationConfigManager manager = mNtpCustomizationConfigManager;

@@ -1,0 +1,234 @@
+diff --git a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+--- a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
++++ b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.cc
+@@ -12,6 +12,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/android/exclusive_access/exclusive_access_bubble_android.h"
+ #include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_contents_observer.h"
+ 
+ namespace {
+ 
+@@ -31,6 +32,37 @@
+ }
+ 
+ }  // namespace
++
++// Re-evaluate on the browser's media events, including paused media and late
++// player initialization. No task ever polls video frames or playback state.
++class ExclusiveAccessContextAndroid::FullscreenVideoObserver final
++    : public content::WebContentsObserver {
++ public:
++  explicit FullscreenVideoObserver(ExclusiveAccessContextAndroid& owner)
++      : owner_(owner) {}
++
++  void Watch(content::WebContents* contents) { Observe(contents); }
++
++ private:
++  void MediaEffectivelyFullscreenChanged(bool is_fullscreen) override {
++    if (is_fullscreen) owner_.OnFullscreenVideoEvidence(web_contents());
++  }
++
++  void MediaResized(const gfx::Size&, const content::MediaPlayerId&) override {
++    owner_.OnFullscreenVideoEvidence(web_contents());
++  }
++
++  void MediaMetadataChanged(const MediaPlayerInfo&,
++                            const content::MediaPlayerId&) override {
++    owner_.OnFullscreenVideoEvidence(web_contents());
++  }
++
++  void DidToggleFullscreenModeForTab(bool entered, bool) override {
++    if (entered) owner_.OnFullscreenVideoEvidence(web_contents());
++  }
++
++  ExclusiveAccessContextAndroid& owner_;
++};
+ 
+ ExclusiveAccessContextAndroid::ExclusiveAccessContextAndroid(
+     JNIEnv* env,
+@@ -52,7 +84,7 @@
+ }
+ 
+ void ExclusiveAccessContextAndroid::Destroy(JNIEnv* env) {
+-  video_exit_instruction_timer_.Stop();
++  ResetVideoExitInstructionScope();
+   Java_ExclusiveAccessContext_destroy(env, java_context_);
+ }
+ 
+@@ -80,31 +112,37 @@
+ 
+   auto params = ExclusiveAccessBubbleParams{origin, bubble_type};
+   auto* contents = GetWebContentsForExclusiveAccess();
+-  const bool was_waiting = video_exit_instruction_timer_.IsRunning();
+-  if (was_waiting && IsPlainFullscreenExitInstruction(params) && contents &&
+-      pending_video_exit_contents_.get() == contents &&
+-      pending_video_exit_origin_ == origin) {
+-    // Do not extend the deadline for repeated requests in the same context.
+-    return;
+-  }
+-  video_exit_instruction_timer_.Stop();
+-  if (IsPlainFullscreenExitInstruction(params) &&
+-      ShouldOmitVideoExitInstruction(contents)) {
+-    // The player is already fullscreen; only omit the teaching banner.
+-    if (!exclusive_access_bubble_ ||
+-        IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params())) {
+-      params.type = EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE;
+-      UpdateExclusiveAccessBubble(params, base::NullCallback());
+-    }
+-    return;
+-  }
+-  // A paused/not-yet-started video can publish fullscreen identity after the
+-  // window transition. Hold only the plain tip while that identity settles.
+-  // Unknown/non-video fullscreen still gets the original notice at the deadline.
+-  if (!was_waiting && IsPlainFullscreenExitInstruction(params) && contents &&
+-      !contents->IsBeingDestroyed() && !exclusive_access_bubble_) {
+-    pending_video_exit_contents_ = contents->GetWeakPtr();
+-    pending_video_exit_origin_ = origin;
++  if (!IsPlainFullscreenExitInstruction(params) || !contents ||
++      contents->IsBeingDestroyed()) {
++    ResetVideoExitInstructionScope();
++    UpdateExclusiveAccessBubble(params, base::NullCallback());
++    return;
++  }
++
++  const bool same_scope = video_exit_contents_.get() == contents &&
++                          video_exit_origin_ == origin;
++  if (!same_scope) {
++    ResetVideoExitInstructionScope();
++    video_exit_contents_ = contents->GetWeakPtr();
++    video_exit_origin_ = origin;
++    if (!fullscreen_video_observer_) {
++      fullscreen_video_observer_ =
++          std::make_unique<FullscreenVideoObserver>(*this);
++    }
++    fullscreen_video_observer_->Watch(contents);
++  }
++  if (ShouldOmitVideoExitInstruction(contents)) {
++    video_exit_instruction_timer_.Stop();
++    UpdateExclusiveAccessBubble(params, base::NullCallback());
++    return;
++  }
++  if (video_exit_instruction_timer_.IsRunning()) {
++    // Repeated requests must not extend the deadline.
++    return;
++  }
++  if (!same_scope && !exclusive_access_bubble_) {
++    // Allow renderer media identity to arrive, then safely fall back for
++    // fullscreen content Chrome cannot confirm as video.
+     video_exit_instruction_timer_.Start(
+         FROM_HERE, base::Milliseconds(900),
+         base::BindOnce(
+@@ -112,12 +150,33 @@
+             GetAsWeakPtr(), contents->GetWeakPtr(), params));
+     return;
+   }
+-  if (!exclusive_access_bubble_) {
+-    exclusive_access_bubble_ = std::make_unique<ExclusiveAccessBubbleAndroid>(
+-        params, base::NullCallback(), java_context_);
+-  }
+-  {
+-    exclusive_access_bubble_->Update(params, base::NullCallback());
++  UpdateExclusiveAccessBubble(params, base::NullCallback());
++}
++
++void ExclusiveAccessContextAndroid::ResetVideoExitInstructionScope() {
++  video_exit_instruction_timer_.Stop();
++  video_exit_contents_.reset();
++  video_exit_origin_.reset();
++  if (fullscreen_video_observer_) {
++    fullscreen_video_observer_->Watch(nullptr);
++  }
++}
++
++void ExclusiveAccessContextAndroid::OnFullscreenVideoEvidence(
++    content::WebContents* contents) {
++  if (!contents || video_exit_contents_.get() != contents ||
++      GetWebContentsForExclusiveAccess() != contents ||
++      !ShouldOmitVideoExitInstruction(contents)) {
++    return;
++  }
++  video_exit_instruction_timer_.Stop();
++  if (exclusive_access_bubble_ &&
++      IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params()) &&
++      video_exit_origin_ == exclusive_access_bubble_->params().origin) {
++    // If confirmation arrives after the cutoff, clear the already displayed
++    // plain notice right away rather than letting input re-show it.
++    auto params = exclusive_access_bubble_->params();
++    UpdateExclusiveAccessBubble(params, base::NullCallback());
+   }
+ }
+ 
+@@ -126,6 +185,8 @@
+     ExclusiveAccessBubbleParams params) {
+   if (!contents || contents->IsBeingDestroyed() || !contents->IsFullscreen() ||
+       contents.get() != GetWebContentsForExclusiveAccess() ||
++      contents.get() != video_exit_contents_.get() ||
++      video_exit_origin_ != params.origin ||
+       ShouldOmitVideoExitInstruction(contents.get())) {
+     return;
+   }
+@@ -133,7 +194,7 @@
+ }
+ 
+ void ExclusiveAccessContextAndroid::ExitFullscreen() {
+-  video_exit_instruction_timer_.Stop();
++  ResetVideoExitInstructionScope();
+   JNIEnv* env = jni_zero::AttachCurrentThread();
+   Java_ExclusiveAccessContext_exitFullscreenModeForTab(env, java_context_);
+ }
+@@ -141,10 +202,14 @@
+ void ExclusiveAccessContextAndroid::UpdateExclusiveAccessBubble(
+     const ExclusiveAccessBubbleParams& params,
+     ExclusiveAccessBubbleHideCallback first_hide_callback) {
++  auto* contents = GetWebContentsForExclusiveAccess();
++  const bool omit_video_exit_instruction =
++      IsPlainFullscreenExitInstruction(params) &&
++      ShouldOmitVideoExitInstruction(contents);
+   if (video_exit_instruction_timer_.IsRunning()) {
+-    if (IsPlainFullscreenExitInstruction(params) &&
+-        pending_video_exit_contents_.get() == GetWebContentsForExclusiveAccess() &&
+-        pending_video_exit_origin_ == params.origin) {
++    if (!omit_video_exit_instruction && IsPlainFullscreenExitInstruction(params) &&
++        video_exit_contents_.get() == contents &&
++        video_exit_origin_ == params.origin) {
+       if (first_hide_callback) {
+         std::move(first_hide_callback)
+             .Run(ExclusiveAccessBubbleHideReason::kNotShown);
+@@ -154,9 +219,6 @@
+     // Higher-priority notices and changes of origin are handled immediately.
+     video_exit_instruction_timer_.Stop();
+   }
+-  const bool omit_video_exit_instruction =
+-      IsPlainFullscreenExitInstruction(params) &&
+-      ShouldOmitVideoExitInstruction(GetWebContentsForExclusiveAccess());
+   if (omit_video_exit_instruction && exclusive_access_bubble_ &&
+       !IsPlainFullscreenExitInstruction(exclusive_access_bubble_->params())) {
+     // Do not replace an independently displayed security/download notice.
+diff --git a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
+--- a/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
++++ b/chrome/browser/ui/android/exclusive_access/exclusive_access_context_android.h
+@@ -85,7 +85,10 @@
+     return weak_ptr_factory_.GetWeakPtr();
+   }
+ 
++  class FullscreenVideoObserver;
+   void DestroyAnyExclusiveAccessBubble();
++  void OnFullscreenVideoEvidence(content::WebContents* contents);
++  void ResetVideoExitInstructionScope();
+   void MaybeShowDeferredExitInstruction(
+       base::WeakPtr<content::WebContents> contents,
+       ExclusiveAccessBubbleParams params);
+@@ -95,9 +98,10 @@
+   base::CancelableTaskTracker exclusive_access_bubble_cancelable_task_tracker_;
+   std::optional<base::CancelableTaskTracker::TaskId>
+       exclusive_access_bubble_destruction_task_id_;
++  std::unique_ptr<FullscreenVideoObserver> fullscreen_video_observer_;
+   base::OneShotTimer video_exit_instruction_timer_;
+-  base::WeakPtr<content::WebContents> pending_video_exit_contents_;
+-  std::optional<url::Origin> pending_video_exit_origin_;
++  base::WeakPtr<content::WebContents> video_exit_contents_;
++  std::optional<url::Origin> video_exit_origin_;
+   base::WeakPtrFactory<ExclusiveAccessContextAndroid> weak_ptr_factory_{
+       this};
+ };

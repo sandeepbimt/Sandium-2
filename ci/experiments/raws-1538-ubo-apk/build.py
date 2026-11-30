@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'e55fe8fb50a6e187e0e5e75881c596ddfbc17f8e'
-COMPLETED_PRODUCER = '1ef8e072f18920420c8d642a0a6ddf081e9c88f8'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6471026737
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '4b2eae03b545ee470ed2a28ac24873aec1d9cbbe062d93df4a84f29b02d38025'
+PARENT = '38d804d4975e50e0df68253346d85a8ce86f3a02'
+COMPLETED_PRODUCER = '38d804d4975e50e0df68253346d85a8ce86f3a02'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6478510113
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '617eb151fe257d19748344f79fa6d6cb2cb02d69abdad1c4ad0a2fbaac75235d'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~52') != BASE):
+            or git(ROOT,'rev-parse','HEAD~53') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -257,6 +257,27 @@ def compile_apk():
             raise ValueError('Wrong Afterbird postimage: '+name)
     apply_next_ui(src)
     apply_phone_ui_followups(src)
+    # Exact, ordered successor patch set; fail before compile if anything is missing.
+    for name, digest in (
+        ('raws-welcome-ublock-one-row.patch', 'deac9e5ef2095e308a1682f31441f661b17f6f233f76c9dd7ec8f023c8b9bf74'),
+        ('raws-blank-home-native-paste.patch', '9c8805965583015783dd7023e60d54207f911e2a22c581ff177fa05e5fc57c1e'),
+        ('raws-fullscreen-skip-quiet-native-controls.patch', 'd85fb464faed1ba4627ab16658b94f12529aa2bf360eb574a2b2c787208b0a6b'),
+        ('raws-top-toolbar-glide-and-home-shortcuts.patch', '4b528be042b888b2cdaec61d2168617b09ebe601268b3a3ef63f1324d87cd46a'),
+        ('raws-home-wallpaper-light-mode.patch', '8c1c8bf3ef2e000c375bd10d95413d1b1bf165c7a258451d0dfdd2e3b38b5c4c'),
+        ('raws-pinned-shortcut-icon-after-history-delete.patch', 'a90460db72f8e0645a222dcad92c2ab880e6115bf5e8821d579f8ed9ec2653bf'),
+        ('raws-fullscreen-center-tap-toggle.patch', '9caa89aafc845716b3a338cdf8dad6280a95bedd06e1f0c7b0ecf87366424732'),
+        ('raws-paused-fullscreen-video-exit-tip.patch', '64704fc1254d99c2cf9d16a735c41663c6ffbfdd0d621bd83ced24cdd7d5b462'),
+        ('raws-fullscreen-event-driven-exit-tip.patch', 'eca7b008d9c2d8c0024ec21669f0c655e214683942edb4c346e9131cb8e315a5'),
+        ('raws-drag-seek-position-and-duration.patch', 'b6c16afad08898b179aecea7deb14d2f8fab158c27fde47cbc5de323469ce5ab'),
+        ('raws-frosted-blue-video-chrome.patch', '871e824f9eb8a2b66694bf1deca1f95a330e6b598aab0fa5d1d395a999509300'),
+        ('raws-thumb-only-level-indicators.patch', '3ffbe6fa0fe02ba941fec4842657f40d4c2ba79ee2d9f29a7156ad7c1c82e9a3'),
+        ('raws-home-grid-remeasure.patch', '4869a22fe630792856dbb476dd0f1f6c028ae5d530ec3f792c02512253dd6ff1'),
+    ):
+        patch = KIT/name
+        if file_sha(patch) != digest:
+            raise ValueError('Mismatched reviewed successor patch: '+name)
+        git(src,'apply','--check','--whitespace=error',str(patch))
+        git(src,'apply','--whitespace=error',str(patch))
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:
@@ -278,7 +299,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified #1598 completed archive')
+            raise ValueError('Requested seed is not the verified #1600 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.

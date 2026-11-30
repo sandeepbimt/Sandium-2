@@ -1,0 +1,100 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -59,6 +59,9 @@
+     private final TextView mSkipText;
+     private int mSkipSeconds;
+     private final Runnable mClearSkipText = this::clearSkipText;
++    private final LinearLayout mSwipeTimelineRow;
++    private final TextView mSwipePositionLabel;
++    private final TextView mSwipeDurationLabel;
+     private final SeekBar mSwipeTimeline;
+     private boolean mSwipePreviewActive;
+     private boolean mControlsVisible;
+@@ -172,12 +175,13 @@
+         mTimeline = new SeekBar(activity);
+         mTimeline.setMax(TIMELINE_STEPS);
+         mTimeline.setEnabled(false);
+-        android.content.res.ColorStateList sandGold =
+-                android.content.res.ColorStateList.valueOf(0xffddc69b);
+-        mTimeline.setProgressTintList(sandGold);
+-        mTimeline.setThumbTintList(sandGold);
++        // Sandium's blue accent over a translucent glass-style base track.
++        android.content.res.ColorStateList sandiumBlue =
++                android.content.res.ColorStateList.valueOf(0xffa8c7fa);
++        mTimeline.setProgressTintList(sandiumBlue);
++        mTimeline.setThumbTintList(sandiumBlue);
+         mTimeline.setProgressBackgroundTintList(
+-                android.content.res.ColorStateList.valueOf(0x88d2d2d2));
++                android.content.res.ColorStateList.valueOf(0x66a8c7fa));
+         mTimeline.setOnTouchListener((view, event) -> handleTimelineTouch(mTimeline, event));
+         mTimeline.setOnFocusChangeListener((view, focused) -> armControlsHide());
+         mTimeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+@@ -208,17 +212,29 @@
+             }
+         };
+         mSwipeTimeline.setMax(TIMELINE_STEPS);
+-        mSwipeTimeline.setProgressTintList(sandGold);
+-        mSwipeTimeline.setThumbTintList(sandGold);
++        mSwipeTimeline.setProgressTintList(sandiumBlue);
++        mSwipeTimeline.setThumbTintList(sandiumBlue);
+         mSwipeTimeline.setProgressBackgroundTintList(mTimeline.getProgressBackgroundTintList());
+         mSwipeTimeline.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         mSwipeTimeline.setFocusable(false);
+         mSwipeTimeline.setClickable(false);
+-        mSwipeTimeline.setVisibility(View.GONE);
++        mSwipeTimelineRow = new LinearLayout(activity);
++        mSwipeTimelineRow.setGravity(Gravity.CENTER_VERTICAL);
++        mSwipeTimelineRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
++        mSwipeTimelineRow.setImportantForAccessibility(
++                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
++        mSwipePositionLabel = timeLabel("00:00");
++        mSwipeDurationLabel = timeLabel("--:--");
++        mSwipePositionLabel.setShadowLayer(dp(2), 0f, dp(1), 0xff000000);
++        mSwipeDurationLabel.setShadowLayer(dp(2), 0f, dp(1), 0xff000000);
++        mSwipeTimelineRow.addView(mSwipePositionLabel, new LinearLayout.LayoutParams(-2, dp(42)));
++        mSwipeTimelineRow.addView(mSwipeTimeline, new LinearLayout.LayoutParams(0, dp(42), 1f));
++        mSwipeTimelineRow.addView(mSwipeDurationLabel, new LinearLayout.LayoutParams(-2, dp(42)));
++        mSwipeTimelineRow.setVisibility(View.GONE);
+         FrameLayout.LayoutParams swipeTimeline =
+                 new FrameLayout.LayoutParams(-1, dp(42), Gravity.BOTTOM);
+         swipeTimeline.setMargins(dp(10), 0, dp(10), dp(60));
+-        mRoot.addView(mSwipeTimeline, swipeTimeline);
++        mRoot.addView(mSwipeTimelineRow, swipeTimeline);
+ 
+         // Lock consumes ordinary video taps, not system Back/edge gestures.
+         mLockCurtain = new View(activity);
+@@ -568,7 +584,7 @@
+         clearSkipText();
+         mControlsVisible = true;
+         mPlayPause.setVisibility(View.VISIBLE);
+-        mSwipeTimeline.setVisibility(View.GONE);
++        mSwipeTimelineRow.setVisibility(View.GONE);
+         Tab tab = mTabs.get();
+         mTitle.setText(tab == null ? "" : tab.getTitle());
+         mControls.setVisibility(View.VISIBLE);
+@@ -704,11 +720,11 @@
+                 mTimeline.setProgress(progress);
+                 clearSkipText();
+                 hideControlsForGesture();
+-                long seconds = Math.round(mAdapter.previewDragDelta(target) / 1000d);
+-                mFeedback.setText(String.format(Locale.getDefault(), "%+d s", seconds));
+-                mFeedback.setVisibility(View.VISIBLE);
++                mFeedback.setVisibility(View.GONE);
++                mSwipePositionLabel.setText(timeLabelText(target));
++                mSwipeDurationLabel.setText(timeLabelText(duration));
+                 mSwipeTimeline.setProgress(progress);
+-                mSwipeTimeline.setVisibility(View.VISIBLE);
++                mSwipeTimelineRow.setVisibility(View.VISIBLE);
+             } else {
+                 clearFeedback();
+             }
+@@ -725,7 +741,7 @@
+     private void clearSwipeTimeline() {
+         if (!mSwipePreviewActive) return;
+         mSwipePreviewActive = false;
+-        mSwipeTimeline.setVisibility(View.GONE);
++        mSwipeTimelineRow.setVisibility(View.GONE);
+         updateProgress();
+         armControlsHide();
+     }

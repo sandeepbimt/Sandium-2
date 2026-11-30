@@ -1,0 +1,99 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/sandium/video/SandiumVideoController.java
+@@ -4,8 +4,10 @@
+ 
+ import android.app.Activity;
+ import android.content.Context;
++import android.content.res.ColorStateList;
+ import android.util.TypedValue;
+ import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.RippleDrawable;
+ import android.view.Gravity;
+ import android.view.MotionEvent;
+ import android.view.accessibility.AccessibilityManager;
+@@ -47,6 +49,9 @@
+     private final FrameLayout mRoot;
+     private static final long CONTROLS_HIDE_MS = 3_000;
+     private static final int TIMELINE_STEPS = 1_000;
++    private static final int VIDEO_BLUE = 0xffa8c7fa;
++    private static final int VIDEO_GLASS_SURFACE = 0xcb222f44;
++    private static final int VIDEO_GLASS_EDGE = 0x55c0d7ff;
+     private final FrameLayout mControls;
+     private final Button mPlayPause;
+     private final ImageButton mUnlock;
+@@ -156,7 +161,9 @@
+ 
+         mPlayPause = button("Ⅱ", this::togglePlaybackFromCenter);
+         mPlayPause.setTextSize(22);
+-        mPlayPause.setAlpha(.72f);
++        mPlayPause.setTextColor(VIDEO_BLUE);
++        mPlayPause.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33a8c7fa),
++                frostedVideoSurface(22), null));
+         mPlayPause.setOnFocusChangeListener((view, focused) -> armControlsHide());
+         mControls.addView(mPlayPause,
+                 new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER));
+@@ -176,8 +183,7 @@
+         mTimeline.setMax(TIMELINE_STEPS);
+         mTimeline.setEnabled(false);
+         // Sandium's blue accent over a translucent glass-style base track.
+-        android.content.res.ColorStateList sandiumBlue =
+-                android.content.res.ColorStateList.valueOf(0xffa8c7fa);
++        ColorStateList sandiumBlue = ColorStateList.valueOf(VIDEO_BLUE);
+         mTimeline.setProgressTintList(sandiumBlue);
+         mTimeline.setThumbTintList(sandiumBlue);
+         mTimeline.setProgressBackgroundTintList(
+@@ -220,6 +226,8 @@
+         mSwipeTimeline.setClickable(false);
+         mSwipeTimelineRow = new LinearLayout(activity);
+         mSwipeTimelineRow.setGravity(Gravity.CENTER_VERTICAL);
++        mSwipeTimelineRow.setBackground(frostedVideoSurface(14));
++        mSwipeTimelineRow.setPadding(dp(12), 0, dp(12), 0);
+         mSwipeTimelineRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+         mSwipeTimelineRow.setImportantForAccessibility(
+                 View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+@@ -261,8 +269,9 @@
+         mRoot.addView(mFeedback, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+         mFeedback.setVisibility(View.GONE);
+         mSkipText = new TextView(activity);
+-        mSkipText.setTextColor(0xfff5f5f5);
+-        mSkipText.setShadowLayer(dp(3), 0f, dp(1), 0xff151515);
++        // Keep skip feedback text-only. No bounding chip, seekbar or other controls.
++        mSkipText.setTextColor(VIDEO_BLUE);
++        mSkipText.setShadowLayer(dp(4), 0f, dp(1), 0xff182638);
+         mSkipText.setTextSize(20);
+         mSkipText.setGravity(Gravity.CENTER);
+         mSkipText.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+@@ -299,6 +308,16 @@
+     }
+ 
+     private int dp(int value) { return Math.round(value * mActivity.getResources().getDisplayMetrics().density); }
++    private GradientDrawable frostedVideoSurface(int radiusDp) {
++        // Native overlay and the compositor's video are separate surfaces. Match
++        // Lens glass with a translucent tint rather than sampling playback frames.
++        GradientDrawable surface = new GradientDrawable();
++        surface.setColor(VIDEO_GLASS_SURFACE);
++        surface.setCornerRadius(dp(radiusDp));
++        surface.setStroke(dp(1), VIDEO_GLASS_EDGE);
++        return surface;
++    }
++
+     private Button button(String title, Runnable action) {
+         Button b = new Button(mActivity);
+         b.setText(title);
+diff --git a/chrome/renderer/chrome_render_frame_observer.cc b/chrome/renderer/chrome_render_frame_observer.cc
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1501,10 +1501,10 @@
+       z-index:2147483000; font:500 13px system-ui,sans-serif; color-scheme:dark; }
+     button { appearance:none; pointer-events:auto; display:grid; place-items:center;
+       touch-action:manipulation; min-width:52px; min-height:48px; border-radius:24px;
+-      color:#f1ddad; background:rgba(43,45,52,.55); border:1px solid #e9dcbb55;
++      color:#a8c7fa; background:#222f44cb; border:1px solid #c0d7ff55;
+       box-shadow:0 4px 15px #0005; backdrop-filter:blur(12px);
+       font:600 25px system-ui,sans-serif; cursor:pointer; }
+-    button:focus-visible { outline:2px solid #f3dfa0; outline-offset:1px; }`;
++    button:focus-visible { outline:2px solid #a8c7fa; outline-offset:1px; }`;
+   let running = false, frame = 0, clock = 0, host = null, video = null;
+   let observer = null, scan = null, refresh = false, generation = 0;
+   let videos = new Set(), roots = new Set();

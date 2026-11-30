@@ -1,0 +1,101 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+@@ -920,32 +920,47 @@
+     private void addWelcomeUblockCard(LinearLayout body) {
+         var group = card(body);
+         group.setVisibility(View.GONE);
++        var row = new LinearLayout(requireContext());
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        group.addView(row, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
+         var title = text(R.string.raws_setup_ublock_title, 16, TEXT);
+         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+-        title.setPaddingRelative(dp(12), dp(10), dp(12), 0);
++        title.setPaddingRelative(dp(12), 0, 0, 0);
++        title.setSingleLine(true);
++        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+         title.setAccessibilityHeading(true);
+-        group.addView(title);
+-        var disclosure = text(R.string.raws_setup_ublock_compact_summary, 13, SECONDARY);
+-        var context = requireContext();
+-        disclosure.setText(SpanApplier.applySpans(
+-                getString(R.string.raws_setup_ublock_compact_summary),
+-                new SpanApplier.SpanInfo("<PERMISSIONS_LINK>", "</PERMISSIONS_LINK>",
+-                        new ChromeClickableSpan(context, view -> {
+-                            if (!isResumed() || mConfirmed) return;
+-                            new AlertDialog.Builder(context)
+-                                    .setTitle(R.string.raws_setup_ublock_permissions_title)
+-                                    .setMessage(R.string.raws_setup_ublock_permissions)
+-                                    .setPositiveButton(android.R.string.ok, null)
+-                                    .show();
+-                        }))));
+-        disclosure.setMovementMethod(LinkMovementMethod.getInstance());
+-        disclosure.setPaddingRelative(dp(12), dp(4), dp(12), dp(4));
+-        group.addView(disclosure);
++        row.addView(title, new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++
++        var info = rowButton(row, R.string.raws_setup_ublock_permissions_icon,
++                this::showWelcomeUblockPermissions);
++        info.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
++        info.setPaddingRelative(0, 0, 0, 0);
++        info.setGravity(Gravity.CENTER);
++        info.setTextSize(19);
++        info.setContentDescription(getString(R.string.raws_setup_ublock_permissions_title));
+         mWelcomeUblockCard = group;
+-        var button = rowButton(group, R.string.raws_setup_ublock_install, this::onWelcomeUblockTap);
++        var button = rowButton(row, R.string.raws_setup_ublock_install, this::onWelcomeUblockTap);
++        button.setLayoutParams(new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        button.setGravity(Gravity.CENTER);
++        button.setSingleLine(true);
++        button.setTextSize(14);
+         button.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+         mWelcomeUblockButton = button;
+         refreshWelcomeUblockCard();
++    }
++
++    private void showWelcomeUblockPermissions() {
++        if (!isResumed() || mConfirmed) return;
++        new AlertDialog.Builder(requireContext())
++                .setTitle(R.string.raws_setup_ublock_permissions_title)
++                .setMessage(R.string.raws_setup_ublock_permissions)
++                .setPositiveButton(android.R.string.ok, null)
++                .show();
+     }
+ 
+     private void onWelcomeUblockTap() {
+@@ -1005,6 +1020,9 @@
+             case RETRY -> R.string.raws_setup_ublock_retry;
+         };
+         button.setText(label);
++        button.setContentDescription(getString(
++                state == WelcomeUblockState.QUEUED ? R.string.raws_setup_ublock_queued_details
++                        : label));
+         button.setEnabled(state == WelcomeUblockState.INSTALL || state == WelcomeUblockState.RETRY);
+     }
+ 
+diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -48,12 +48,13 @@
+     <string name="raws_setup_starting">Starting in %1$d…</string>
+     <string name="raws_setup_save_failed">Could not save setup. Please try again.</string>
+     <string name="raws_setup_ublock_title">uBlock Origin</string>
+-    <string name="raws_setup_ublock_compact_summary">Optional blocker · &lt;PERMISSIONS_LINK&gt;Permissions&lt;/PERMISSIONS_LINK&gt;</string>
++    <string name="raws_setup_ublock_permissions_icon" translatable="false">ⓘ</string>
++    <string name="raws_setup_ublock_queued_details">Installs after you finish setup</string>
+     <string name="raws_setup_ublock_permissions_title">uBlock Origin permissions</string>
+     <string name="raws_setup_ublock_permissions">Optional content blocker. It can read and change data on all websites, access your tabs and browsing activity, block or redirect requests, change privacy settings, and store data. Tap Install to allow these permissions.</string>
+-    <string name="raws_setup_ublock_install">Install uBlock Origin</string>
+-    <string name="raws_setup_ublock_queued">Installs after you finish setup</string>
++    <string name="raws_setup_ublock_install">Install</string>
++    <string name="raws_setup_ublock_queued">Queued</string>
+     <string name="raws_setup_ublock_installing">Installing…</string>
+     <string name="raws_setup_ublock_installed">Installed</string>
+-    <string name="raws_setup_ublock_retry">Retry uBlock Origin install</string>
++    <string name="raws_setup_ublock_retry">Retry</string>
+ </resources>

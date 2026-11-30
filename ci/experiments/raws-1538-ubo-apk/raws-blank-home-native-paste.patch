@@ -1,0 +1,169 @@
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarLayout.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarLayout.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarLayout.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarLayout.java
+@@ -56,6 +56,7 @@
+             };
+ 
+     protected ImageButton mDeleteButton;
++    private final @Nullable ImageButton mRawSHomePasteButton;
+     protected ImageButton mMicButton;
+     protected ImageButton mLensButton;
+     protected ImageButton mZoomButton;
+@@ -93,6 +94,7 @@
+     private boolean mShowMicButton;
+     private boolean mShowLensButton;
+     private boolean mShowDeleteButton;
++    private boolean mShowRawSHomePasteButton;
+     private boolean mShowNavigateButton;
+ 
+     private Runnable mOnSizeChangedRunnable = CallbackUtils.emptyRunnable();
+@@ -110,6 +112,7 @@
+         LayoutInflater.from(context).inflate(layoutId, this, true);
+ 
+         mDeleteButton = findViewById(R.id.delete_button);
++        mRawSHomePasteButton = findViewById(R.id.raws_home_paste_button);
+         mUrlBar = findViewById(R.id.url_bar);
+         mLocationBarStatusView = findViewById(R.id.location_bar_status);
+         mMicButton = findViewById(R.id.mic_button);
+@@ -231,6 +234,9 @@
+ 
+     /* package */ void setDeleteButtonTint(ColorStateList colorStateList) {
+         ImageViewCompat.setImageTintList(mDeleteButton, colorStateList);
++        if (mRawSHomePasteButton != null) {
++            ImageViewCompat.setImageTintList(mRawSHomePasteButton, colorStateList);
++        }
+     }
+ 
+     /* package */ void setDeleteButtonBackground(@DrawableRes int resourceId) {
+@@ -292,6 +298,9 @@
+         mMicButton.setTranslationX(translationX);
+         mLensButton.setTranslationX(translationX);
+         mDeleteButton.setTranslationX(translationX);
++        if (mRawSHomePasteButton != null) {
++            mRawSHomePasteButton.setTranslationX(translationX);
++        }
+         mZoomButton.setTranslationX(translationX);
+         mInstallButton.setTranslationX(translationX);
+     }
+@@ -323,6 +332,16 @@
+         setButtonVisibility(mDeleteButton, shouldShow);
+     }
+ 
++    /* package */ void setRawSHomePasteAction(@Nullable Runnable action) {
++        if (mRawSHomePasteButton == null) return;
++        mRawSHomePasteButton.setOnClickListener(action == null ? null : v -> action.run());
++    }
++
++    /* package */ void setRawSHomePasteVisibility(boolean visible) {
++        mShowRawSHomePasteButton = visible;
++        setButtonVisibility(mRawSHomePasteButton, visible);
++    }
++
+     /** Sets the tooltip text of the delete URL content button. */
+     /* package */ void setDeleteButtonTooltip(@Nullable String tooltipText) {
+         if (mDeleteButton == null) return;
+@@ -388,6 +407,7 @@
+         setMicButtonVisibility(mShowMicButton);
+         setLensButtonVisibility(mShowLensButton);
+         setDeleteButtonVisibility(mShowDeleteButton);
++        setRawSHomePasteVisibility(mShowRawSHomePasteButton);
+         setNavigateButtonVisibility(mShowNavigateButton);
+     }
+ 
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
+@@ -534,6 +534,7 @@
+             AutocompleteCoordinator autocompleteCoordinator,
+             StatusCoordinator statusCoordinator) {
+         mUrlCoordinator = urlCoordinator;
++        mLocationBarLayout.setRawSHomePasteAction(this::pasteIntoBlankRawSHome);
+         mAutocompleteCoordinator = autocompleteCoordinator;
+         mStatusCoordinator = statusCoordinator;
+         mUrlTextWrappingSupplier = urlCoordinator.getUrlTextWrappingSupplier();
+@@ -693,6 +694,8 @@
+         mStatusCoordinator = null;
+         mAutocompleteCoordinator.removeOmniboxSuggestionsDropdownScrollListener(this);
+         mAutocompleteCoordinator = null;
++        mLocationBarLayout.setRawSHomePasteAction(null);
++        mLocationBarLayout.setRawSHomePasteVisibility(false);
+         mUrlCoordinator = null;
+         mVoiceRecognitionHandler.removeObserver(this);
+         mVoiceRecognitionHandler.destroy();
+@@ -1189,6 +1192,7 @@
+     /** Recalculates the visibility of the buttons inside the location bar. */
+     /* package */ void updateButtonVisibility() {
+         updateDeleteButtonVisibility();
++        mLocationBarLayout.setRawSHomePasteVisibility(canPasteIntoBlankRawSHome());
+         updateBackButtonVisibility();
+         updateNavigateButtonVisibility();
+         updateInstallButtonVisibility(/* notifyEmbedder= */ false);
+@@ -1206,6 +1210,30 @@
+         }
+ 
+         updateActivationChip();
++    }
++
++    private boolean canPasteIntoBlankRawSHome() {
++        if (!"io.github.sandeepbimt.raws".equals(mContext.getPackageName())
++                || mIsTablet
++                || !isUrlBarFocused()
++                || mCurrentInput == null
++                || !mCurrentInput.isConventionalRequestType()
++                || !TextUtils.isEmpty(mCurrentInput.getUserText())
++                || mLocationBarDataProvider.isOffTheRecord()) {
++            return false;
++        }
++        Tab tab = mLocationBarDataProvider.getTab();
++        return tab != null && !tab.isDestroyed() && tab.isNativePage()
++                && OmniboxUrlUtils.isNtpUrl(tab.getUrl());
++    }
++
++    private void pasteIntoBlankRawSHome() {
++        var coordinator = mUrlCoordinator;
++        // Do not query the clipboard until a real button tap. The native Paste action edits
++        // the focused field, preserving its sanitization and leaving navigation to the user.
++        if (coordinator != null && canPasteIntoBlankRawSHome()) {
++            coordinator.pasteIntoFocusedUrlBar();
++        }
+     }
+ 
+     private void updateUrlBarAccessibilityWarning() {
+diff --git a/chrome/browser/ui/android/omnibox/java/res/layout/url_action_container.xml b/chrome/browser/ui/android/omnibox/java/res/layout/url_action_container.xml
+--- a/chrome/browser/ui/android/omnibox/java/res/layout/url_action_container.xml
++++ b/chrome/browser/ui/android/omnibox/java/res/layout/url_action_container.xml
+@@ -91,6 +91,17 @@
+ 
+     <!-- LINT.ThenChange(/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarUtils.java:toolbar_tablet_components) -->
+ 
++    <org.chromium.ui.widget.ChromeImageButton
++        style="@style/LocationBarActionButton.AdaptiveDensity"
++        android:id="@+id/raws_home_paste_button"
++        android:visibility="gone"
++        android:foreground="@drawable/circle_button_focus_ring"
++        android:src="@drawable/raws_ic_omnibox_paste"
++        android:contentDescription="@android:string/paste"
++        android:tooltipText="@android:string/paste"
++        app:layout_constraintBottom_toBottomOf="parent"
++        app:layout_constraintEnd_toStartOf="@id/mic_button"/>
++
+     <Space
+         android:id="@+id/margin_spacer"
+         android:layout_width="@dimen/location_bar_url_action_offset"
+@@ -103,7 +114,7 @@
+         android:layout_width="0dp"
+         android:layout_height="0dp"
+         app:barrierDirection="start"
+-        app:constraint_referenced_ids="omnibox_chip_container,fusebox_activation_chip,composeplate_button,install_button,delete_button,mic_button,margin_spacer"/>
++        app:constraint_referenced_ids="omnibox_chip_container,fusebox_activation_chip,composeplate_button,install_button,delete_button,raws_home_paste_button,mic_button,margin_spacer"/>
+ 
+     <!-- URL Bar barrier for multimodal location bar -->
+     <androidx.constraintlayout.widget.Barrier
+@@ -111,6 +122,6 @@
+         android:layout_width="0dp"
+         android:layout_height="0dp"
+         app:barrierDirection="start"
+-        app:constraint_referenced_ids="omnibox_chip_container,fusebox_activation_chip,composeplate_button,install_button,delete_button,margin_spacer"/>
++        app:constraint_referenced_ids="omnibox_chip_container,fusebox_activation_chip,composeplate_button,install_button,delete_button,raws_home_paste_button,margin_spacer"/>
+ 
+ </merge>

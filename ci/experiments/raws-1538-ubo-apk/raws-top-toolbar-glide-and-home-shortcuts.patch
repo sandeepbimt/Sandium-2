@@ -1,0 +1,37 @@
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -684,6 +684,14 @@
+         getWindowVisibleDisplayFrame(visible);
+         int x = anchorOnScreen[0] + (anchor.getWidth() - width) / 2;
+         boolean below = isRawSPhoneToolbarOnTop();
++        if (below) {
++            // A rotated chevron maps its local origin to the opposite edge.
++            Rect anchorBounds = new Rect();
++            if (!anchor.getGlobalVisibleRect(anchorBounds)) return;
++            int[] rootOnScreen = new int[2];
++            anchor.getRootView().getLocationOnScreen(rootOnScreen);
++            x = rootOnScreen[0] + anchorBounds.centerX() - width / 2;
++        }
+         int y = rawSQuickPanelTop(toolbarOnScreen[1], getHeight(), height, below);
+         if (x < visible.left || x + width > visible.right
+                 || y < visible.top || y + height > visible.bottom) return;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+@@ -101,7 +101,6 @@
+ import org.chromium.chrome.browser.suggestions.tile.TileGroup;
+ import org.chromium.chrome.browser.suggestions.tile.TileGroupDelegateImpl;
+ import org.chromium.chrome.browser.suggestions.tile.TileUtils;
+-import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabHidingType;
+ import org.chromium.chrome.browser.tab.TabObserver;
+@@ -663,7 +662,6 @@
+                         : null;
+         final boolean allowRawSHomeGrid = "io.github.sandeepbimt.raws".equals(activity.getPackageName())
+                 && !mIsLff && !profile.isOffTheRecord()
+-                && !AddressBarPreference.isToolbarConfiguredToShowOnTop()
+                 && !NewTabPageUtils.isBesideMvtModuleEnabled()
+                 && mRawSShortcutTiles != null;
+         @Nullable MostVisitedTilesLayout shortcutTiles = mRawSShortcutTiles;
