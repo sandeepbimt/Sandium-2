@@ -1,0 +1,78 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+@@ -144,12 +144,48 @@
+             mRawSManualShortcutProfile = profile != null && profile.isNativeInitialized()
+                             && !profile.isOffTheRecord()
+                             && "io.github.sandeepbimt.raws".equals(mContext.getPackageName())
+-                            && tile.getSource() == TileSource.CUSTOM_LINKS
++                            && (tile.isCustomLink() || tile.getSource() == TileSource.CUSTOM_LINKS)
+                     ? profile : null;
+             mRawSFaviconTicket = mRawSManualShortcutProfile != null
+                     ? MostVisitedSitesBridge.getRawSManualFaviconTicket(
+                             mRawSManualShortcutProfile, tile.getUrl())
+                     : "";
++        }
++
++        private @Nullable Bitmap readSavedManualShortcutIcon(Tile tile) {
++            Profile profile = mRawSManualShortcutProfile;
++            if (profile == null || profile != mProfile || !profile.isNativeInitialized()
++                    || mRawSFaviconTicket.isEmpty()) return null;
++            return decodeRawSManualFavicon(MostVisitedSitesBridge.getRawSManualFavicon(
++                    profile, tile.getUrl(), mRawSFaviconTicket));
++        }
++
++        private void loadIcon(Tile tile, int minIconSize) {
++            if (mRawSFaviconTicket.isEmpty()) {
++                requestHistoryIcon(tile, minIconSize);
++                return;
++            }
++            // Defer until the view is attached, like other immediate tile icons.
++            PostTask.postTask(TaskTraits.UI_DEFAULT, () -> {
++                Bitmap saved = readSavedManualShortcutIcon(tile);
++                if (saved == null) {
++                    requestHistoryIcon(tile, minIconSize);
++                    return;
++                }
++                Tile current = mTile.get();
++                if (current != null) {
++                    current.setIconType(IconType.FAVICON);
++                    setTileIconFromBitmap(current, saved);
++                    if (mLoadCompleteCallback != null) mLoadCompleteCallback.run();
++                }
++                mTile.clear();
++            });
++        }
++
++        private void requestHistoryIcon(Tile tile, int minIconSize) {
++            if (mImageFetcher != null) {
++                mImageFetcher.makeLargeIconRequest(tile.getUrl(), minIconSize, this);
++            }
+         }
+ 
+         @Override
+@@ -164,8 +200,7 @@
+                 if (profile != null && profile == mProfile && profile.isNativeInitialized()
+                         && !mRawSFaviconTicket.isEmpty()) {
+                     if (icon == null) {
+-                        icon = decodeRawSManualFavicon(MostVisitedSitesBridge.getRawSManualFavicon(
+-                                profile, tile.getUrl(), mRawSFaviconTicket));
++                        icon = readSavedManualShortcutIcon(tile);
+                         if (icon != null) iconType = IconType.FAVICON;
+                     } else {
+                         // Only a non-null bitmap from this existing native favicon callback
+@@ -531,11 +566,9 @@
+         } else if (tile.isAiMode()) {
+             setTileIconFromResAsync(
+                     tile, setupDelegate, setupDelegate.getAiModeTileIconDrawableId());
+-        } else if (mImageFetcher != null) {
+-            mImageFetcher.makeLargeIconRequest(
+-                    tile.getUrl(),
+-                    mMinIconSize,
+-                    new LargeIconCallbackImpl(tile, setupDelegate.createIconLoadCallback(tile)));
++        } else if (mImageFetcher != null || tile.isCustomLink()) {
++            new LargeIconCallbackImpl(tile, setupDelegate.createIconLoadCallback(tile))
++                    .loadIcon(tile, mMinIconSize);
+         }
+     }
+ 

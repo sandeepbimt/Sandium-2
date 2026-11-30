@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '1a51d7ab59c8cbb43b0106d1cc801c778be70cf1'
+PARENT = '774012109ae9a74207052dd2335a08624e40337f'
 COMPLETED_PRODUCER = '1a51d7ab59c8cbb43b0106d1cc801c778be70cf1'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6477494386
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'd4a96fac00e7c71a91597d1efa6b015d30ccc2ae0411e6cd49141efd37f2a2d5'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~66') != BASE):
+            or git(ROOT,'rev-parse','HEAD~67') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -285,12 +285,26 @@ def compile_apk():
         ('raws-menu-lens-swipe-down.patch', 'fde6fdd4bb901e51b7ca13fbf25983c1ef01e8e85798de808ccaf8962bc90f45'),
         ('raws-menu-edit-vertical.patch', 'b6922b7afd7d1b694e4bb3f8e4216d0ddd13e680c071ad3baf4a610b4bc1ee43'),
         ('raws-steady-webpage-back.patch', 'f67f3e894811bd12b53ddd6e1dbaf258ea86525db3a6686629526db418cdd6d7'),
+        ('raws-pinned-shortcut-read-saved-icon-first.patch', '4af9349dc81f600826398af81c87274cfdc954583c47adf05fc375459c0cbf88'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
             raise ValueError('Mismatched reviewed successor patch: '+name)
         git(src,'apply','--check','--whitespace=error',str(patch))
         git(src,'apply','--whitespace=error',str(patch))
+    for filename, digest in (
+        ('organize_settings_and_menu.py', 'd0e75abd9c5d76b3aaaaa3d1dbb083dbe90f04b2f2770db23f9bcdc21c741be5'),
+        ('wallpaper_preview_home.py', 'd0c8b55e5b7f767c4aaeb09954cb205598a2668e4627d8ff507e3149c980866a'),
+    ):
+        if file_sha(KIT/filename) != digest:
+            raise ValueError('Mismatched reviewed UI staging source: '+filename)
+    from organize_settings_and_menu import stage as stage_reviewed_settings
+    from wallpaper_preview_home import FEED, PREVIEW, feed, preview
+    stage_reviewed_settings(src)
+    for name, transform in [(FEED, feed), (PREVIEW, preview)]:
+        target = safe_path(src,name)
+        target.write_text(transform(target.read_text()))
+    print('REVIEWED_NOV30_UI_AND_BACK_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:
