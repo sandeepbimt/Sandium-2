@@ -1,0 +1,12 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1866,7 +1866,7 @@
+   registry->RegisterDictionaryPref(sandium::adblock_native::kRawSElementRulesPref);
+   // Unsynced; private Profile's native pref overlay does not persist this key.
+   registry->RegisterIntegerPref(kRawSPageTextPolicy, 100);
+   registry->RegisterBooleanPref(sandium::adblock_native::kGlobalAdsEnabledPref,
+-                                true);
++                                false);
+   registry->RegisterDictionaryPref(sandium::adblock_native::kSiteAdsDisabledPref);
+   registry->RegisterStringPref(sandium::adblock_native::kScopedUserNetworkRulesPref, std::string());
