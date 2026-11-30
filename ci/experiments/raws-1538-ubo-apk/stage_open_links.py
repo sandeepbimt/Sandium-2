@@ -85,7 +85,7 @@ def add_main(s):
     if 'import org.chromium.chrome.browser.externalnav.ExternalNavigationDelegateImpl;\n' not in s:
         s = prepend(s, 'import org.chromium.chrome.browser.flags.ChromeFeatureList;\n',
                     'import org.chromium.chrome.browser.externalnav.ExternalNavigationDelegateImpl;\n')
-    return once(s, '        bindRawSPreferences();\n', '''        bindRawSPreferences();
+    return once(s, '        SettingsUtils.addPreferencesFromResource(this, R.xml.main_preferences);\n', '''        SettingsUtils.addPreferencesFromResource(this, R.xml.main_preferences);
         ListPreference appLinks = assumeNonNull(findPreference("sandium_open_links_in_apps"));
         appLinks.setValue(ExternalNavigationDelegateImpl.getSandiumAppLinkMode());
         appLinks.setOnPreferenceChangeListener((preference, value) -> {
