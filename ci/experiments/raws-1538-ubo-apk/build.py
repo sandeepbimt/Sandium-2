@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '5745926e8d2fe2a980d13bb6361dac49795790a3'
+PARENT = '549123f6e7cd544a4febe78a1c0bc505761d0d43'
 COMPLETED_PRODUCER = '38d804d4975e50e0df68253346d85a8ce86f3a02'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6478510113
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '617eb151fe257d19748344f79fa6d6cb2cb02d69abdad1c4ad0a2fbaac75235d'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~56') != BASE):
+            or git(ROOT,'rev-parse','HEAD~57') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -261,7 +261,7 @@ def compile_apk():
     for name, digest in (
         ('raws-welcome-ublock-one-row.patch', 'deac9e5ef2095e308a1682f31441f661b17f6f233f76c9dd7ec8f023c8b9bf74'),
         ('raws-blank-home-native-paste.patch', '9c8805965583015783dd7023e60d54207f911e2a22c581ff177fa05e5fc57c1e'),
-        ('raws-fullscreen-skip-quiet-native-controls.patch', 'd85fb464faed1ba4627ab16658b94f12529aa2bf360eb574a2b2c787208b0a6b'),
+        ('raws-fullscreen-skip-quiet-native-controls.patch', 'e42afef92222ea19710d924631b0f0e52bc62b4e2738edda32340d762edb27dd'),
         ('raws-top-toolbar-glide-and-home-shortcuts.patch', '4b528be042b888b2cdaec61d2168617b09ebe601268b3a3ef63f1324d87cd46a'),
         ('raws-home-wallpaper-light-mode.patch', '8c1c8bf3ef2e000c375bd10d95413d1b1bf165c7a258451d0dfdd2e3b38b5c4c'),
         ('raws-pinned-shortcut-icon-after-history-delete.patch', 'a90460db72f8e0645a222dcad92c2ab880e6115bf5e8821d579f8ed9ec2653bf'),
@@ -321,6 +321,9 @@ def compile_apk():
             'obj/chrome/browser/core/chrome_content_browser_client_navigation_throttles.o',
             'obj/chrome/browser/android/android/web_contents_factory.o',
             'obj/chrome/browser/extensions/extensions/developer_private_functions.o',
+            # Compile both production implementers of the media skip interface.
+            'obj/third_party/blink/renderer/core/core/html_media_element.o',
+            'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
         cmd = remote_command(out, str(ART/'toolbar-preflight-metrics.json'),
                              toolbar_targets[0], 570) + toolbar_targets[1:]

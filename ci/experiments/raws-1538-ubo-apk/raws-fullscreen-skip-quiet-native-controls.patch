@@ -213,3 +213,36 @@ diff --git a/third_party/blink/renderer/modules/media_controls/media_controls_im
    void OnSeeked();
    void OnTextTracksAddedOrRemoved();
    void OnTextTracksChanged();
+diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.h b/third_party/blink/renderer/modules/webaudio/audio_context.h
+--- a/third_party/blink/renderer/modules/webaudio/audio_context.h
++++ b/third_party/blink/renderer/modules/webaudio/audio_context.h
+@@ -188,6 +188,7 @@
+   void RequestPause(bool triggered_by_user) override {}
+   void RequestSeekForward(base::TimeDelta seek_time) override {}
+   void RequestSeekBackward(base::TimeDelta seek_time) override {}
+   void RequestSeekTo(base::TimeDelta seek_time) override {}
++  void RequestRawSFullscreenSkip(base::TimeDelta offset) override {}
+   void RequestEnterPictureInPicture(
+       const std::optional<gfx::Size>& min_size) override {}
+diff --git a/content/browser/media/session/media_session_controller_unittest.cc b/content/browser/media/session/media_session_controller_unittest.cc
+--- a/content/browser/media/session/media_session_controller_unittest.cc
++++ b/content/browser/media/session/media_session_controller_unittest.cc
+@@ -167,6 +167,7 @@
+   void SuspendForFrameClosed() override {}
+ 
+   void RequestMediaRemoting() override {}
+   void RequestSaveVideoFrame() override {}
++  void RequestRawSFullscreenSkip(base::TimeDelta offset) override {}
+ 
+   void RequestVisibility(
+diff --git a/content/browser/picture_in_picture/picture_in_picture_service_impl_unittest.cc b/content/browser/picture_in_picture/picture_in_picture_service_impl_unittest.cc
+--- a/content/browser/picture_in_picture/picture_in_picture_service_impl_unittest.cc
++++ b/content/browser/picture_in_picture/picture_in_picture_service_impl_unittest.cc
+@@ -190,6 +190,7 @@
+   void SetAudioSinkId(const std::string& sink_id) override {}
+   void SuspendForFrameClosed() override {}
+   void RequestMediaRemoting() override {}
+   void RequestSaveVideoFrame() override {}
++  void RequestRawSFullscreenSkip(base::TimeDelta offset) override {}
+   void RequestVisibility(
+       RequestVisibilityCallback request_visibility_callback) override {}
