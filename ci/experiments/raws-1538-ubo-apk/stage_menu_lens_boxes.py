@@ -43,14 +43,14 @@ def read_lens_card(src):
 def adjust(s, paint):
     radius, width, light_fill, dark_fill, light_edge, dark_edge = paint
     s = change(s, "    private final int mGroupColor,", "    private final int mGroupStrokeColor;\n    private final int mGroupColor,")
-    s = change(s, "        mGroupColor = context.getColor(R.color.sandium_menu_group_surface);",
+    s = change(s, "        mGroupColor = palette.getColor(R.color.sandium_menu_group_surface);",
         f"""        // These values come from the Lens section drawable and palettes at source staging.
-        boolean nightMode = (context.getResources().getConfiguration().uiMode
+        boolean nightMode = (palette.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         mGroupColor = nightMode ? {dark_fill} : {light_fill};
         mGroupStrokeColor = nightMode ? {dark_edge} : {light_edge};""")
-    return change(s, "        group.setBackground(shape(mGroupColor, 12));",
+    return change(s, "        group.setBackground(shape(mGroupColor, CARD_RADIUS_DP));",
         f"""        GradientDrawable card = shape(mGroupColor, {radius});
         card.setStroke(dp({width}), mGroupStrokeColor);
         group.setBackground(card);""")
