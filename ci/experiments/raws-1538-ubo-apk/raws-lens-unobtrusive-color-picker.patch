@@ -1,0 +1,389 @@
+diff --git a/chrome/android/java/res/values/raws_lens_strings.xml b/chrome/android/java/res/values/raws_lens_strings.xml
+--- a/chrome/android/java/res/values/raws_lens_strings.xml
++++ b/chrome/android/java/res/values/raws_lens_strings.xml
+@@ -13,4 +13,5 @@
+     <string name="raws_lens_dns_summary">%1$s · All sites</string>
+     <string name="raws_lens_clear_site_data">Clear site data</string>
+     <string name="raws_lens_title">Sandium Lens</string>
++    <string name="raws_lens_pick_color_again">Pick again</string>
+ </resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+@@ -34,12 +34,18 @@
+         void save(int property, int rgb);
+         void clear();
+         void cancel();
++        default void pickAgain() { cancel(); }
+     }
+ 
+     private RawSColorChooser() {}
+ 
+     /** After authoritative native hit-test and identity validation of the selected node. */
+     public static Handle show(Activity activity, boolean artwork, Actions callbacks) {
++        return show(activity, artwork, false, callbacks);
++    }
++
++    public static Handle show(Activity activity, boolean artwork, boolean editorAtTop,
++            Actions callbacks) {
+         LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);
+         int inset = dp(activity, 16);
+         body.setPaddingRelative(inset, dp(activity, 8), inset, dp(activity, 4));
+@@ -61,6 +67,9 @@
+         LinearLayout actions=new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);
+         Button preview = button(activity, R.string.raws_shields_color_preview, false, false);
+         Button save = button(activity, R.string.raws_shields_color_save, true, false);
++        Button pickAgain = button(activity, 0, false, false);
++        pickAgain.setText(R.string.raws_lens_pick_color_again);
++        actions.addView(pickAgain, weightedAction(activity));
+         actions.addView(preview, weightedAction(activity));
+         actions.addView(save, weightedAction(activity));
+         body.addView(actions);
+@@ -85,6 +94,9 @@
+                 feedback, callbacks);
+         preview.setOnClickListener(view -> handle.submit(false));
+         save.setOnClickListener(view -> handle.submit(true));
++        pickAgain.setOnClickListener(view -> {
++            if (!handle.mInFlight && !handle.mClosed) callbacks.pickAgain();
++        });
+         reset.setOnClickListener(view -> handle.confirmClear());
+         cancel.setOnClickListener(view -> dialog.dismiss());
+         dialog.setOnDismissListener(ignored -> handle.onDismiss());
+@@ -93,7 +105,8 @@
+         var window = dialog.getWindow();
+         if (window != null) {
+             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+-            window.setGravity(Gravity.BOTTOM);
++            window.setGravity(editorAtTop ? Gravity.TOP : Gravity.BOTTOM);
++            window.setDimAmount(0.12f);
+         }
+         return handle;
+     }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSElementColorController.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSElementColorController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSElementColorController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSElementColorController.java
+@@ -61,7 +61,6 @@
+         request.observe();
+         request.resetExpiry(PICK_TIMEOUT_MS);
+         request.select();
+-        Toast.makeText(activity, R.string.raws_color_tap_prompt, Toast.LENGTH_SHORT).show();
+         return true;
+     }
+ 
+@@ -130,11 +129,13 @@
+                     finish();
+                     return;
+                 }
+-                if (!"image".equals(result) && !"surface".equals(result)) {
++                boolean image = "image".equals(result) || "image-top".equals(result);
++                boolean surface = "surface".equals(result) || "surface-top".equals(result);
++                if (!image && !surface) {
+                     finish();
+                     return;
+                 }
+-                mChooser = RawSColorChooser.show(mActivity, "image".equals(result), this);
++                mChooser = RawSColorChooser.show(mActivity, image, result.endsWith("-top"), this);
+                 resetExpiry(120_000);
+             });
+         }
+@@ -184,6 +185,12 @@
+             });
+         }
+ 
++        @Override public void pickAgain() {
++            if (!active()) { finish(); return; }
++            finish();
++            start(mTab, mActivity);
++        }
++
+         @Override public void cancel() { finish(); }
+ 
+         void finish() {
+diff --git a/chrome/browser/raws/raws_color_session.h b/chrome/browser/raws/raws_color_session.h
+--- a/chrome/browser/raws/raws_color_session.h
++++ b/chrome/browser/raws/raws_color_session.h
+@@ -181,7 +181,7 @@
+   }
+ 
+   void OnSelection(int64_t id, wire::RawSColorIdentityPtr candidate,
+-                   bool visit_only, bool artwork) {
++                   bool visit_only, bool artwork, bool editor_at_top) {
+     if (!Current(id)) {
+       Cancel();
+       return;
+@@ -200,7 +200,8 @@
+     selected_ = true;
+     selected_identity_ = std::move(candidate);
+     ResetTimeout(base::Minutes(2));
+-    Reply(std::move(pending_), artwork ? "image" : "surface");
++    Reply(std::move(pending_), editor_at_top ? (artwork ? "image-top" : "surface-top")
++                                            : (artwork ? "image" : "surface"));
+   }
+ 
+   void OnPreview(int64_t id, bool success) {
+diff --git a/chrome/common/chrome_render_frame.mojom b/chrome/common/chrome_render_frame.mojom
+--- a/chrome/common/chrome_render_frame.mojom
++++ b/chrome/common/chrome_render_frame.mojom
+@@ -73,7 +73,8 @@
+   Select(mojo_base.mojom.UnguessableToken embedding,
+          mojo_base.mojom.UnguessableToken request,
+          gfx.mojom.PointF renderer_widget_dips)
+-      => (RawSColorIdentity? identity, bool visit_only, bool artwork);
++      => (RawSColorIdentity? identity, bool visit_only, bool artwork,
++          bool editor_at_top);
+   Preview(mojo_base.mojom.UnguessableToken embedding,
+           mojo_base.mojom.UnguessableToken request,
+           RawSColorProperty property, uint32 rgb) => (bool applied);
+diff --git a/chrome/renderer/chrome_render_frame_observer.cc b/chrome/renderer/chrome_render_frame_observer.cc
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -279,72 +279,123 @@
+   if (typeof globalThis[cancelKey] === 'function') globalThis[cancelKey]();
+   if (typeof select !== 'function' || !document.documentElement ||
+       document.contentType !== 'text/html') return;
+-  const stop = event => {
+-    event.preventDefault();
+-    event.stopImmediatePropagation();
+-  };
++  const stop = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+   const cover = document.createElement('div');
+-  cover.style.cssText = 'position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;pointer-events:auto!important;';
++  cover.style.cssText = 'position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;pointer-events:none!important;';
+   const root = cover.attachShadow({mode:'closed'});
+   const panel = document.createElement('div');
+-  panel.style.cssText = 'position:fixed;inset:0;pointer-events:auto;background:rgba(0,0,0,.08);cursor:crosshair;touch-action:none;';
+-  const hint = document.createElement('span');
+-  hint.setAttribute('role', 'status');
+-  hint.style.cssText = 'position:fixed;bottom:18px;left:16px;right:82px;max-width:max-content;padding:8px 12px;border-radius:10px;pointer-events:none;color:white;background:#202124;font:14px system-ui;';
+-  hint.textContent = 'Tap the element to correct';
++  panel.style.cssText = 'position:fixed;inset:0;pointer-events:auto;background:transparent;cursor:crosshair;touch-action:pan-x pan-y pinch-zoom;';
++  panel.setAttribute('aria-label', 'Tap a page element to fix its colors');
+   const quit = document.createElement('button');
+   quit.type = 'button';
+-  quit.textContent = 'Cancel';
+-  quit.style.cssText = 'position:fixed;right:16px;bottom:12px;min-height:44px;padding:0 12px;border-radius:7px;font:14px system-ui;';
+-  root.append(panel, hint, quit);
+-  let timer, closed = false;
++  quit.textContent = '⠿  Cancel';
++  quit.setAttribute('aria-label', 'Cancel element color picking');
++  quit.style.cssText = 'position:fixed;right:12px;top:12px;min-height:44px;padding:0 14px;pointer-events:auto;touch-action:none;border-radius:14px;border:1px solid #39475e;background:#1a2332;color:#b4ceff;font:600 14px system-ui;';
++  if (globalThis.matchMedia('(prefers-color-scheme: light)').matches) {
++    quit.style.background = '#f6f9ff';
++    quit.style.color = '#204e97';
++    quit.style.borderColor = '#c6d3e7';
++  }
++  const outline = document.createElement('div');
++  outline.style.cssText = 'display:none;position:fixed;box-sizing:border-box;pointer-events:none;border:2px solid #81adff;border-radius:7px;';
++  outline.setAttribute('aria-hidden', 'true');
++  root.append(panel, outline, quit);
++  let closed = false, chosen = null, pointer = null, dragged = false;
++  let pendingOutlineFrame = 0;
++  const paintOutline = () => {
++    pendingOutlineFrame = 0;
++    if (!chosen || !chosen.isConnected) { outline.style.display = 'none'; return; }
++    const r = chosen.getBoundingClientRect();
++    const left = Math.max(0, r.left), top = Math.max(0, r.top);
++    const right = Math.min(innerWidth, r.right), bottom = Math.min(innerHeight, r.bottom);
++    if (right <= left || bottom <= top) { outline.style.display = 'none'; return; }
++    Object.assign(outline.style, {
++      display:'block', left:left+'px', top:top+'px',
++      width:(right-left)+'px', height:(bottom-top)+'px'
++    });
++  };
++  const queueOutline = () => {
++    if (!pendingOutlineFrame) pendingOutlineFrame = requestAnimationFrame(paintOutline);
++  };
+   const close = () => {
+     if (closed) return;
+     closed = true;
+     clearTimeout(timer);
++    if (pendingOutlineFrame) cancelAnimationFrame(pendingOutlineFrame);
+     cover.remove();
+     window.removeEventListener('pagehide', close);
+     window.removeEventListener('keydown', escape, true);
++    window.removeEventListener('scroll', queueOutline, true);
++    window.removeEventListener('resize', queueOutline);
+     if (globalThis[cancelKey] === close) delete globalThis[cancelKey];
+   };
+   const escape = event => {
+     if (!event.isTrusted || event.key !== 'Escape') return;
+-    stop(event);
+-    select(null);
+-    close();
++    stop(event); select(null, false); close();
+   };
++  quit.addEventListener('pointerdown', event => {
++    if (!event.isTrusted || !event.isPrimary || event.button !== 0) return;
++    const r = quit.getBoundingClientRect();
++    pointer = {id:event.pointerId, x:event.clientX, y:event.clientY, left:r.left, top:r.top};
++    dragged = false;
++    quit.setPointerCapture(event.pointerId);
++  });
++  quit.addEventListener('pointermove', event => {
++    if (!event.isTrusted || !pointer || event.pointerId !== pointer.id) return;
++    const dx=event.clientX-pointer.x, dy=event.clientY-pointer.y;
++    if (!dragged && Math.hypot(dx, dy) < 8) return;
++    dragged = true;
++    const clamp = (value, max) => Math.max(0, Math.min(max, value));
++    quit.style.right = 'auto';
++    quit.style.left = clamp(pointer.left+dx, innerWidth-quit.offsetWidth)+'px';
++    quit.style.top = clamp(pointer.top+dy, innerHeight-quit.offsetHeight)+'px';
++  });
++  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
++    quit.addEventListener(type, () => { pointer = null; });
++  }
+   quit.addEventListener('click', event => {
+     stop(event);
+-    if (!event.isTrusted) return;
+-    select(null);
+-    close();
++    if (!event.isTrusted || (dragged && event.detail !== 0)) return;
++    select(null, false); close();
+   });
+-  // The renderer overlay occupies the viewport and consumes its own
+-  // gestures; selection never forwards input to the selected node.
+-  for (const type of ['pointerdown', 'pointerup', 'pointercancel',
+-                      'mousedown', 'mouseup', 'contextmenu']) {
+-    panel.addEventListener(type, stop, true);
+-  }
++  // Do not forward taps to the page. Leave default gesture handling intact
++  // so the page viewport can pan while the picker is active.
++  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup']) {
++    panel.addEventListener(type, event => event.stopImmediatePropagation(), true);
++  }
++  panel.addEventListener('contextmenu', stop, true);
+   panel.addEventListener('click', event => {
+     stop(event);
+-    if (!event.isTrusted) return;
++    if (!event.isTrusted || closed || chosen) return;
+     cover.style.setProperty('display', 'none', 'important');
+     const hit = document.elementFromPoint(event.clientX, event.clientY);
+     cover.style.setProperty('display', 'block', 'important');
+-    if (!hit || !select(hit)) {
+-      hint.textContent = 'This element cannot be remembered. Tap another.';
++    if (!hit) return;
++    const bounds = hit.getBoundingClientRect();
++    const top = Math.max(0, bounds.top);
++    const bottom = Math.min(innerHeight, bounds.bottom);
++    const editorAtTop = bottom > top ? (top + bottom) / 2 >= innerHeight / 2
++                                     : event.clientY >= innerHeight / 2;
++    if (!select(hit, editorAtTop)) {
++      quit.animate([{opacity:.6},{opacity:1}], {duration:160});
+       return;
+     }
+-    close();
++    chosen = hit;
++    clearTimeout(timer);
++    timer = setTimeout(close, 120000);
++    panel.remove();
++    quit.remove();
++    paintOutline();
++    window.addEventListener('scroll', queueOutline, true);
++    window.addEventListener('resize', queueOutline);
+   }, true);
+-  // Keep control input usable but out of the page's bubble listeners.
+-  for (const type of ['pointerdown', 'pointerup', 'click', 'input']) {
++  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click', 'input']) {
+     root.addEventListener(type, event => event.stopPropagation());
+   }
+   window.addEventListener('pagehide', close, {once:true});
+   window.addEventListener('keydown', escape, true);
+   globalThis[cancelKey] = close;
+-  timer = setTimeout(close, 60000);
++  let timer = setTimeout(close, 60000);
+   document.documentElement.appendChild(cover);
+ })()
+ )COLORJS";
+@@ -361,8 +412,8 @@
+           isolate,
+           base::BindRepeating(
+               [](base::WeakPtr<RawSColorRenderer> self, v8::Isolate* isolate,
+-                 v8::Local<v8::Value> value) {
+-                return self && self->OnDomSelection(isolate, value);
++                 v8::Local<v8::Value> value, bool editor_at_top) {
++                return self && self->OnDomSelection(isolate, value, editor_at_top);
+               },
+               weak_.GetWeakPtr()))
+            ->GetFunction(context).ToLocal(&function)) {
+@@ -382,7 +433,7 @@
+                                SelectCallback reply) {
+   auto current = Current(embedding);
+   if (!current || request.is_empty() || request_ || picking_) {
+-    std::move(reply).Run(nullptr, false, false);
++    std::move(reply).Run(nullptr, false, false, false);
+     return;
+   }
+   selected_document_ = *current;
+@@ -395,12 +446,13 @@
+ }
+ 
+ bool RawSColorRenderer::OnDomSelection(v8::Isolate* isolate,
+-                                      v8::Local<v8::Value> value) {
++                                      v8::Local<v8::Value> value,
++                                      bool editor_at_top) {
+   if (!picking_ || !selected_document_ || !request_) return false;
+   if (value->IsNull()) {
+     auto callback = std::move(picking_);
+     EndSelection();
+-    std::move(callback).Run(nullptr, false, false);
++    std::move(callback).Run(nullptr, false, false, false);
+     return true;
+   }
+   const auto* frame = frame_->GetWebFrame();
+@@ -418,7 +470,8 @@
+   visit_only_ = !candidate;
+   identity_ = std::move(candidate);
+   const bool artwork = node.HasHTMLTagName(blink::WebString::FromUtf8("img"));
+-  std::move(picking_).Run(identity_ ? identity_.Clone() : nullptr, visit_only_, artwork);
++  std::move(picking_).Run(identity_ ? identity_.Clone() : nullptr, visit_only_, artwork,
++                          editor_at_top);
+   return true;
+ }
+ 
+@@ -431,7 +484,12 @@
+ }
+ 
+ void RawSColorRenderer::CloseDomSelectionOverlay() {
+-  frame_->GetWebFrame()->ExecuteScriptInIsolatedWorld(
++  auto* frame = frame_->GetWebFrame();
++  if (!frame || frame->IsProvisional() || !selected_document_ ||
++      !selected_document_->IsActive() || frame->GetDocument() != *selected_document_) {
++    return;
++  }
++  frame->ExecuteScriptInIsolatedWorld(
+       ISOLATED_WORLD_ID_CHROME_INTERNAL,
+       blink::WebScriptSource(blink::WebString::FromUtf8(
+           "globalThis.__rawsCancelColorPicker?.()")),
+@@ -523,9 +581,9 @@
+   if (Current(embedding) && request_ == request) {
+     const bool was_picking = !!picking_;
+     auto callback = std::move(picking_);
++    if (was_picking) CloseDomSelectionOverlay();
+     EndSelection();
+-    if (was_picking) CloseDomSelectionOverlay();
+-    if (callback) std::move(callback).Run(nullptr, false, false);
++    if (callback) std::move(callback).Run(nullptr, false, false, false);
+   }
+ }
+ 
+diff --git a/chrome/renderer/raws_color_renderer.h b/chrome/renderer/raws_color_renderer.h
+--- a/chrome/renderer/raws_color_renderer.h
++++ b/chrome/renderer/raws_color_renderer.h
+@@ -109,13 +109,15 @@
+     return current;
+   }
+ 
+-  bool OnDomSelection(v8::Isolate* isolate, v8::Local<v8::Value> value);
++  bool OnDomSelection(v8::Isolate* isolate, v8::Local<v8::Value> value,
++                      bool editor_at_top);
+   bool ValidVisitChoice(wire::RawSColorProperty property, uint32_t rgb) const;
+   void CloseDomSelectionOverlay();
+ 
+   void EndSelection() {
+     auto pending = std::move(picking_);
+-    if (pending) std::move(pending).Run(nullptr, false, false);
++    if (pending) std::move(pending).Run(nullptr, false, false, false);
++    if (!selected_.IsNull()) CloseDomSelectionOverlay();
+     if (selected_document_) selected_document_->SandiumCancelElementColorPreview();
+     selected_document_.reset();
+     selected_ = blink::WebElement();
