@@ -1,0 +1,228 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -135,7 +135,7 @@
+         mContent = (LensScrollView) LayoutInflater.from(context).inflate(
+                 R.layout.raws_global_shield_sheet, null);
+         adaptLensTileRows(context);
+-        mContent.setExpandAction(this::expandLens);
++        mContent.setSectionSwipe(this::expandLens, true);
+         mContent.findViewById(R.id.raws_lens_more).setOnClickListener(view -> expandLens());
+         if (scoped) {
+             TextView site = mContent.findViewById(R.id.raws_lens_site_host);
+@@ -197,25 +197,44 @@
+     private void expandLens() {
+         if (mExpanded || !isCurrent()) return;
+         mExpanded = true;
+-        mContent.setExpandAction(null);
+-        mContent.findViewById(R.id.raws_lens_more).setVisibility(View.GONE);
+-        revealLensSection(mContent.findViewById(R.id.raws_group_cookies));
+-        revealLensSection(mContent.findViewById(R.id.raws_group_dns));
+-    }
+-
+-    private static void revealLensSection(View section) {
++        mContent.setSectionSwipe(this::collapseLens, false);
++        hideLensSection(mContent.findViewById(R.id.raws_lens_more));
++        revealLensSection(mContent.findViewById(R.id.raws_group_cookies), 8f);
++        revealLensSection(mContent.findViewById(R.id.raws_group_dns), 8f);
++    }
++
++    private void collapseLens() {
++        if (!mExpanded || !isCurrent()) return;
++        mExpanded = false;
++        mContent.setSectionSwipe(this::expandLens, true);
++        hideLensSection(mContent.findViewById(R.id.raws_group_cookies));
++        hideLensSection(mContent.findViewById(R.id.raws_group_dns));
++        mContent.scrollTo(0, 0);
++        revealLensSection(mContent.findViewById(R.id.raws_lens_more), -8f);
++    }
++
++    private static void hideLensSection(View section) {
++        section.animate().cancel();
++        section.setAlpha(1f);
++        section.setTranslationY(0f);
++        section.setVisibility(View.GONE);
++    }
++
++    private static void revealLensSection(View section, float fromDp) {
++        section.animate().cancel();
+         section.setVisibility(View.VISIBLE);
+         if (!ValueAnimator.areAnimatorsEnabled()) return;
+         section.setAlpha(0f);
+-        section.setTranslationY(8f * section.getResources().getDisplayMetrics().density);
++        section.setTranslationY(fromDp * section.getResources().getDisplayMetrics().density);
+         section.animate().alpha(1f).translationY(0f).setDuration(220)
+                 .setInterpolator(Interpolators.EMPHASIZED).start();
+     }
+ 
+-    /** Handles only the compact sheet’s first upward swipe, not ordinary taps or scrolling. */
++    /** Switches sheet modes without consuming taps or scrolling within the expanded sheet. */
+     public static final class LensScrollView extends ScrollView {
+         private final int mTouchSlop;
+-        private @Nullable Runnable mExpandAction;
++        private @Nullable Runnable mSectionSwipeAction;
++        private boolean mSwipeUp;
+         private boolean mTrackingSwipe;
+         private boolean mConsumedSwipe;
+         private float mDownX;
+@@ -226,8 +245,9 @@
+             mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+         }
+ 
+-        private void setExpandAction(@Nullable Runnable action) {
+-            mExpandAction = action;
++        private void setSectionSwipe(@Nullable Runnable action, boolean swipeUp) {
++            mSectionSwipeAction = action;
++            mSwipeUp = swipeUp;
+         }
+ 
+         private void disallowParentIntercept(boolean disallow) {
+@@ -240,7 +260,8 @@
+             int action = event.getActionMasked();
+             if (action == MotionEvent.ACTION_DOWN) {
+                 mConsumedSwipe = false;
+-                mTrackingSwipe = mExpandAction != null;
++                mTrackingSwipe = mSectionSwipeAction != null
++                        && (mSwipeUp || !canScrollVertically(-1));
+                 if (mTrackingSwipe) {
+                     mDownX = event.getX();
+                     mDownY = event.getY();
+@@ -257,10 +278,12 @@
+                 return true;
+             }
+             if (mTrackingSwipe && action == MotionEvent.ACTION_MOVE) {
+-                float vertical = mDownY - event.getY();
++                float vertical = (mSwipeUp ? 1f : -1f) * (mDownY - event.getY());
+                 float horizontal = Math.abs(mDownX - event.getX());
+-                Runnable expand = mExpandAction;
+-                if (expand != null && vertical > mTouchSlop && vertical > horizontal * 1.25f) {
++                Runnable change = mSectionSwipeAction;
++                boolean atBoundary = mSwipeUp || !canScrollVertically(-1);
++                if (change != null && atBoundary
++                        && vertical > mTouchSlop && vertical > horizontal * 1.25f) {
+                     mTrackingSwipe = false;
+                     mConsumedSwipe = true;
+                     MotionEvent cancel = MotionEvent.obtain(event);
+@@ -268,11 +291,11 @@
+                     super.dispatchTouchEvent(cancel);
+                     cancel.recycle();
+                     disallowParentIntercept(true);
+-                    expand.run();
++                    change.run();
+                     return true;
+                 }
+-                if (vertical < -mTouchSlop || horizontal > mTouchSlop
+-                        && horizontal > Math.abs(vertical)) {
++                if (!atBoundary || vertical < -mTouchSlop
++                        || (horizontal > mTouchSlop && horizontal > Math.abs(vertical))) {
+                     mTrackingSwipe = false;
+                     disallowParentIntercept(false);
+                 }
+@@ -1899,7 +1922,7 @@
+         mCookieDialog = null;
+         if (cookieDialog != null) cookieDialog.dismiss();
+         mHeaderTracer.close();
+-        mContent.setExpandAction(null);
++        mContent.setSectionSwipe(null, true);
+         mContent.removeOnAttachStateChangeListener(mHeaderLifetime);
+     }
+ }
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -64,7 +64,7 @@
+     private static final String EXTENSIONS = "extensions_menu_menu_id";
+     private static final String EMPTY_SLOT = "sandium:empty-slot";
+     private boolean mAllMenu;
+-    private boolean mTrackingDirectorySwipe;
++    private int mDirectorySwipeDirection;
+     private boolean mConsumedDirectorySwipe;
+     private float mDirectoryDownX;
+     private float mDirectoryDownY;
+@@ -578,7 +578,7 @@
+             if (!mWriteInFlight) { mDraft = null; render(); }
+             return true;
+         }
+-        if (mAllMenu && !mNativeVisible) { mAllMenu = false; render(); return true; }
++        if (canCloseAllMenu()) { closeAllMenu(); return true; }
+         if (mNativeVisible) { if (mNativeReset != null) mNativeReset.run(); render(); return true; }
+         return false;
+     }
+@@ -594,6 +594,16 @@
+     private void openAllMenu() {
+         if (!isCompactMenu()) return;
+         mAllMenu = true;
++        render();
++    }
++
++    private boolean canCloseAllMenu() {
++        return mAllMenu && mDraft == null && !mNativeVisible && !mWriteInFlight;
++    }
++
++    private void closeAllMenu() {
++        if (!canCloseAllMenu()) return;
++        mAllMenu = false;
+         render();
+     }
+ 
+@@ -1696,7 +1706,9 @@
+         int action = event.getActionMasked();
+         if (action == MotionEvent.ACTION_DOWN) {
+             mConsumedDirectorySwipe = false;
+-            mTrackingDirectorySwipe = isCompactMenu();
++            boolean atTop = mScroll != null && !mScroll.canScrollVertically(-1);
++            mDirectorySwipeDirection = isCompactMenu() ? 1
++                    : canCloseAllMenu() && atTop ? -1 : 0;
+             mDirectoryDownX = event.getX();
+             mDirectoryDownY = event.getY();
+         }
+@@ -1706,27 +1718,32 @@
+             }
+             return true;
+         }
+-        if (mTrackingDirectorySwipe && action == MotionEvent.ACTION_MOVE) {
+-            float up = mDirectoryDownY - event.getY();
++        if (mDirectorySwipeDirection != 0 && action == MotionEvent.ACTION_MOVE) {
++            boolean opening = mDirectorySwipeDirection > 0;
++            float travel = mDirectorySwipeDirection * (mDirectoryDownY - event.getY());
+             float sideways = Math.abs(event.getX() - mDirectoryDownX);
+             int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+-            if (isCompactMenu() && up > slop && up > sideways * 1.25f) {
+-                mTrackingDirectorySwipe = false;
++            boolean eligible = opening ? isCompactMenu() : canCloseAllMenu()
++                    && mScroll != null && !mScroll.canScrollVertically(-1);
++            if (eligible && travel > slop && travel > sideways * 1.25f) {
++                mDirectorySwipeDirection = 0;
+                 mConsumedDirectorySwipe = true;
+                 MotionEvent cancel = MotionEvent.obtain(event);
+                 cancel.setAction(MotionEvent.ACTION_CANCEL);
+                 super.dispatchTouchEvent(cancel);
+                 cancel.recycle();
+-                openAllMenu();
++                if (opening) openAllMenu();
++                else closeAllMenu();
+                 return true;
+             }
+-            if (up < -slop || sideways > slop && sideways > Math.abs(up)) {
+-                mTrackingDirectorySwipe = false;
++            if (!eligible || travel < -slop
++                    || (sideways > slop && sideways > Math.abs(travel))) {
++                mDirectorySwipeDirection = 0;
+             }
+         }
+         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                 || action == MotionEvent.ACTION_POINTER_DOWN) {
+-            mTrackingDirectorySwipe = false;
++            mDirectorySwipeDirection = 0;
+         }
+         // Resolve current bounds on every new touch, including after editor scrolling.
+         if (action == MotionEvent.ACTION_DOWN) {
+@@ -1763,7 +1780,7 @@
+             clearPagerTouchDelegate(false); mPagerSequenceOwned = false;
+         }
+         return owned || delegated || super.dispatchTouchEvent(event)
+-                || (action == MotionEvent.ACTION_DOWN && mTrackingDirectorySwipe);
++                || (action == MotionEvent.ACTION_DOWN && mDirectorySwipeDirection != 0);
+     }
+ 
+     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {

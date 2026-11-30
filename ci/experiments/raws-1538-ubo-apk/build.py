@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '52db1da4ab4305a3568deec0ae33673e88c31b97'
+PARENT = 'f7e702f2ea47e82a22629428400fda9e1b4d956a'
 COMPLETED_PRODUCER = '52db1da4ab4305a3568deec0ae33673e88c31b97'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6468682089
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '5469aa934ea70be06d0baa1cf31bd121d92319eaa9b4681878d3c3e06f4cb7ac'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~63') != BASE):
+            or git(ROOT,'rev-parse','HEAD~64') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -282,6 +282,7 @@ def compile_apk():
         ('raws-menu-lens-swipe.patch', 'e4d35d2d0ebf228827723638a6db107e7c90d6f44ace4f2ef5fb7a7065efd813'),
         ('raws-lens-save-label.patch', 'f424021e63062d832e3f1af18a92a3a834c088e9a96b3101852079443fbab871'),
         ('raws-all-menu-reorder.patch', 'abdaf0e164f82b49272763f4bdadc4dbcc622f9c0a0e95bf3f5314d662ee08ef'),
+        ('raws-menu-lens-swipe-down.patch', 'fde6fdd4bb901e51b7ca13fbf25983c1ef01e8e85798de808ccaf8962bc90f45'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
