@@ -1,0 +1,12 @@
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
+@@ -560,6 +560,9 @@
+ 
+             QuickExtensionRow() {
+                 super(mContext);
++                // Make the row, not just its contents, fill the visible card and receive taps.
++                setLayoutParams(new RecyclerView.LayoutParams(
++                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                 setOrientation(HORIZONTAL);
+                 setGravity(Gravity.CENTER_VERTICAL);
+                 setPaddingRelative(quickDp(14), quickDp(6), quickDp(14), quickDp(6));

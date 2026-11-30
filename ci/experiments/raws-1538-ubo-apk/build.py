@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '774012109ae9a74207052dd2335a08624e40337f'
-COMPLETED_PRODUCER = '1a51d7ab59c8cbb43b0106d1cc801c778be70cf1'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6477494386
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'd4a96fac00e7c71a91597d1efa6b015d30ccc2ae0411e6cd49141efd37f2a2d5'
+PARENT = '8b1f918ae36545a73c971dd1b7c1304444c75628'
+COMPLETED_PRODUCER = '8b1f918ae36545a73c971dd1b7c1304444c75628'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6485717168
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '0eb8eaf91f9b95d4bd59ee9683497133e41b9ceb87c68c1b670b0b75965343a1'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~67') != BASE):
+            or git(ROOT,'rev-parse','HEAD~68') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -293,7 +293,7 @@ def compile_apk():
         git(src,'apply','--check','--whitespace=error',str(patch))
         git(src,'apply','--whitespace=error',str(patch))
     for filename, digest in (
-        ('organize_settings_and_menu.py', 'd0e75abd9c5d76b3aaaaa3d1dbb083dbe90f04b2f2770db23f9bcdc21c741be5'),
+        ('organize_settings_and_menu.py', '622e53a4e1e7e5ab3d585e1622a573d247998c14069696a97fbec8b7ffcdf9bf'),
         ('wallpaper_preview_home.py', 'd0c8b55e5b7f767c4aaeb09954cb205598a2668e4627d8ff507e3149c980866a'),
     ):
         if file_sha(KIT/filename) != digest:
@@ -304,7 +304,40 @@ def compile_apk():
     for name, transform in [(FEED, feed), (PREVIEW, preview)]:
         target = safe_path(src,name)
         target.write_text(transform(target.read_text()))
-    print('REVIEWED_NOV30_UI_AND_BACK_STAGED', flush=True)
+    for name, digest in (
+        ('raws-extension-full-row-tap.patch', 'b72eddbecdd73069c950a0a23e2586519959d209dea5807f02b66da5b754e915'),
+        ('raws-android-google-autofill.patch', '6402df397a9764c79bf6bf0a378de1363257ae1a4e1c04a17e2d5a798abca750'),
+        ('raws-home-default-shortcuts-and-desktop.patch', '3a8c6255afd1ecbd9e641831096671f942c44bd477f023bb4d5b68147cad9660'),
+    ):
+        patch = KIT/name
+        if file_sha(patch) != digest:
+            raise ValueError('Mismatched reviewed combined patch: '+name)
+        git(src,'apply','--check','--whitespace=error',str(patch))
+        git(src,'apply','--whitespace=error',str(patch))
+    for name, digest in (
+        ('stage_open_links.py', '96324fb56228bf843f711a415174280bc5f3ef949a0d0936276caec6920fb8d4'),
+        ('stage_autofill_settings.py', '3d412ea56576220a9b42f85e6ddc6b20222944eb4dd5910f3ec9fe5b64ed5666'),
+        ('stage_lens_header.py', '6e44c0ef5eb0027ed34624ebfac2fefaa1510eb101b7ad8403190dd87fa7e3f8'),
+        ('stage_menu_lens_boxes.py', '2f751954679e0d058e54f22be5321c13aa11969a20be8280c010e268296d199e'),
+        ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
+        ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
+        ('stage_welcome_ublock_recommended.py', 'c0fda36b2569e3c698cc7c4f4f06780a3e14a9f3d5466145ae149b0770f18d1f'),
+    ):
+        if file_sha(KIT/name) != digest:
+            raise ValueError('Mismatched reviewed combined stager: '+name)
+    from stage_open_links import stage as stage_app_links
+    from stage_autofill_settings import stage as stage_autofill
+    from stage_lens_header import stage as stage_lens_header
+    from stage_menu_lens_boxes import stage as stage_menu_boxes
+    from stage_ubo_filter_preset import stage as stage_ubo_preset
+    from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
+    stage_welcome_ubo(src)
+    stage_app_links(src)
+    stage_autofill(src)
+    stage_lens_header(src)
+    stage_menu_boxes(src)
+    stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
+    print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:
@@ -326,7 +359,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified vertical-menu completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1617 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.

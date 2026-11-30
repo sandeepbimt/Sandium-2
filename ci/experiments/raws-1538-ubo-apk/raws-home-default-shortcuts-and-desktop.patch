@@ -1,0 +1,132 @@
+--- a/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
++++ b/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
+@@ -13,7 +13,11 @@
+ #if BUILDFLAG(IS_ANDROID)
+ #include "base/android/apk_info.h"
+ #include "base/feature_list.h"
++#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+ #include "chrome/browser/flags/android/chrome_feature_list.h"
++#include "components/content_settings/core/browser/host_content_settings_map.h"
++#include "components/content_settings/core/common/content_settings_pattern.h"
++#include "url/gurl.h"
+ #endif
+ 
+ std::unique_ptr<ntp_tiles::CustomLinksManager>
+@@ -37,10 +41,37 @@
+     }
+   }
+ #endif
+-  return std::make_unique<ntp_tiles::CustomLinksManagerImpl>(
++  auto manager = std::make_unique<ntp_tiles::CustomLinksManagerImpl>(
+       ntp_tiles::CustomLinksManagerImpl::Options{
+           .prefs = profile->GetPrefs(),
+           .history_service = history_service,
+           .max_links = max_links,
+           .scope = scope});
++#if BUILDFLAG(IS_ANDROID)
++  // Only a fresh regular Sandium native Home gets starter links.
++  if (scope == ntp_tiles::CustomLinksScope::kMobile && max_links == 200 &&
++      !profile->IsOffTheRecord() && profile->IsNewProfile() &&
++      manager->InitializeStarterLinks(
++          {{GURL("https://www.instagram.com/"), u"Instagram", false},
++           {GURL("https://www.facebook.com/"), u"Facebook", false},
++           {GURL("https://x.com/"), u"X", false},
++           {GURL("https://chromewebstore.google.com/category/extensions"),
++            u"Chrome Extensions", false}})) {
++    // Same host-only scope as the Sandium Desktop site menu. Never apply to
++    // google.com or overwrite a site setting which was already established.
++    const GURL web_store("https://chromewebstore.google.com/");
++    auto* settings = HostContentSettingsMapFactory::GetForProfile(profile);
++    content_settings::SettingInfo info;
++    settings->GetContentSetting(web_store, web_store,
++                                ContentSettingsType::REQUEST_DESKTOP_SITE,
++                                &info);
++    if (info.primary_pattern == ContentSettingsPattern::Wildcard()) {
++      settings->SetContentSettingCustomScope(
++          ContentSettingsPattern::FromString("chromewebstore.google.com"),
++          ContentSettingsPattern::Wildcard(),
++          ContentSettingsType::REQUEST_DESKTOP_SITE, CONTENT_SETTING_ALLOW);
++    }
++  }
++#endif
++  return manager;
+ }
+--- a/chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/desktop_site/DesktopSiteUtils.java
++++ b/chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/desktop_site/DesktopSiteUtils.java
+@@ -69,6 +69,20 @@
+     public static void setRequestDesktopSiteContentSettingsForUrl(
+             Profile profile, GURL url, boolean useDesktopUserAgent) {
+         boolean isOffTheRecord = profile.isOffTheRecord();
++        if (!isOffTheRecord && url.isValid() && !url.getHost().isEmpty()
++                && ("https".equals(url.getScheme()) || "http".equals(url.getScheme()))
++                && "io.github.sandeepbimt.raws".equals(
++                        ContextUtils.getApplicationContext().getPackageName())) {
++            // Remember both choices on this exact host, even when the choice
++            // matches global mode. Do not affect other hosts or subdomains.
++            WebsitePreferenceBridge.setContentSettingCustomScope(
++                    profile,
++                    ContentSettingsType.REQUEST_DESKTOP_SITE,
++                    url.getHost(),
++                    /* secondaryPattern= */ SITE_WILDCARD,
++                    useDesktopUserAgent ? ContentSetting.ALLOW : ContentSetting.BLOCK);
++            return;
++        }
+         String domainWildcardPattern =
+                 WebsitePreferenceBridge.toDomainWildcardPattern(url.getSpec());
+         // Clear subdomain level exception if any.
+--- a/components/ntp_tiles/custom_links_manager_impl.cc
++++ b/components/ntp_tiles/custom_links_manager_impl.cc
+@@ -63,6 +63,25 @@
+   previous_links_ = std::nullopt;
+ }
+ 
++bool CustomLinksManagerImpl::InitializeStarterLinks(std::vector<Link> links) {
++  // Respect both a previous initialized set and an explicit reset to empty.
++  if (custom_links_initialized_pref_ != prefs::kCustomLinksInitializedMobile ||
++      IsInitialized() ||
++      prefs_->FindPreference(custom_links_initialized_pref_)->HasUserSetting() ||
++      prefs_->FindPreference(store_.list_pref_name())->HasUserSetting() ||
++      links.empty() || links.size() > max_links_) {
++    return false;
++  }
++  current_links_ = std::move(links);
++  previous_links_.reset();
++  {
++    base::AutoReset<bool> auto_reset(&updating_preferences_, true);
++    prefs_->SetBoolean(custom_links_initialized_pref_, true);
++  }
++  StoreLinks();
++  return true;
++}
++
+ bool CustomLinksManagerImpl::Initialize(const NTPTilesVector& tiles) {
+   if (IsInitialized()) {
+     return false;
+--- a/components/ntp_tiles/custom_links_manager_impl.h
++++ b/components/ntp_tiles/custom_links_manager_impl.h
+@@ -53,6 +53,9 @@
+ 
+   ~CustomLinksManagerImpl() override;
+ 
++  // Seeds the native mobile store only before any user settings exist.
++  bool InitializeStarterLinks(std::vector<Link> links);
++
+   // CustomLinksManager implementation.
+   void SetManualLinksOnly() override;
+   bool Initialize(const NTPTilesVector& tiles) override;
+--- a/chrome/browser/ntp_tiles/BUILD.gn
++++ b/chrome/browser/ntp_tiles/BUILD.gn
+@@ -35,6 +35,12 @@ source_set("impl") {
+     "//ui/webui:buildflags",
+   ]
+   if (is_android) {
+-    deps += [ "//chrome/browser/flags:flags_android" ]
++    deps += [
++      "//chrome/browser/content_settings:content_settings_factory",
++      "//chrome/browser/flags:flags_android",
++      "//components/content_settings/core/browser",
++      "//components/content_settings/core/common",
++      "//url",
++    ]
+   }
+ }

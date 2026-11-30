@@ -60,12 +60,25 @@ def organized(privacy, lens):
                 helper+'    private static final String EXTRA_CONTENT_FILTERS')
     return privacy, lens
 
+def remove_global_lens_status(xml, java):
+    xml = remove_row(xml, "raws_global_protection_status")
+    status = match(java,
+        r'^        Preference status = findPreference\("raws_global_protection_status"\);\n'
+        r'        if \(status != null\) \{\n'
+        r'            status\.setSummary\(globalAds == 0 \? R\.string\.raws_global_ads_off\n'
+        r'                    : globalAds < 0 \? R\.string\.raws_ui_unknown\n'
+        r' +: RawsProtectionCopy\.currentStatusStringId\(\)\);\n'
+        r'        \}\n')
+    return xml, once(java, status, "")
+
+
 def stage(src, menu=True):
     paths = [PRIV, LENS, MAIN, PRIV_XML, LENS_XML, STRINGS] + ([MENU] if menu else [])
     notes = {n: (src/n).read_text() for n in paths}
     notes[PRIV], notes[LENS] = organized(notes[PRIV], notes[LENS])
     notes[PRIV_XML] = remove_row(notes[PRIV_XML], "secure_dns")
     notes[LENS_XML] = remove_row(notes[LENS_XML], "raws_protection_privacy")
+    notes[LENS_XML], notes[LENS] = remove_global_lens_status(notes[LENS_XML], notes[LENS])
     label = '        android:title="@string/raws_ui_shields_and_privacy"/>'
     notes[MAIN] = once(notes[MAIN], label, label + '''
      
