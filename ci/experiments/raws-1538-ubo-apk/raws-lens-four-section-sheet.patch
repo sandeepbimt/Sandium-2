@@ -1,0 +1,631 @@
+diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
+index eede032..fba3bef 100644
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -648,6 +648,29 @@ chrome_java_resources = [
+   "java/res/drawable-nodpi/raws_frozen_shields_mark.webp",
+   "java/res/drawable/raws_frozen_shields_dns_picker.xml",
+   "java/res/layout/raws_global_shield_sheet.xml",
++  "java/res/drawable/raws_lens_brush.xml",
++  "java/res/drawable/raws_lens_chevron.xml",
++  "java/res/drawable/raws_lens_cookie.xml",
++  "java/res/drawable/raws_lens_danger_tile.xml",
++  "java/res/drawable/raws_lens_dns.xml",
++  "java/res/drawable/raws_lens_finger.xml",
++  "java/res/drawable/raws_lens_handle.xml",
++  "java/res/drawable/raws_lens_history.xml",
++  "java/res/drawable/raws_lens_lock.xml",
++  "java/res/drawable/raws_lens_moon.xml",
++  "java/res/drawable/raws_lens_palette.xml",
++  "java/res/drawable/raws_lens_pick.xml",
++  "java/res/drawable/raws_lens_restore.xml",
++  "java/res/drawable/raws_lens_section.xml",
++  "java/res/drawable/raws_lens_shield.xml",
++  "java/res/drawable/raws_lens_tile.xml",
++  "java/res/drawable/raws_lens_trash.xml",
++  "java/res/drawable/raws_lens_ublock.xml",
++  "java/res/drawable/raws_lens_unavailable.xml",
++  "java/res/drawable/raws_lens_wifi.xml",
++  "java/res/values-night/raws_lens_palette.xml",
++  "java/res/values/raws_lens_palette.xml",
++  "java/res/values/raws_lens_strings.xml",
+   "java/res/values-night/raws_main_settings_palette.xml",
+   "java/res/values-night/raws_welcome_palette.xml",
+   "java/res/values/raws_global_shield_strings.xml",
+diff --git a/chrome/android/java/res/drawable/raws_lens_brush.xml b/chrome/android/java/res/drawable/raws_lens_brush.xml
+new file mode 100644
+index 0000000..4ec3e34
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_brush.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M8,15 L18,3 Q21,1 22,4 L12,18 M8,15 C3,13 3,19 2,22 C7,22 13,21 12,18 Z" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_chevron.xml b/chrome/android/java/res/drawable/raws_lens_chevron.xml
+new file mode 100644
+index 0000000..5432cf0
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_chevron.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="true">
++    <path android:pathData="M9,5 L16,12 L9,19" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_cookie.xml b/chrome/android/java/res/drawable/raws_lens_cookie.xml
+new file mode 100644
+index 0000000..7941a46
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_cookie.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M13,3 Q12,8 17,8 Q17,12 21,12 A9,9 0,1 1,13 3 Z M8,9 h.1 M7,14 h.1 M13,16 h.1" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_danger_tile.xml b/chrome/android/java/res/drawable/raws_lens_danger_tile.xml
+new file mode 100644
+index 0000000..34a62e8
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_danger_tile.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="13dp" />
++    <solid android:color="@color/raws_lens_danger_fill" />
++    <stroke android:width="1dp" android:color="@color/raws_lens_danger_edge" />
++</shape>
+diff --git a/chrome/android/java/res/drawable/raws_lens_dns.xml b/chrome/android/java/res/drawable/raws_lens_dns.xml
+new file mode 100644
+index 0000000..5bf85dd
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_dns.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M12,2 L21,6 V11 C21,16 17,20 12,23 C7,20 3,16 3,11 V6 Z M7,10 Q12,6 17,10 M9,13 Q12,11 15,13 M12,16 h.1" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_finger.xml b/chrome/android/java/res/drawable/raws_lens_finger.xml
+new file mode 100644
+index 0000000..c1edc1e
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_finger.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M4,10 Q5,3 12,3 Q19,3 20,10 M3,14 Q3,7 12,7 Q20,7 20,14 V17 M7,20 Q8,16 8,12 Q8,10 12,10 Q16,10 16,14 Q16,18 18,20 M11,22 Q13,19 12,14" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_handle.xml b/chrome/android/java/res/drawable/raws_lens_handle.xml
+new file mode 100644
+index 0000000..a29119c
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_handle.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="3dp" />
++    <solid android:color="@color/raws_lens_handle" />
++</shape>
+diff --git a/chrome/android/java/res/drawable/raws_lens_history.xml b/chrome/android/java/res/drawable/raws_lens_history.xml
+new file mode 100644
+index 0000000..6f810f2
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_history.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M3,4 V10 H9 M3,10 A9,9 0,1 1,5 18 M12,7 V12 L16,14" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_lock.xml b/chrome/android/java/res/drawable/raws_lens_lock.xml
+new file mode 100644
+index 0000000..e03b5a2
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_lock.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M7,10 V7 A5,5 0,0 1,17 7 V10 M7,10 H17 Q20,10 20,13 V20 Q20,22 17,22 H7 Q4,22 4,20 V13 Q4,10 7,10 Z" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_moon.xml b/chrome/android/java/res/drawable/raws_lens_moon.xml
+new file mode 100644
+index 0000000..ce77eae
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_moon.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M21,14 A9,9 0,1 1,10 3 Q7,13 16,15 Q19,16 21,14 Z" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_palette.xml b/chrome/android/java/res/drawable/raws_lens_palette.xml
+new file mode 100644
+index 0000000..80c0a37
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_palette.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M21,12 A9,9 0,1 0,12 21 Q16,21 14,17 Q13,15 16,15 H18 Q21,15 21,12 Z M7,11 h.1 M10,7 h.1 M15,7 h.1 M18,10 h.1" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_pick.xml b/chrome/android/java/res/drawable/raws_lens_pick.xml
+new file mode 100644
+index 0000000..fcf6135
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_pick.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M3,8 V3 H8 M16,3 H21 V8 M21,16 V21 H16 M8,21 H3 V16" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_restore.xml b/chrome/android/java/res/drawable/raws_lens_restore.xml
+new file mode 100644
+index 0000000..93fe9df
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_restore.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M4,4 V10 H10 M4,10 C6,5 11,3 16,5 C21,7 22,13 19,18 C15,22 8,21 5,17" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_section.xml b/chrome/android/java/res/drawable/raws_lens_section.xml
+new file mode 100644
+index 0000000..d9aed40
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_section.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="17dp" />
++    <solid android:color="@color/raws_lens_section" />
++    <stroke android:width="1dp" android:color="@color/raws_lens_section_edge" />
++</shape>
+diff --git a/chrome/android/java/res/drawable/raws_lens_shield.xml b/chrome/android/java/res/drawable/raws_lens_shield.xml
+new file mode 100644
+index 0000000..610722d
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_shield.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M12,2 L21,6 V11 C21,16 17,20 12,23 C7,20 3,16 3,11 V6 Z M8,12 L11,15 L16,9" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_tile.xml b/chrome/android/java/res/drawable/raws_lens_tile.xml
+new file mode 100644
+index 0000000..7606cf9
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_tile.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="13dp" />
++    <solid android:color="@color/raws_lens_tile" />
++    <stroke android:width="1dp" android:color="@color/raws_lens_tile_edge" />
++</shape>
+diff --git a/chrome/android/java/res/drawable/raws_lens_trash.xml b/chrome/android/java/res/drawable/raws_lens_trash.xml
+new file mode 100644
+index 0000000..9d5d136
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_trash.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M3,6 H21 M9,6 V3 H15 V6 M6,6 V20 Q6,22 8,22 H16 Q18,22 18,20 V6 M10,10 V18 M14,10 V18" android:strokeWidth="1.7" android:strokeColor="@color/raws_lens_danger" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_ublock.xml b/chrome/android/java/res/drawable/raws_lens_ublock.xml
+new file mode 100644
+index 0000000..2fdf122
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_ublock.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M12,2 L21,6 V11 C21,16 17,20 12,23 C7,20 3,16 3,11 V6 Z M8,9 V13 Q8,16 11,14 V9 M14,9 V15 H16 Q19,13 16,12 H14 M14,9 H16 Q18,10 16,12" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_unavailable.xml b/chrome/android/java/res/drawable/raws_lens_unavailable.xml
+new file mode 100644
+index 0000000..6d4aeed
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_unavailable.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M4,4 L20,20 M12,2 A10,10 0,1 1,12 22 A10,10 0,1 1,12 2" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/raws_lens_wifi.xml b/chrome/android/java/res/drawable/raws_lens_wifi.xml
+new file mode 100644
+index 0000000..86bebae
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_wifi.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
++    <path android:pathData="M2,8 Q12,0 22,8 M5,12 Q12,6 19,12 M8,16 Q12,12 16,16 M12,20 h.1" android:strokeWidth="1.7" android:strokeColor="@color/raws_shields_text" android:strokeLineCap="round" android:strokeLineJoin="round" />
++</vector>
+diff --git a/chrome/android/java/res/layout/raws_global_shield_sheet.xml b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+index 2a4b7df..05992e2 100644
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -1,113 +1,70 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content">
+-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:background="@drawable/raws_frozen_shields_rim">
+-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:orientation="horizontal" android:gravity="center_vertical">
+-            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/raws_ui_protection" android:textSize="20sp" android:textColor="@color/raws_shields_text" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" />
++<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:overScrollMode="ifContentScrolls">
++    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="9dp" android:paddingTop="9dp" android:paddingBottom="9dp" android:background="@drawable/raws_frozen_shields_rim">
++        <View android:layout_width="30dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:background="@drawable/raws_lens_handle" android:importantForAccessibility="no" />
++        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="9dp" android:layout_marginTop="5dp" android:minHeight="46dp">
++            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:paddingEnd="8dp">
++                <TextView android:textSize="22sp" android:textColor="@color/raws_shields_text" android:text="@string/raws_lens_title" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                <TextView android:textSize="12sp" android:textColor="@color/raws_shields_secondary" android:id="@+id/raws_lens_site_host" android:maxLines="1" android:ellipsize="end" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
++            </LinearLayout>
+             <ImageView android:id="@+id/raws_frozen_shields_header_mark" android:layout_width="36dp" android:layout_height="40dp" android:layout_marginEnd="8dp" android:src="@drawable/raws_frozen_shields_mark" android:scaleType="fitCenter" android:importantForAccessibility="no" android:clickable="false" android:focusable="false" />
+         </LinearLayout>
+-        <LinearLayout android:id="@+id/raws_group_ads" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+-            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:importantForAccessibility="no">
+-                <TextView android:id="@+id/raws_shields_ads_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:text="@string/raws_shields_ads" android:textSize="16sp" android:textColor="@color/raws_shields_text" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="96dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:clickable="false" android:focusable="false" android:importantForAccessibility="no" />
+-                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/raws_shields_ads" android:enabled="false" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingVertical="4dp" android:gravity="start|center_vertical" android:textAlignment="viewStart" android:id="@+id/raws_shields_ads" />
+-            </FrameLayout>
+-            <TextView android:id="@+id/raws_shields_ublock_may_still_block"
+-                android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:paddingHorizontal="16dp" android:paddingBottom="8dp"
+-                android:alpha="0.72" android:textColor="@color/raws_shields_text"
+-                android:text="@string/raws_shields_ublock_may_still_block" android:textSize="11sp"
+-                android:visibility="gone" />
+-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_block_element" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_block_element" />
+-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_clear_elements" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_clear_elements" />
+-            <View android:id="@+id/raws_shields_ublock_divider"
+-                android:layout_width="match_parent" android:layout_height="1dp"
+-                android:layout_marginHorizontal="16dp" android:background="@color/raws_shields_divider"
+-                android:importantForAccessibility="no" android:visibility="gone" />
+-            <TextView android:id="@+id/raws_shields_ublock_site_controls"
+-                android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:text="@string/raws_shields_ublock_site_controls" android:textSize="16sp"
+-                android:textColor="@color/raws_shields_text" android:minHeight="48dp"
+-                android:paddingHorizontal="16dp" android:paddingVertical="4dp"
+-                android:gravity="center_vertical" android:focusable="true"
+-                android:background="?android:attr/selectableItemBackground" android:visibility="gone" />
+-        </LinearLayout>
+-        <LinearLayout android:id="@+id/raws_group_dark" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+-            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:importantForAccessibility="no">
+-                <TextView android:id="@+id/raws_shields_dark_pages_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:text="@string/raws_shields_dark_pages" android:textSize="16sp" android:textColor="@color/raws_shields_text" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="96dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:clickable="false" android:focusable="false" android:importantForAccessibility="no" />
+-                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/raws_shields_dark_pages" android:enabled="false" android:alpha="0.55" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingVertical="4dp" android:gravity="start|center_vertical" android:textAlignment="viewStart" android:id="@+id/raws_shields_dark_pages" />
+-            </FrameLayout>
+-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_correct_colors" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_correct_colors" />
++        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/raws_group_ads" android:background="@drawable/raws_lens_section" android:padding="6dp" android:layout_marginTop="7dp">
++            <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:text="@string/raws_lens_blocking" android:drawableStart="@drawable/raws_lens_shield" android:drawablePadding="8dp" android:minHeight="26dp" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" />
++            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp" android:baselineAligned="false" android:tag="raws_lens_pair">
++                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:background="@drawable/raws_lens_tile" android:clipToOutline="true" android:visibility="visible">
++                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="47dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:importantForAccessibility="noHideDescendants">
++                        <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:id="@+id/raws_shields_ads_label" android:text="@string/raws_lens_native_blocker" android:drawableStart="@drawable/raws_lens_shield" android:drawablePadding="6dp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                        <TextView android:textSize="11sp" android:textColor="@color/raws_shields_secondary" android:id="@+id/raws_lens_native_state" android:paddingStart="25dp" android:maxLines="1" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                    </LinearLayout>
++                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/raws_shields_ads" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="48dp" android:gravity="start|center_vertical" android:paddingEnd="7dp" android:paddingStart="7dp" android:enabled="false" android:alpha="0.55" android:contentDescription="@string/raws_lens_native_blocker" android:foreground="?android:attr/selectableItemBackground" style="@style/Widget.Sandium.ShieldsSwitch" />
++                </FrameLayout>
++                <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:layout_marginStart="5dp" android:id="@+id/raws_shields_ublock_site_controls" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_ublock" android:drawablePadding="6dp" android:text="@string/raws_lens_ublock_title" android:maxLines="2" android:ellipsize="end" android:enabled="true" android:visibility="gone" android:drawableEnd="@drawable/raws_lens_chevron" />
++            </LinearLayout>
++            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp" android:baselineAligned="false" android:tag="raws_lens_pair">
++                <TextView android:textSize="14sp" android:textColor="@color/raws_shields_disabled" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:id="@+id/raws_shields_block_element" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_pick" android:drawablePadding="6dp" android:text="@string/raws_lens_block_elements" android:maxLines="2" android:ellipsize="end" android:enabled="false" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" />
++                <TextView android:textSize="14sp" android:textColor="@color/raws_shields_disabled" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:layout_marginStart="5dp" android:id="@+id/raws_shields_clear_elements" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_restore" android:drawablePadding="6dp" android:text="@string/raws_lens_restore_elements" android:maxLines="2" android:ellipsize="end" android:enabled="false" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" />
++            </LinearLayout>
++            <TextView android:id="@+id/raws_shields_ublock_may_still_block" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:paddingBottom="8dp" android:alpha="0.72" android:textColor="@color/raws_shields_text" android:text="@string/raws_shields_ublock_may_still_block" android:textSize="11sp" android:visibility="gone" />
++            <LinearLayout android:id="@+id/raws_shields_native_count_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="6dp" android:visibility="gone">
++                <TextView android:id="@+id/raws_shields_network_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="12sp" android:textColor="#A8E6A3" android:visibility="gone" />
++            </LinearLayout>
++            <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:id="@+id/raws_shields_private_ads" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_private_ads_title" android:textColor="@color/raws_shields_text" android:visibility="gone" android:enabled="false" android:minHeight="48dp" android:paddingHorizontal="16dp" />
+         </LinearLayout>
+-        <LinearLayout android:id="@+id/raws_group_cookies" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+-            <TextView android:id="@+id/raws_shields_cookie_control"
+-                android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:minHeight="48dp" android:paddingHorizontal="16dp"
+-                android:paddingVertical="4dp" android:gravity="center_vertical"
+-                android:text="@string/raws_cookie_control" android:textSize="16sp"
+-                android:textColor="@color/raws_shields_text"
+-                android:background="?android:attr/selectableItemBackground" />
+-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@color/raws_shields_divider" android:importantForAccessibility="no" />
+-            <LinearLayout android:id="@+id/raws_shields_fingerprint_row"
+-                android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:orientation="horizontal" android:gravity="center_vertical"
+-                android:paddingHorizontal="12dp" android:paddingVertical="4dp"
+-                android:visibility="gone">
+-                <TextView
+-                    android:layout_width="0dp" android:layout_height="wrap_content"
+-                    android:layout_weight="1" android:text="@string/raws_fingerprint_title"
+-                    android:textSize="16sp" android:textColor="@color/raws_shields_text"
+-                    android:importantForAccessibility="no" />
+-                <Button style="?android:attr/borderlessButtonStyle"
+-                    android:id="@+id/raws_shields_fingerprint"
+-                    android:layout_width="112dp" android:layout_height="48dp"
+-                    android:layout_marginStart="8dp" android:gravity="center"
+-                    android:background="@drawable/raws_frozen_shields_dns_picker"
+-                    android:textColor="@color/raws_shields_text" android:textSize="14sp"
+-                    android:paddingHorizontal="10dp" android:maxLines="1"
+-                    android:ellipsize="end" android:textAllCaps="false" android:minWidth="0dp" />
++        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/raws_group_dark" android:background="@drawable/raws_lens_section" android:padding="6dp" android:layout_marginTop="7dp">
++            <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:text="@string/raws_lens_appearance" android:drawableStart="@drawable/raws_lens_brush" android:drawablePadding="8dp" android:minHeight="26dp" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" />
++            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp" android:baselineAligned="false" android:tag="raws_lens_pair">
++                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:background="@drawable/raws_lens_tile" android:clipToOutline="true" android:visibility="visible">
++                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="47dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:importantForAccessibility="noHideDescendants">
++                        <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:id="@+id/raws_shields_dark_pages_label" android:text="@string/raws_shields_dark_pages" android:drawableStart="@drawable/raws_lens_moon" android:drawablePadding="6dp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                    </LinearLayout>
++                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/raws_shields_dark_pages" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="48dp" android:gravity="start|center_vertical" android:paddingEnd="7dp" android:paddingStart="7dp" android:enabled="false" android:alpha="0.55" android:contentDescription="@string/raws_shields_dark_pages" android:foreground="?android:attr/selectableItemBackground" style="@style/Widget.Sandium.ShieldsSwitch" />
++                </FrameLayout>
++                <TextView android:textSize="14sp" android:textColor="@color/raws_shields_disabled" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:layout_marginStart="5dp" android:id="@+id/raws_shields_correct_colors" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_palette" android:drawablePadding="6dp" android:text="@string/raws_shields_correct_colors" android:maxLines="2" android:ellipsize="end" android:enabled="false" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" />
+             </LinearLayout>
+-            <FrameLayout android:id="@+id/raws_shields_no_history_row"
+-                android:layout_width="match_parent" android:layout_height="wrap_content"
+-                android:minHeight="48dp" android:visibility="gone">
+-                <TextView android:id="@+id/raws_shields_no_history_label"
+-                    android:layout_width="match_parent" android:layout_height="wrap_content"
+-                    android:layout_gravity="center_vertical" android:gravity="center_vertical"
+-                    android:text="@string/raws_no_history_site_compact" android:textSize="16sp"
+-                    android:maxLines="1" android:ellipsize="end"
+-                    android:textColor="@color/raws_shields_text" android:minHeight="48dp"
+-                    android:paddingStart="16dp" android:paddingEnd="96dp"
+-                    android:paddingVertical="4dp" android:importantForAccessibility="no" />
+-                <com.google.android.material.materialswitch.MaterialSwitch
+-                    android:id="@+id/raws_shields_no_history"
+-                    style="@style/Widget.Sandium.ShieldsSwitch"
+-                    android:layout_width="match_parent" android:layout_height="match_parent"
+-                    android:minHeight="48dp" android:paddingHorizontal="16dp"
+-                    android:paddingVertical="4dp"
+-                    android:contentDescription="@string/raws_no_history_site_title" />
+-            </FrameLayout>
+-            <View android:id="@+id/raws_shields_no_history_divider"
+-                android:layout_width="match_parent" android:layout_height="1dp"
+-                android:layout_marginHorizontal="16dp"
+-                android:background="@color/raws_shields_divider"
+-                android:importantForAccessibility="no" android:visibility="gone" />
+-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_shred" android:textSize="16sp" android:textColor="@color/raws_shields_disabled" android:enabled="false" android:clickable="false" android:focusable="false" android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:id="@+id/raws_shields_shred" />
+         </LinearLayout>
+-        <LinearLayout android:id="@+id/raws_group_dns" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" android:background="@drawable/raws_frozen_shields_card" android:clipToOutline="true">
+-            <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingVertical="8dp">
+-                <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_secure_dns_title" android:textColor="@color/raws_shields_text" android:textSize="16sp" />
+-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_shields_dns_global" android:textColor="@color/raws_shields_secondary" android:textSize="12sp" />
++        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/raws_group_cookies" android:background="@drawable/raws_lens_section" android:padding="6dp" android:layout_marginTop="7dp">
++            <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:text="@string/raws_lens_privacy" android:drawableStart="@drawable/raws_lens_lock" android:drawablePadding="8dp" android:minHeight="26dp" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" />
++            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp" android:baselineAligned="false" android:tag="raws_lens_pair">
++                <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:id="@+id/raws_shields_cookie_control" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_cookie" android:drawablePadding="6dp" android:text="@string/raws_cookie_control" android:maxLines="2" android:ellipsize="end" android:enabled="true" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" />
++                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:layout_marginStart="5dp" android:id="@+id/raws_shields_fingerprint_row" android:visibility="gone">
++                    <Button android:textColor="@color/raws_shields_text" android:textSize="14sp" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="0dp" android:id="@+id/raws_shields_fingerprint" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_finger" android:drawablePadding="6dp" android:text="@string/raws_fingerprint_title" android:maxLines="2" android:ellipsize="end" android:enabled="true" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" android:textAllCaps="false" android:minWidth="0dp" android:stateListAnimator="@null" android:fontFamily="sans-serif" android:letterSpacing="0" style="?android:attr/borderlessButtonStyle" />
+                 </LinearLayout>
+-                <Button style="?android:attr/borderlessButtonStyle" android:id="@+id/raws_global_shield_dns_picker" android:layout_width="112dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:background="@drawable/raws_frozen_shields_dns_picker" android:gravity="center" android:textColor="@color/raws_shields_text" android:textSize="14sp" android:paddingHorizontal="10dp" android:maxLines="1" android:ellipsize="end" android:textAllCaps="false" android:minWidth="0dp" />
+             </LinearLayout>
++            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="4dp" android:background="@drawable/raws_lens_tile" android:clipToOutline="true" android:visibility="gone" android:id="@+id/raws_shields_no_history_row">
++                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="47dp" android:paddingVertical="4dp" android:gravity="center_vertical" android:importantForAccessibility="noHideDescendants">
++                    <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:id="@+id/raws_shields_no_history_label" android:text="@string/raws_no_history_site_compact" android:drawableStart="@drawable/raws_lens_history" android:drawablePadding="6dp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                    <TextView android:textSize="11sp" android:textColor="@color/raws_shields_secondary" android:id="@+id/raws_lens_history_state" android:paddingStart="25dp" android:maxLines="1" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content" />
++                </LinearLayout>
++                <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/raws_shields_no_history" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="48dp" android:gravity="start|center_vertical" android:paddingEnd="7dp" android:paddingStart="7dp" android:enabled="false" android:alpha="0.55" android:contentDescription="@string/raws_no_history_site_compact" android:foreground="?android:attr/selectableItemBackground" style="@style/Widget.Sandium.ShieldsSwitch" />
++            </FrameLayout>
++            <TextView android:textSize="14sp" android:textColor="@color/raws_lens_danger" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="4dp" android:id="@+id/raws_shields_shred" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_danger_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_trash" android:drawablePadding="6dp" android:text="@string/raws_lens_clear_site_data" android:maxLines="2" android:ellipsize="end" android:enabled="false" android:visibility="visible" />
+         </LinearLayout>
+-        <TextView android:id="@+id/raws_global_shield_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="8dp" android:gravity="center" android:text="@string/raws_ui_unknown" android:textSize="12sp" android:textColor="@color/raws_shields_secondary" />
+-        <LinearLayout android:id="@+id/raws_shields_native_count_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="6dp" android:visibility="gone">
+-            <TextView android:id="@+id/raws_shields_network_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="12sp" android:textColor="#A8E6A3" android:visibility="gone" />
++        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/raws_group_dns" android:background="@drawable/raws_lens_section" android:padding="6dp" android:layout_marginTop="7dp">
++            <TextView android:textSize="14sp" android:textColor="@color/raws_shields_text" android:text="@string/raws_lens_connection" android:drawableStart="@drawable/raws_lens_wifi" android:drawablePadding="8dp" android:minHeight="26dp" android:gravity="center_vertical" android:paddingHorizontal="4dp" android:fontFamily="sans-serif-medium" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" />
++            <Button android:textColor="@color/raws_shields_text" android:textSize="14sp" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="4dp" android:id="@+id/raws_global_shield_dns_picker" android:gravity="start|center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_dns" android:drawablePadding="6dp" android:text="@string/settings_secure_dns_title" android:maxLines="2" android:ellipsize="end" android:enabled="true" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" android:textAllCaps="false" android:minWidth="0dp" android:stateListAnimator="@null" android:fontFamily="sans-serif" android:letterSpacing="0" style="?android:attr/borderlessButtonStyle" />
+         </LinearLayout>
+-        <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.Sandium.ShieldsSwitch" android:id="@+id/raws_shields_private_ads" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/raws_private_ads_title" android:textColor="@color/raws_shields_text" android:visibility="gone" android:enabled="false" android:minHeight="48dp" android:paddingHorizontal="16dp" />
++        <TextView android:id="@+id/raws_global_shield_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="8dp" android:gravity="center" android:text="@string/raws_ui_unknown" android:textSize="12sp" android:textColor="@color/raws_shields_secondary" />
+         <Button android:id="@+id/raws_global_shield_settings" style="?android:attr/borderlessButtonStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:gravity="start|center_vertical" android:text="@string/raws_global_shield_settings" />
+     </LinearLayout>
+ </ScrollView>
+diff --git a/chrome/android/java/res/values/raws_lens_palette.xml b/chrome/android/java/res/values/raws_lens_palette.xml
+new file mode 100644
+index 0000000..e37dfea
+--- /dev/null
++++ b/chrome/android/java/res/values/raws_lens_palette.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="raws_lens_section">#F0F2F6</color>
++    <color name="raws_lens_section_edge">#D5DBE4</color>
++    <color name="raws_lens_tile">#FFFFFF</color>
++    <color name="raws_lens_tile_edge">#DFE4EB</color>
++    <color name="raws_lens_handle">#8B939E</color>
++    <color name="raws_lens_danger">#9E2931</color>
++    <color name="raws_lens_danger_fill">#FFF0F0</color>
++    <color name="raws_lens_danger_edge">#EDC1C4</color>
++</resources>
+diff --git a/chrome/android/java/res/values/raws_lens_strings.xml b/chrome/android/java/res/values/raws_lens_strings.xml
+new file mode 100644
+index 0000000..49f7a5f
+--- /dev/null
++++ b/chrome/android/java/res/values/raws_lens_strings.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="raws_lens_blocking">Blocking</string>
++    <string name="raws_lens_appearance">Appearance</string>
++    <string name="raws_lens_privacy">Privacy</string>
++    <string name="raws_lens_connection">Connection</string>
++    <string name="raws_lens_site_controls">Site controls</string>
++    <string name="raws_lens_ublock_title">uBlock Origin</string>
++    <string name="raws_lens_block_elements">Block elements</string>
++    <string name="raws_lens_restore_elements">Restore elements</string>
++    <string name="raws_lens_native_blocker">Sandium ad blocker</string>
++    <string name="raws_lens_unavailable">Unavailable</string>
++    <string name="raws_lens_dns_summary">%1$s · All sites</string>
++    <string name="raws_lens_clear_site_data">Clear site data</string>
++    <string name="raws_lens_title">Sandium Lens</string>
++</resources>
+diff --git a/chrome/android/java/res/values-night/raws_lens_palette.xml b/chrome/android/java/res/values-night/raws_lens_palette.xml
+new file mode 100644
+index 0000000..54a0dec
+--- /dev/null
++++ b/chrome/android/java/res/values-night/raws_lens_palette.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="raws_lens_section">#17191E</color>
++    <color name="raws_lens_section_edge">#393B43</color>
++    <color name="raws_lens_tile">#22242A</color>
++    <color name="raws_lens_tile_edge">#30323A</color>
++    <color name="raws_lens_handle">#838690</color>
++    <color name="raws_lens_danger">#FFA9AD</color>
++    <color name="raws_lens_danger_fill">#342326</color>
++    <color name="raws_lens_danger_edge">#613B40</color>
++</resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+index e253cf4..8d0a852 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -16,6 +16,10 @@ import android.graphics.drawable.RippleDrawable;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.os.SystemClock;
++import android.text.SpannableString;
++import android.text.Spanned;
++import android.text.style.ForegroundColorSpan;
++import android.text.style.RelativeSizeSpan;
+ import android.view.Gravity;
+ import android.view.LayoutInflater;
+ import android.view.View;
+@@ -124,6 +128,13 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         mCommittedSiteUrl = scoped ? committed : null;
+         mContent = (ScrollView) LayoutInflater.from(context).inflate(
+                 R.layout.raws_global_shield_sheet, null);
++        adaptLensTileRows(context);
++        if (scoped) {
++            TextView site = mContent.findViewById(R.id.raws_lens_site_host);
++            site.setText(committed.getHost());
++            site.setVisibility(View.VISIBLE);
++        }
++        renderLensNativeBlocker(false, false);
+         android.widget.ImageView mark =
+                 mContent.findViewById(R.id.raws_frozen_shields_header_mark);
+         mHeaderTracer = new SandiumBalancedTracer(mark,
+@@ -173,11 +184,68 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         });
+     }
+ 
++    private void adaptLensTileRows(Context context) {
++        Configuration config = context.getResources().getConfiguration();
++        if (config.screenWidthDp >= 340 && config.fontScale <= 1.25f) return;
++        LinearLayout body = (LinearLayout) mContent.getChildAt(0);
++        float density = context.getResources().getDisplayMetrics().density;
++        for (int i = 0; i < body.getChildCount(); i++) {
++            if (!(body.getChildAt(i) instanceof LinearLayout section)) continue;
++            for (int row = 0; row < section.getChildCount(); row++) {
++                if (!(section.getChildAt(row) instanceof LinearLayout pair)
++                        || !"raws_lens_pair".equals(pair.getTag())) {
++                    continue;
++                }
++                pair.setOrientation(LinearLayout.VERTICAL);
++                for (int tile = 0; tile < pair.getChildCount(); tile++) {
++                    View item = pair.getChildAt(tile);
++                    var params = (LinearLayout.LayoutParams) item.getLayoutParams();
++                    params.width = ViewGroup.LayoutParams.MATCH_PARENT;
++                    params.weight = 0;
++                    params.setMarginStart(0);
++                    params.topMargin = tile == 0 ? 0 : Math.round(4f * density);
++                    item.setLayoutParams(params);
++                }
++            }
++        }
++    }
++
++    private static void setLensTileText(TextView tile, int titleId, CharSequence detail) {
++        Context context = tile.getContext();
++        String prefix = context.getString(titleId) + "\n";
++        var text = new SpannableString(prefix + detail);
++        text.setSpan(new RelativeSizeSpan(.80f), prefix.length(), text.length(),
++                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        text.setSpan(new ForegroundColorSpan(context.getColor(R.color.raws_shields_secondary)),
++                prefix.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        tile.setText(text);
++    }
++
++    private void renderLensNativeBlocker(boolean editable, boolean available) {
++        SwitchCompat toggle = mContent.findViewById(R.id.raws_shields_ads);
++        TextView label = mContent.findViewById(R.id.raws_shields_ads_label);
++        TextView state = mContent.findViewById(R.id.raws_lens_native_state);
++        label.setCompoundDrawablesRelativeWithIntrinsicBounds(available
++                ? R.drawable.raws_lens_shield : R.drawable.raws_lens_unavailable, 0, 0, 0);
++        state.setText(available ? (toggle.isChecked() ? R.string.raws_fingerprint_state_on
++                : R.string.raws_fingerprint_state_off) : R.string.raws_lens_unavailable);
++        // Only the switch speaks while editable. Preserve an accessible status if not editable.
++        toggle.setVisibility(editable ? View.VISIBLE : View.INVISIBLE);
++        View copy = (View) label.getParent();
++        float density = label.getResources().getDisplayMetrics().density;
++        copy.setPaddingRelative(copy.getPaddingStart(), copy.getPaddingTop(),
++                Math.round((editable ? 52f : 8f) * density), copy.getPaddingBottom());
++        copy.setImportantForAccessibility(editable ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
++                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
++    }
++
+     private void refreshDnsProvider(Button dns) {
+         Context context = dns.getContext();
+-        dns.setText(SecureDnsSettings.getInlineProviderLabel(context));
++        CharSequence provider = SecureDnsSettings.getInlineProviderLabel(context);
++        setLensTileText(dns, R.string.settings_secure_dns_title,
++                context.getString(R.string.raws_lens_dns_summary, provider));
+         dns.setContentDescription(context.getString(
+-                R.string.raws_shields_dns_button_description, dns.getText()));
++                R.string.raws_shields_dns_button_description, provider));
+     }
+ 
+     private void showDnsProviderDialog(Button dns) {
+@@ -462,7 +530,7 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         SwitchCompat toggle = mContent.findViewById(R.id.raws_shields_no_history);
+         TextView label = mContent.findViewById(R.id.raws_shields_no_history_label);
+         mContent.findViewById(R.id.raws_shields_no_history_row).setVisibility(View.VISIBLE);
+-        mContent.findViewById(R.id.raws_shields_no_history_divider).setVisibility(View.VISIBLE);
++        TextView state = mContent.findViewById(R.id.raws_lens_history_state);
+         Runnable render = () -> {
+             boolean global = prefs.getBoolean(globalPref);
+             boolean local = java.util.Arrays.asList(prefs.getString(hostsPref).split("\n"))
+@@ -474,6 +542,8 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+             label.setText(R.string.raws_no_history_site_compact);
+             toggle.setContentDescription(titleText);
+             toggle.setChecked(global || local);
++            state.setText(global || local ? R.string.raws_fingerprint_state_on
++                    : R.string.raws_fingerprint_state_off);
+             renderSiteSwitchEditability(toggle, R.id.raws_shields_no_history_label,
+                     !global && stillOwnsSite());
+         };
+@@ -527,10 +597,11 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+             int rule = selectedRule.getAsInt();
+             boolean enabled = rule == 1
+                     || (rule == 0 && prefs.getBoolean("raws.fingerprint.enabled"));
+-            state.setText(enabled ? R.string.raws_fingerprint_state_on
+-                                  : R.string.raws_fingerprint_state_off);
++            String effective = state.getContext().getString(enabled
++                    ? R.string.raws_fingerprint_state_on : R.string.raws_fingerprint_state_off);
++            setLensTileText(state, R.string.raws_fingerprint_title, effective);
+             state.setContentDescription(state.getContext().getString(
+-                    R.string.raws_fingerprint_lens_summary, state.getText()));
++                    R.string.raws_fingerprint_lens_summary, effective));
+         };
+         updateRow.run();
+         state.setOnClickListener(view -> {
+@@ -598,7 +669,6 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+     private void configureClearSiteData() {
+         if (!canClearSiteData()) return;
+         mClearSiteData.setEnabled(true);
+-        mClearSiteData.setTextColor(mContent.getContext().getColor(R.color.raws_shields_text));
+         mClearSiteData.setFocusable(true);
+         mClearSiteData.setOnClickListener(view -> confirmClearSiteData());
+     }
+@@ -910,6 +980,7 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+                 && RawsProtectionCopy.adFilteringPhase() == RawsProtectionCopy.AD_FILTER_READY;
+         row.setChecked(global == 1 && state == 1);
+         renderSiteSwitchEditability(row, R.id.raws_shields_ads_label, editable);
++        renderLensNativeBlocker(editable, global >= 0 && state >= 0);
+         status.setText(global == 0 ? R.string.raws_global_ads_off
+                 : global < 0 ? R.string.raws_ui_unknown
+                 : state == 0 ? R.string.raws_shields_site_ads_off
+@@ -992,7 +1063,8 @@ public final class RawsGlobalShieldSheet implements BottomSheetContent {
+         mContent.findViewById(R.id.raws_shields_ublock_may_still_block).setVisibility(View.VISIBLE);
+         TextView row = mContent.findViewById(R.id.raws_shields_ublock_site_controls);
+         row.setVisibility(View.VISIBLE);
+-        mContent.findViewById(R.id.raws_shields_ublock_divider).setVisibility(View.VISIBLE);
++        setLensTileText(row, R.string.raws_lens_ublock_title,
++                row.getContext().getString(R.string.raws_lens_site_controls));
+         row.setOnClickListener(view -> {
+             if (!isCurrent() || !stillOwnsSite() || !ElementAction.isResumed(activity)
+                     || !extensions.canOpenRawSUblockSiteControls(tab)) {
