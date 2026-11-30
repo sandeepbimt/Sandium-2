@@ -95,7 +95,7 @@ diff --git a/content/public/browser/web_contents.h b/content/public/browser/web_
  
 +  // Unlike the active video query, this recognizes a tracked fullscreen
 +  // player while paused and before its first displayed frame.
-+  virtual bool HasRawSConfirmedFullscreenVideo() { return false; }
++  virtual bool HasRawSConfirmedFullscreenVideo();
 +
    // Serialise this object into a trace.
    virtual void WriteIntoTrace(perfetto::TracedValue context) = 0;
@@ -114,10 +114,14 @@ diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -3276,6 +3276,10 @@
+@@ -3276,6 +3276,14 @@
           media_web_contents_observer_->HasActiveEffectivelyFullscreenVideo();
  }
  
++bool WebContents::HasRawSConfirmedFullscreenVideo() {
++  return false;
++}
++
 +bool WebContentsImpl::HasRawSConfirmedFullscreenVideo() {
 +  return media_web_contents_observer_->GetRawSFullscreenMediaPlayer().has_value();
 +}

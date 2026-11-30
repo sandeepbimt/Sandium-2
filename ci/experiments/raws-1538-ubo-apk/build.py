@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'b52b4749a4d9ee397dc1918678dd464cc14d490f'
+PARENT = '5745926e8d2fe2a980d13bb6361dac49795790a3'
 COMPLETED_PRODUCER = '38d804d4975e50e0df68253346d85a8ce86f3a02'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6478510113
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '617eb151fe257d19748344f79fa6d6cb2cb02d69abdad1c4ad0a2fbaac75235d'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~55') != BASE):
+            or git(ROOT,'rev-parse','HEAD~56') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -266,7 +266,7 @@ def compile_apk():
         ('raws-home-wallpaper-light-mode.patch', '8c1c8bf3ef2e000c375bd10d95413d1b1bf165c7a258451d0dfdd2e3b38b5c4c'),
         ('raws-pinned-shortcut-icon-after-history-delete.patch', 'a90460db72f8e0645a222dcad92c2ab880e6115bf5e8821d579f8ed9ec2653bf'),
         ('raws-fullscreen-center-tap-toggle.patch', '9caa89aafc845716b3a338cdf8dad6280a95bedd06e1f0c7b0ecf87366424732'),
-        ('raws-paused-fullscreen-video-exit-tip.patch', '64704fc1254d99c2cf9d16a735c41663c6ffbfdd0d621bd83ced24cdd7d5b462'),
+        ('raws-paused-fullscreen-video-exit-tip.patch', '8659f2b3a54dc76a0f6aed8bc56c4e83bd7824f40d34ef332f02f25b28896095'),
         ('raws-fullscreen-event-driven-exit-tip.patch', 'eca7b008d9c2d8c0024ec21669f0c655e214683942edb4c346e9131cb8e315a5'),
         ('raws-drag-seek-position-and-duration.patch', 'b6c16afad08898b179aecea7deb14d2f8fab158c27fde47cbc5de323469ce5ab'),
         ('raws-frosted-blue-video-chrome.patch', '871e824f9eb8a2b66694bf1deca1f95a330e6b598aab0fa5d1d395a999509300'),
