@@ -114,19 +114,3 @@
    // CustomLinksManager implementation.
    void SetManualLinksOnly() override;
    bool Initialize(const NTPTilesVector& tiles) override;
---- a/chrome/browser/ntp_tiles/BUILD.gn
-+++ b/chrome/browser/ntp_tiles/BUILD.gn
-@@ -35,6 +35,12 @@ source_set("impl") {
-     "//ui/webui:buildflags",
-   ]
-   if (is_android) {
--    deps += [ "//chrome/browser/flags:flags_android" ]
-+    deps += [
-+      "//chrome/browser/content_settings:content_settings_factory",
-+      "//chrome/browser/flags:flags_android",
-+      "//components/content_settings/core/browser",
-+      "//components/content_settings/core/common",
-+      "//url",
-+    ]
-   }
- }

@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '8b1f918ae36545a73c971dd1b7c1304444c75628'
+PARENT = '478746624195acc2fc77662b197389ab4e3dc6c0'
 COMPLETED_PRODUCER = '8b1f918ae36545a73c971dd1b7c1304444c75628'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6485717168
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '0eb8eaf91f9b95d4bd59ee9683497133e41b9ceb87c68c1b670b0b75965343a1'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~68') != BASE):
+            or git(ROOT,'rev-parse','HEAD~69') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -307,7 +307,7 @@ def compile_apk():
     for name, digest in (
         ('raws-extension-full-row-tap.patch', 'b72eddbecdd73069c950a0a23e2586519959d209dea5807f02b66da5b754e915'),
         ('raws-android-google-autofill.patch', '6402df397a9764c79bf6bf0a378de1363257ae1a4e1c04a17e2d5a798abca750'),
-        ('raws-home-default-shortcuts-and-desktop.patch', '3a8c6255afd1ecbd9e641831096671f942c44bd477f023bb4d5b68147cad9660'),
+        ('raws-home-default-shortcuts-and-desktop.patch', 'b0dd7dc0e378a237c3b4882b506d249fba55269cbb951bdee771197ebdff296a'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
@@ -315,6 +315,7 @@ def compile_apk():
         git(src,'apply','--check','--whitespace=error',str(patch))
         git(src,'apply','--whitespace=error',str(patch))
     for name, digest in (
+        ('stage_home_shortcut_gn.py', '035b85ea25b2f8ba725c7ca822330acc2629c7a20f1c741a8f0b2bad87aa4dc4'),
         ('stage_open_links.py', '96324fb56228bf843f711a415174280bc5f3ef949a0d0936276caec6920fb8d4'),
         ('stage_autofill_settings.py', '3d412ea56576220a9b42f85e6ddc6b20222944eb4dd5910f3ec9fe5b64ed5666'),
         ('stage_lens_header.py', '6e44c0ef5eb0027ed34624ebfac2fefaa1510eb101b7ad8403190dd87fa7e3f8'),
@@ -325,12 +326,14 @@ def compile_apk():
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
+    from stage_home_shortcut_gn import stage as stage_home_gn
     from stage_open_links import stage as stage_app_links
     from stage_autofill_settings import stage as stage_autofill
     from stage_lens_header import stage as stage_lens_header
     from stage_menu_lens_boxes import stage as stage_menu_boxes
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
+    stage_home_gn(src)
     stage_welcome_ubo(src)
     stage_app_links(src)
     stage_autofill(src)
