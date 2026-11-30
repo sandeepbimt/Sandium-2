@@ -1,0 +1,815 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -49,7 +49,6 @@
+     private final boolean mRecentTabs;
+     private final boolean mReadOnlyPrivateMenu;
+     private static final int PAGE_SIZE = 8;
+-    private static final int EDITOR_AVAILABLE_ROWS = 4;
+     private static final int ALL_MENU_ACTION_ROWS = 5;
+     private static final int PANEL_RADIUS_DP = 28;
+     private static final int PANEL_INSET_DP = 12;
+@@ -78,16 +77,9 @@
+     private SandiumMenuState mSaved;
+     private SandiumMenuState mDraft;
+     private boolean mWriteInFlight;
+-    private int mPage;
+     private int mRenderedScreen = -1;
+-    private int mRenderedPage = -1;
+     private View mMotionPanel;
+-    private FrameLayout mPageViewport;
+-    private View mPageContent;
+-    private View mOutgoingPage;
+-    private android.animation.ValueAnimator mPageAnimator;
+-    private int mPageMotionGeneration;
+-    // Match BottomSheetMediator's expand/shrink motion, never the horizontal pager.
++    // Match BottomSheetMediator's expand/shrink motion, for sheet entry and exit.
+     private static final int PANEL_ENTER_MS = 350;
+     private static final int PANEL_EXIT_MS = 250;
+     private android.animation.ValueAnimator mPanelAnimator;
+@@ -95,11 +87,6 @@
+     private View mPendingNativeExit;
+     private float mPanelOffset;
+     private boolean mNativeVisible;
+-    private final PageSwipe mPageSwipe = new PageSwipe();
+-    private android.view.VelocityTracker mSwipeVelocity;
+-    private View mPageGestureArea;
+-    private android.widget.HorizontalScrollView mPagerScroll;
+-    private boolean mPagerDragReplay;
+     private String mDragging;
+     private final Map<PropertyModel, LazyOneshotSupplier<Drawable>> mRequestedIcons = new java.util.IdentityHashMap<>();
+     private final Set<PropertyModel> mObserved = new HashSet<>();
+@@ -119,40 +106,8 @@
+     private Runnable mNativeReset;
+     private java.util.function.BooleanSupplier mNativeDrillDown;
+     private PendingNativeAction mPendingNativeAction;
+-    private int mDragPageTarget = -1;
+-    private Runnable mDragPageTask;
+-    private final List<View> mPagerTargets = new ArrayList<>();
+-    private android.view.TouchDelegate mPagerTouchDelegate;
+-    private MotionEvent mPagerDelegateDown;
+-    private boolean mPagerSequenceOwned;
+     private ScrollView mScroll;
+     private LinearLayout mHeading, mBody;
+-
+-    /** Direction lock shared by the quick pages and editor; independent of Android views. */
+-    private static final class PageSwipe {
+-        float downX, downY;
+-        boolean eligible, captured;
+-        void begin(float x, float y, boolean inside) {
+-            downX = x; downY = y; eligible = inside; captured = false;
+-        }
+-        boolean move(float x, float y, float slop) {
+-            if (!eligible || captured) return captured;
+-            float dx = Math.abs(x - downX), dy = Math.abs(y - downY);
+-            if (dy > slop && dy >= dx) eligible = false;
+-            else if (dx > slop && dx > dy) captured = true;
+-            return captured;
+-        }
+-        int finish(float x, float velocity, float slop, float minFling) {
+-            float dx = x - downX;
+-            boolean fling = Math.abs(dx) > slop && Math.abs(velocity) >= minFling
+-                    && Math.signum(dx) == Math.signum(velocity);
+-            int direction = eligible && captured && (Math.abs(dx) > 2 * slop || fling)
+-                    ? (dx < 0 ? 1 : -1) : 0;
+-            cancel();
+-            return direction;
+-        }
+-        void cancel() { eligible = false; captured = false; }
+-    }
+ 
+     private static final class Entry {
+         final PropertyModel model;
+@@ -223,15 +178,13 @@
+         if (!mRefreshPending) { mRefreshPending = true; post(mRefreshTask); }
+     }
+     @Override protected void onDetachedFromWindow() {
+-        clearPageSwipe();
+-        mPagerTargets.clear(); clearPagerTouchDelegate(); mPagerSequenceOwned = false;
+-        cancelDragPage(); mDragging = null;
++        setEditorDragScroll(0); mDragging = null;
+         for (PropertyModel model : mObserved) model.removeObserver(mObserver);
+         mObserved.clear(); mRequestedIcons.clear(); removeCallbacks(mRefreshTask); mRefreshPending = false;
+         if (mResize != null) removeCallbacks(mResize);
+         clearPendingNativeAction();
+         mPendingNativeExit = null;
+-        finishPanelMotion(); finishPageMotion();
++        finishPanelMotion();
+         super.onDetachedFromWindow();
+     }
+     private void refreshCatalog() {
+@@ -549,7 +502,6 @@
+     private boolean beginEditing() {
+         if (mReadOnlyPrivateMenu || mDraft != null || mWriteInFlight) return false;
+         mDraft = (mAllMenu ? mDirectorySaved : mSaved).copy();
+-        mPage = 0;
+         render();
+         return true;
+     }
+@@ -585,7 +537,6 @@
+     void setNativeDrillDown(java.util.function.BooleanSupplier supplier) { mNativeDrillDown = supplier; }
+     void setNativeReset(Runnable reset) { mNativeReset = reset; }
+     void setResizeListener(Runnable resize) { mResize = resize; }
+-    private int pagerHeight() { return quickPageCount() > 1 ? dp(32) : 0; }
+ 
+     private boolean isCompactMenu() {
+         return !mAllMenu && mDraft == null && !mNativeVisible;
+@@ -636,6 +587,8 @@
+         int fallback = showsOriginalControlsInHeader() ? headingHeight() : 0;
+         return dp(PANEL_BOTTOM_DP) + headingHeight() + cardSpacing + fallback;
+     }
++    private int gridRows(int count) { return (count + columns() - 1) / columns(); }
++
+     private int allMenuActionRows() {
+         // Reserve five full rows even on pages with fewer applicable actions. Never
+         // truncate a conditional action if a future catalog needs more than five.
+@@ -656,12 +609,10 @@
+         int rows = (LIBRARY.length + columns() - 1) / columns()
+                 + (PAGE_SIZE + columns() - 1) / columns();
+         if (mDraft != null) {
+-            // Editor reserves a complete quick page plus four available-action rows.
+-            // Grow the editor, not the regular menu, and never shrink fonts/touch targets
+-            // to force an impossible fit in a small/landscape/accessibility viewport.
+-            int quickRows = (PAGE_SIZE + columns() - 1) / columns();
+-            int editorHeight = styledHeightWithoutTiles() + 2 * dp(24) + pagerHeight()
+-                    + (quickRows + (mAllMenu ? 0 : EDITOR_AVAILABLE_ROWS)) * tileHeight();
++            int editorRows = mAllMenu ? gridRows(quickKeys().size())
++                    : gridRows(compactEditorKeys().size()) + gridRows(otherEditorKeys().size());
++            int editorHeight = styledHeightWithoutTiles() + dp(mAllMenu ? 24 : 48)
++                    + editorRows * tileHeight();
+             return Math.max(1, Math.min(available, editorHeight));
+         }
+         return Math.max(1, Math.min(available,
+@@ -788,71 +739,10 @@
+         if (target != null) target.setTranslationY(mPanelOffset * getHeight());
+     }
+ 
+-    private void finishPageMotion() {
+-        ++mPageMotionGeneration;
+-        if (mPageAnimator != null) { mPageAnimator.cancel(); mPageAnimator = null; }
+-        if (mPageContent != null) mPageContent.setTranslationX(0f);
+-        if (mOutgoingPage != null && mOutgoingPage.getParent() instanceof ViewGroup) {
+-            ((ViewGroup) mOutgoingPage.getParent()).removeView(mOutgoingPage);
+-        }
+-        mOutgoingPage = null;
+-    }
+-
+-    private void slidePage(View oldPage, int direction) {
+-        if (oldPage == null || mPageContent == null || mPageViewport == null
+-                || oldPage.getWidth() <= 0 || mDragging != null || !isAttachedToWindow()
+-                || org.chromium.base.SysUtils.isLowEndDevice()
+-                || !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+-        if (oldPage.getParent() instanceof ViewGroup) {
+-            ((ViewGroup) oldPage.getParent()).removeView(oldPage);
+-        }
+-        // Retain the outgoing grid until the incoming grid settles; fixed header never moves.
+-        disableTree(oldPage);
+-        oldPage.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+-        mOutgoingPage = oldPage;
+-        FrameLayout viewport = mPageViewport;
+-        View incoming = mPageContent;
+-        viewport.addView(oldPage, 0, new FrameLayout.LayoutParams(-1, -2));
+-        int sign = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -direction : direction;
+-        // Use the previous grid's actual width. Keep it for the first painted
+-        // frame and the animation so the gutter cannot cause a one-frame jump.
+-        float width = oldPage.getWidth();
+-        incoming.setTranslationX(sign * width);
+-        int generation = mPageMotionGeneration;
+-        viewport.post(() -> {
+-            if (generation != mPageMotionGeneration || viewport != mPageViewport
+-                    || !viewport.isAttachedToWindow()) return;
+-            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+-                finishPageMotion(); return;
+-            }
+-            mPageAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+-            mPageAnimator.setDuration(180);
+-            mPageAnimator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN_INTERPOLATOR);
+-            mPageAnimator.addUpdateListener(animation -> {
+-                if (generation != mPageMotionGeneration || mPageAnimator != animation) return;
+-                float progress = (float) animation.getAnimatedValue();
+-                incoming.setTranslationX(sign * width * (1f - progress));
+-                oldPage.setTranslationX(-sign * width * progress);
+-            });
+-            mPageAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+-                @Override public void onAnimationEnd(android.animation.Animator animation) {
+-                    if (generation == mPageMotionGeneration) finishPageMotion();
+-                }
+-            });
+-            mPageAnimator.start();
+-        });
+-    }
+-
+     private void render() {
+         // Animate only actual navigation, never network/model updates or drag reorders.
+         int screen = mDraft != null ? 2 : mAllMenu ? 1 : 0;
+ 
+-        int pageDirection = Integer.compare(mPage, mRenderedPage);
+-        boolean pageTransition = mRenderedScreen == screen && mRenderedPage >= 0
+-                && mPage != mRenderedPage && !mNativeVisible && mDragging == null;
+-        finishPageMotion();
+-        View oldPage = pageTransition ? mPageContent : null;
+-        mPageViewport = null; mPageContent = null;
+         boolean transition = mRenderedScreen != -1
+                 && (screen != mRenderedScreen || mNativeVisible);
+         boolean directoryTransition = !mNativeVisible
+@@ -861,10 +751,9 @@
+         boolean closing = mNativeVisible || screen < mRenderedScreen;
+         View outgoing = transition && closing && !directoryTransition ? mMotionPanel : null;
+         if (directoryTransition) finishPanelMotion();
+-        mRenderedScreen = screen; mRenderedPage = mPage;
++        mRenderedScreen = screen;
+         clearPendingNativeAction();
+-        mPagerTargets.clear(); clearPagerTouchDelegate();
+-        removeAllViews(); mNativeVisible = false; mPageGestureArea = null; mPagerScroll = null;
++        removeAllViews(); mNativeVisible = false;
+         LinearLayout panel = column();
+         stylePanelSurface(panel);
+         panel.setPaddingRelative(dp(PANEL_INSET_DP), 0, dp(PANEL_INSET_DP), dp(PANEL_BOTTOM_DP));
+@@ -981,96 +870,19 @@
+             if (directoryTransition) revealMenuActions(actionsGroup, false);
+             return;
+         }
+-        mPageGestureArea = actionsGroup;
+-        List<String> visible = quickKeys();
+-        int pages = quickPageCount();
+-        mPage = Math.max(0, Math.min(mPage, pages - 1));
+-        { // Paged menu/editor share exactly the same indicator geometry.
+-            FrameLayout viewport = new FrameLayout(getContext());
+-            viewport.setClipChildren(true); viewport.setClipToPadding(true);
+-            // A sparse final page must not pull the editor's available-actions region upward.
+-            viewport.setMinimumHeight(((PAGE_SIZE + columns() - 1) / columns()) * tileHeight());
+-            LinearLayout pageGrid = column();
+-            grid(pageGrid, visible.subList(mPage * PAGE_SIZE, Math.min(visible.size(), (mPage + 1) * PAGE_SIZE)), false);
+-            viewport.addView(pageGrid, new FrameLayout.LayoutParams(-1, -2));
+-            actionsGroup.addView(viewport);
+-            mPageViewport = viewport; mPageContent = pageGrid;
+-            if (pageTransition) slidePage(oldPage, pageDirection);
+-            if (pages > 1) {
+-                LinearLayout pager = row(); pager.setGravity(Gravity.CENTER);
+-                // 32dp visual band + 16dp downward touch extension in existing whitespace.
+-                // No extension into the action row above; preserve direct tap and range actions.
+-                pager.setFocusable(true);
+-                pager.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+-                pager.setTag("pager");
+-                pager.setContentDescription(s(R.string.sandium_menu_page_description, mPage + 1, pages));
+-                pager.setMinimumWidth(dp(48));
+-                pager.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+-                    @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+-                        super.onInitializeAccessibilityNodeInfo(host, info);
+-                        info.setClassName("android.widget.SeekBar");
+-                        android.graphics.Rect bounds = new android.graphics.Rect();
+-                        info.getBoundsInScreen(bounds);
+-                        int[] panelOrigin = new int[2];
+-                        SandiumPagedMenu.this.getLocationOnScreen(panelOrigin);
+-                        bounds.bottom = Math.min(panelOrigin[1] + SandiumPagedMenu.this.getHeight(),
+-                                bounds.bottom + dp(16));
+-                        info.setBoundsInScreen(bounds);
+-                        info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+-                                AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0, pages - 1, mPage));
+-                        info.setScrollable(pages > 1);
+-                        if (mPage > 0) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+-                        if (mPage + 1 < pages) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+-                    }
+-                    @Override public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD && mPage + 1 < pages) { page(1); return true; }
+-                        if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD && mPage > 0) { page(-1); return true; }
+-                        return super.performAccessibilityAction(host, action, args);
+-                    }
+-                });
+-                pager.setOnKeyListener((v, code, event) -> {
+-                    if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+-                    int direction = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? -1
+-                            : code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
+-                    if (direction == 0) return false;
+-                    if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) direction = -direction;
+-                    page(direction); return true;
+-                });
+-                for (int i = 0; i < pages; i++) {
+-                    final int destination = i;
+-                    FrameLayout target = new FrameLayout(getContext());
+-                    target.setClickable(true);
+-                    target.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+-                    bindPressFeedback(target);
+-                    target.setTag("page:" + i);
+-                    target.setSelected(i == mPage);
+-                    target.setOnClickListener(v -> page(destination - mPage));
+-                    View mark = new View(getContext());
+-                    mark.setBackground(shape(i == mPage ? mAccentColor : mDividerColor, 2));
+-                    mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+-                    target.addView(mark, new FrameLayout.LayoutParams(dp(20), dp(3), Gravity.CENTER));
+-                    pager.addView(target, new LinearLayout.LayoutParams(dp(28), dp(32)));
+-                    mPagerTargets.add(target);
+-                }
+-                // Horizontal scrolling keeps every page selector accessible for large customized menus.
+-                android.widget.HorizontalScrollView pagerScroll = new android.widget.HorizontalScrollView(getContext());
+-                mPagerScroll = pagerScroll;
+-                pagerScroll.setHorizontalScrollBarEnabled(false); pagerScroll.setFillViewport(true);
+-                pagerScroll.addView(pager);
+-                actionsGroup.addView(pagerScroll);
+-            }
+-        }
+-        if (mDraft != null && !mAllMenu) {
++        if (mAllMenu) {
++            grid(actionsGroup, quickKeys(), false);
++            return;
++        }
++        grid(actionsGroup, compactEditorKeys(), false);
++        List<String> other = otherEditorKeys();
++        if (!other.isEmpty()) {
+             LinearLayout availableGroup = group(body);
+-            TextView availableTitle = text(s(R.string.sandium_menu_available), 12, mSecondaryTextColor);
+-            availableTitle.setMinHeight(dp(24));
+-            availableTitle.setGravity(Gravity.CENTER);
+-            availableTitle.setPadding(dp(4), 0, dp(4), 0);
+-            availableGroup.addView(availableTitle);
+-            LinearLayout availableGrid = column();
+-            availableGrid.setMinimumHeight(EDITOR_AVAILABLE_ROWS * tileHeight());
+-            grid(availableGrid, mDraft.hiddenKeys(editableKeys()), true);
+-            availableGroup.addView(availableGrid);
++            TextView title = text(s(R.string.sandium_menu_available), 12, mSecondaryTextColor);
++            title.setGravity(Gravity.CENTER);
++            title.setMinHeight(dp(24));
++            availableGroup.addView(title);
++            grid(availableGroup, other, true);
+         }
+     }
+ 
+@@ -1092,7 +904,7 @@
+                                     SandiumMenuState.quickDefaultOrder(defaults, mRecentTabs),
+                                     SandiumMenuState.quickDefaultHidden(
+                                             nativeExtrasHidden(), mRecentTabs));
+-                    mPage = 0; render();
++                    render();
+                 }).show();
+     }
+ 
+@@ -1188,14 +1000,16 @@
+             tile.setContentDescription(placeholder
+                     ? s(R.string.raws_parity_menu_unavailable, title(entry)) : title(entry));
+             tile.setAlpha(enabled(entry.model) || mDraft != null ? 1 : .4f);
+-            if (mDraft != null && !library(key)) {
++            if (mDraft != null && !mAllMenu && EXIT.equals(key) && hasFixedExit()) {
++                tile.setEnabled(false);
++            } else if (mDraft != null && !library(key)) {
+                 // A full-size action tile remains the editing target. Tap exposes the
+                 // accessible Add/Remove/Move choices; long press starts direct drag.
+                 tile.setContentDescription(s(available ? R.string.sandium_menu_add_action
+                         : R.string.sandium_menu_edit_action, title(entry)));
+                 if (!mWriteInFlight) {
+                     tile.setOnClickListener(v -> editOptions(key));
+-                    if (!available) bindMove(tile, key);
++                    bindMove(tile, key);
+                 } else {
+                     tile.setEnabled(false);
+                 }
+@@ -1458,10 +1272,9 @@
+ 
+     private void showNative(int row) {
+         boolean opening = !mNativeVisible;
+-        finishPanelMotion(); finishPageMotion(); mMotionPanel = null;
++        finishPanelMotion(); mMotionPanel = null;
+         clearPendingNativeAction();
+         mNativeVisible = true;
+-        mPagerTargets.clear(); clearPagerTouchDelegate();
+         if (mNativeReset != null) mNativeReset.run();
+         removeAllViews();
+         if (mNative.getParent() instanceof ViewGroup) ((ViewGroup) mNative.getParent()).removeView(mNative);
+@@ -1508,21 +1321,25 @@
+         return mAllMenu && mDraft != null ? directoryAvailable() : editableKeys();
+     }
+     private List<String> quickKeys() {
+-        // Saved legacy positions of All menu are ignored, not destructively migrated.
+-        // Preserve every user action's order/hidden state; append product navigation last.
+         List<String> keys = state().visibleKeys(quickAvailable());
+-        if (mDraft == null) {
+-            keys = pinExit(keys);
+-            return keys.subList(0, Math.min(PAGE_SIZE, keys.size()));
+-        }
+-        if (mAllMenu) return keys;
+-        // The legacy fixed directory slot in the editor is presentation only.
+-        List<String> withDirectory = new ArrayList<>(keys);
+-        withDirectory.add(ALL_MENU);
+-        return withDirectory;
+-    }
+-    private int quickPageCount() {
+-        return Math.max(1, (quickKeys().size() + PAGE_SIZE - 1) / PAGE_SIZE);
++        return mDraft == null ? firstQuickSlots(pinExit(keys)) : keys;
++    }
++
++    private static List<String> firstQuickSlots(List<String> keys) {
++        return keys.subList(0, Math.min(PAGE_SIZE, keys.size()));
++    }
++
++    private List<String> compactEditorKeys() {
++        return firstQuickSlots(pinExit(mDraft.visibleKeys(editableKeys())));
++    }
++
++    private List<String> otherEditorKeys() {
++        Set<String> available = editableKeys();
++        Set<String> other = new java.util.LinkedHashSet<>(mDraft.visibleKeys(available));
++        other.addAll(mDraft.hiddenKeys(available));
++        other.addAll(available);
++        other.removeAll(compactEditorKeys());
++        return new ArrayList<>(other);
+     }
+ 
+     private void bindMove(View tile, String key) {
+@@ -1535,29 +1352,6 @@
+         });
+     }
+ 
+-    // Preserve pager accessibility focus only when that pager held it before paging.
+-    @android.annotation.SuppressLint("AccessibilityFocus")
+-    private void page(int direction) {
+-        if (mAllMenu && mDraft == null) return;
+-        int count = quickPageCount();
+-        int next = Math.max(0, Math.min(count - 1, mPage + direction));
+-        if (next == mPage) return;
+-        View focus = findFocus();
+-        View a11yFocus = accessibilityFocus(this);
+-        boolean restoreKeyFocus = focus != null && "pager".equals(focus.getTag());
+-        boolean restoreA11yFocus = a11yFocus != null && "pager".equals(a11yFocus.getTag());
+-        mPage = next; render();
+-        View destination = findViewWithTag("pager");
+-        if (destination != null) {
+-            if (restoreKeyFocus) destination.requestFocus();
+-            if (restoreA11yFocus) destination.performAccessibilityAction(
+-                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+-        }
+-    }
+-    private void cancelDragPage() {
+-        if (mDragPageTask != null) removeCallbacks(mDragPageTask);
+-        mDragPageTask = null; mDragPageTarget = -1;
+-    }
+     private boolean dragHit(View view, float x, float y) {
+         if (view == null || !view.isShown()) return false;
+         android.graphics.Rect bounds = new android.graphics.Rect();
+@@ -1566,97 +1360,126 @@
+         if (!getGlobalVisibleRect(new android.graphics.Rect(), origin)) return false;
+         return bounds.contains(origin.x + (int) x, origin.y + (int) y);
+     }
+-    private int dragPageAt(float x, float y) {
+-        for (int i = 0; i < quickPageCount(); i++) {
+-            if (i != mPage && dragHit(findViewWithTag("page:" + i), x, y)) return i;
+-        }
+-        // Either viewport edge also changes page, without aiming at the small indicator.
+-        if (!dragHit(mPageViewport, x, y)) return -1;
+-        android.graphics.Rect bounds = new android.graphics.Rect();
+-        mPageViewport.getGlobalVisibleRect(bounds);
+-        android.graphics.Point origin = new android.graphics.Point();
+-        if (!getGlobalVisibleRect(new android.graphics.Rect(), origin)) return -1;
+-        float rootX = origin.x + x;
+-        int direction = rootX < bounds.left + dp(32) ? -1
+-                : rootX >= bounds.right - dp(32) ? 1 : 0;
+-        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) direction = -direction;
+-        int target = mPage + direction;
+-        return direction != 0 && target >= 0 && target < quickPageCount() ? target : -1;
+-    }
+-    private void hoverDragPage(float x, float y) {
+-        int target = dragPageAt(x, y);
+-        if (target == mDragPageTarget) return;
+-        cancelDragPage();
+-        if (target < 0) return;
+-        mDragPageTarget = target;
+-        final SandiumMenuState draft = mDraft;
+-        final String moving = mDragging;
+-        mDragPageTask = () -> {
+-            cancelDragPage();
+-            if (mDraft == draft && moving != null && moving.equals(mDragging)) page(target - mPage);
+-        };
+-        postDelayed(mDragPageTask, 450);
+-    }
++    private void renderEditorAtScroll() {
++        int y = mScroll == null ? 0 : mScroll.getScrollY();
++        render();
++        ScrollView scroll = mScroll;
++        if (scroll != null) scroll.post(() -> {
++            if (mScroll == scroll) scroll.scrollTo(0, y);
++        });
++    }
++
++    private void promoteShortcut(String key, int destination) {
++        Set<String> available = editableKeys();
++        if (!available.contains(key)) return;
++        mDraft.show(key);
++        mDraft.move(key, destination, available);
++    }
++
+     private void editOptions(String key) {
+-        if (mWriteInFlight) return;
+         Entry entry = mCatalog.get(key);
+-        if (ALL_MENU.equals(key) || entry == null || mDraft == null) return;
+-        final boolean directory = mAllMenu;
+-        final SandiumMenuState draft = mDraft;
+-        if (directory) {
+-            String[] moves = {s(R.string.sandium_menu_earlier), s(R.string.sandium_menu_later),
+-                    s(R.string.sandium_menu_previous_page), s(R.string.sandium_menu_next_page)};
++        SandiumMenuState draft = mDraft;
++        if (entry == null || draft == null || mWriteInFlight) return;
++        boolean directory = mAllMenu;
++        boolean selected = directory || compactEditorKeys().contains(key);
++        if (!selected) {
+             new AlertDialog.Builder(getContext()).setTitle(title(entry))
+-                    .setItems(moves, (dialog, which) -> {
++                    .setItems(new String[] {s(R.string.sandium_menu_add)}, (dialog, which) -> {
+                         if (mDraft != draft || mWriteInFlight) return;
+-                        int index = quickKeys().indexOf(key);
+-                        if (index < 0) return;
+-                        mDraft.move(key, index + new int[] {-1, 1, -PAGE_SIZE, PAGE_SIZE}[which],
+-                                directoryAvailable());
+-                        render();
++                        promoteShortcut(key, 0);
++                        renderEditorAtScroll();
+                     }).show();
+             return;
+         }
+-        final boolean hidden = mDraft.isHidden(key);
+-        String[] options = hidden ? new String[] {s(R.string.sandium_menu_add)} : new String[] {
+-                s(R.string.sandium_menu_earlier), s(R.string.sandium_menu_later), s(R.string.sandium_menu_previous_page), s(R.string.sandium_menu_next_page), s(R.string.sandium_menu_remove)};
+-        new AlertDialog.Builder(getContext()).setTitle(title(entry)).setItems(options, (dialog, which) -> {
+-            if (mDraft == null) return;
+-            if (hidden) mDraft.show(key);
+-            else {
+-                int index = quickKeys().indexOf(key);
+-                if (which == 4) mDraft.hide(key);
+-                else mDraft.move(key, index + new int[] {-1, 1, -PAGE_SIZE, PAGE_SIZE}[which], quickAvailable());
+-            }
+-            render();
+-        }).show();
++        String earlier = s(R.string.sandium_menu_earlier);
++        String later = s(R.string.sandium_menu_later);
++        String[] moves = directory ? new String[] {earlier, later}
++                : new String[] {earlier, later, s(R.string.sandium_menu_remove)};
++        new AlertDialog.Builder(getContext()).setTitle(title(entry))
++                .setItems(moves, (dialog, which) -> {
++                    if (mDraft != draft || mWriteInFlight) return;
++                    List<String> visible = quickKeys();
++                    int index = visible.indexOf(key);
++                    if (index < 0) return;
++                    if (which == 2 && !directory) mDraft.hide(key);
++                    else {
++                        int last = directory ? visible.size() - 1
++                                : Math.min(visible.size() - 1, PAGE_SIZE - (hasFixedExit() ? 2 : 1));
++                        int destination = Math.max(0, Math.min(last, index + (which == 0 ? -1 : 1)));
++                        mDraft.move(key, destination, quickAvailable());
++                    }
++                    renderEditorAtScroll();
++                }).show();
++    }
++
++    private int mEditorScrollDirection;
++    private final Runnable mScrollEditorWhileDragging = new Runnable() {
++        @Override public void run() {
++            if (mDraft == null || mDragging == null || mEditorScrollDirection == 0
++                    || mScroll == null || !mScroll.canScrollVertically(mEditorScrollDirection)) return;
++            mScroll.scrollBy(0, mEditorScrollDirection * dp(8));
++            postDelayed(this, 16L);
++        }
++    };
++
++    private void setEditorDragScroll(int direction) {
++        if (direction == mEditorScrollDirection) return;
++        removeCallbacks(mScrollEditorWhileDragging);
++        mEditorScrollDirection = direction;
++        if (direction != 0) post(mScrollEditorWhileDragging);
++    }
++
++    private void updateEditorDragScroll(float y) {
++        android.graphics.Rect bounds = new android.graphics.Rect();
++        android.graphics.Point origin = new android.graphics.Point();
++        if (mScroll == null || !mScroll.getGlobalVisibleRect(bounds)
++                || !getGlobalVisibleRect(new android.graphics.Rect(), origin)) {
++            setEditorDragScroll(0);
++            return;
++        }
++        float screenY = origin.y + y;
++        setEditorDragScroll(screenY < bounds.top + dp(32) ? -1
++                : screenY > bounds.bottom - dp(32) ? 1 : 0);
+     }
+     @Override public boolean dispatchDragEvent(DragEvent event) {
+-        // The sheet owns its local drag for the whole session. Re-rendering a page
+-        // replaces tiles; those new children did not receive Android DRAG_STARTED.
+-        // Never depend on their per-view drag eligibility after a page switch.
++        // The sheet owns the drag so scrolling can expose targets outside the initial viewport.
+         boolean local = mDragging != null && mDragging.equals(event.getLocalState());
+         if (!local || mDraft == null || mWriteInFlight) return super.dispatchDragEvent(event);
+         switch (event.getAction()) {
+             case DragEvent.ACTION_DRAG_LOCATION:
+-                hoverDragPage(event.getX(), event.getY());
++                updateEditorDragScroll(event.getY());
+                 break;
+             case DragEvent.ACTION_DROP:
+-                cancelDragPage();
+-                for (String key : quickKeys()) {
+-                    View target = findViewWithTag(ALL_MENU.equals(key) ? ALL_MENU : "action:" + key);
++                setEditorDragScroll(0);
++                List<String> targets = mAllMenu ? quickKeys() : compactEditorKeys();
++                int position = 0;
++                for (String key : targets) {
++                    if (EMPTY_SLOT.equals(key)) continue;
++                    View target = findViewWithTag("action:" + key);
+                     if (dragHit(target, event.getX(), event.getY())) {
+-                        int destination = quickKeys().indexOf(key);
+-                        mDraft.move(mDragging, destination, quickAvailable()); render();
++                        if (mAllMenu) mDraft.move(mDragging, position, directoryAvailable());
++                        else promoteShortcut(mDragging, hasFixedExit() && EXIT.equals(key)
++                                ? PAGE_SIZE - 2 : position);
++                        renderEditorAtScroll();
+                         return true;
+                     }
++                    position++;
+                 }
+-                return false; // A drop outside visible action tiles never alters order.
++                if (!mAllMenu && compactEditorKeys().contains(mDragging)) {
++                    for (String key : otherEditorKeys()) {
++                        if (dragHit(findViewWithTag("action:" + key), event.getX(), event.getY())) {
++                            mDraft.hide(mDragging);
++                            renderEditorAtScroll();
++                            return true;
++                        }
++                    }
++                }
++                return false;
+             case DragEvent.ACTION_DRAG_EXITED:
+-                cancelDragPage();
++                setEditorDragScroll(0);
+                 break;
+             case DragEvent.ACTION_DRAG_ENDED:
+-                cancelDragPage(); mDragging = null; scheduleRefresh();
++                setEditorDragScroll(0); mDragging = null; scheduleRefresh();
+                 if (mResize != null) post(mResize);
+                 break;
+             default:
+@@ -1664,47 +1487,10 @@
+         }
+         return true;
+     }
+-    /** Extend taps into safe footer/section-heading whitespace, never adjacent action tiles. */
+-    private android.view.TouchDelegate pagerTouchExtension() {
+-        List<android.view.TouchDelegate> delegates = new ArrayList<>();
+-        for (View target : mPagerTargets) {
+-            android.graphics.Rect bounds = new android.graphics.Rect();
+-            if (!target.isShown() || !target.getLocalVisibleRect(bounds)
+-                    || bounds.height() < dp(32)) continue;
+-            offsetDescendantRectToMyCoords(target, bounds);
+-            bounds.top = bounds.bottom;
+-            bounds.bottom += dp(16);
+-            if (bounds.intersect(0, 0, getWidth(), getHeight())) {
+-                delegates.add(new android.view.TouchDelegate(bounds, target));
+-            }
+-        }
+-        if (delegates.isEmpty()) return null;
+-        return new android.view.TouchDelegate(new android.graphics.Rect(), this) {
+-            @Override public boolean onTouchEvent(MotionEvent event) {
+-                for (android.view.TouchDelegate delegate : delegates) {
+-                    MotionEvent copy = MotionEvent.obtain(event);
+-                    boolean handled = delegate.onTouchEvent(copy); copy.recycle();
+-                    if (handled) return true;
+-                }
+-                return false;
+-            }
+-        };
+-    }
+-    private void clearPagerTouchDelegate() { clearPagerTouchDelegate(true); }
+-    private void clearPagerTouchDelegate(boolean cancelTarget) {
+-        if (cancelTarget && mPagerTouchDelegate != null && mPagerDelegateDown != null) {
+-            MotionEvent cancel = MotionEvent.obtain(mPagerDelegateDown);
+-            cancel.setAction(MotionEvent.ACTION_CANCEL);
+-            mPagerTouchDelegate.onTouchEvent(cancel); cancel.recycle();
+-        }
+-        mPagerTouchDelegate = null;
+-        if (mPagerDelegateDown != null) { mPagerDelegateDown.recycle(); mPagerDelegateDown = null; }
+-        // A render may remove the target mid-press; keep ownership until the terminal
+-        // event so MOVE/UP cannot reach new controls without a matching DOWN.
+-    }
+     @Override public boolean dispatchTouchEvent(MotionEvent event) {
+         int action = event.getActionMasked();
+         if (action == MotionEvent.ACTION_DOWN) {
++            clearPendingNativeAction();
+             mConsumedDirectorySwipe = false;
+             boolean atTop = mScroll != null && !mScroll.canScrollVertically(-1);
+             mDirectorySwipeDirection = isCompactMenu() ? 1
+@@ -1745,41 +1531,7 @@
+                 || action == MotionEvent.ACTION_POINTER_DOWN) {
+             mDirectorySwipeDirection = 0;
+         }
+-        // Resolve current bounds on every new touch, including after editor scrolling.
+-        if (action == MotionEvent.ACTION_DOWN) {
+-            clearPagerTouchDelegate(); mPagerSequenceOwned = false;
+-            mPagerTouchDelegate = pagerTouchExtension();
+-        }
+-        if ((action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_POINTER_DOWN
+-                || action == MotionEvent.ACTION_POINTER_UP)
+-                && mPagerTouchDelegate != null && mPagerDelegateDown != null) {
+-            int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+-            if (action != MotionEvent.ACTION_MOVE
+-                    || Math.abs(event.getX() - mPagerDelegateDown.getX()) > slop
+-                    || Math.abs(event.getY() - mPagerDelegateDown.getY()) > slop) {
+-                // A footer drag is still a scroll gesture, not a captive button press.
+-                MotionEvent cancel = MotionEvent.obtain(event); cancel.setAction(MotionEvent.ACTION_CANCEL);
+-                mPagerTouchDelegate.onTouchEvent(cancel); cancel.recycle();
+-                MotionEvent down = mPagerDelegateDown; mPagerDelegateDown = null;
+-                clearPagerTouchDelegate(); mPagerSequenceOwned = false;
+-                // The proven-safe delegated strip extends below the action box.
+-                // Its replayed DOWN must stay eligible for paging as well as scrolling.
+-                mPagerDragReplay = true;
+-                try { super.dispatchTouchEvent(down); }
+-                finally { mPagerDragReplay = false; down.recycle(); }
+-                return super.dispatchTouchEvent(event);
+-            }
+-        }
+-        boolean owned = mPagerSequenceOwned;
+-        boolean delegated = mPagerTouchDelegate != null && mPagerTouchDelegate.onTouchEvent(event);
+-        if (action == MotionEvent.ACTION_DOWN && delegated) {
+-            mPagerDelegateDown = MotionEvent.obtain(event); mPagerSequenceOwned = true;
+-        }
+-        if ((action == MotionEvent.ACTION_DOWN && !delegated)
+-                || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+-            clearPagerTouchDelegate(false); mPagerSequenceOwned = false;
+-        }
+-        return owned || delegated || super.dispatchTouchEvent(event)
++        return super.dispatchTouchEvent(event)
+                 || (action == MotionEvent.ACTION_DOWN && mDirectorySwipeDirection != 0);
+     }
+ 
+@@ -1787,80 +1539,4 @@
+         if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) clearPendingNativeAction();
+         return super.dispatchKeyEvent(event);
+     }
+-    private void clearPageSwipe() {
+-        mPageSwipe.cancel();
+-        if (mSwipeVelocity != null) { mSwipeVelocity.recycle(); mSwipeVelocity = null; }
+-    }
+-    private boolean insidePageGestureArea(float x, float y) {
+-        if (mPageGestureArea == null || !mPageGestureArea.isShown()
+-                || quickPageCount() <= 1 || (mAllMenu && mDraft == null)) return false;
+-        // A long selector strip must remain horizontally scrollable so every
+-        // indicator can be reached. Only non-overflowing strips page the actions.
+-        if (mPagerScroll != null && (mPagerScroll.canScrollHorizontally(-1)
+-                || mPagerScroll.canScrollHorizontally(1)) && dragHit(mPagerScroll, x, y)) return false;
+-        if (mPagerDragReplay) return true;
+-        android.graphics.Rect bounds = new android.graphics.Rect();
+-        if (!mPageGestureArea.getLocalVisibleRect(bounds)) return false;
+-        offsetDescendantRectToMyCoords(mPageGestureArea, bounds);
+-        return bounds.contains((int) x, (int) y);
+-    }
+-    @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+-        int action = event.getActionMasked();
+-        if (action == MotionEvent.ACTION_DOWN) clearPendingNativeAction();
+-        if (mNativeVisible || mDragging != null) {
+-            clearPageSwipe(); return super.onInterceptTouchEvent(event);
+-        }
+-        if (action == MotionEvent.ACTION_DOWN) {
+-            clearPageSwipe();
+-            mPageSwipe.begin(event.getX(), event.getY(),
+-                    insidePageGestureArea(event.getX(), event.getY()));
+-            if (mPageSwipe.eligible) {
+-                mSwipeVelocity = android.view.VelocityTracker.obtain();
+-                mSwipeVelocity.addMovement(event);
+-            }
+-        } else if (action == MotionEvent.ACTION_MOVE) {
+-            if (mSwipeVelocity != null) mSwipeVelocity.addMovement(event);
+-            // Claim horizontal movement at platform slop, before the nested vertical
+-            // ScrollView can steal a diagonal swipe. Vertical movement stays vertical.
+-            if (mPageSwipe.move(event.getX(), event.getY(),
+-                    android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop())) {
+-                return true; // ViewGroup sends ACTION_CANCEL to the pressed tile.
+-            }
+-        } else if (action == MotionEvent.ACTION_POINTER_DOWN
+-                || action == MotionEvent.ACTION_POINTER_UP
+-                || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+-            clearPageSwipe();
+-        }
+-        return super.onInterceptTouchEvent(event);
+-    }
+-    @Override public boolean performClick() {
+-        super.performClick();
+-        return true;
+-    }
+-    @Override public boolean onTouchEvent(MotionEvent event) {
+-        int action = event.getActionMasked();
+-        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN
+-                || action == MotionEvent.ACTION_POINTER_UP || mNativeVisible || mDragging != null) {
+-            clearPageSwipe(); return true;
+-        }
+-        if (!mPageSwipe.eligible) return super.onTouchEvent(event);
+-        android.view.ViewConfiguration config = android.view.ViewConfiguration.get(getContext());
+-        if (mSwipeVelocity != null) mSwipeVelocity.addMovement(event);
+-        if (action == MotionEvent.ACTION_MOVE) {
+-            mPageSwipe.move(event.getX(), event.getY(), config.getScaledTouchSlop());
+-        } else if (action == MotionEvent.ACTION_UP) {
+-            float velocity = 0f;
+-            if (mSwipeVelocity != null) {
+-                mSwipeVelocity.computeCurrentVelocity(1000, config.getScaledMaximumFlingVelocity());
+-                velocity = mSwipeVelocity.getXVelocity();
+-            }
+-            int direction = mPageSwipe.finish(event.getX(), velocity,
+-                    config.getScaledTouchSlop(), config.getScaledMinimumFlingVelocity());
+-            clearPageSwipe();
+-            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) direction = -direction;
+-            if (direction != 0) page(direction);
+-            else performClick();
+-        }
+-        return true;
+-    }
+ }
