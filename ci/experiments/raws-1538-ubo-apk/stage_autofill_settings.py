@@ -36,12 +36,22 @@ def adjust_passwords(s):
     private static boolean shouldShowAutofillAiSettings() {""")
     s = once(s, "mPageTitle.set(getString(R.string.autofill_and_passwords_settings_title));",
              "mPageTitle.set(getString(R.string.sandium_autofill_settings_label));")
-    return once(s, "                    indexData.removeEntry(getUniqueId(PREF_SIGNIN_PROMO));\n",
-        """                    indexData.removeEntry(getUniqueId(PREF_SIGNIN_PROMO));
-                    if (!shouldShowPasswords(profile)) {
+    # Keep the index and the UI in agreement. A removed entry cannot be renamed.
+    s = once(s, """                        indexData.updateEntryForKey(
+                                getPrefFragmentName(), PREF_PASSWORDS,
+                                R.string.raws_autofill_passwords_row);""",
+        """                        if (shouldShowPasswords(profile)) {
+                            indexData.updateEntryForKey(
+                                    getPrefFragmentName(), PREF_PASSWORDS,
+                                    R.string.raws_autofill_passwords_row);
+                        } else {
+                            indexData.removeEntry(getUniqueId(PREF_PASSWORDS));
+                        }""")
+    return once(s, "                    if (!shouldShowAutofillAiSettings()) {",
+        """                    if (!shouldShowPasswords(profile)) {
                         indexData.removeEntry(getUniqueId(PREF_PASSWORDS));
                     }
-""")
+                    if (!shouldShowAutofillAiSettings()) {""")
 
 def adjust_utils(s):
     if "AWG_PACKAGE_NAME" in s:
