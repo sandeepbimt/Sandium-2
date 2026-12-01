@@ -5,6 +5,8 @@ from xml.etree import ElementTree
 NTP = "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java"
 DESKTOP = ("chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/"
            "desktop_site/DesktopSiteUtils.java")
+OBSERVER = ("chrome/browser/content_settings/"
+            "request_desktop_site_web_contents_observer_android.cc")
 STRINGS = "chrome/android/java/res/values/raws_main_settings_strings.xml"
 
 def insert(s, anchor, value, after=False):
@@ -62,9 +64,38 @@ def desktop(s):
 
 """, after=True)
 
+def native_desktop(s):
+    s = insert(s, '#include "base/android/android_info.h"\n',
+               '#include "base/android/apk_info.h"\n', after=True)
+    s = insert(s, '#include "ui/display/screen.h"\n',
+               '#include "url/gurl.h"\n', after=True)
+    s = insert(s, "namespace rds_web_contents_observer {\n", """namespace {
+
+bool ShouldForceSandiumWebStoreDesktop(const GURL& url) {
+  if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() ||
+      base::android::apk_info::package_name() != "io.github.sandeepbimt.raws") {
+    return false;
+  }
+  return url.host() == "chromewebstore.google.com" ||
+         (url.host() == "chrome.google.com" &&
+          (url.path() == "/webstore" || url.path().starts_with("/webstore/")));
+}
+
+}  // namespace
+
+""")
+    return insert(s, "  content_settings::SettingInfo setting_info;\n", """  // Java handles browser-initiated loads. Match its policy for page links.
+  if (navigation_handle->IsRendererInitiated() &&
+      ShouldForceSandiumWebStoreDesktop(url)) {
+    navigation_handle->SetIsOverridingUserAgent(true);
+    return;
+  }
+""")
+
 def stage(root):
     ready = []
-    for name, transform in ((NTP, home), (DESKTOP, desktop), (STRINGS, lambda s: insert(
+    for name, transform in ((NTP, home), (DESKTOP, desktop),
+                            (OBSERVER, native_desktop), (STRINGS, lambda s: insert(
             s, "</resources>", '    <string name="sandium_home_web_store">Chrome Web Store</string>\n'))):
         p = Path(root) / name
         if p.is_symlink() or not p.is_file() or "sandium_home_web_store" in p.read_text():
