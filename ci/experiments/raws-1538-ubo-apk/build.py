@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '925ef7523c7bf8bd6ab1ac9006a33989621b3a24'
+PARENT = '84ac66493a1f40604beea577d5fff80a041639c9'
 COMPLETED_PRODUCER = '8b1f918ae36545a73c971dd1b7c1304444c75628'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6485717168
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '0eb8eaf91f9b95d4bd59ee9683497133e41b9ceb87c68c1b670b0b75965343a1'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~72') != BASE):
+            or git(ROOT,'rev-parse','HEAD~73') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -224,6 +224,17 @@ def apply_phone_ui_followups(src):
             raise ValueError('Phone UI follow-up result mismatch: '+name)
 
 
+def checkpoint_compile_slice(out, target, n, log_name):
+    if n == LAST:
+        raise ValueError('Final isolated slice expired before a verified APK')
+    log = (ART/log_name).read_text()
+    summaries = re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining', log)
+    if not summaries or summaries[-1][0] != '0' or int(summaries[-1][1]) <= 0:
+        raise ValueError('Cannot prove a clean time limit interruption: '+log_name)
+    slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
+    print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
+
+
 def compile_apk():
     d=ro.full.D
     from ci_restore_probe import validate_restore
@@ -371,9 +382,21 @@ def compile_apk():
         print(f'RESTORED_COMPLETED_EXPERIMENT={producer}',flush=True)
     run_logged(['timeout','--kill-after=30s','5m',str(depot/'gn'),'gen',str(out),
                 '--fail-on-unused-args'],ART/'gn.log',phase='ubo-gn',cwd=src,env=env,check=True)
+    target=HANDOFF/f'stage-{n}'
+    preflight_done=out/'.raws-toolbar-preflight-checkout'
+    checkout=os.environ['CIRCLE_SHA1']
     if n == 1:
-        # Compile changed native toolbar Java and resources before the entire APK.
-        # The full link must not run if this focused check fails.
+        # The older seed cannot satisfy this workflow's focused compile gate.
+        preflight_done.unlink(missing_ok=True)
+    if preflight_done.is_symlink() or (preflight_done.exists() and (
+            not preflight_done.is_file() or preflight_done.read_text() != checkout+'\n')):
+        raise ValueError('Unexpected focused compile proof')
+    started=d.c.read(d.STATE/'job-start.json')['epoch']
+    def compile_budget():
+        return int(3300-(time.time()-started)-850)
+    if not preflight_done.is_file():
+        # A clean time slice can resume the same targets without starting the
+        # full APK link. Actual compiler failures still stop the workflow.
         toolbar_targets = [
             'chrome/browser/ui/android/toolbar:core_java__compile_java',
             'chrome/android:chrome_java__compile_java',
@@ -387,26 +410,30 @@ def compile_apk():
             'obj/third_party/blink/renderer/core/core/html_media_element.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
-        # The full candidate widens the Java dependency set; keep the same gates
-        # but allow the focused compilation to reach them on a cold cache.
+        preflight_budget=min(1020,compile_budget())
+        if preflight_budget < 120:
+            raise ValueError('Insufficient focused compile budget after setup')
         cmd = remote_command(out, str(ART/'toolbar-preflight-metrics.json'),
-                             toolbar_targets[0], 900) + toolbar_targets[1:]
-        run_logged(cmd, ART/'toolbar-preflight.log', phase='raws-toolbar-preflight',
-                   cwd=src, env=env, check=True)
-    budget=min(1380,int(3300-(time.time()-d.c.read(d.STATE/'job-start.json')['epoch'])-850))
+                             toolbar_targets[0], preflight_budget) + toolbar_targets[1:]
+        preflight = run_logged(cmd, ART/'toolbar-preflight.log',
+                               phase='raws-toolbar-preflight', cwd=src, env=env)
+        if preflight.returncode == 124:
+            checkpoint_compile_slice(out,target,n,'toolbar-preflight.log')
+            return
+        preflight.check_returncode()
+        preflight_done.write_text(checkout+'\n')
+        print('RAWS_FOCUSED_COMPILE_VERIFIED='+checkout,flush=True)
+    budget=min(1380,compile_budget())
     if budget < 120:
-        raise ValueError('Insufficient compile budget after setup; GN generation passed')
+        if n == LAST:
+            raise ValueError('Insufficient compile budget after verified focused compile')
+        slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
+        print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
+        return
     result=run_logged(remote_command(out,str(ART/'metrics.json'),'chrome_public_apk',budget),
                       ART/'compile.log',phase='ubo-apk',cwd=src,env=env)
-    target=HANDOFF/f'stage-{n}'
     if result.returncode == 124:
-        if n == LAST:
-            raise ValueError('Final isolated slice expired before a verified APK')
-        text=(ART/'compile.log').read_text()
-        if not re.search(r'\d+ done, 0 failed, [1-9]\d* remaining',text):
-            raise ValueError('Cannot prove a clean time limit interruption')
-        slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
-        print(f'SAVED_EXPERIMENT_SLICE={n}',flush=True)
+        checkpoint_compile_slice(out,target,n,'compile.log')
         return
     result.check_returncode()
     apk=out/'apks/ChromePublic.apk'
