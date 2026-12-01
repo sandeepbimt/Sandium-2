@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '4c3d61cf0bf06cb3afee9d06a54f85043389ed1c'
+PARENT = '925ef7523c7bf8bd6ab1ac9006a33989621b3a24'
 COMPLETED_PRODUCER = '8b1f918ae36545a73c971dd1b7c1304444c75628'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6485717168
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '0eb8eaf91f9b95d4bd59ee9683497133e41b9ceb87c68c1b670b0b75965343a1'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~71') != BASE):
+            or git(ROOT,'rev-parse','HEAD~72') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -387,8 +387,10 @@ def compile_apk():
             'obj/third_party/blink/renderer/core/core/html_media_element.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
+        # The full candidate widens the Java dependency set; keep the same gates
+        # but allow the focused compilation to reach them on a cold cache.
         cmd = remote_command(out, str(ART/'toolbar-preflight-metrics.json'),
-                             toolbar_targets[0], 570) + toolbar_targets[1:]
+                             toolbar_targets[0], 900) + toolbar_targets[1:]
         run_logged(cmd, ART/'toolbar-preflight.log', phase='raws-toolbar-preflight',
                    cwd=src, env=env, check=True)
     budget=min(1380,int(3300-(time.time()-d.c.read(d.STATE/'job-start.json')['epoch'])-850))
