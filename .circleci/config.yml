@@ -124,6 +124,37 @@ jobs:
             curl --proto '=https' -fLsS --connect-timeout 10 --max-time 60 "$BASE/translate-17.0.3.pom" -o mlkit-check/translate.pom
             curl --proto '=https' -fLsS --connect-timeout 10 --max-time 60 "$BASE/translate-17.0.3.aar" -o /tmp/translate.aar
             python3 -c 'import hashlib,json,pathlib,xml.etree.ElementTree as e,zipfile; p=pathlib.Path("/tmp/translate.aar"); x=e.parse("mlkit-check/translate.pom").getroot(); n={"m":"http://maven.apache.org/POM/4.0.0"}; assert (x.findtext("m:groupId",namespaces=n),x.findtext("m:artifactId",namespaces=n),x.findtext("m:version",namespaces=n))==("com.google.mlkit","translate","17.0.3"); z=zipfile.ZipFile(p); assert z.testzip() is None and "classes.jar" in z.namelist(); print(json.dumps({"coordinate":"com.google.mlkit:translate:17.0.3","aar_bytes":p.stat().st_size,"aar_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"dependencies":[[d.findtext("m:"+k,namespaces=n) for k in ("groupId","artifactId","version","scope")] for d in x.findall("m:dependencies/m:dependency",n)]},indent=2))' | tee mlkit-check/receipt.json
+      - run:
+          name: Inventory SDK ABI, JNI payload and OkHttp linkage
+          command: |
+            set -euo pipefail
+            echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  /tmp/translate.aar' | sha256sum --check
+            python3 - <<'PY' | tee mlkit-check/packaging.json
+            import io,json,zipfile
+            with zipfile.ZipFile('/tmp/translate.aar') as aar:
+                architecture = {}
+                files = []
+                for info in aar.infolist():
+                    parts = info.filename.split('/')
+                    if len(parts) == 3 and parts[0] == 'jni' and parts[2].endswith('.so'):
+                        group = architecture.setdefault(parts[1], {'bytes':0,'zip_bytes':0,'libraries':[]})
+                        group['bytes'] += info.file_size
+                        group['zip_bytes'] += info.compress_size
+                        group['libraries'].append(parts[2])
+                    elif not info.is_dir():
+                        files.append({'name':info.filename,'bytes':info.file_size,'zip_bytes':info.compress_size})
+                classes = {}
+                for entry in [n for n in aar.namelist() if n == 'classes.jar' or (n.startswith('libs/') and n.endswith('.jar'))]:
+                    with zipfile.ZipFile(io.BytesIO(aar.read(entry))) as jar:
+                        refs = []
+                        for n in jar.namelist():
+                            if n.endswith('.class'):
+                                data = jar.read(n)
+                                if any(x in data for x in (b'okhttp3/', b'okhttp3.', b'okio/', b'okio.')):
+                                    refs.append(n)
+                        classes[entry] = {'okhttp_or_okio_refs':refs}
+                print(json.dumps({'abis':architecture,'non_jni_content':files,'class_linkage':classes}, indent=2, sort_keys=True))
+            PY
       - store_artifacts:
           path: mlkit-check
           destination: mlkit-check
