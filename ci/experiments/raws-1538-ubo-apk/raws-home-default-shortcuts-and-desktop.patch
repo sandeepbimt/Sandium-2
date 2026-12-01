@@ -1,18 +1,15 @@
 --- a/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
 +++ b/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
-@@ -13,7 +13,11 @@
+@@ -13,7 +13,8 @@
  #if BUILDFLAG(IS_ANDROID)
  #include "base/android/apk_info.h"
  #include "base/feature_list.h"
-+#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
  #include "chrome/browser/flags/android/chrome_feature_list.h"
-+#include "components/content_settings/core/browser/host_content_settings_map.h"
-+#include "components/content_settings/core/common/content_settings_pattern.h"
 +#include "url/gurl.h"
  #endif
  
  std::unique_ptr<ntp_tiles::CustomLinksManager>
-@@ -37,10 +41,37 @@
+@@ -37,10 +38,22 @@
      }
    }
  #endif
@@ -24,29 +21,14 @@
            .max_links = max_links,
            .scope = scope});
 +#if BUILDFLAG(IS_ANDROID)
-+  // Only a fresh regular Sandium native Home gets starter links.
++  // The mobile shortcut store protects existing pins and explicit resets.
++  // Android startup can already have initialized the preferences file here.
 +  if (scope == ntp_tiles::CustomLinksScope::kMobile && max_links == 200 &&
-+      !profile->IsOffTheRecord() && profile->IsNewProfile() &&
-+      manager->InitializeStarterLinks(
-+          {{GURL("https://www.instagram.com/"), u"Instagram", false},
-+           {GURL("https://www.facebook.com/"), u"Facebook", false},
-+           {GURL("https://x.com/"), u"X", false},
-+           {GURL("https://chromewebstore.google.com/category/extensions"),
-+            u"Chrome Extensions", false}})) {
-+    // Same host-only scope as the Sandium Desktop site menu. Never apply to
-+    // google.com or overwrite a site setting which was already established.
-+    const GURL web_store("https://chromewebstore.google.com/");
-+    auto* settings = HostContentSettingsMapFactory::GetForProfile(profile);
-+    content_settings::SettingInfo info;
-+    settings->GetContentSetting(web_store, web_store,
-+                                ContentSettingsType::REQUEST_DESKTOP_SITE,
-+                                &info);
-+    if (info.primary_pattern == ContentSettingsPattern::Wildcard()) {
-+      settings->SetContentSettingCustomScope(
-+          ContentSettingsPattern::FromString("chromewebstore.google.com"),
-+          ContentSettingsPattern::Wildcard(),
-+          ContentSettingsType::REQUEST_DESKTOP_SITE, CONTENT_SETTING_ALLOW);
-+    }
++      !profile->IsOffTheRecord()) {
++    manager->InitializeStarterLinks(
++        {{GURL("https://www.instagram.com/"), u"Instagram", false},
++         {GURL("https://www.facebook.com/"), u"Facebook", false},
++         {GURL("https://x.com/"), u"X", false}});
 +  }
 +#endif
 +  return manager;

@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'c12d555f7a78aef732a5369bd7c75353b92de00c'
-COMPLETED_PRODUCER = '9c66e5c58bb13b90e87a51f58313b16a90e16353'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6495781995
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'e4697c9021c850bd6f65ebff75ea0b5edd1de2c1f89a11191dcb718d9f37360d'
+PARENT = '16c06d24646badd2e022017e3856bd03aabc2f30'
+COMPLETED_PRODUCER = '16c06d24646badd2e022017e3856bd03aabc2f30'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6450871390
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '4eef1eff9b7c76d5bad2eaaaa0538611449e7cf03f00f97edfbbce5a0624e0ee'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~75') != BASE):
+            or git(ROOT,'rev-parse','HEAD~76') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -318,7 +318,7 @@ def compile_apk():
     for name, digest in (
         ('raws-extension-full-row-tap.patch', 'b72eddbecdd73069c950a0a23e2586519959d209dea5807f02b66da5b754e915'),
         ('raws-android-google-autofill.patch', '6402df397a9764c79bf6bf0a378de1363257ae1a4e1c04a17e2d5a798abca750'),
-        ('raws-home-default-shortcuts-and-desktop.patch', 'b0dd7dc0e378a237c3b4882b506d249fba55269cbb951bdee771197ebdff296a'),
+        ('raws-home-default-shortcuts-and-desktop.patch', '807de31a41b186e75d665989cbeb0c76d0ee3d423e277251b2c410575136ce77'),
     ):
         patch = KIT/name
         if file_sha(patch) != digest:
@@ -326,8 +326,11 @@ def compile_apk():
         git(src,'apply','--check','--whitespace=error',str(patch))
         git(src,'apply','--whitespace=error',str(patch))
     for name, digest in (
+        ('stage_home_icon_durability.py', '2853de62038eab937c34adb639d8913ac441ce02efd4ebbac6583b6a3aa87461'),
+        ('stage_permanent_web_store_home.py', 'eb6e2c62dd019ca95a7e50c747494ca9b99d54bbc66a8948215a48e0279e9523'),
+        ('stage_1627_live_ui.py', '3a773812829b15baffb4a1804a6e95984815881ced267deaa9b142de4a6406bf'),
         ('stage_home_shortcut_gn.py', '035b85ea25b2f8ba725c7ca822330acc2629c7a20f1c741a8f0b2bad87aa4dc4'),
-        ('stage_open_links.py', '71ce9401f3c96c9c853b8aff4b573f1943135bc7e61ed70ee3c9b51bd3d4a2c8'),
+        ('stage_open_links.py', '4ac9390347ac5717185dd104bc90f52872c26fd4c13e9fedaaf34137f5d5dd82'),
         ('stage_autofill_settings.py', '945110b243f4ca77bd4f543b1ab2217df52fbc5c945f8bc02d29af5b5ec24f6d'),
         ('stage_lens_header.py', '6e44c0ef5eb0027ed34624ebfac2fefaa1510eb101b7ad8403190dd87fa7e3f8'),
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
@@ -338,6 +341,9 @@ def compile_apk():
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
     from stage_home_shortcut_gn import stage as stage_home_gn
+    from stage_1627_live_ui import stage as stage_live_ui
+    from stage_permanent_web_store_home import stage as stage_web_store
+    from stage_home_icon_durability import stage as stage_home_icons
     from stage_open_links import stage as stage_app_links
     from stage_autofill_settings import stage as stage_autofill
     from stage_lens_header import stage as stage_lens_header
@@ -345,6 +351,9 @@ def compile_apk():
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
     stage_home_gn(src)
+    stage_live_ui(src)
+    stage_web_store(src)
+    stage_home_icons(src)
     stage_welcome_ubo(src)
     stage_app_links(src)
     stage_autofill(src)
@@ -373,7 +382,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1625 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1627 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.

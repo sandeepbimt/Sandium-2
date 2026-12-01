@@ -281,9 +281,9 @@ def add_handler(s):
                 GURL webUrl = UrlUtilities.isHttpOrHttps(params.getUrl())
                         ? params.getUrl() : browserFallbackUrl;
                 Context context = ContextUtils.activityFromContext(mDelegate.getContext());
-                if (context == null || !mDelegate.hasValidTab()
-                        || params.getRequiredAsyncActionTakenCallback() == null
-                        || webUrl.isEmpty()) {
+                // The required callback does not exist until the outer handler observes
+                // forAsyncAction() and calls params.onAsyncActionStarted().
+                if (context == null || !mDelegate.hasValidTab() || webUrl.isEmpty()) {
                     return OverrideUrlLoadingResult.forNoOverride();
                 }
                 mSandiumAppLinkDialog =
