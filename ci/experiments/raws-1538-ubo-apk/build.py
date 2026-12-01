@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '84ac66493a1f40604beea577d5fff80a041639c9'
-COMPLETED_PRODUCER = '8b1f918ae36545a73c971dd1b7c1304444c75628'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6485717168
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '0eb8eaf91f9b95d4bd59ee9683497133e41b9ceb87c68c1b670b0b75965343a1'
+PARENT = '9c66e5c58bb13b90e87a51f58313b16a90e16353'
+COMPLETED_PRODUCER = '9c66e5c58bb13b90e87a51f58313b16a90e16353'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6495781995
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'e4697c9021c850bd6f65ebff75ea0b5edd1de2c1f89a11191dcb718d9f37360d'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~73') != BASE):
+            or git(ROOT,'rev-parse','HEAD~74') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -333,7 +333,7 @@ def compile_apk():
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
         ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
-        ('stage_welcome_ublock_recommended.py', 'c0fda36b2569e3c698cc7c4f4f06780a3e14a9f3d5466145ae149b0770f18d1f'),
+        ('stage_welcome_ublock_recommended.py', '08c3d0388e0c2107cab75c92a5ee43e54a2158a7f976e0b4879d5837dd54740a'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -373,7 +373,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1617 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1625 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
