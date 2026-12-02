@@ -153,6 +153,215 @@ jobs:
                                     refs.append(n)
                         classes[entry] = {'"'"'okhttp_or_okio_refs'"'"':refs}
                 print(json.dumps({'"'"'abis'"'"':architecture,'"'"'non_jni_content'"'"':files,'"'"'class_linkage'"'"':classes}, indent=2, sort_keys=True))' | tee mlkit-check/packaging.json
+      - run:
+          name: Verify exact OkHttp runtime linkage and Google attribution assets
+          command: |
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "experiment/sandium-mlkit-runtime-audit"
+            work=$(mktemp -d)
+            cd "$work"
+            download() {
+              curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --connect-timeout 12 --max-time 100 --max-filesize 65000000 "$1" -o "$2"
+            }
+            CENTRAL=https://repo.maven.apache.org/maven2
+            OKHTTP="$CENTRAL/com/squareup/okhttp3/okhttp-android/5.3.2/okhttp-android-5.3.2"
+            download "$OKHTTP.aar" okhttp.aar
+            download "$OKHTTP.pom" okhttp.pom
+            download "$CENTRAL/com/squareup/okio/okio-jvm/3.18.2/okio-jvm-3.18.2.jar" okio.jar
+            download https://docs.cloud.google.com/static/translate/images/google-translate-attribution.zip badge.zip
+            out="$OLDPWD/mlkit-check"
+            printf %s '"""Inspect real JVM class linkage edges without running downloaded browser dependencies."""
+            import argparse
+            from collections import Counter
+            import hashlib, io, json, re, struct, sys, zipfile
+            from pathlib import Path
+            
+            class Cursor:
+                def __init__(self, data): self.data, self.index = data, 0
+                def take(self, n):
+                    start = self.index; self.index += n
+                    if self.index > len(self.data): raise ValueError("Truncated class file")
+                    return self.data[start:self.index]
+                def u1(self): return self.take(1)[0]
+                def u2(self): return struct.unpack(">H", self.take(2))[0]
+                def u4(self): return struct.unpack(">I", self.take(4))[0]
+            
+            def parse_class(data):
+                c = Cursor(data)
+                if c.u4() != 0xCAFEBABE: raise ValueError("Invalid JVM class")
+                c.take(4)
+                count = c.u2()
+                cp = [None] * count
+                i = 1
+                while i < count:
+                    tag = c.u1()
+                    if tag == 1: values = (c.take(c.u2()),)
+                    elif tag in (3,4): values = (c.take(4),)
+                    elif tag in (5,6):
+                        c.take(8); i += 2; continue
+                    elif tag in (7,8,16,19,20): values = (c.u2(),)
+                    elif tag in (9,10,11,12,17,18): values = c.u2(),c.u2()
+                    elif tag == 15: values = c.u1(),c.u2()
+                    else: raise ValueError(f"Unknown constant-pool tag: {tag}")
+                    cp[i] = (tag, *values)
+                    i += 1
+                def utf(index):
+                    if not index: return b""
+                    tag, b = cp[index]
+                    if tag != 1: raise ValueError("Invalid constant")
+                    return b
+                def cname(index):
+                    if not index: return b""
+                    tag, name = cp[index]
+                    if tag != 7: raise ValueError("Invalid class constant")
+                    return utf(name)
+                def attrs():
+                    for _ in range(c.u2()):
+                        c.u2(); c.take(c.u4())
+                def members():
+                    result = {}
+                    for _ in range(c.u2()):
+                        access, name, desc = c.u2(), utf(c.u2()), utf(c.u2())
+                        result[name,desc] = access
+                        attrs()
+                    return result
+                c.u2()
+                me, parent = cname(c.u2()), cname(c.u2())
+                parents = (parent,) + tuple(cname(c.u2()) for _ in range(c.u2()))
+                fields, methods = members(), members()
+                attrs()
+                if c.index != len(c.data): raise ValueError("Incorrect JVM class boundary")
+                refs = []
+                for item in cp:
+                    if not item: continue
+                    tag, *values = item
+                    if tag == 7:
+                        t = utf(values[0])
+                        classes = re.findall(rb"L([^;]+);", t) if t.startswith(b"[") else [t]
+                        refs.extend((tag, cls, b"", b"") for cls in classes)
+                    elif tag in (9,10,11):
+                        owner, sig = values
+                        k, name, desc = cp[sig]
+                        if k != 12: raise ValueError("Invalid name and type constant")
+                        typ = utf(desc)
+                        refs.append((tag,cname(owner),utf(name),typ))
+                        refs.extend((7, cls, b"", b"") for cls in re.findall(rb"L([^;]+);", typ))
+                return me, (parents,fields,methods,refs)
+            
+            def load(path):
+                def archive(data):
+                    z = zipfile.ZipFile(io.BytesIO(data))
+                    seen = set(z.namelist())
+                    if len(seen) != len(z.namelist()) or z.testzip() is not None:
+                        raise ValueError("Duplicate or corrupt archive entry")
+                    return z
+                data = path.read_bytes()
+                with archive(data) as root:
+                    blobs = [data]
+                    if path.suffix == ".aar":
+                        blobs = [root.read("classes.jar")]
+                        blobs.extend(root.read(k) for k in root.namelist() if k.startswith("libs/") and k.endswith(".jar"))
+                result = {}
+                for blob in blobs:
+                    with archive(blob) as z:
+                        for n in z.namelist():
+                            if n.startswith("META-INF/") or not n.endswith(".class"): continue
+                            name, value = parse_class(z.read(n))
+                            if name in result or n.encode() != name+b".class":
+                                raise ValueError("Wrong or duplicate JVM class member")
+                            result[name] = value
+                if not result: raise ValueError("Empty JVM class package")
+                return hashlib.sha256(data).hexdigest(), result
+            
+            def assess(consumer, candidates, prefixes):
+                counts = Counter()
+                unresolved = set()
+                conditional = set()
+                for source, (_, _, _, refs) in consumer.items():
+                    for tag, owner, name, typ in refs:
+                        if not owner.startswith(prefixes): continue
+                        counts["types" if tag == 7 else "members"] += 1
+                        if owner not in candidates:
+                            unresolved.add((source,owner,name,typ))
+                            continue
+                        if tag == 7: continue
+                        todo, seen = [owner], set()
+                        external_parent = False
+                        found = False
+                        while todo:
+                            current = todo.pop()
+                            if not current or current in seen: continue
+                            seen.add(current)
+                            if current not in candidates:
+                                external_parent = True
+                                continue
+                            parents, fields, methods, _ = candidates[current]
+                            access = (fields if tag == 9 else methods).get((name,typ))
+                            if access is not None:
+                                if access & 0x0001 or source == current or (
+                                    not access & 0x0002 and source.rpartition(b"/")[0] == current.rpartition(b"/")[0]
+                                ):
+                                    found = True
+                                    break
+                            if name != b"<init>": todo.extend(parents)
+                        if not found:
+                            # An external superclass/interface may define a member; do not bless it.
+                            (conditional if external_parent else unresolved).add((source,owner,name,typ))
+                def printable(bucket):
+                    return [[s.decode("utf-8", "backslashreplace") for s in row] for row in sorted(bucket)]
+                return {"counts":dict(counts), "unresolved":printable(unresolved),
+                        "external_ancestors_require_review":printable(conditional)}
+            
+            def main():
+                p = argparse.ArgumentParser()
+                p.add_argument("--provider", type=Path, required=True)
+                p.add_argument("--okhttp", type=Path, required=True)
+                p.add_argument("--okio", type=Path, required=True)
+                p.add_argument("--kotlin", type=Path)
+                a=p.parse_args()
+                f = {"provider":a.provider,"okhttp":a.okhttp,"okio":a.okio}
+                if a.kotlin: f["kotlin"]=a.kotlin
+                received={k:load(v) for k,v in f.items()}
+                candidates={}
+                for k,(digest, classes) in received.items():
+                    if k=="provider": continue
+                    if candidates.keys() & classes.keys(): raise ValueError("Duplicate dependency classes")
+                    candidates.update(classes)
+                x=assess(received["provider"][1], candidates, (b"okhttp3/",b"okio/"))
+                y=assess(received["okhttp"][1], candidates, (b"okio/",))
+                z={"sha256":{k:d for k,(d,_) in received.items()},
+                   "provider_to_network":x,"okhttp_to_okio":y,
+                   "scope":"Static constant pool edges; excludes reflection, runtime class initialization and Android packaging."}
+                print(json.dumps(z,indent=2,sort_keys=True))
+                return int(any(v["unresolved"] or v["external_ancestors_require_review"] for v in (x,y)))
+            
+            if __name__=="__main__":
+                sys.exit(main())
+            ' > linkage.py
+            status=0
+            python3 linkage.py --provider /tmp/translate.aar --okhttp okhttp.aar --okio okio.jar > "$out/linkage.json" || status=$?
+            cat "$out/linkage.json"
+            python3 -c 'from pathlib import Path
+            import hashlib, io, json, struct, zipfile
+            def info(data):
+                return {"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+            result={f:info(Path(f).read_bytes()) for f in ("okhttp.aar","okhttp.pom","okio.jar","badge.zip")}
+            with zipfile.ZipFile("okhttp.aar") as z:
+                assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
+                result["okhttp_members"]=sorted(z.namelist())
+                result["suffix_asset"]=info(z.read("assets/PublicSuffixDatabase.list"))
+                result["okhttp_manifest"]=z.read("AndroidManifest.xml").decode()
+            with zipfile.ZipFile("badge.zip") as z:
+                assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
+                result["official_pngs"]={}
+                for n in z.namelist():
+                    if n.startswith("__MACOSX/") or not n.lower().endswith(".png"): continue
+                    d=z.read(n)
+                    assert d[:8]==bytes.fromhex("89504e470d0a1a0a") and d[12:16]==b"IHDR"
+                    result["official_pngs"][n]={**info(d),"dimensions":struct.unpack(">II",d[16:24])}
+            assert result["official_pngs"]
+            print(json.dumps(result,indent=2,sort_keys=True))' | tee "$out/runtime-and-badge.json"
+            test "$status" -eq 0
       - store_artifacts:
           path: mlkit-check
           destination: mlkit-check
