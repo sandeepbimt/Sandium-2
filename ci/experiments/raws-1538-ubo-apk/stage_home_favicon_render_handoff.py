@@ -8,11 +8,11 @@ _TILES = (
 RENDERER = _TILES + "TileRenderer.java"
 GROUP = _TILES + "TileGroup.java"
 
-# 5f2fa403d3 composed Renderer's exact input: M158 pin, home_favicon,
-# raws-pinned-shortcut-icon-after-history-delete, read-saved-icon-first, and
-# stage_home_icon_durability. TileGroup is the original M158 source.
+# Start from the locked production-restore TileRenderer postimage (176bb605)
+# and replay both pinned icon patches and stage_home_icon_durability.renderer.
+# TileGroup is the original locked Chromium M158 source.
 INPUTS = {
-    RENDERER: "159dca71c3f2ebe4ac4731b0b4dece980d801e56102d6887e9e6f6fac828fe60",
+    RENDERER: "3c0e1b8eafd038eda20e6e8eefb898b150bacbfd5c00faf13ad26ba7caae45a8",
     GROUP: "5e0a6b6723fdfb7a19737d6dc70b6afe2cda92291d87e52f4898d965045a4b99",
 }
 
