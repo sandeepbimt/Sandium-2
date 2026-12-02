@@ -52,11 +52,13 @@ def stage(src):
                 '        LinearLayout readiness = card(body);\n'
                 '        // Filter list refresh is background-only on Welcome.\n'
                 '        readiness.setVisibility(View.GONE);\n')
-    j = replace(j, '    private void showSaveFailure() {\n        mSaveFailed = true;',
-                '    private void showSaveFailure() {\n        mSaveFailed = true;\n'
+    failure_start = ('    private void showSaveFailure() {\n'
+                     '        mTermsConsentForSetup = false;\n'
+                     '        mSaveFailed = true;')
+    j = replace(j, failure_start, failure_start + '\n'
                 '        android.widget.Toast.makeText(requireContext(), R.string.raws_setup_save_failed,\n'
                 '                android.widget.Toast.LENGTH_SHORT).show();')
-    j = replace(j, '''    private void showBlurPicker(Button blur, Switch darken) {
+    j = replace(j, '''    private void showBlurPicker(Button blur) {
         CharSequence[] labels = new CharSequence[BLUR_VALUES.length];
         for (int i = 0; i < labels.length; i++) labels[i] = getString(BLUR_LABELS[i]);
         new AlertDialog.Builder(requireContext())
@@ -71,7 +73,7 @@ def stage(src):
         return popup;
     }
 
-    private void showBlurPicker(Button blur, Switch darken) {
+    private void showBlurPicker(Button blur) {
         if (!isResumed() || mConfirmed || mAdsWritePending || mCountdownEnd != 0
                 || !blur.isEnabled()) return;
         var popup = createWelcomePicker(blur);
