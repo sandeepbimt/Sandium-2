@@ -129,32 +129,30 @@ jobs:
           command: |
             set -euo pipefail
             echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  /tmp/translate.aar' | sha256sum --check
-            python3 - <<'PY' | tee mlkit-check/packaging.json
-            import io,json,zipfile
-            with zipfile.ZipFile('/tmp/translate.aar') as aar:
+            python3 -c 'import io,json,zipfile
+            with zipfile.ZipFile('"'"'/tmp/translate.aar'"'"') as aar:
                 architecture = {}
                 files = []
                 for info in aar.infolist():
-                    parts = info.filename.split('/')
-                    if len(parts) == 3 and parts[0] == 'jni' and parts[2].endswith('.so'):
-                        group = architecture.setdefault(parts[1], {'bytes':0,'zip_bytes':0,'libraries':[]})
-                        group['bytes'] += info.file_size
-                        group['zip_bytes'] += info.compress_size
-                        group['libraries'].append(parts[2])
+                    parts = info.filename.split('"'"'/'"'"')
+                    if len(parts) == 3 and parts[0] == '"'"'jni'"'"' and parts[2].endswith('"'"'.so'"'"'):
+                        group = architecture.setdefault(parts[1], {'"'"'bytes'"'"':0,'"'"'zip_bytes'"'"':0,'"'"'libraries'"'"':[]})
+                        group['"'"'bytes'"'"'] += info.file_size
+                        group['"'"'zip_bytes'"'"'] += info.compress_size
+                        group['"'"'libraries'"'"'].append(parts[2])
                     elif not info.is_dir():
-                        files.append({'name':info.filename,'bytes':info.file_size,'zip_bytes':info.compress_size})
+                        files.append({'"'"'name'"'"':info.filename,'"'"'bytes'"'"':info.file_size,'"'"'zip_bytes'"'"':info.compress_size})
                 classes = {}
-                for entry in [n for n in aar.namelist() if n == 'classes.jar' or (n.startswith('libs/') and n.endswith('.jar'))]:
+                for entry in [n for n in aar.namelist() if n == '"'"'classes.jar'"'"' or (n.startswith('"'"'libs/'"'"') and n.endswith('"'"'.jar'"'"'))]:
                     with zipfile.ZipFile(io.BytesIO(aar.read(entry))) as jar:
                         refs = []
                         for n in jar.namelist():
-                            if n.endswith('.class'):
+                            if n.endswith('"'"'.class'"'"'):
                                 data = jar.read(n)
-                                if any(x in data for x in (b'okhttp3/', b'okhttp3.', b'okio/', b'okio.')):
+                                if any(x in data for x in (b'"'"'okhttp3/'"'"', b'"'"'okhttp3.'"'"', b'"'"'okio/'"'"', b'"'"'okio.'"'"')):
                                     refs.append(n)
-                        classes[entry] = {'okhttp_or_okio_refs':refs}
-                print(json.dumps({'abis':architecture,'non_jni_content':files,'class_linkage':classes}, indent=2, sort_keys=True))
-            PY
+                        classes[entry] = {'"'"'okhttp_or_okio_refs'"'"':refs}
+                print(json.dumps({'"'"'abis'"'"':architecture,'"'"'non_jni_content'"'"':files,'"'"'class_linkage'"'"':classes}, indent=2, sort_keys=True))' | tee mlkit-check/packaging.json
       - store_artifacts:
           path: mlkit-check
           destination: mlkit-check
