@@ -21,10 +21,10 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'd8f28ab706c8f7ffa07c80c57af6f5a52f319409'
-COMPLETED_PRODUCER = '16c06d24646badd2e022017e3856bd03aabc2f30'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6450871390
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '4eef1eff9b7c76d5bad2eaaaa0538611449e7cf03f00f97edfbbce5a0624e0ee'
+PARENT = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
+COMPLETED_PRODUCER = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6470754393
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '86cfb947c626178e3470ad93c760a156369b94c86b123e2f70bab407f5dc1dc5'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -66,7 +66,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~77') != BASE):
+            or git(ROOT,'rev-parse','HEAD~78') != BASE):
         raise ValueError('Expected exact Extensions candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -327,7 +327,7 @@ def compile_apk():
         git(src,'apply','--whitespace=error',str(patch))
     for name, digest in (
         ('stage_home_icon_durability.py', '2853de62038eab937c34adb639d8913ac441ce02efd4ebbac6583b6a3aa87461'),
-        ('stage_permanent_web_store_home.py', '672cffa420abc1ed091ad7fc456a716d3caa24f6062f0bc3d58186af0f349188'),
+        ('stage_permanent_web_store_home.py', '3568a52f4abb828e4f69bfe84b5209d6c645457d851ad2d32d0a8b263fb2f198'),
         ('stage_1627_live_ui.py', '3a773812829b15baffb4a1804a6e95984815881ced267deaa9b142de4a6406bf'),
         ('stage_home_shortcut_gn.py', '035b85ea25b2f8ba725c7ca822330acc2629c7a20f1c741a8f0b2bad87aa4dc4'),
         ('stage_open_links.py', '4ac9390347ac5717185dd104bc90f52872c26fd4c13e9fedaaf34137f5d5dd82'),
@@ -335,6 +335,11 @@ def compile_apk():
         ('stage_lens_header.py', '6e44c0ef5eb0027ed34624ebfac2fefaa1510eb101b7ad8403190dd87fa7e3f8'),
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
         ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
+        ('stage_autofill_display.py', '908fea66ced5db838ad192d670ff1cc23734292de7c50dd799a834d7dd5bb681'),
+        ('stage_extension_control_swap.py', '84f7ae72443e0278501d0f6301eadb678257219725a86ca79feb4699cbddc39c'),
+        ('stage_native_home_hub_toolbar.py', 'faf6e6a9999820d6c8849185982b259466048fc2bd5d6f6669d77358c54e2749'),
+        ('stage_home_favicon_render_handoff.py', '0088d4cc62cf9d3320dbaa4fdd0f96dd5990d5deeefee011bfba9755e67b55ce'),
+        ('stage_home_default_grid.py', 'a497017a95c6e30f9c93a9a7fa293636689636de9e1b26067ffcc8224feec60c'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
         ('stage_welcome_ublock_recommended.py', '08c3d0388e0c2107cab75c92a5ee43e54a2158a7f976e0b4879d5837dd54740a'),
     ):
@@ -350,13 +355,23 @@ def compile_apk():
     from stage_menu_lens_boxes import stage as stage_menu_boxes
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
+    from stage_autofill_display import stage as stage_provider_display
+    from stage_extension_control_swap import stage as stage_extension_controls
+    from stage_native_home_hub_toolbar import stage as stage_home_hub
+    from stage_home_favicon_render_handoff import stage as stage_icon_handoff
+    from stage_home_default_grid import stage as stage_home_default_grid
     stage_home_gn(src)
     stage_live_ui(src)
+    stage_home_hub(src)
+    stage_extension_controls(src)
     stage_web_store(src)
+    stage_home_default_grid(src)
     stage_home_icons(src)
+    stage_icon_handoff(src)
     stage_welcome_ubo(src)
     stage_app_links(src)
     stage_autofill(src)
+    stage_provider_display(src)
     stage_lens_header(src)
     stage_menu_boxes(src)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')

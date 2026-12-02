@@ -1,50 +1,15 @@
-"""Install the permanent Web Store entry and exact-route Desktop policy."""
+"""Apply the exact-route Web Store Desktop policy; Home uses the grid."""
 from pathlib import Path
-from xml.etree import ElementTree
 
-NTP = "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java"
 DESKTOP = ("chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/"
            "desktop_site/DesktopSiteUtils.java")
 OBSERVER = ("chrome/browser/content_settings/"
             "request_desktop_site_web_contents_observer_android.cc")
-STRINGS = "chrome/android/java/res/values/raws_main_settings_strings.xml"
 
 def insert(s, anchor, value, after=False):
     if s.count(anchor) != 1:
         raise ValueError("Expected exactly one Home Web Store anchor: " + anchor)
     return s.replace(anchor, anchor + value if after else value + anchor, 1)
-
-def home(s):
-    s = insert(s, "        sTotalCount++;\n", """        if ("io.github.sandeepbimt.raws".equals(activity.getPackageName())
-                && !profile.isOffTheRecord()) {
-            addSandiumWebStoreShortcut(activity);
-        }
-
-""")
-    return insert(s, "        TraceEvent.end(TAG);\n    }\n", """
-    private void addSandiumWebStoreShortcut(Context context) {
-        var shortcut =
-                new android.widget.Button(context, null, android.R.attr.borderlessButtonStyle);
-        shortcut.setText(R.string.sandium_home_web_store);
-        shortcut.setAllCaps(false);
-        shortcut.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                R.drawable.ic_extension_24dp, 0, 0, 0);
-        shortcut.setCompoundDrawablePadding(
-                Math.round(8 * context.getResources().getDisplayMetrics().density));
-        shortcut.setOnClickListener(view -> {
-            if (!mIsDestroyed) {
-                mTab.loadUrl(new LoadUrlParams(
-                        "https://chromewebstore.google.com/category/extensions"));
-            }
-        });
-        View tileTray = mNewTabPageLayout.findViewById(R.id.mv_tiles_container);
-        int trayIndex = mNewTabPageLayout.indexOfChild(tileTray);
-        var params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        mNewTabPageLayout.addView(shortcut, Math.max(0, trayIndex), params);
-    }
-""", after=True)
 
 def desktop(s):
     anchor = """    public static boolean shouldOverrideDesktopSite(
@@ -93,16 +58,11 @@ bool ShouldForceSandiumWebStoreDesktop(const GURL& url) {
 """)
 
 def stage(root):
-    ready = []
-    for name, transform in ((NTP, home), (DESKTOP, desktop),
-                            (OBSERVER, native_desktop), (STRINGS, lambda s: insert(
-            s, "</resources>", '    <string name="sandium_home_web_store">Chrome Web Store</string>\n'))):
+    pending = []
+    for name, transform in ((DESKTOP, desktop), (OBSERVER, native_desktop)):
         p = Path(root) / name
-        if p.is_symlink() or not p.is_file() or "sandium_home_web_store" in p.read_text():
+        if p.is_symlink() or not p.is_file():
             raise ValueError("Unexpected Web Store source: " + name)
-        new = transform(p.read_text())
-        if p.suffix == ".xml":
-            ElementTree.fromstring(new)
-        ready.append((p, new))
-    for p, new in ready:
-        p.write_text(new)
+        pending.append((p, transform(p.read_text())))
+    for p, result in pending:
+        p.write_text(result)
