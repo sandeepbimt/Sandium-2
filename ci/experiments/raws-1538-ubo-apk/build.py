@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '7b998b57ed9f04e3d83dee8e9b2d2cba702e1ce3'
+PARENT = 'eebd45813096531bb6a8fd1217006c0e10cf3eac'
 COMPLETED_PRODUCER = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6470754393
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '86cfb947c626178e3470ad93c760a156369b94c86b123e2f70bab407f5dc1dc5'
@@ -66,8 +66,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~82') != BASE):
-        raise ValueError('Expected exact one-tap Welcome candidate as the immediate parent')
+            or git(ROOT,'rev-parse','HEAD~83') != BASE):
+        raise ValueError('Expected exact reviewed Welcome styling as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -339,6 +339,11 @@ def compile_apk():
         ('stage_extension_control_swap.py', '84f7ae72443e0278501d0f6301eadb678257219725a86ca79feb4699cbddc39c'),
         ('stage_native_home_hub_toolbar.py', 'faf6e6a9999820d6c8849185982b259466048fc2bd5d6f6669d77358c54e2749'),
         ('stage_home_favicon_render_handoff.py', '8e64f51e65fdb9908d4641d35f7c803082f62ae72437db4bebd01078f4dd1ac7'),
+        ('stage_home_shortcut_tiles.py', '6353d8bee39af245209dc62e64588539df5984053f0efbf2b4e779da7cb9c524'),
+        ('stage_home_search_backing.py', '732598ede05a05d9fff15a1279f7763f1dbc37ba0afa1038df99b4a85cc7170d'),
+        ('stage_home_search_cover.py', '6f026ef0c9f11a32222b332e96d148a044d454f215f8943e04821b125d1480dc'),
+        ('stage_native_home_hub_scene.py', '7c9407a0e5bb267e1767c4ed78dcd44d1a776415728ff3dcba4a4de957973011'),
+        ('stage_fast_lane.py', '23e1fe70d7817940a2d4a4af52b0a83d8593e3e374d25260607b77d87055f5c5'),
         ('stage_home_default_grid.py', '0dd6479ab9b40062002a0a7ab2edf36ea295972837cd45c6fc0b3d565ac24683'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
         ('stage_welcome_ublock_recommended.py', 'c087db52b23261fedc61abbca80272dac7948a51219d66580db53481a1c590fa'),
@@ -359,6 +364,11 @@ def compile_apk():
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
     from stage_home_favicon_render_handoff import stage as stage_icon_handoff
+    from stage_fast_lane import stage as stage_fast_lane
+    from stage_home_shortcut_tiles import stage as stage_shortcut_tiles
+    from stage_home_search_backing import stage as stage_search_backing
+    from stage_home_search_cover import stage as stage_search_cover
+    from stage_native_home_hub_scene import stage as stage_hub_scene
     from stage_home_default_grid import stage as stage_home_default_grid
     stage_home_gn(src)
     stage_live_ui(src)
@@ -375,6 +385,21 @@ def compile_apk():
     stage_lens_header(src)
     stage_menu_boxes(src)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
+    stage_shortcut_tiles(src)
+    stage_search_backing(src)
+    stage_search_cover(src)
+    stage_fast_lane(src)
+    stage_hub_scene(src)
+    pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
+    pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
+                         'BaseCustomTabActivity.java')
+    if (file_sha(pwa_patch) != '1227a94b126bd5c20be746d5fa608a17697db0f4e939905916a2d2230569458a'
+            or file_sha(pwa) != '405dc027f043242d1b3a1d0a016952825055f2d4041a308670697c14c146ac33'):
+        raise ValueError('Unexpected PWA fullscreen controller source')
+    git(src,'apply','--check','--whitespace=error',str(pwa_patch))
+    git(src,'apply','--whitespace=error',str(pwa_patch))
+    if file_sha(pwa) != 'e05e7e68320de5ad63fd63f3264d0f7550c4f24ca8bae10e9f016c807b3d4794':
+        raise ValueError('Unexpected PWA fullscreen controller result')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')

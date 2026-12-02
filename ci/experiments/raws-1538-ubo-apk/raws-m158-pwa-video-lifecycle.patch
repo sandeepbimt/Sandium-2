@@ -1,0 +1,62 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
+@@ -127,6 +127,7 @@
+ import org.chromium.chrome.browser.profiles.OtrProfileId;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.profiles.ProfileProvider;
++import org.chromium.chrome.browser.sandium.video.SandiumVideoController;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabDestroyStatus;
+ import org.chromium.chrome.browser.tab.TabSelectionType;
+@@ -202,6 +203,7 @@
+     private @MonotonicNonNull CustomTabActivityTabController mTabController;
+     private @MonotonicNonNull CustomTabActivityTabProvider mTabProvider;
+     private @Nullable CustomTabStatusBarColorProvider mStatusBarColorProvider;
++    private @Nullable SandiumVideoController mRawSPwaVideoController;
+     private @Nullable WebContentsObserver mRawSPwaStatusObserver;
+     private @Nullable Tab mRawSPwaStatusTab;
+     private @Nullable GURL mRawSPwaStatusUrl;
+@@ -1087,7 +1089,43 @@
+     }
+ 
+     @Override
++    public void onResumeWithNative() {
++        super.onResumeWithNative();
++        var provider = mIntentDataProvider;
++        // Bind only installed RawS web apps, never normal Custom Tabs, Auth Tabs or TWAs.
++        if (!"io.github.sandeepbimt.raws".equals(getPackageName())
++                || provider == null || !provider.isWebappOrWebApkActivity()
++                || provider.isOffTheRecord() || isFinishing() || isDestroyed()) {
++            return;
++        }
++        if (mRawSPwaVideoController == null) {
++            mRawSPwaVideoController =
++                    new SandiumVideoController(this, getActivityTabProvider());
++        } else {
++            mRawSPwaVideoController.setResumed(true);
++        }
++    }
++
++    @Override
++    public void onPauseWithNative() {
++        if (mRawSPwaVideoController != null) mRawSPwaVideoController.setResumed(false);
++        super.onPauseWithNative();
++    }
++
++    @Override
++    public void onPictureInPictureModeChanged(boolean inPicture, Configuration config) {
++        super.onPictureInPictureModeChanged(inPicture, config);
++        if (mRawSPwaVideoController != null) {
++            mRawSPwaVideoController.onPictureInPictureChanged(inPicture);
++        }
++    }
++
++    @Override
+     protected void onDestroyInternal() {
++        if (mRawSPwaVideoController != null) {
++            mRawSPwaVideoController.close();
++            mRawSPwaVideoController = null;
++        }
+         var statusTabObserver = mRawSPwaStatusTabObserver;
+         mRawSPwaStatusTabObserver = null;
+         if (statusTabObserver != null) {
