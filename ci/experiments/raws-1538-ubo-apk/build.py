@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '8faefaa50c090bc7782001d0803153282977eb87'
+PARENT = 'c93a4b174024cdf93f5192d5cab6a1f467f67f53'
 COMPLETED_PRODUCER = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6470754393
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '86cfb947c626178e3470ad93c760a156369b94c86b123e2f70bab407f5dc1dc5'
@@ -66,8 +66,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~80') != BASE):
-        raise ValueError('Expected exact Extensions candidate as the immediate parent')
+            or git(ROOT,'rev-parse','HEAD~81') != BASE):
+        raise ValueError('Expected exact Home starter grid candidate as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -341,7 +341,7 @@ def compile_apk():
         ('stage_home_favicon_render_handoff.py', '8e64f51e65fdb9908d4641d35f7c803082f62ae72437db4bebd01078f4dd1ac7'),
         ('stage_home_default_grid.py', '0dd6479ab9b40062002a0a7ab2edf36ea295972837cd45c6fc0b3d565ac24683'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
-        ('stage_welcome_ublock_recommended.py', '08c3d0388e0c2107cab75c92a5ee43e54a2158a7f976e0b4879d5837dd54740a'),
+        ('stage_welcome_ublock_recommended.py', '32ddc82c5fbd5626d358d4e222dc795e9c5adabe81096be13a8cbbef7a826b5f'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
