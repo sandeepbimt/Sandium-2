@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '1b0e2c0e0a4b0194fa3c94685bc45539af05eafe'
+PARENT = '1d0574095b1acef420c5e36f65a9518512b493f6'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~91') != BASE):
+            or git(ROOT,'rev-parse','HEAD~92') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -390,7 +390,7 @@ def compile_apk():
         ('stage_welcome_lens_cards.py', 'd39721313494e38b5f0fb37a78db947d73554c9d9a7538222f0c77d92f345ea8'),
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_web_scroll_fling.py', '0ec7aec58be33cbf0cfaf8f9aeab1fa312f32ac7fd4465f599118f470984e778'),
-        ('stage_home_tab_bar_continuity.py', '678fc09aaeb7981459ba704be94423d5e23f91d565c2d932a58c1402524ad260'),
+        ('stage_home_tab_bar_continuity.py', 'ea738a98a4c01f3f600b1ee45fece93fde89f9faf4ecbe9d5e25bb29edcebcd9'),
         ('stage_ui_interruptible_motion.py', 'dc4b44b484517a3b6da97b94145dbc4f1fca044ac771e54aa422d547465b5193'),
         ('stage_back_scroll_recovery.py', '7a0a9a3b622bb836726b76592fd1ffb688d783591879aefaaf6084a80bf23829'),
         ('stage_background_logo_artwork.py', '336236b3166202cfac6358e2573f1c0ea90411d3d979cbcf902e257bde2ba6b4'),

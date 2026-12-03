@@ -21,7 +21,7 @@ def toolbar(s):
         // The ordinary NTP fakebox can drop this coordinator to alpha zero. Native
         // Sandium Home has a real bottom omnibox, including during Hub transitions.
         var location = mLocationBar.getPhoneCoordinator();
-        location.setVisibility(View.VISIBLE);
+        location.getViewForDrawing().setVisibility(View.VISIBLE);
         location.setAlpha(1f);
     }
 
