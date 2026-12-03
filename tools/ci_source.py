@@ -2,10 +2,11 @@
 """Bounded fresh Android source sync; publish readiness only after identity validation."""
 import hashlib,json,os,shutil,subprocess,time
 from pathlib import Path
+from ci_recovery_scope import allowed
 from raw import ROOT,lock,verify
 
 def main():
-    if os.environ.get('CIRCLE_BRANCH')!='raw-sandium/official158':raise ValueError('Wrong branch')
+    if not allowed():raise ValueError('Wrong branch')
     out=ROOT/'artifacts';out.mkdir(exist_ok=True)
     receipt={'phase':'source-sync','compilation_attempted':False,'apk_produced':False,'legacy_checkpoint_used':False,
              'lock_sha256':hashlib.sha256((ROOT/'upstream.lock.json').read_bytes()).hexdigest()}
