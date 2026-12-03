@@ -8,6 +8,7 @@ import json,os,shutil,sys,time
 from pathlib import Path
 import ci_full as c
 from ci_compile import file_sha,fingerprint
+from ci_recovery_scope import recovery
 from final_archive_proof import verify_archived_apk
 ROOT=c.ROOT
 FINAL=ROOT/'.raws-final-archive'
@@ -43,7 +44,12 @@ def prepare_probe():
 
 
 def state():
-    path=ROOT/'work/source/.sandium/final-build-state.json' if os.environ.get('RAWS_FINAL_PACK_ONLY')=='true' else ROOT/'handoff/stage1/state.json'
+    if os.environ.get('RAWS_FINAL_PACK_ONLY')=='true':
+        path=ROOT/'work/source/.sandium/final-build-state.json'
+    else:
+        stage=int(os.environ['RAWS_STAGE']) if recovery() else 1
+        if not 1<=stage<=5:raise ValueError('Invalid archive producer stage')
+        path=ROOT/f'handoff/stage{stage}/state.json'
     value=c.D.c.read(path)
     if value.get('fingerprint')!=fingerprint():raise ValueError('Wrong progress fingerprint')
     return value
