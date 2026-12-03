@@ -67,6 +67,14 @@ def fragment(s):
         mTermsConsentForSetup = false;
         startQueuedWelcomeUblock(profile);
         delegate.advanceToNextPage();''')
+    s = once(s, '''            // The tap opts in once. Wait for Welcome's existing terms acceptance
+            // before connecting to the package server, without a second install tap.''',
+             '''            // The Install tap opts in. Dispatch after Welcome saves successfully,
+            // without requiring a second tap or recording Google terms acceptance.''')
+    s = once(s, '        if (!mWelcomeUblockRequested || !FirstRunUtils.isFirstRunEulaAccepted()) return;',
+             '''        if (!mWelcomeUblockRequested || !mConfirmed || requiresGoogleTermsForThisSetup()) {
+            return;
+        }''')
     return s
 
 
