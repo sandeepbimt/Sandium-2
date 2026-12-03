@@ -8,7 +8,7 @@ from ci_remote import run_logged
 
 PHASES = {
     "setup", "skip-if-done", "select", "restore-baseline", "verify-completed-seed",
-    "compile", "save-completed",
+    "compile", "save-completed", "seed-preflight",
 }
 
 
