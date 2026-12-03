@@ -16,7 +16,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_wrong_checkout_fails(self):
         with patch.dict(os.environ,self.env,clear=True), patch.object(
-                scope.subprocess,'check_output',return_value='head\nwrong\n'):
+                scope.subprocess,'check_output',return_value='head\nwrong\nwrong-base\n'):
             with self.assertRaises(ValueError): scope.allowed()
 
     def test_signing_context_fails(self):
@@ -26,7 +26,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_only_reviewed_isolated_branch(self):
         with patch.dict(os.environ,self.env,clear=True), patch.object(
-                scope.subprocess,'check_output',return_value=f'head\n{scope.PARENT}\n'):
+                scope.subprocess,'check_output',return_value=f'head\n{scope.PARENT}\n{scope.BASE}\n'):
             self.assertTrue(scope.allowed())
             os.environ['CIRCLE_BRANCH']='unrelated'
             self.assertFalse(scope.allowed())
@@ -57,7 +57,7 @@ class ScopeTests(unittest.TestCase):
             state = root/'handoff/stage2/state.json'
             state.parent.mkdir(parents=True)
             state.write_text('{"status":"slice_expired","fingerprint":"' + fingerprint() + '"}')
-            with patch.object(archive,'ROOT',root), patch.object(archive,'recovery',return_value=True), patch.dict(os.environ,RAWS_STAGE='2'):
+            with patch.object(archive,'ROOT',root), patch.object(archive,'recovery',return_value=True), patch.dict(os.environ,RAWS_STAGE='2',RAWS_FINAL_PACK_ONLY='false'):
                 self.assertEqual(archive.state()['status'],'slice_expired')
                 os.environ['RAWS_STAGE']='1'
                 with self.assertRaises(FileNotFoundError):
@@ -101,15 +101,49 @@ class ScopeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'incompatible'):
                 r.validate_producer({**signed(payload),'id':'wrong'})
 
-    def test_generated_config_has_no_cold_source_or_fallback(self):
-        import generate_recovery_config as g
-        config=g.config()
-        self.assertNotIn('raws-recovery-source', config['jobs'])
-        first=config['jobs']['raws-recovery-build-1']
-        self.assertEqual(first['environment']['RAWS_ALLOW_FRESH_SEED'],'false')
-        restores=[s['restore_cache']['keys'] for s in first['steps']
-                  if isinstance(s,dict) and 'restore_cache' in s]
-        self.assertIn([g.PRODUCER_CACHE],restores)
-        self.assertFalse(any('head-v1' in key for keys in restores for key in keys))
-        chain=config['job-groups']['raws-recovery-chain']['jobs']
-        self.assertFalse(any('context' in v for step in chain for v in step.values()))
+    def test_pack_only_generator_never_compiles_baseline(self):
+        import generate_pack_1649_config as g
+        from ci_pack_1649 import PRODUCER_CACHE
+        cfg = g.config()
+        self.assertEqual(list(cfg['jobs']), ['raws-final-pack', 'raws-final-probe'])
+        jobs = cfg['job-groups']['raws-recovery-pack-chain']['jobs']
+        self.assertEqual(jobs[1]['raws-final-probe']['requires'], ['raws-final-pack'])
+        for job in cfg['jobs'].values():
+            self.assertEqual(job['environment']['RAWS_ALLOW_FRESH_SEED'], 'false')
+            self.assertFalse(any('ci_compile.py' in s.get('run', {}).get('command', '')
+                                 for s in job['steps'] if isinstance(s,dict)))
+        steps = cfg['jobs']['raws-final-pack']['steps']
+        restores = [s['restore_cache']['keys'] for s in steps if isinstance(s,dict) and 'restore_cache' in s]
+        self.assertEqual(restores[0], [PRODUCER_CACHE])
+        self.assertIn('verify-publish', str(steps))
+
+    def test_completed_producer_requires_verified_apk_and_exact_tail(self):
+        import copy
+        import time
+        import ci_pack_1649 as r
+        full = r.full
+        expires = int(time.time())+900
+        compat = full.D.c.COMPAT
+        payload = dict(kind=full.D.KIND,scope=compat,compatibility=compat,
+                       source=r.PRODUCER_SOURCE,workflow=r.PRODUCER_WORKFLOW,
+                       pipeline=r.PRODUCER_PIPELINE_NUMBER,stage=r.PRODUCER_STAGE,
+                       apk_verified=True,apk_sha256=r.PRODUCER_APK,
+                       provenance='isolated one-off compile progress',
+                       plan={'base': {'id':'base','expires_at':expires},'head':'delta',
+                             'layers':[{'id':'delta','parent':'base','expires_at':expires,
+                                 'key':f'{compat}-delta-{r.PRODUCER_WORKFLOW}-{r.PRODUCER_JOB}-delta'}]})
+        def seal(p):
+            return dict(id=full.bridge.digest(full.bridge.encode(p)),payload=p)
+        with patch.dict(os.environ, RAWS_CHECKPOINT_SCOPE=compat, RAWS_PIPELINE_NUMBER='1650'):
+            self.assertEqual(r.validate(seal(payload)), seal(payload))
+            for key in ('source','workflow','pipeline','stage','apk_verified','apk_sha256'):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    r.validate(seal({**payload,key:False}))
+            wrong = copy.deepcopy(payload)
+            wrong['plan']['layers'][0]['key'] = 'wrong-producer'
+            with self.assertRaisesRegex(ValueError,'5266'):
+                r.validate(seal(wrong))
+            wrong = copy.deepcopy(payload)
+            wrong['plan']['layers'][0]['expires_at'] = 0
+            with self.assertRaisesRegex(ValueError,'Expired dependency'):
+                r.validate(seal(wrong))
