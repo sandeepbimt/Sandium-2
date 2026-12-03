@@ -3,8 +3,9 @@ import os
 import subprocess
 from pathlib import Path
 
-BRANCH = 'recovery/raws-m158-full-baseline-continue'
-PARENT = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
+BRANCH = 'recovery/raws-m158-full-baseline-pack-1649'
+PARENT = '62c74e57be368823c92fbcca3b6a01b654e9e61a'
+BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,9 +17,9 @@ def recovery():
             or os.environ.get('CIRCLE_PROJECT_REPONAME') != 'Sandium-2'
             or any(name in os.environ for name in SIGNING_SECRETS)):
         raise ValueError('Wrong isolated RawS recovery scope or signing context')
-    head, parent = subprocess.check_output(
-        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD', 'HEAD^'], text=True).split()
-    if parent != PARENT or head != os.environ.get('CIRCLE_SHA1'):
+    head, parent, base = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD', 'HEAD^', 'HEAD^^'], text=True).split()
+    if parent != PARENT or base != BASE or head != os.environ.get('CIRCLE_SHA1'):
         raise ValueError('Recovery requires the exact reviewed checkout and baseline parent')
     return True
 
