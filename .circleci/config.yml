@@ -1,147 +1,76 @@
 version: 2.1
-parameters:
-  raws_ubo_completed_seed:
-    type: string
-    default: "5f2fa403d3d46d2dc66c3126714d569882795dd0"
 jobs:
-  raws-1538-ubo-apk:
-    parameters:
-      slice:
-        type: integer
+  verify-raws-1654-compiled-checkpoint:
     machine:
       image: ubuntu-2404:current
     resource_class: large
-    environment:
-      RAWS_STAGE: '1'
-      RAWS_UBO_SLICE: '<< parameters.slice >>'
-      RAWS_UBO_COMPLETED_SEED: '<< pipeline.parameters.raws_ubo_completed_seed >>'
-      RAWS_PIPELINE_NUMBER: << pipeline.number >>
-      RAWS_CHECKPOINT_REVIEWED: 'true'
-      RAWS_ALLOW_FRESH_SEED: 'false'
     steps:
       - checkout
       - run:
-          name: Verify experiment context and install archive tools
+          name: Verify isolated probe checkout
           command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/raws-1538-ubo-apk"
-            test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_COMPLETED_SEED" = "5f2fa403d3d46d2dc66c3126714d569882795dd0" || { echo "Required verified Sandium completed seed 5f2fa403 was not selected"; exit 1; }
-            if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
+            set -eu
+            test "$CIRCLE_BRANCH" = recovery/raws-1654-checkpoint-readback
+            test "$(git rev-parse HEAD^)" = b1eca3392a3ee8cb6004c92ec3e46e446b412149
+            test "$(git diff --name-only HEAD^ HEAD)" = .circleci/config.yml
+            if ! command -v zstd >/dev/null; then
               sudo apt-get update -qq
-              sudo apt-get install -y zstd python3-yaml
-            fi'
-      - when:
-          condition:
-            not:
-              equal: [1, << parameters.slice >>]
-          steps:
-            - attach_workspace:
-                at: .ubo-slices
-            - run:
-                name: Stop cleanly if the APK already exists
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py skip-if-done python3 -u ci/experiments/raws-1538-ubo-apk/build.py skip-if-done
+              sudo apt-get install -y zstd
+            fi
       - restore_cache:
-          name: Restore exact read-only RawS baseline receipt
+          name: Restore the exact completed build 1654 cache
           keys:
-            - raws-final-receipt-v1-Yz9ACkyRM0C5cYu0Cq9AULxbPeoXZ5QfJE5hAU1gI6Q=
+            - raws-ubo-completed-v1-b1eca3392a3ee8cb6004c92ec3e46e446b412149
       - run:
-          name: Validate the #1651 baseline receipt
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
-      - when:
-          condition:
-            equal: [1, << parameters.slice >>]
-          steps:
-            - run:
-                name: Validate requested completed checkpoint producer
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py verify-completed-seed python3 -u ci/experiments/raws-1538-ubo-apk/build.py verify-completed-seed
-            - restore_cache:
-                name: Restore the named completed experiment checkpoint
-                keys:
-                  - raws-ubo-completed-v1-<< pipeline.parameters.raws_ubo_completed_seed >>
-            - run:
-                name: Verify restored experiment checkpoint before fetching the full baseline
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py seed-preflight python3 -u ci/experiments/raws-1538-ubo-apk/build.py preflight-completed-seed
-      - restore_cache:
-          name: Restore exact read-only RawS baseline archive
-          keys:
-            - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
-      - run:
-          name: Extract and verify exact #1651 baseline
+          name: Validate and extract the compile archive without compiling or signing
           command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
-            python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1651"'
-      - run:
-          name: Apply corrected #1538 and build isolated ARM64 APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
-          no_output_timeout: 45m
-      - store_artifacts:
-          path: .ubo-apk/RawS-Extensions-MV2-test.apk
-          destination: raws-1538-ubo-experiment/RawS-Extensions-MV2-test.apk
-      - store_artifacts:
-          path: .ubo-apk/apk-receipt.json
-          destination: raws-1538-ubo-experiment/apk-receipt.json
-      - store_artifacts:
-          path: artifacts
-          destination: raws-1538-ubo-experiment
-      - store_artifacts:
-          path: .ubo-ci-logs/build.log
-          destination: raws-1538-ubo-experiment/full-build.log
-      - when:
-          condition:
-            not:
-              equal: [4, << parameters.slice >>]
-          steps:
-            - persist_to_workspace:
-                root: .ubo-slices
-                paths:
-                  - stage-<< parameters.slice >>
-      - run:
-          name: Archive completed compile after publishing the verified APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py save-completed python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
+            set -euo pipefail
+            mkdir -p probe-artifacts
+            PYTHONPATH=ci/experiments/raws-1538-ubo-apk python3 -u - <<'PY' | tee probe-artifacts/readback.log
+            import hashlib, json, subprocess
+            from pathlib import Path
+            import slice_state
+            cache = Path('.ubo-completed')
+            expected = dict(schema=1, checkout='b1eca3392a3ee8cb6004c92ec3e46e446b412149',
+                base='a274d3f2e250aad22c8ca4309ba75841f9db65dd', status='compiled_apk',
+                output='RawSAfterbirdM158', target='chrome_public_apk', checkout_links=[],
+                recipe='ba0755150c15aba8ed53278aef717dcace3239235e7f6ae352fd74b768d79774',
+                patch='98711eb0f37e3111af828ca27bd7779946b3794433c7dcca3325c966c6c3d9b8',
+                apk_sha256='de1063f250a2fde77a121da2c2903d0eb6cf60b180a6fb2105a2b80b91b46b98',
+                args_sha256='a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d',
+                bytes=6472519017, sha256='fb5ba056427b4999c95456f3608ae35dd730fabee97f9e19b0cbb317ea43c620')
+            if cache.is_symlink() or not cache.is_dir():
+                raise ValueError('Missing exact feature cache')
+            receipt = slice_state.receipt_at(cache, expected)
+            archive = cache / 'output.tar.zst'
+            if archive.is_symlink() or not archive.is_file() or archive.stat().st_size != expected['bytes'] or slice_state.digest(archive) != expected['sha256']:
+                raise ValueError('Archive size or digest mismatch')
+            print('Exact archive bytes verified')
+            args = subprocess.check_output(['tar', '--zstd', '-xOf', str(archive),
+                                            expected['output']+'/args.gn'], timeout=600)
+            if hashlib.sha256(args).hexdigest() != expected['args_sha256']:
+                raise ValueError('Effective GN args mismatch')
+            source = Path('verified-readback').resolve()
+            out = source/'out'/expected['output']
+            out.mkdir(parents=True)
+            (out/'args.gn').write_bytes(args)
+            slice_state.restore(out, cache, receipt, args, source)
+            apk = out/'apks'/'ChromePublic.apk'
+            if apk.is_symlink() or not apk.is_file() or slice_state.digest(apk) != expected['apk_sha256']:
+                raise ValueError('Restored APK differs from build 1654 download')
+            proof = {**expected, 'archive_readback_verified': True, 'stock_restore_verified': True,
+                     'apk_identical': True, 'siso_state_present': True, 'compile_performed': False}
+            Path('probe-artifacts/readback.json').write_text(json.dumps(proof,sort_keys=True)+'\n')
+            print('Exact compile checkpoint, Siso state and APK restored')
+            PY
           no_output_timeout: 15m
       - store_artifacts:
-          path: .ubo-ci-logs/checkpoint.log
-          destination: raws-1538-ubo-experiment/checkpoint.log
-      - save_cache:
-          name: Save completed experiment checkpoint across workflows
-          key: raws-ubo-completed-v1-{{ .Revision }}
-          paths:
-            - .ubo-completed
-      - store_artifacts:
-          path: .ubo-completed/receipt.json
-          destination: raws-1538-ubo-experiment/completed-checkpoint.json
+          path: probe-artifacts
+          destination: raws-1654-checkpoint-readback
 workflows:
-  RawS 1538 uBO experiment:
+  RawS 1654 checkpoint readback:
     jobs:
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-1
-          slice: 1
+      - verify-raws-1654-compiled-checkpoint:
           filters:
             branches:
-              only: experiment/raws-1538-ubo-apk
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-2
-          slice: 2
-          filters:
-            branches:
-              only: experiment/raws-1538-ubo-apk
-          requires:
-            - raws-1538-ubo-apk-1
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-3
-          slice: 3
-          filters:
-            branches:
-              only: experiment/raws-1538-ubo-apk
-          requires:
-            - raws-1538-ubo-apk-2
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-4
-          slice: 4
-          filters:
-            branches:
-              only: experiment/raws-1538-ubo-apk
-          requires:
-            - raws-1538-ubo-apk-3
+              only: recovery/raws-1654-checkpoint-readback
