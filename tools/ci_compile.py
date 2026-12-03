@@ -2,6 +2,7 @@
 """Sequential 25-minute compile slices using this workflow's own output only."""
 import argparse, hashlib, json, os, re, shutil, subprocess, tarfile, time, zipfile
 from pathlib import Path
+from ci_recovery_scope import allowed, recovery
 from raw import ROOT, lock, verify
 from ci_official import verify_official
 from ci_remote import configure, smoke, remote_command, audit, run_logged, bootstrap_depot, verify_graph_outputs
@@ -163,7 +164,7 @@ def install_host_and_hooks(stage, env, artifacts):
 
 
 def main(stage, *, feature=None, distinct_test=False, codec_trial=False, prepared=False):
-    if os.environ.get('CIRCLE_BRANCH')!='raw-sandium/official158' or stage not in (1,2,3,4,5):raise ValueError('Wrong build scope')
+    if not allowed() or stage not in (1,2,3,4,5):raise ValueError('Wrong build scope')
     if feature is not None and (stage != 1 or os.environ.get('RAWS_ALLOW_FRESH_SEED') != 'false'):
         raise ValueError('Feature build requires strict restore-only stage 1')
     if distinct_test and (stage != 1 or feature is None or not feature.has_ui):
@@ -257,7 +258,7 @@ def main(stage, *, feature=None, distinct_test=False, codec_trial=False, prepare
         if budget<120:raise ValueError('Insufficient job time for safe compile and publication')
         state['compile_budget_seconds']=budget
         deadline=time.monotonic()+budget
-        if stage==1:
+        if stage==1 or (stage==2 and recovery()):
             try:
                 state['remote_smoke']=smoke(W/'src',out,env,artifacts,stage,budget)
             except subprocess.CalledProcessError as e:

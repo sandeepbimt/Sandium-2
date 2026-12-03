@@ -6,6 +6,7 @@ remote save occurred: clear-readback + readback must succeed before publication.
 """
 import argparse, hashlib, json, os, shutil, sys, time, zipfile
 from pathlib import Path
+from ci_recovery_scope import allowed
 from ci_compile import fingerprint
 from raw import ROOT
 os.environ['RAWS_CHECKPOINT_SCOPE']='raws-full-v1-'+fingerprint()
@@ -20,7 +21,7 @@ def fresh():
 
 def gate():
     D.gate()
-    if os.environ.get('CIRCLE_BRANCH')!='raw-sandium/official158':
+    if not allowed():
         raise ValueError('RawS branch required')
     for name in ['base.key','outgoing.key']+[f'slot-{i}.key' for i in range(16)]:
         p=D.STATE/name
