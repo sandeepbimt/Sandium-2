@@ -16,7 +16,7 @@ SCROLLER = "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 PINS = {
     DOCUMENT: (
         "7a308bf5e408f5b66887b6fcc9bdd2ac2f0b738f9bf0d4dc6ef251ae5d1a115c",
-        "6e38d7e5df95ec3867cc4a879c48be9779e95394c83b8cc95d46e05cdbe69c4b",
+        "0ccc0fe903c1752bfcad7586c2d6954c9a557b909152b3d58aeb1dd7599d4712",
     ),
     HEADER: (
         "4a8f978796d4d08f74e24d74f85f2489eae19c3b0ebdc23e4fcba6e523eb1d88",
@@ -68,7 +68,7 @@ String RawSSimpleHistoryAnchorId(const String& selector) {
       return String();
     }
   }
-  return selector.Substring(1);
+  return selector.substr(1);
 }
 
 constexpr base::TimeDelta kRawSBackScrollGrace = base::Milliseconds(450);
@@ -157,13 +157,13 @@ void Document::ApplyScrollRestorationLogic() {'''.lstrip('\n'))
       const String selector = restore_state.scroll_anchor_data_.selector_;
       const String anchor_id = RawSSimpleHistoryAnchorId(selector);
       const AtomicString id(anchor_id);
-      const bool ambiguous = !anchor_id.IsEmpty() &&
+      const bool ambiguous = !anchor_id.empty() &&
                              ContainsMultipleElementsWithId(id);
-      Element* anchor = !anchor_id.IsEmpty() && !ambiguous
+      Element* anchor = !anchor_id.empty() && !ambiguous
                             ? getElementById(id)
                             : nullptr;
       const bool expect_late_anchor =
-          !anchor_id.IsEmpty() && !ambiguous &&
+          !anchor_id.empty() && !ambiguous &&
           (!anchor || !anchor->GetLayoutObject());
       // Blink waits while loading when the native pixel target cannot fit.
       // Do not start our budget until that native wait would fall back, or
