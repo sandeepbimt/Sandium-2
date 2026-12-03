@@ -21,17 +21,17 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'd0aaa070b7c4a049390652f4b87244ae64809c3f'
+PARENT = 'b1eca3392a3ee8cb6004c92ec3e46e446b412149'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
+COMPLETED_PRODUCER = 'b1eca3392a3ee8cb6004c92ec3e46e446b412149'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6470754393
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '86cfb947c626178e3470ad93c760a156369b94c86b123e2f70bab407f5dc1dc5'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6472519017
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'fb5ba056427b4999c95456f3608ae35dd730fabee97f9e19b0cbb317ea43c620'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~87') != BASE):
+            or git(ROOT,'rev-parse','HEAD~88') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -371,13 +371,14 @@ def compile_apk():
         ('stage_autofill_settings.py', '945110b243f4ca77bd4f543b1ab2217df52fbc5c945f8bc02d29af5b5ec24f6d'),
         ('stage_lens_header.py', '64ded2171df4a50e6a3ccc58db09b5dfbf47060354091900c15e810c834f2f0e'),
         ('stage_movable_element_picker.py', '9986c9a6f64fb1a818e740a5c396c61b7a3e282aaf0705dd6825977ed0941249'),
+        ('stage_compact_sheet_dismiss.py', '050b08181b8df8136cda2e3817cc49bfce4010937b346c11f096cdc5e3454df6'),
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
         ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
         ('stage_autofill_display.py', '908fea66ced5db838ad192d670ff1cc23734292de7c50dd799a834d7dd5bb681'),
         ('stage_extension_control_swap.py', '84f7ae72443e0278501d0f6301eadb678257219725a86ca79feb4699cbddc39c'),
         ('stage_native_home_hub_toolbar.py', 'faf6e6a9999820d6c8849185982b259466048fc2bd5d6f6669d77358c54e2749'),
-        ('stage_home_favicon_render_handoff.py', '8e64f51e65fdb9908d4641d35f7c803082f62ae72437db4bebd01078f4dd1ac7'),
-        ('stage_home_shortcut_tiles.py', '6353d8bee39af245209dc62e64588539df5984053f0efbf2b4e779da7cb9c524'),
+        ('stage_home_favicon_render_handoff.py', '66d416fd13206c87bf8e477778c41995f05140468a44a7d53dfb1caa8c13d39a'),
+        ('stage_home_shortcut_tiles.py', 'd7d449fe5ffff0f1a5e566961fb289b8adac96d6bdcc2bd8e658d1d304cfa21a'),
         ('stage_home_search_backing.py', '732598ede05a05d9fff15a1279f7763f1dbc37ba0afa1038df99b4a85cc7170d'),
         ('stage_home_search_cover.py', '6f026ef0c9f11a32222b332e96d148a044d454f215f8943e04821b125d1480dc'),
         ('stage_native_home_hub_scene.py', '7c9407a0e5bb267e1767c4ed78dcd44d1a776415728ff3dcba4a4de957973011'),
@@ -385,6 +386,7 @@ def compile_apk():
         ('stage_home_default_grid.py', '0dd6479ab9b40062002a0a7ab2edf36ea295972837cd45c6fc0b3d565ac24683'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
         ('stage_welcome_ublock_recommended.py', '0c5d9dc6202b1ded2fc98ed1619c67f9394fea9a778205c144354c4e5ed8769f'),
+        ('stage_welcome_start_browsing.py', '8436db2dc5cf7125a36baf72331454fe95124eeae3747ec2278432509fb31b2e'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -396,9 +398,11 @@ def compile_apk():
     from stage_autofill_settings import stage as stage_autofill
     from stage_lens_header import stage as stage_lens_header
     from stage_movable_element_picker import stage as stage_movable_picker
+    from stage_compact_sheet_dismiss import stage as stage_compact_dismiss
     from stage_menu_lens_boxes import stage as stage_menu_boxes
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
+    from stage_welcome_start_browsing import stage as stage_start_browsing
     from stage_autofill_display import stage as stage_provider_display
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
@@ -418,12 +422,14 @@ def compile_apk():
     stage_home_icons(src)
     stage_icon_handoff(src)
     stage_welcome_ubo(src)
+    stage_start_browsing(src)
     stage_app_links(src)
     stage_autofill(src)
     stage_provider_display(src)
     stage_lens_header(src)
     stage_movable_picker(src)
     stage_menu_boxes(src)
+    stage_compact_dismiss(src)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
     stage_shortcut_tiles(src)
     stage_search_backing(src)

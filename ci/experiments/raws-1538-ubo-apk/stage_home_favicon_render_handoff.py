@@ -41,9 +41,61 @@ def renderer(text):
         cacheRenderedRawSManualShortcutIcon(tile);
         if (isSearchTile(tile)) {
 """)
+    text = _once(text, "private void loadIcon(Tile tile, int minIconSize) {",
+                 "private void loadIcon(Tile tile, int minIconSize, "
+                 "TileGroup.TileSetupDelegate setupDelegate) {")
+    text = _once(text, """                    setTileIconFromBitmap(current, saved);
+                    if (mLoadCompleteCallback != null) mLoadCompleteCallback.run();
+""", """                    setTileIconFromBitmap(current, saved);
+                    if (mLoadCompleteCallback != null) mLoadCompleteCallback.run();
+                    requestShortcutIconUpgrade(current, saved, setupDelegate);
+""")
+    text = _once(text, ".loadIcon(tile, mMinIconSize);",
+                 ".loadIcon(tile, mMinIconSize, setupDelegate);")
+    text = _once(text, "        private void requestHistoryIcon(Tile tile, int minIconSize) {",
+                 """        private void requestShortcutIconUpgrade(
+                Tile tile, Bitmap saved, TileGroup.TileSetupDelegate setupDelegate) {
+            ImageFetcher fetcher = mImageFetcher;
+            if (fetcher == null || rawSIconEdge(saved) >= 48
+                    || SuggestionsTileView.rawSStarterIndex(tile.getUrl().getSpec()) >= 0) {
+                return;
+            }
+
+            WeakReference<Tile> target = new WeakReference<>(tile);
+            Drawable presented = tile.getIcon();
+            // Reuse Chromium's local favicon lookup; do not make a network request or
+            // wait on this best-effort upgrade before showing the saved icon.
+            fetcher.makeLargeIconRequest(tile.getUrl(), 48, (icon, color, fallback, iconType) -> {
+                Tile current = target.get();
+                if (current == null || icon == null || rawSIconEdge(icon) < 48
+                        || current.getIcon() != presented) return;
+                setupDelegate.maybePublishRawSShortcutIcon(current, () -> {
+                    Profile profile = mRawSManualShortcutProfile;
+                    // The native read rechecks the same exact URL and generation ticket.
+                    Bitmap latest = readSavedManualShortcutIcon(current);
+                    if (profile == null || latest == null
+                            || rawSIconEdge(icon) <= rawSIconEdge(latest)) return false;
+                    String png = encodeRawSManualFavicon(icon);
+                    Bitmap bounded = decodeRawSManualFavicon(png);
+                    if (bounded != null && rawSIconEdge(bounded) > rawSIconEdge(latest)) {
+                        MostVisitedSitesBridge.saveRawSManualFavicon(
+                                profile, current.getUrl(), mRawSFaviconTicket, png);
+                    }
+                    current.setIconType(iconType);
+                    setTileIconFromBitmap(current, icon);
+                    return true;
+                });
+            });
+        }
+
+        private void requestHistoryIcon(Tile tile, int minIconSize) {""")
     return _once(
         text, "    public void setTileIconFromBitmap(Tile tile, Bitmap icon) {",
-        """    private @Nullable Profile getRawSManualShortcutProfile() {
+        """    private static int rawSIconEdge(Bitmap bitmap) {
+        return bitmap.isRecycled() ? 0 : Math.min(bitmap.getWidth(), bitmap.getHeight());
+    }
+
+    private @Nullable Profile getRawSManualShortcutProfile() {
         Profile profile = mProfile;
         return profile != null && profile.isNativeInitialized() && !profile.isOffTheRecord()
                         && "io.github.sandeepbimt.raws".equals(mContext.getPackageName())
@@ -76,6 +128,31 @@ def renderer(text):
 
 
 def group(text):
+    text = _once(text, "        Runnable createIconLoadCallback(Tile tile);",
+                 """        Runnable createIconLoadCallback(Tile tile);
+
+        // Deliberately separate from load completion: the small icon is already ready.
+        default void maybePublishRawSShortcutIcon(
+                Tile tile, java.util.function.BooleanSupplier apply) {}""")
+    text = _once(text, "    private final TileSetupDelegate mTileSetupDelegate =",
+                 "    private boolean mRawSShortcutIconsDestroyed;\n"
+                 "    private final TileSetupDelegate mTileSetupDelegate =")
+    text = _once(text, """                @Override
+                public Runnable createIconLoadCallback(Tile tile) {""", """                @Override
+                public void maybePublishRawSShortcutIcon(
+                        Tile tile, java.util.function.BooleanSupplier apply) {
+                    if (mRawSShortcutIconsDestroyed) return;
+                    for (Tile current : findTilesForUrl(tile.getUrl())) {
+                        if (current != tile) continue;
+                        if (apply.getAsBoolean()) mObserver.onTileIconChanged(tile);
+                        return;
+                    }
+                }
+
+                @Override
+                public Runnable createIconLoadCallback(Tile tile) {""")
+    text = _once(text, "    public void destroy() {",
+                 "    public void destroy() {\n        mRawSShortcutIconsDestroyed = true;")
     return _once(text, """        List<Tile> oldPersonalizedTiles = mTileSections.get(TileSectionType.PERSONALIZED);
 
         mTileSections = createTileData(mPendingChanges.siteSuggestions);
