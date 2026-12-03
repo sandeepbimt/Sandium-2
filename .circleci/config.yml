@@ -65,7 +65,7 @@ jobs:
       - restore_cache:
           name: Restore exact read-only RawS baseline archive
           keys:
-            - raws-final-base-v1-cJrc9VP0ad6zC7wrP3hp/lA1sB0oL2w8QOMpi11hlvk=
+            - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
       - run:
           name: Extract and verify exact #1651 baseline
           command: |
