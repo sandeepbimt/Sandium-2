@@ -21,8 +21,15 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'cec9a1327d171c748d422dc3338eb9a46aea88f9'
+PARENT = '1a63f9c5001b8215465c0a5dd20a201a04cae474'
+RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
+RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
+RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
+RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
+RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
+RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
 COMPLETED_PRODUCER = '5f2fa403d3d46d2dc66c3126714d569882795dd0'
+COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
 COMPLETED_PRODUCER_ARCHIVE_BYTES = 6470754393
 COMPLETED_PRODUCER_ARCHIVE_SHA256 = '86cfb947c626178e3470ad93c760a156369b94c86b123e2f70bab407f5dc1dc5'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
@@ -66,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~84') != BASE):
+            or git(ROOT,'rev-parse','HEAD~85') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -94,6 +101,23 @@ def verify_completed_seed():
         raise ValueError('Completed seed must be an exact ancestor commit')
     return producer
 
+
+
+def preflight_completed_seed():
+    """Fail before fetching the larger baseline, without replacing the restore checks."""
+    producer = verify_completed_seed()
+    identity = dict(schema=1, checkout=producer, base=BASE,
+                    target='chrome_public_apk', output=OUTPUT.parent.name,
+                    args_sha256=COMPLETED_PRODUCER_ARGS_SHA256)
+    proof = slice_state.receipt_at(COMPLETED,identity)
+    archive = COMPLETED/'output.tar.zst'
+    if (proof['status'] != 'compiled_apk'
+            or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
+            or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256
+            or archive.is_symlink() or not archive.is_file()
+            or archive.stat().st_size != COMPLETED_PRODUCER_ARCHIVE_BYTES):
+        raise ValueError('Exact completed compile seed is unavailable or has changed')
+    print(f'RAWS_COMPLETED_SEED_PRESENT={producer}',flush=True)
 
 def save_completed():
     n = slice_index()
@@ -158,12 +182,25 @@ def already_done():
     raise ValueError('No prior slice receipt')
 
 
+def check_recovery_receipt(receipt):
+    payload = ro.full.D.valid(receipt)
+    plan = payload['plan']
+    base = plan['base']
+    if (receipt['id'] != RECOVERY_RECEIPT
+            or payload['source'] != RECOVERY_SOURCE
+            or payload['workflow'] != RECOVERY_WORKFLOW or payload['pipeline'] != 1651
+            or payload.get('apk_verified') is not True or payload.get('apk_sha256') != ro.OLD_APK
+            or plan['layers'] or plan['head'] != RECOVERY_BASE or base['id'] != RECOVERY_BASE
+            or base['manifest_sha256'] != RECOVERY_MANIFEST_SHA):
+        raise ValueError('Only the exact, verified #1651 final archive is admitted')
+
+
 def select():
     receipt = ro.FINAL/'receipt.json'
-    if receipt.is_symlink() or not receipt.is_file() or file_sha(receipt) != ro.RECEIPT_SHA:
-        raise ValueError('Exact verified RawS #1396 receipt is unavailable')
+    if receipt.is_symlink() or not receipt.is_file() or file_sha(receipt) != RECOVERY_RECEIPT_SHA:
+        raise ValueError('Exact verified RawS #1651 receipt is unavailable')
     d = ro.full.D
-    ro.check_receipt(d.c.read(receipt))
+    check_recovery_receipt(d.c.read(receipt))
     raw_proof = d.c.read(ro.FINAL/'archived-apk-proof.json')
     if raw_proof.get('sha256') != ro.OLD_APK or not raw_proof.get('bytes', 0):
         raise ValueError('Archived APK receipt missing or not valid')
@@ -239,7 +276,7 @@ def compile_apk():
     d=ro.full.D
     from ci_restore_probe import validate_restore
     selected=d.c.read(d.STATE/'selected.json')
-    ro.check_receipt(selected)
+    check_recovery_receipt(selected)
     validate_restore(selected,d.c.read(d.STATE/'restored-proof.json'))
     if file_sha(WORK/'src/out/RawSandium/apks/ChromePublic.apk') != ro.OLD_APK:
         raise ValueError('Wrong baseline APK')
@@ -332,7 +369,8 @@ def compile_apk():
         ('stage_home_shortcut_gn.py', '035b85ea25b2f8ba725c7ca822330acc2629c7a20f1c741a8f0b2bad87aa4dc4'),
         ('stage_open_links.py', '4ac9390347ac5717185dd104bc90f52872c26fd4c13e9fedaaf34137f5d5dd82'),
         ('stage_autofill_settings.py', '945110b243f4ca77bd4f543b1ab2217df52fbc5c945f8bc02d29af5b5ec24f6d'),
-        ('stage_lens_header.py', '6e44c0ef5eb0027ed34624ebfac2fefaa1510eb101b7ad8403190dd87fa7e3f8'),
+        ('stage_lens_header.py', '64ded2171df4a50e6a3ccc58db09b5dfbf47060354091900c15e810c834f2f0e'),
+        ('stage_movable_element_picker.py', '9986c9a6f64fb1a818e740a5c396c61b7a3e282aaf0705dd6825977ed0941249'),
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
         ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
         ('stage_autofill_display.py', '908fea66ced5db838ad192d670ff1cc23734292de7c50dd799a834d7dd5bb681'),
@@ -357,6 +395,7 @@ def compile_apk():
     from stage_open_links import stage as stage_app_links
     from stage_autofill_settings import stage as stage_autofill
     from stage_lens_header import stage as stage_lens_header
+    from stage_movable_element_picker import stage as stage_movable_picker
     from stage_menu_lens_boxes import stage as stage_menu_boxes
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
@@ -383,6 +422,7 @@ def compile_apk():
     stage_autofill(src)
     stage_provider_display(src)
     stage_lens_header(src)
+    stage_movable_picker(src)
     stage_menu_boxes(src)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
     stage_shortcut_tiles(src)
@@ -525,5 +565,6 @@ if __name__ == '__main__':
         raise SystemExit(0)
     actions={'select':select,'restore':ro.full.f.restore_base,
              'save-completed':save_completed,'verify-completed-seed':verify_completed_seed,
+             'preflight-completed-seed':preflight_completed_seed,
              'finish':ro.full.f.restore_finish,'compile':compile_apk}
     actions[sys.argv[1]]()

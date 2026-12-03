@@ -44,20 +44,10 @@ jobs:
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
-            - raws-final-receipt-v1-1okrnzzf7a7dVnuYH3RZUQh3v8ABzZh4G4yc4YAiROY=
+            - raws-final-receipt-v1-Yz9ACkyRM0C5cYu0Cq9AULxbPeoXZ5QfJE5hAU1gI6Q=
       - run:
-          name: Validate the #1396 baseline receipt
+          name: Validate the #1651 baseline receipt
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
-      - restore_cache:
-          name: Restore exact read-only RawS baseline archive
-          keys:
-            - raws-final-base-v1-xLg0fZPI+fw9SpoFza6mLhAhAB2lVxH6jMOzj9OmBBU=
-      - run:
-          name: Extract and verify exact #1396 baseline
-          command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
-            python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1396"'
       - when:
           condition:
             equal: [1, << parameters.slice >>]
@@ -69,6 +59,19 @@ jobs:
                 name: Restore the named completed experiment checkpoint
                 keys:
                   - raws-ubo-completed-v1-<< pipeline.parameters.raws_ubo_completed_seed >>
+            - run:
+                name: Verify restored experiment checkpoint before fetching the full baseline
+                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py seed-preflight python3 -u ci/experiments/raws-1538-ubo-apk/build.py preflight-completed-seed
+      - restore_cache:
+          name: Restore exact read-only RawS baseline archive
+          keys:
+            - raws-final-base-v1-cJrc9VP0ad6zC7wrP3hp/lA1sB0oL2w8QOMpi11hlvk=
+      - run:
+          name: Extract and verify exact #1651 baseline
+          command: |
+            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
+            python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
+            echo "RESTORED_RAWS_BASELINE=#1651"'
       - run:
           name: Apply corrected #1538 and build isolated ARM64 APK
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
