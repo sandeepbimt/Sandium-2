@@ -198,8 +198,8 @@ mv -T .raws-signing-verified artifacts/raws-signed
   'jobs':[{'raws-test-signing-context-probe':{'filters':branch_filter,'context':'RawS-Test-Signing'}}],
  }
 
-def generate(*, restore_only=True, signed_test=True):
- old=yaml.safe_load((ROOT/'.circleci/config.yml').read_text())
+def generate(*, restore_only=True, signed_test=True, source_config=None):
+ old=yaml.safe_load(source_config if source_config is not None else (ROOT/'.circleci/config.yml').read_text())
  jobs={k:v for k,v in old['jobs'].items() if k in ('raw-preflight','raw-bootstrap')}
  params={k:v for k,v in old['parameters'].items() if k in ('run_raw_preflight','run_raw_bootstrap')}
  params.update(run_raw_full={'type':'boolean','default':False},run_raw_maintenance={'type':'boolean','default':False})
