@@ -1,0 +1,243 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -201,40 +201,65 @@
+         if (!mExpanded && isCurrent()) close(true);
+     }
+ 
++    private static final float LENS_SECTION_TRAVEL_DP = 8f;
++    private static final int LENS_SECTION_MS = 220;
++
+     private void expandLens() {
+         if (mExpanded || !isCurrent()) return;
++        View hint = mContent.findViewById(R.id.raws_lens_more);
++        // If a collapse is still settling, reuse its current visual position.
++        float start = sectionStart(hint, LENS_SECTION_TRAVEL_DP);
+         mExpanded = true;
+         mContent.setSectionSwipe(this::collapseLens, false);
+-        hideLensSection(mContent.findViewById(R.id.raws_lens_more));
+-        revealLensSection(mContent.findViewById(R.id.raws_group_cookies), 8f);
+-        revealLensSection(mContent.findViewById(R.id.raws_group_dns), 8f);
++        hideLensSection(hint);
++        revealLensSection(mContent.findViewById(R.id.raws_group_cookies), start);
++        revealLensSection(mContent.findViewById(R.id.raws_group_dns), start);
+     }
+ 
+     private void collapseLens() {
+         if (!mExpanded || !isCurrent()) return;
++        View cookies = mContent.findViewById(R.id.raws_group_cookies);
++        float start = sectionStart(cookies, -LENS_SECTION_TRAVEL_DP);
+         mExpanded = false;
+         mContent.setSectionSwipe(this::expandLens, true);
+-        hideLensSection(mContent.findViewById(R.id.raws_group_cookies));
++        hideLensSection(cookies);
+         hideLensSection(mContent.findViewById(R.id.raws_group_dns));
+         mContent.scrollTo(0, 0);
+-        revealLensSection(mContent.findViewById(R.id.raws_lens_more), -8f);
++        revealLensSection(mContent.findViewById(R.id.raws_lens_more), start);
++    }
++
++    private static float sectionStart(View outgoing, float freshDp) {
++        float current = outgoing.getTranslationY();
++        if (current != 0f) return current;
++        return freshDp * outgoing.getResources().getDisplayMetrics().density;
+     }
+ 
+     private static void hideLensSection(View section) {
+         section.animate().cancel();
+-        section.setAlpha(1f);
+         section.setTranslationY(0f);
+         section.setVisibility(View.GONE);
+     }
+ 
+-    private static void revealLensSection(View section, float fromDp) {
++    private static void revealLensSection(View section, float start) {
+         section.animate().cancel();
++        boolean animate = section.isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled();
++        // Set the starting transform before exposing the new section. Keep it
++        // opaque so a rapid reversal doesn't produce a transparent first frame.
++        section.setTranslationY(animate ? start : 0f);
+         section.setVisibility(View.VISIBLE);
+-        if (!ValueAnimator.areAnimatorsEnabled()) return;
+-        section.setAlpha(0f);
+-        section.setTranslationY(fromDp * section.getResources().getDisplayMetrics().density);
+-        section.animate().alpha(1f).translationY(0f).setDuration(220)
+-                .setInterpolator(Interpolators.EMPHASIZED).start();
++        if (!animate || start == 0f) return;
++        float distance = LENS_SECTION_TRAVEL_DP
++                * section.getResources().getDisplayMetrics().density;
++        long duration = Math.max(56L, Math.round(
++                Math.min(1f, Math.abs(start) / distance) * LENS_SECTION_MS));
++        section.animate().translationY(0f).setDuration(duration)
++                .setInterpolator(Interpolators.EMPHASIZED_DECELERATE).start();
++    }
++
++    private void settleLensSection(int id) {
++        View section = mContent.findViewById(id);
++        section.animate().cancel();
++        section.setTranslationY(0f);
+     }
+ 
+     /** Switches sheet modes without consuming taps or scrolling within the expanded sheet. */
+@@ -1936,6 +1961,9 @@
+         var cookieDialog = mCookieDialog;
+         mCookieDialog = null;
+         if (cookieDialog != null) cookieDialog.dismiss();
++        settleLensSection(R.id.raws_lens_more);
++        settleLensSection(R.id.raws_group_cookies);
++        settleLensSection(R.id.raws_group_dns);
+         mContent.setSectionSwipe(null, true);
+         mContent.setCompactDismissAction(null);
+         mContent.removeOnAttachStateChangeListener(mHeaderLifetime);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+@@ -771,10 +771,13 @@
+ 
+     @android.annotation.TargetApi(34)
+     private void configureRawSSettingsWindowFade() {
++        int surface = getRawSSettingsTopSurfaceColor();
++        // Give the window crossfade the same opaque day/night backing as the
++        // existing Settings views. Native Fragment and predictive Back stay in charge.
+         overrideActivityTransition(
+-                OVERRIDE_TRANSITION_OPEN, rawsSettingsFadeIn(), rawsSettingsFadeOut());
++                OVERRIDE_TRANSITION_OPEN, rawsSettingsFadeIn(), rawsSettingsFadeOut(), surface);
+         overrideActivityTransition(
+-                OVERRIDE_TRANSITION_CLOSE, rawsSettingsFadeIn(), rawsSettingsFadeOut());
++                OVERRIDE_TRANSITION_CLOSE, rawsSettingsFadeIn(), rawsSettingsFadeOut(), surface);
+     }
+ 
+     @Override
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -82,6 +82,7 @@
+     private boolean mWriteInFlight;
+     private int mRenderedScreen = -1;
+     private View mMotionPanel;
++    private View mDirectoryMotionTarget;
+     // Match BottomSheetMediator's expand/shrink motion, for sheet entry and exit.
+     private static final int PANEL_ENTER_MS = 350;
+     private static final int PANEL_EXIT_MS = 250;
+@@ -192,6 +193,7 @@
+         if (mResize != null) removeCallbacks(mResize);
+         clearPendingNativeAction();
+         mPendingNativeExit = null;
++        takeDirectoryMotionOffset();
+         finishPanelMotion();
+         super.onDetachedFromWindow();
+     }
+@@ -569,12 +571,29 @@
+         render();
+     }
+ 
+-    private void revealMenuActions(View section, boolean expanded) {
+-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+-        section.setAlpha(0f);
+-        section.setTranslationY(dp(8) * (expanded ? 1f : -1f));
+-        section.animate().alpha(1f).translationY(0f).setDuration(220)
+-                .setInterpolator(Interpolators.EMPHASIZED).start();
++    private float takeDirectoryMotionOffset() {
++        View outgoing = mDirectoryMotionTarget;
++        mDirectoryMotionTarget = null;
++        if (outgoing == null) return 0f;
++        float current = outgoing.getTranslationY();
++        outgoing.animate().cancel();
++        outgoing.setTranslationY(0f);
++        return current;
++    }
++
++    private void revealMenuActions(View section, float start) {
++        if (start == 0f || !isAttachedToWindow()
++                || !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
++        mDirectoryMotionTarget = section;
++        section.setTranslationY(start);
++        // Translate a single opaque actions block. Do not restart at zero
++        // opacity if a gesture reverses or an asynchronous icon refresh runs.
++        section.animate().translationY(0f)
++                .setDuration(remainingMotionMs(start / Math.max(1, dp(8)), 0f, 220))
++                .setInterpolator(Interpolators.EMPHASIZED_DECELERATE)
++                .withEndAction(() -> {
++                    if (mDirectoryMotionTarget == section) mDirectoryMotionTarget = null;
++                }).start();
+     }
+ 
+     private boolean showsOriginalControlsInHeader() {
+@@ -759,6 +778,10 @@
+         boolean directoryTransition = !mNativeVisible
+                 && ((mRenderedScreen == 0 && screen == 1)
+                         || (mRenderedScreen == 1 && screen == 0));
++        float directoryStart = takeDirectoryMotionOffset();
++        if (directoryTransition && directoryStart == 0f) {
++            directoryStart = dp(8) * (screen == 1 ? 1f : -1f);
++        }
+         boolean closing = mNativeVisible || screen < mRenderedScreen;
+         View outgoing = transition && closing && !directoryTransition ? mMotionPanel : null;
+         if (directoryTransition) finishPanelMotion();
+@@ -866,7 +889,7 @@
+             actionsGroup.setMinimumHeight(
+                     2 * dp(CARD_PADDING_DP) + allMenuActionRows() * tileHeight());
+             grid(actionsGroup, allMenuKeys(), false);
+-            if (directoryTransition) revealMenuActions(actionsGroup, true);
++            revealMenuActions(actionsGroup, directoryStart);
+             return;
+         }
+         if (mDraft == null) {
+@@ -878,7 +901,7 @@
+             more.setGravity(Gravity.CENTER);
+             more.setTag(ALL_MENU);
+             actionsGroup.addView(more, new LinearLayout.LayoutParams(-1, -2));
+-            if (directoryTransition) revealMenuActions(actionsGroup, false);
++            revealMenuActions(actionsGroup, directoryStart);
+             return;
+         }
+         if (mAllMenu) {
+@@ -1283,6 +1306,7 @@
+ 
+     private void showNative(int row) {
+         boolean opening = !mNativeVisible;
++        takeDirectoryMotionOffset();
+         finishPanelMotion(); mMotionPanel = null;
+         clearPendingNativeAction();
+         mNativeVisible = true;
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
+@@ -488,6 +488,9 @@
+     @Override
+     public void show() {
+         mSourceTab.addObserver(mSourceTabObserver);
++        boolean animate = ValueAnimator.areAnimatorsEnabled();
++        // Position the panel before exposing the window's first frame.
++        mPanel.setTranslationY(animate ? dpPx(SHELL_TRAVEL_DP) : 0f);
+         super.show();
+         Window window = getWindow();
+         if (window != null) {
+@@ -497,8 +500,7 @@
+         mRoot.requestApplyInsets();
+         if (mHostDialogs != null) mHostDialogs.addObserver(mHostDialogObserver);
+         syncHostModalVisibility();
+-        if (ValueAnimator.areAnimatorsEnabled() && !mYieldingToHostModal) {
+-            mPanel.setTranslationY(dpPx(SHELL_TRAVEL_DP));
++        if (animate && !mYieldingToHostModal) {
+             mPanel.animate().translationY(0f).setDuration(ENTER_MS)
+                     .setInterpolator(Interpolators.EMPHASIZED_DECELERATE).start();
+         }
+@@ -551,8 +553,16 @@
+         mClosing = true;
+         if (ValueAnimator.areAnimatorsEnabled() && mRoot.isShown() && !mYieldingToHostModal) {
+             // A quick Back can interrupt entry; retarget from the visible current position.
++            float end = dpPx(SHELL_TRAVEL_DP);
++            float start = mPanel.getTranslationY();
+             mPanel.animate().cancel();
+-            mPanel.animate().translationY(dpPx(SHELL_TRAVEL_DP)).setDuration(EXIT_MS)
++            if (start == end) {
++                finish();
++                return;
++            }
++            long remaining = Math.max(48L, Math.round(
++                    Math.min(1f, Math.abs(end - start) / Math.max(1f, end)) * EXIT_MS));
++            mPanel.animate().translationY(end).setDuration(remaining)
+                     .setInterpolator(Interpolators.EMPHASIZED_ACCELERATE)
+                     .withEndAction(this::finish).start();
+         } else {

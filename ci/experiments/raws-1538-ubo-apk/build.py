@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '5f27cce7acb3d0c31a1cb277feab46c50b1b36aa'
+PARENT = '8a67a4bcd97659d76da73c35b0bc9cca7631326f'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~89') != BASE):
+            or git(ROOT,'rev-parse','HEAD~90') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -387,6 +387,13 @@ def compile_apk():
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
         ('stage_welcome_ublock_recommended.py', '0c5d9dc6202b1ded2fc98ed1619c67f9394fea9a778205c144354c4e5ed8769f'),
         ('stage_welcome_start_browsing.py', 'd3936a2bf39e042abd833d75f067bdb33fc842fb6f6afa10beaad2faefe86d07'),
+        ('stage_welcome_lens_cards.py', 'd39721313494e38b5f0fb37a78db947d73554c9d9a7538222f0c77d92f345ea8'),
+        ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
+        ('stage_web_scroll_fling.py', '0ec7aec58be33cbf0cfaf8f9aeab1fa312f32ac7fd4465f599118f470984e778'),
+        ('stage_home_tab_bar_continuity.py', '678fc09aaeb7981459ba704be94423d5e23f91d565c2d932a58c1402524ad260'),
+        ('stage_ui_interruptible_motion.py', '1cdeaef4a6c9f6c34ef8c87767d091c1c737ea2e524c417b0fdfae3f0595106e'),
+        ('stage_back_scroll_recovery.py', '7a0a9a3b622bb836726b76592fd1ffb688d783591879aefaaf6084a80bf23829'),
+        ('stage_background_logo_artwork.py', '336236b3166202cfac6358e2573f1c0ea90411d3d979cbcf902e257bde2ba6b4'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -403,6 +410,13 @@ def compile_apk():
     from stage_ubo_filter_preset import stage as stage_ubo_preset
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
     from stage_welcome_start_browsing import stage as stage_start_browsing
+    from stage_welcome_lens_cards import stage as stage_welcome_lens
+    from stage_fullscreen_sound import stage as stage_fullscreen_sound
+    from stage_web_scroll_fling import stage as stage_web_scroll_fling
+    from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
+    from stage_ui_interruptible_motion import stage as stage_ui_motion
+    from stage_back_scroll_recovery import stage as stage_back_scroll_recovery
+    from stage_background_logo_artwork import stage as stage_background_logo_artwork
     from stage_autofill_display import stage as stage_provider_display
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
@@ -423,6 +437,9 @@ def compile_apk():
     stage_icon_handoff(src)
     stage_welcome_ubo(src)
     stage_start_browsing(src)
+    stage_welcome_lens(src)
+    stage_fullscreen_sound(src)
+    stage_web_scroll_fling(src)
     stage_app_links(src)
     stage_autofill(src)
     stage_provider_display(src)
@@ -436,6 +453,10 @@ def compile_apk():
     stage_search_cover(src)
     stage_fast_lane(src)
     stage_hub_scene(src)
+    stage_home_tab_bar_continuity(src)
+    stage_ui_motion(src)
+    stage_back_scroll_recovery(src)
+    stage_background_logo_artwork(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')
