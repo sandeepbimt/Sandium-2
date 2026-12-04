@@ -1,4 +1,5 @@
 """One stock uBlock permission offer from the completed fresh Sandium launcher setup."""
+from hashlib import sha256
 from pathlib import Path
 
 from stage_bundled_ubo_toggle_ui import (
@@ -271,6 +272,11 @@ def stage(src):
         p=src/name
         if p.is_symlink() or not p.is_file():
             raise ValueError("Invalid first-run uBlock source: " + name)
-        edited[p]=transform(name,p.read_text())
+        raw = p.read_text()
+        if name == STRINGS and sha256(raw.encode()).hexdigest() != "be7b6c9cdc611476679d08f56036e0af70802cdacfb6abff0671eb78df6ff7fd":
+            raise ValueError("Expected reviewed uBlock Lens resources before first setup")
+        edited[p] = transform(name, raw)
+        if name == STRINGS and sha256(edited[p].encode()).hexdigest() != "281d2d31b62733553d4d0946bb938f949fa7b1c61ce5318b686ad0a195bb3372":
+            raise ValueError("Wrong reviewed uBlock first-setup resource result")
     for p,value in edited.items():
         p.write_text(value)

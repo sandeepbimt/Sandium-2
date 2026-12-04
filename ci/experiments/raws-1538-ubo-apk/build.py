@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '7378c0451637e98d4777256bd9fdb7d6bcf1390e'
+PARENT = '109e9e2b70e112fef1e638e1c2dad73cd17ee294'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~102') != BASE):
+            or git(ROOT,'rev-parse','HEAD~103') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -420,9 +420,9 @@ def compile_apk():
         ('stage_css_logo_zoom_bounds.py', 'cf070855f3573618eed53c3c85f8668914591eac768b8c366029a64db72f6909'),
         ('stage_compact_lens_color_native_1671.py', 'be32efe37fdfc56efc5f59d34ad423895a577e127bdc84d80e3448ef1ea1645a'),
         ('stage_compact_lens_color_picker.py', '500abc4dd18d62dc6d97c6793ac59c1a7bdd3ca3dcc2cb5f76e554d7c0ff3c92'),
-        ('stage_bundled_ubo_toggle_ui.py', '9b769abaa2695914dd8b860d336a817ac0d0191805aa69155a04331fc5e9923f'),
-        ('stage_ubo_first_run_ui.py', 'fa3198a091a5feb19184c1d35fb9f217dda00d1f125e37f8d7d49a81d47c5ca1'),
-        ('stage_lens_saved_color_reset.py', 'd006698f50433ed09d7a2b3b02ad97119125b1d8844b90e07239b26c9c107ab7'),
+        ('stage_bundled_ubo_toggle_ui.py', '620638caaed30ce738a6486c5a13a0a2c814c85e558206bc47d72182a0dfd3b5'),
+        ('stage_ubo_first_run_ui.py', 'f5b8e52fa553bceb1924533cf7390d4d1841285a3d7c2a3760ec43e3ac4dafa3'),
+        ('stage_lens_saved_color_reset.py', 'a80e46cb429d8103c736ff0a008b80803b1bce215c61e39bbeeaed9a6c7ff55d'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)

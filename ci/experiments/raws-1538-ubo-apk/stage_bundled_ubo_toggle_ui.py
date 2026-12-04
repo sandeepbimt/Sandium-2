@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 APP = "chrome/android/java/"
 WELCOME = APP + "src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java"
 LENS = APP + "src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java"
-STRINGS = APP + "res/values/raws_global_shield_strings.xml"
+STRINGS = APP + "res/values/raws_lens_strings.xml"
 FACADE = "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/"
 UI = FACADE + "ExtensionUi.java"
 BACKEND = FACADE + "ExtensionUiBackend.java"
@@ -15,7 +15,7 @@ IMPL = FACADE + "ExtensionUiBackendImpl.java"
 PINS = {
     WELCOME: "1cf68abdfbb5a5ee40e2c099db4af353a22cd68c9cec88f213f53791eee5dee3",
     LENS: "ea5661190ac31b88f8f135f4da5e7398f329849fded11fd20989a9f384e2bb41",
-    STRINGS: "cca29b2099da0d7b309bb31177792f2d771bad08168dbd83106a25ab9e550c9e",
+    STRINGS: "555f80218f62dea0411b43701da984f3fb9b2ac68922374b8e3b81bba7d86579",
     UI: "38a80b9efadae6f9590dd11f16f36d1a0754264618f2715134a9a05491e7cfdd",
     BACKEND: "d3be30169083858aaf126e971abed89b74089584f11ea9db4be8914946dccff4",
     IMPL: "6f6f46507d114ec481f05d09b89be12b73da0356055b83d5e79faf0172502b11",
@@ -404,6 +404,8 @@ def stage(src):
         if sha256(raw).hexdigest() != PINS[name]:
             raise ValueError("Wrong #1671 uBlock UI preimage: " + name)
         edited[p] = transform(raw.decode())
+    if sha256(edited[src / STRINGS].encode()).hexdigest() != "be7b6c9cdc611476679d08f56036e0af70802cdacfb6abff0671eb78df6ff7fd":
+        raise ValueError("Wrong reviewed uBlock Lens resource result")
     ET.fromstring(edited[src / STRINGS])
     for path, value in edited.items():
         path.write_text(value)

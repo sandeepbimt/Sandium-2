@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 APP = "chrome/android/java/"
 LENS = APP + "src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java"
 LAYOUT = APP + "res/layout/raws_global_shield_sheet.xml"
-STRINGS = APP + "res/values/raws_global_shield_strings.xml"
+STRINGS = APP + "res/values/raws_lens_strings.xml"
 JAVA = APP + "src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java"
 JNI = "chrome/browser/chrome_browser_main_android.cc"
 HDR = "chrome/browser/raws/raws_color_session.h"
@@ -273,7 +273,11 @@ def stage(src):
         raw = path.read_bytes()
         if name in SESSION_PINS and sha256(raw).hexdigest() != SESSION_PINS[name]:
             raise ValueError("Run the exact #1671 native color mode stage before color reset: " + name)
+        if name == STRINGS and sha256(raw).hexdigest() != "281d2d31b62733553d4d0946bb938f949fa7b1c61ce5318b686ad0a195bb3372":
+            raise ValueError("Expected reviewed Lens resources before site reset")
         result[path] = transform(name, raw.decode())
+        if name == STRINGS and sha256(result[path].encode()).hexdigest() != "5fc01f5e59c15fad28e381e807187dd82494e6bc0b7673e432190b17be641f66":
+            raise ValueError("Wrong reviewed saved-color reset resource result")
         if name in (LAYOUT, STRINGS):
             ET.fromstring(result[path])
     for path, data in result.items():
