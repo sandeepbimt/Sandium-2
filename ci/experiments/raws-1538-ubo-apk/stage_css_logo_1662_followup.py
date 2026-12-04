@@ -134,6 +134,15 @@ def stage(src: Path):
         result = transform(name, raw.decode("utf-8")).encode("utf-8")
         if sha256(result).hexdigest() != after:
             raise ValueError(f"unexpected CSS artwork postimage: {name}")
+        if name == COLORS:
+            # Check the exact reviewed output above before correcting just
+            # the two accessor calls to the pinned M158 LayoutObject API.
+            fixed = once(result.decode("utf-8"),
+                         "layout->StyleRef().SandiumImageForeground()",
+                         "layout->Style().SandiumImageForeground()")
+            fixed = once(fixed, "layout->StyleRef().BackgroundLayers()",
+                         "layout->Style().BackgroundLayers()")
+            result = fixed.encode("utf-8")
         writes.append((path, result))
     for path, result in writes:
         path.write_bytes(result)
