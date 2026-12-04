@@ -112,6 +112,14 @@ def stage(src):
         result = transform(original.decode("utf-8")).encode("utf-8")
         if sha256(result).hexdigest() != post:
             raise ValueError(f"Unexpected Back follow-up postimage: {rel}")
+        if rel == LOADER:
+            # Repair the C++ binding only after verifying the exact reviewed
+            # intermediate; the pinned Chromium API returns optional by ref.
+            result = replace_once(
+                result.decode("utf-8"),
+                "        const auto* saved = outgoing->GetViewState();",
+                "        const auto& saved = outgoing->GetViewState();",
+            ).encode("utf-8")
         edits[path] = result
     for path, result in edits.items():
         path.write_bytes(result)
