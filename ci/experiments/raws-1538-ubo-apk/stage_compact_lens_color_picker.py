@@ -13,8 +13,8 @@ MOJOM = "chrome/common/chrome_render_frame.mojom"
 RENDER = "chrome/renderer/chrome_render_frame_observer.cc"
 RENDER_H = "chrome/renderer/raws_color_renderer.h"
 COLORS = "third_party/blink/renderer/core/dom/sandium_element_colors.cc"
-PINS = {'chrome/android/java/res/values/raws_lens_strings.xml': ('0811e4e0b5e52b31abf36dc9fafef06db37edc313584eb54b5bda82999623423',
-                                                          '22da9a379a08c3e4871ab635e53004d19aa3bd7e629ef4542d0820a2c91db431'),
+PINS = {'chrome/android/java/res/values/raws_lens_strings.xml': ('86227376f2a30a2b2f1198588c171dd3a4ac738171956f1b3b8de195d278c26e',
+                                                          '555f80218f62dea0411b43701da984f3fb9b2ac68922374b8e3b81bba7d86579'),
  'chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java': ('6998974efba6873b8df5086b4fce4a8ec831ebf9c6b6cae582450ec3b6b699b6',
                                                                                         '1a7d366367eddaf1462f5d0f5b898946f8e187d710ddf6209e5f117af1dd24ed'),
  'chrome/android/java/src/org/chromium/chrome/browser/settings/RawSElementColorController.java': ('eb322effe6096066b500b599913d6914d4c80333192c198e4adb8014c3b8e646',
