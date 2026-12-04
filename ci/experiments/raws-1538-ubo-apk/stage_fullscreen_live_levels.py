@@ -21,10 +21,12 @@ def adapter(source):
     source = once(source, '    private int mVolumeAtDown;', '''    private int mVolumeAtDown;
     private float mBrightnessOverrideAtDown;
     private float mLastLiveBrightness = Float.NaN;
-    private int mLastLiveVolume = -1;''')
+    private int mLastLiveVolume = -1;
+    private boolean mUnmuteRequestedThisDrag;''')
     source = once(source, '''        mDragStartMillis = -1;
         float brightness = mActivity.getWindow().getAttributes().screenBrightness;
 ''', '''        mDragStartMillis = -1;
+        mUnmuteRequestedThisDrag = false;
         // Baselines are captured once; movement deltas are absolute, not cumulative.
         mBrightnessOverrideAtDown = mActivity.getWindow().getAttributes().screenBrightness;
         float brightness = mBrightnessOverrideAtDown;
@@ -86,9 +88,16 @@ def adapter(source):
                 mLastLiveVolume = target;
             }
             if (commit) mLastLiveVolume = -1;
-            // Browser-owned HTML media unmute still requires a completed up gesture.
-            if (commit && fraction >= MIN_UNMUTE_FRACTION
-                    && !mSoundCheckPending && !mContents.isAudioMuted()
+            // A deliberate upward volume drag is the explicit unmute action.
+            // Latch only on dispatch, once the Android media index is audible.
+            if (!mUnmuteRequestedThisDrag && fraction >= MIN_UNMUTE_FRACTION
+                    && !mContents.isAudioMuted()
+''')
+    source = once(source, '''                mContents.runRawSFullscreenMediaAction(mToken, UNMUTE_VIDEO, 0);
+                checkSoundAfterGesture();
+''', '''                mUnmuteRequestedThisDrag = true;
+                mContents.runRawSFullscreenMediaAction(mToken, UNMUTE_VIDEO, 0);
+                if (!mSoundCheckPending) checkSoundAfterGesture();
 ''')
     source = once(source, '''    @Override public void clearPreview() {
         mDragStartMillis = -1;

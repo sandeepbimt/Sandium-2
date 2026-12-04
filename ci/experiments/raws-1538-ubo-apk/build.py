@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'e19d60a94cba00605593af503c77810a4681fb00'
+PARENT = 'f2b8192d60a0e368b8bf0dc867a7bbfc127b71fd'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~99') != BASE):
+            or git(ROOT,'rev-parse','HEAD~100') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -379,6 +379,7 @@ def compile_apk():
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
         ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
         ('stage_autofill_display.py', '85ac4325f44e2a7636f1e495153b7eff568973bd83bd6c3aa71881b00db38b21'),
+        ('stage_autofill_provider_activation.py', '3b8cb3ecc61ee9077e102d54364d47ec984385d98bed3c4573ece041787d1cf4'),
         ('stage_extension_control_swap.py', '84f7ae72443e0278501d0f6301eadb678257219725a86ca79feb4699cbddc39c'),
         ('stage_native_home_hub_toolbar.py', 'faf6e6a9999820d6c8849185982b259466048fc2bd5d6f6669d77358c54e2749'),
         ('stage_home_favicon_render_handoff.py', '66d416fd13206c87bf8e477778c41995f05140468a44a7d53dfb1caa8c13d39a'),
@@ -394,10 +395,11 @@ def compile_apk():
         ('stage_welcome_lens_cards.py', 'd39721313494e38b5f0fb37a78db947d73554c9d9a7538222f0c77d92f345ea8'),
         ('stage_welcome_live_theme.py', 'a92b3742ce1247d2569c8ee3645fe6213a7a745c2232c353153eeae0de7786ab'),
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
-        ('stage_fullscreen_live_levels.py', 'f71e619ba5210f7e1ca3b8dd8a01cb4eee944fd37a0a08df3ec81c18540a49b9'),
+        ('stage_fullscreen_live_levels.py', '0de0ebd40f59379bcd49f3c7fd4992cf49224ab1a17317fe480f566a9f17b15f'),
         ('stage_web_scroll_fling.py', 'a1d22462341cdab90d62177271e0e13317649a9b8f07018125620b364c4968f7'),
         ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
         ('stage_home_tab_bar_continuity.py', 'facd0f071331143ea065913d87acac279fb30d9f96d500de8d8fd0188ee1fbab'),
+        ('stage_native_home_hub_flat_owner.py', 'b6e520d0c924edd5793a1e0049edd3c5cdc85ed7677806c7f7d136eeaa45699f'),
         ('stage_ui_interruptible_motion.py', 'dc4b44b484517a3b6da97b94145dbc4f1fca044ac771e54aa422d547465b5193'),
         ('stage_menu_header_grey.py', 'd62653414168fb4dd5b4158bab62881564667f05e75b905dc4ddc37bf29e8808'),
         ('stage_back_scroll_recovery.py', 'bcbe55cfce1f1f213ddd05c421b56127aa04f675f706796176d35f8983b5f933'),
@@ -405,6 +407,7 @@ def compile_apk():
         ('stage_background_logo_artwork.py', '336236b3166202cfac6358e2573f1c0ea90411d3d979cbcf902e257bde2ba6b4'),
         ('stage_css_logo_1662_followup.py', 'd55c9f5dc524e9cfa4673dcb93be1a6b970c3b9c13d890696eccd66f3ed4fdf5'),
         ('stage_publisher_masthead_artwork.py', '095c23af6b042cb05b4a032d3053e826b735ac881707ed29d9a5a632f077c01c'),
+        ('stage_color_picker_artwork_handoff.py', 'd6f6102c0a2cc19aadea81800ed135f48c563ca843b7e788bb53fb34ee475250'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -428,6 +431,7 @@ def compile_apk():
     from stage_web_scroll_fling import stage as stage_web_scroll_fling
     from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
     from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
+    from stage_native_home_hub_flat_owner import stage as stage_native_home_hub_flat_owner
     from stage_ui_interruptible_motion import stage as stage_ui_motion
     from stage_menu_header_grey import stage as stage_menu_header_grey
     from stage_back_scroll_recovery import stage as stage_back_scroll_recovery
@@ -435,7 +439,9 @@ def compile_apk():
     from stage_background_logo_artwork import stage as stage_background_logo_artwork
     from stage_css_logo_1662_followup import stage as stage_css_logo_1662_followup
     from stage_publisher_masthead_artwork import stage as stage_publisher_masthead_artwork
+    from stage_color_picker_artwork_handoff import stage as stage_color_picker_artwork_handoff
     from stage_autofill_display import stage as stage_provider_display
+    from stage_autofill_provider_activation import stage as stage_autofill_provider_activation
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
     from stage_home_favicon_render_handoff import stage as stage_icon_handoff
@@ -464,6 +470,7 @@ def compile_apk():
     stage_app_links(src)
     stage_autofill(src)
     stage_provider_display(src)
+    stage_autofill_provider_activation(src)
     stage_lens_header(src)
     stage_movable_picker(src)
     stage_menu_boxes(src)
@@ -475,6 +482,7 @@ def compile_apk():
     stage_fast_lane(src)
     stage_hub_scene(src)
     stage_home_tab_bar_continuity(src)
+    stage_native_home_hub_flat_owner(src)
     stage_ui_motion(src)
     stage_menu_header_grey(src)
     stage_back_scroll_recovery(src)
@@ -482,6 +490,7 @@ def compile_apk():
     stage_background_logo_artwork(src)
     stage_css_logo_1662_followup(src)
     stage_publisher_masthead_artwork(src)
+    stage_color_picker_artwork_handoff(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')
@@ -500,7 +509,25 @@ def compile_apk():
             or file_sha(default_art) != '7d5efcb930d7064b5ccdf7aa9be1cba85c4b974658fbd66921446068419b5a95'
             or file_sha(wallpaper) != 'c4a3f16fc676e3202b68064dc5e526cec3d2985f513c44ddc202395dca03514f'):
         raise ValueError('Unexpected Sandium default Home wallpaper asset')
-    wallpaper.write_bytes(default_art.read_bytes())
+    wallpaper_bytes = default_art.read_bytes()
+    # Pin the bitmap's actual lossless WebP header to the Java decoder contract.
+    if (len(wallpaper_bytes) < 25 or wallpaper_bytes[:4] != b'RIFF'
+            or wallpaper_bytes[8:16] != b'WEBPVP8L' or wallpaper_bytes[20] != 0x2f):
+        raise ValueError('Unexpected default Home wallpaper encoding')
+    size_bits = int.from_bytes(wallpaper_bytes[21:25], 'little')
+    if ((size_bits & 0x3fff) + 1, ((size_bits >> 14) & 0x3fff) + 1) != (640, 1136):
+        raise ValueError('Default Home wallpaper does not match the decoder dimensions')
+    # Keep the Java decoder's shape contract paired with the dimension-pinned new artwork.
+    home_feed = safe_path(src, FEED)
+    home_feed_java = home_feed.read_text()
+    old_dimensions = ('    private static final int RAWS_HOME_WALLPAPER_WIDTH = 822;\n'
+                      '    private static final int RAWS_HOME_WALLPAPER_HEIGHT = 1914;\n')
+    new_dimensions = ('    private static final int RAWS_HOME_WALLPAPER_WIDTH = 640;\n'
+                      '    private static final int RAWS_HOME_WALLPAPER_HEIGHT = 1136;\n')
+    if home_feed_java.count(old_dimensions) != 1:
+        raise ValueError('Unexpected default Home wallpaper decoder dimensions')
+    home_feed.write_text(home_feed_java.replace(old_dimensions, new_dimensions, 1))
+    wallpaper.write_bytes(wallpaper_bytes)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
