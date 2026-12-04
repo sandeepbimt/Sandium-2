@@ -21,7 +21,7 @@ FRAGMENT_BATON = """    private static final String UBLOCK_CHOICE_KEY = "sandium
     private static long sUblockHandoffDeadline;
     private boolean mWelcomeUblockPreapproval;
     private boolean mWelcomeUblockRequested = true;
-    private @Nullable android.widget.CompoundButton mWelcomeUblockChoiceControl;
+    private android.widget.@Nullable CompoundButton mWelcomeUblockChoiceControl;
     private @Nullable TextView mWelcomeUblockChoiceStatus;
 
     static void armFirstRunUblock(Profile profile) {
