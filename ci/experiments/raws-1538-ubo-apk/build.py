@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'eb35e5e6a89e62ca1d2b122fd602c13906a4a9fe'
+PARENT = 'e19d60a94cba00605593af503c77810a4681fb00'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~98') != BASE):
+            or git(ROOT,'rev-parse','HEAD~99') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -489,6 +489,15 @@ def compile_apk():
     git(src,'apply','--whitespace=error',str(pwa_patch))
     if file_sha(pwa) != 'e05e7e68320de5ad63fd63f3264d0f7550c4f24ca8bae10e9f016c807b3d4794':
         raise ValueError('Unexpected PWA fullscreen controller result')
+    # Replace only the finished default drawable, after the immutable overlay is verified.
+    # The existing renderer still gives custom colors/images priority over this resource.
+    wallpaper = safe_path(src, 'chrome/android/java/res/drawable-nodpi/raws_home_wallpaper.webp')
+    default_art = KIT/'sandium-default-home-wallpaper.webp'
+    if (default_art.is_symlink()
+            or file_sha(default_art) != '7d5efcb930d7064b5ccdf7aa9be1cba85c4b974658fbd66921446068419b5a95'
+            or file_sha(wallpaper) != 'c4a3f16fc676e3202b68064dc5e526cec3d2985f513c44ddc202395dca03514f'):
+        raise ValueError('Unexpected Sandium default Home wallpaper asset')
+    wallpaper.write_bytes(default_art.read_bytes())
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
