@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'f2b8192d60a0e368b8bf0dc867a7bbfc127b71fd'
+PARENT = 'faaf50ed6940f94520caac471aa6f55d4e0058d4'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~100') != BASE):
+            or git(ROOT,'rev-parse','HEAD~101') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -377,9 +377,10 @@ def compile_apk():
         ('stage_movable_element_picker.py', '9986c9a6f64fb1a818e740a5c396c61b7a3e282aaf0705dd6825977ed0941249'),
         ('stage_compact_sheet_dismiss.py', '050b08181b8df8136cda2e3817cc49bfce4010937b346c11f096cdc5e3454df6'),
         ('stage_menu_lens_boxes.py', 'b9ca99dbeeb5fe3dfb52d1b65c5aba3ab30205e3a3229d7f6035bea3953b28e2'),
-        ('stage_ubo_filter_preset.py', '318d090e3c8a002b0eafdfc56f96facae0243741765bb405ae8508bb4d1c03e8'),
+        ('stage_ubo_filter_preset.py', '58ea3119c4159331bee66599490d5fb5dd3278b3eac295df6353f908af8bd004'),
         ('stage_autofill_display.py', '85ac4325f44e2a7636f1e495153b7eff568973bd83bd6c3aa71881b00db38b21'),
         ('stage_autofill_provider_activation.py', '3b8cb3ecc61ee9077e102d54364d47ec984385d98bed3c4573ece041787d1cf4'),
+        ('stage_autofill_fresh_profile_default.py', 'a819d5682fc0a966d116aff4335443fa66a7bc9be04da431816d7e7aa9a94836'),
         ('stage_extension_control_swap.py', '84f7ae72443e0278501d0f6301eadb678257219725a86ca79feb4699cbddc39c'),
         ('stage_native_home_hub_toolbar.py', 'faf6e6a9999820d6c8849185982b259466048fc2bd5d6f6669d77358c54e2749'),
         ('stage_home_favicon_render_handoff.py', '66d416fd13206c87bf8e477778c41995f05140468a44a7d53dfb1caa8c13d39a'),
@@ -389,13 +390,14 @@ def compile_apk():
         ('stage_native_home_hub_scene.py', '1ccabf262ca61959ae7660332e16d11bbb237bcbd145ac71a3da5ed3ac019b66'),
         ('stage_fast_lane.py', '23e1fe70d7817940a2d4a4af52b0a83d8593e3e374d25260607b77d87055f5c5'),
         ('stage_home_default_grid.py', '0dd6479ab9b40062002a0a7ab2edf36ea295972837cd45c6fc0b3d565ac24683'),
-        ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
+        ('sandium-ubo-filter-preset.json', 'be6f2243c4bf97a0e15b073ce0064a95b3b7a4db642b4ab1be433ec89a15a683'),
         ('stage_welcome_ublock_recommended.py', '0c5d9dc6202b1ded2fc98ed1619c67f9394fea9a778205c144354c4e5ed8769f'),
         ('stage_welcome_start_browsing.py', 'd3936a2bf39e042abd833d75f067bdb33fc842fb6f6afa10beaad2faefe86d07'),
         ('stage_welcome_lens_cards.py', 'd39721313494e38b5f0fb37a78db947d73554c9d9a7538222f0c77d92f345ea8'),
         ('stage_welcome_live_theme.py', 'a92b3742ce1247d2569c8ee3645fe6213a7a745c2232c353153eeae0de7786ab'),
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_fullscreen_live_levels.py', '0de0ebd40f59379bcd49f3c7fd4992cf49224ab1a17317fe480f566a9f17b15f'),
+        ('stage_video_seek_sensitivity.py', 'e10b55b5bd2ef3f4f65614a0a5370a2a7a3e0901e71265e5dfab653f7648a245'),
         ('stage_web_scroll_fling.py', 'a1d22462341cdab90d62177271e0e13317649a9b8f07018125620b364c4968f7'),
         ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
         ('stage_home_tab_bar_continuity.py', 'facd0f071331143ea065913d87acac279fb30d9f96d500de8d8fd0188ee1fbab'),
@@ -408,6 +410,19 @@ def compile_apk():
         ('stage_css_logo_1662_followup.py', 'd55c9f5dc524e9cfa4673dcb93be1a6b970c3b9c13d890696eccd66f3ed4fdf5'),
         ('stage_publisher_masthead_artwork.py', '095c23af6b042cb05b4a032d3053e826b735ac881707ed29d9a5a632f077c01c'),
         ('stage_color_picker_artwork_handoff.py', 'd6f6102c0a2cc19aadea81800ed135f48c563ca843b7e788bb53fb34ee475250'),
+        ('stage_ubo_toggle_bridge.py', '4b04b7929e3ca15ad743658f62e8753d34db574a06bf9592cfc6aaa7d70fa4a0'),
+        ('stage_pinned_ubo_1774.py', 'cfba59dca35dcc2e48d29f194a316e24cf0e529278d7a32a493466deb2145e56'),
+        ('stage_ubo_first_run_prompt.py', '1f268d3c0872ccd2ac23e29aff55dae5f8aa4a590814e00056ec3e72eb11285f'),
+        ('stage_android_fling_frame_cadence_1671.py', '77f1cfe9abb4147459d5f054351bde7eae34c80c24b7f4a283be4445a4c39bf0'),
+        ('stage_legacy_fling_travel_1671.py', 'd6e0b64b2e71ec1a4d387fee98666d1d7135aff33b2ffc4961e49d8396b4b52d'),
+        ('stage_back_swap_outgoing_recovery.py', '6e0409053c258198a9bef23e45236bcfc04b24b1a4ef848daaf4a804594b11f8'),
+        ('stage_native_home_hub_live_owner_1671.py', '5dbe881cd80eef090b50998c5c235c3d26360ee5e8cae3d08962249e0c6a45a4'),
+        ('stage_css_logo_zoom_bounds.py', 'cf070855f3573618eed53c3c85f8668914591eac768b8c366029a64db72f6909'),
+        ('stage_compact_lens_color_native_1671.py', 'be32efe37fdfc56efc5f59d34ad423895a577e127bdc84d80e3448ef1ea1645a'),
+        ('stage_compact_lens_color_picker.py', 'ac8d0163d8ff57226152828060bc8fc4230bc835e1d32af60230dd127a5c76d0'),
+        ('stage_bundled_ubo_toggle_ui.py', '9f4ca54806430795f96b55e0e26669135dafafa29660a3f4b893d3a331c5d04a'),
+        ('stage_ubo_first_run_ui.py', 'fa3198a091a5feb19184c1d35fb9f217dda00d1f125e37f8d7d49a81d47c5ca1'),
+        ('stage_lens_saved_color_reset.py', 'd006698f50433ed09d7a2b3b02ad97119125b1d8844b90e07239b26c9c107ab7'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -428,6 +443,7 @@ def compile_apk():
     from stage_welcome_live_theme import stage as stage_welcome_live_theme
     from stage_fullscreen_sound import stage as stage_fullscreen_sound
     from stage_fullscreen_live_levels import stage as stage_fullscreen_live_levels
+    from stage_video_seek_sensitivity import stage as stage_video_seek_sensitivity
     from stage_web_scroll_fling import stage as stage_web_scroll_fling
     from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
     from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
@@ -440,8 +456,22 @@ def compile_apk():
     from stage_css_logo_1662_followup import stage as stage_css_logo_1662_followup
     from stage_publisher_masthead_artwork import stage as stage_publisher_masthead_artwork
     from stage_color_picker_artwork_handoff import stage as stage_color_picker_artwork_handoff
+    from stage_ubo_toggle_bridge import stage as stage_ubo_toggle_bridge
+    from stage_pinned_ubo_1774 import stage as stage_pinned_ubo_1774
+    from stage_ubo_first_run_prompt import stage as stage_ubo_first_run_prompt
+    from stage_android_fling_frame_cadence_1671 import stage as stage_android_fling_frame_cadence_1671
+    from stage_legacy_fling_travel_1671 import stage as stage_legacy_fling_travel_1671
+    from stage_back_swap_outgoing_recovery import stage as stage_back_swap_outgoing_recovery
+    from stage_native_home_hub_live_owner_1671 import stage as stage_native_home_hub_live_owner_1671
+    from stage_css_logo_zoom_bounds import stage as stage_css_logo_zoom_bounds
+    from stage_compact_lens_color_native_1671 import stage as stage_compact_lens_color_native_1671
+    from stage_compact_lens_color_picker import stage as stage_compact_lens_color_picker
+    from stage_bundled_ubo_toggle_ui import stage as stage_bundled_ubo_toggle_ui
+    from stage_ubo_first_run_ui import stage as stage_ubo_first_run_ui
+    from stage_lens_saved_color_reset import stage as stage_lens_saved_color_reset
     from stage_autofill_display import stage as stage_provider_display
     from stage_autofill_provider_activation import stage as stage_autofill_provider_activation
+    from stage_autofill_fresh_profile_default import stage as stage_autofill_fresh_profile_default
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
     from stage_home_favicon_render_handoff import stage as stage_icon_handoff
@@ -465,17 +495,24 @@ def compile_apk():
     stage_welcome_live_theme(src)
     stage_fullscreen_sound(src)
     stage_fullscreen_live_levels(src)
+    stage_video_seek_sensitivity(src)
     stage_web_scroll_fling(src)
+    stage_android_fling_frame_cadence_1671(src)
+    stage_legacy_fling_travel_1671(src)
     stage_interactive_android_deadline(src)
     stage_app_links(src)
     stage_autofill(src)
     stage_provider_display(src)
     stage_autofill_provider_activation(src)
+    stage_autofill_fresh_profile_default(src)
     stage_lens_header(src)
     stage_movable_picker(src)
     stage_menu_boxes(src)
     stage_compact_dismiss(src)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
+    stage_ubo_toggle_bridge(src)
+    stage_pinned_ubo_1774(src)
+    stage_ubo_first_run_prompt(src)
     stage_shortcut_tiles(src)
     stage_search_backing(src)
     stage_search_cover(src)
@@ -483,14 +520,22 @@ def compile_apk():
     stage_hub_scene(src)
     stage_home_tab_bar_continuity(src)
     stage_native_home_hub_flat_owner(src)
+    stage_native_home_hub_live_owner_1671(src)
     stage_ui_motion(src)
     stage_menu_header_grey(src)
     stage_back_scroll_recovery(src)
     stage_back_1662_followup(src)
+    stage_back_swap_outgoing_recovery(src)
     stage_background_logo_artwork(src)
     stage_css_logo_1662_followup(src)
     stage_publisher_masthead_artwork(src)
     stage_color_picker_artwork_handoff(src)
+    stage_css_logo_zoom_bounds(src)
+    stage_compact_lens_color_native_1671(src)
+    stage_compact_lens_color_picker(src)
+    stage_bundled_ubo_toggle_ui(src)
+    stage_ubo_first_run_ui(src)
+    stage_lens_saved_color_reset(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')
