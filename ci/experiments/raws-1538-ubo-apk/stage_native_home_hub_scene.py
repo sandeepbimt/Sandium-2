@@ -9,6 +9,10 @@ ANIMATOR = ("chrome/browser/hub/internal/android/java/src/org/chromium/chrome/br
             "hub/ShrinkExpandHubLayoutAnimatorProvider.java")
 ANIMATOR_BEFORE = "e98de0ac328a69e06f18ae5d6296fe3a09883958083bad2546e0bfdd4a133c43"
 
+PROVIDER = ("chrome/browser/hub/android/java/src/org/chromium/chrome/browser/"
+            "hub/HubLayoutAnimatorProvider.java")
+PROVIDER_BEFORE = "20a8f46a941f3949f5389cd5b1d311e39da951390bddf63abdf88f84d12419d7"
+
 def once(source, before, after):
     if source.count(before) != 1:
         raise ValueError("Unexpected Hub animation anchor: " + before)
@@ -80,8 +84,7 @@ def transform(source):
     return once(source, """    // Visible for testing or spying
 """, """    private void setRawSHomeZoomBottomColor(
             HubLayoutAnimatorProvider provider, @Nullable Tab tab) {
-        if (!(provider instanceof ShrinkExpandHubLayoutAnimatorProvider zoom)
-                || tab == null || tab.isOffTheRecord()
+        if (tab == null || tab.isOffTheRecord()
                 || !"io.github.sandeepbimt.raws".equals(getContext().getPackageName())) {
             return;
         }
@@ -92,7 +95,7 @@ def transform(source):
         }
         View controls = mRootView.getRootView().findViewById(R.id.control_container);
         if (controls instanceof ToolbarControlContainer container) {
-            zoom.setBottomControlsTransitionColor(container.getRawSNativeHomeHubSceneColor());
+            provider.setBottomControlsTransitionColor(container.getRawSNativeHomeHubSceneColor());
         }
     }
 
@@ -108,6 +111,7 @@ def animator(source):
 """)
     source = once(source, """    private void supplyAnimator() {
 """, """    /** Set an optional palette for the visual-only bottom controls in this animation. */
+    @Override
     public void setBottomControlsTransitionColor(@ColorInt int color) {
         mBottomControlsTransitionColor = color;
         if (mCanTintFakeBottomControls && mFakeBottomControlsView != null
@@ -131,10 +135,19 @@ def animator(source):
 """)
 
 
+def provider(source):
+    anchor = "public interface HubLayoutAnimatorProvider {\n"
+    return once(source, anchor, anchor + """
+    /** Optional color for a visual-only bottom controls surrogate, if supported. */
+    default void setBottomControlsTransitionColor(int color) {}
+""")
+
+
 def stage(root):
     changes = []
     for name, expected, fn in ((PATH, BEFORE, transform),
-                               (ANIMATOR, ANIMATOR_BEFORE, animator)):
+                               (ANIMATOR, ANIMATOR_BEFORE, animator),
+                               (PROVIDER, PROVIDER_BEFORE, provider)):
         path = Path(root) / name
         if path.is_symlink() or not path.is_file():
             raise ValueError("Unexpected native Home Hub scene input: " + name)
