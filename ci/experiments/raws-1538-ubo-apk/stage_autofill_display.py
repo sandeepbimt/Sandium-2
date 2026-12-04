@@ -88,10 +88,10 @@ def strings(s):
         raise ValueError("Expected one staged Sandium Autofill string anchor")
     entries = (
         '<message name="IDS_SANDIUM_CURRENT_AUTOFILL_SERVICE" desc="Read-only status of the selected Android autofill service." formatter_data="android_java">\n'
-        '  Autofill service: <ph name="SERVICE_NAME">$1<ex>Google</ex></ph>\n'
+        '  Autofill service: <ph name="SERVICE_NAME">%1$s<ex>Google</ex></ph>\n'
         '</message>\n'
         '<message name="IDS_SANDIUM_INACTIVE_AUTOFILL_SERVICE" desc="Selected Android autofill service when it is not active in Sandium." formatter_data="android_java">\n'
-        '  Autofill service: <ph name="SERVICE_NAME">$1<ex>Google</ex></ph> (not active in Sandium)\n'
+        '  Autofill service: <ph name="SERVICE_NAME">%1$s<ex>Google</ex></ph> (not active in Sandium)\n'
         '</message>\n'
         '<message name="IDS_SANDIUM_NO_AUTOFILL_SERVICE" desc="Value when there is no Android autofill service." formatter_data="android_java">\n'
         '  None\n'

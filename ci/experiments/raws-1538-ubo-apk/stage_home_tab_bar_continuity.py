@@ -1,4 +1,4 @@
-"""Keep the native Home omnibox drawable through the Hub handoff."""
+"""Retain the live native Home row and its palette through the Hub handoff."""
 from hashlib import sha256
 from pathlib import Path
 
@@ -13,7 +13,8 @@ def toolbar(s):
     s = once(s, '''    private boolean isRawSFlatTabSwitcherHandoff() {''',
              '''    /** An empty compositor toolbar must use the exact live Sandium surface color. */
     @ColorInt int getRawSNativeHomeHubFallbackColor() {
-        return shouldDrawRawSNativeHomeHubRow() ? getRawSFlatBarColor() : Color.TRANSPARENT;
+        return shouldDrawRawSNativeHomeHubRow()
+                ? getRawSNativeHomeHubBandColor() : Color.TRANSPARENT;
     }
 
     /**
@@ -23,8 +24,26 @@ def toolbar(s):
     @ColorInt int getRawSNativeHomeHubSceneColor() {
         return mRawSLegacyCapsuleTrial && !mIsToolbarUiRefactorEnabled
                         && !ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
-                ? getRawSFlatBarColor()
+                        && mBrowserControlsStateProvider != null
+                        && mBrowserControlsStateProvider.getControlsPosition()
+                                == ControlsPosition.BOTTOM
+                ? getRawSNativeHomeHubBandColor()
                 : Color.TRANSPARENT;
+    }
+
+    @ColorInt private int getRawSNativeHomeHubBandColor() {
+        // Use the native Home paint sources directly. The ordinary soft-color query
+        // necessarily returns transparent while Hub owns the layout transition.
+        int color = mRawSHomePaddingSource == null
+                ? Color.TRANSPARENT : mRawSHomePaddingSource.getAsInt();
+        if (Color.alpha(color) == 255) return color;
+        if (usesRawSSlimDarkPalette()) return RAWS_SLIM_BACKING;
+        var tab = getToolbarDataProvider().getTab();
+        if (tab != null && !tab.isOffTheRecord() && isRawSUnifiedNativeHome(tab)) {
+            color = tab.getBackgroundColor();
+            if (Color.alpha(color) == 255) return color;
+        }
+        return getRawSFlatBarColor();
     }
 
     private void prepareRawSNativeHomeHubOmnibox() {
@@ -59,9 +78,9 @@ def toolbar(s):
     }''')
     s = once(s, '''            } else if (flatHandoffHasBar) {
                 rawSBackingColor = getRawSFlatBarColor();''',
-             '''            } else if (flatHandoffHasBar || shouldDrawRawSNativeHomeHubRow()) {
-                // Paint the same band even while the compositor catches up to the
-                // real omnibox. Never flash a stock color or fill the Hub itself.
+             '''            } else if (shouldDrawRawSNativeHomeHubRow()) {
+                rawSBackingColor = getRawSNativeHomeHubBandColor();
+            } else if (flatHandoffHasBar) {
                 rawSBackingColor = getRawSFlatBarColor();''')
     return s
 

@@ -1,4 +1,4 @@
-"""Give fast vertical Android webpage flicks limited extra travel."""
+"""Extend medium and fast vertical Android webpage glides after release."""
 from hashlib import sha256
 from pathlib import Path
 
@@ -40,7 +40,11 @@ float SandiumMobileFlingFrictionScale(blink::WebGestureDevice device,
       const float axis = x == 0.0f
                              ? 1.0f
                              : std::clamp((y - 1.5f * x) / x, 0.0f, 1.0f);
-      return 1.0f - 0.24f * speed * axis;
+      // Keep the existing ramp and add a smooth, bounded extension for
+      // deliberate mid-speed vertical flicks. Do not change launch speed.
+      const float glide = std::clamp((y - 900.0f) / 850.0f, 0.0f, 1.0f);
+      const float eased_glide = glide * glide * (3.0f - 2.0f * glide);
+      return 1.0f - (0.24f * speed + 0.13f * eased_glide) * axis;
     }
   }
   return 1.0f;
@@ -55,6 +59,12 @@ const char* kFlingTraceName =''')
   friction_scale = SandiumMobileFlingFrictionScale(
       current_fling_parameters_.source_device, use_mobile_curve,
       velocity_from_gfs);
+  if (friction_scale < 1.0f) {
+    TRACE_EVENT_INSTANT("input", "SandiumMobileFlingGlide", "raw_vx",
+                        velocity_from_gfs.x(), "raw_vy",
+                        velocity_from_gfs.y(), "friction_scale",
+                        friction_scale);
+  }
 #endif
   fling_curve_ = ui::WebGestureCurveImpl::CreateFromDefaultPlatformCurve(''')
     s = once(s, '          scheduler_client_->ShouldUseMobileFlingCurve(),',
