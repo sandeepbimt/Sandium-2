@@ -1,4 +1,4 @@
-"""Color the Hub compositor's exposed native-Home backing, not the toolbar."""
+"""Match the exposed native-Home Hub compositor backing to the live toolbar."""
 import hashlib
 from pathlib import Path
 
@@ -6,14 +6,19 @@ PATH = "chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayout.java"
 BEFORE = "ea85191f8c92eeed10f2f2fe832640666cff2c652490fe0896170c6ae9dba37d"
 
 def transform(source):
+    import_anchor = "import org.chromium.chrome.browser.tabmodel.TabModelUtils;\n"
+    if source.count(import_anchor) != 1:
+        raise ValueError("Unexpected native Home Hub import anchor")
+    source = source.replace(import_anchor, import_anchor +
+        "import org.chromium.chrome.browser.toolbar.top.ToolbarControlContainer;\n", 1)
     old = """        mTabSceneLayer.update(layoutTab);
     }
 
     @Override
     public boolean forceHideBrowserControlsAndroidView()"""
-    new = """        // During a native Home zoom, the thumbnail has no browser controls.
-        // Match the exposed backing to the surrounding Hub, rather than painting
-        // a second, solid browsing-toolbar-colored strip beneath the thumbnail.
+    new = """        // The temporary static tab scene owns the pixels not covered by Home's
+        // thumbnail. Its background must match the live toolbar where that thumbnail
+        // excludes bottom controls, even if the toolbar's transition ended first.
         int browsingBacking = layoutTab.get(LayoutTab.BACKGROUND_COLOR);
         var selector = mTabModelSelector;
         if (selector != null && selector.getCurrentTabId() == layoutTab.get(LayoutTab.TAB_ID)) {
@@ -26,8 +31,15 @@ def transform(source):
                 var page = tab.getNativePage();
                 if (page != null && org.chromium.components.embedder_support.util.UrlConstants
                         .NTP_HOST.equals(page.getHost())) {
-                    layoutTab.set(LayoutTab.BACKGROUND_COLOR,
-                            mHubController.getBackgroundColor(mPaneManager.getFocusedPaneSupplier().get()));
+                    View controls = mRootView.getRootView().findViewById(R.id.control_container);
+                    int color = controls instanceof ToolbarControlContainer container
+                            ? container.getRawSNativeHomeHubSceneColor()
+                            : Color.TRANSPARENT;
+                    if (Color.alpha(color) != 255) {
+                        color = mHubController.getBackgroundColor(
+                                mPaneManager.getFocusedPaneSupplier().get());
+                    }
+                    layoutTab.set(LayoutTab.BACKGROUND_COLOR, color);
                 }
             }
         }

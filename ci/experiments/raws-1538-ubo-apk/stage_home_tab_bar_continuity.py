@@ -16,6 +16,17 @@ def toolbar(s):
         return shouldDrawRawSNativeHomeHubRow() ? getRawSFlatBarColor() : Color.TRANSPARENT;
     }
 
+    /**
+     * Exact flat-band color for the scoped native Home scene. The scene and the Android
+     * toolbar change states independently, so this query must not use our animation phase.
+     */
+    @ColorInt int getRawSNativeHomeHubSceneColor() {
+        return mRawSLegacyCapsuleTrial && !mIsToolbarUiRefactorEnabled
+                        && !ChromeFeatureList.sToolbarPhoneAnimationRefactor.isEnabled()
+                ? getRawSFlatBarColor()
+                : Color.TRANSPARENT;
+    }
+
     private void prepareRawSNativeHomeHubOmnibox() {
         if (mTextureCaptureMode || !shouldDrawRawSNativeHomeHubRow()) return;
         // The ordinary NTP fakebox can drop this coordinator to alpha zero. Native
@@ -66,6 +77,14 @@ def container(s):
             if (backing != Color.TRANSPARENT) return backing;
         }
         return mToolbar.getPrimaryColor();
+    }
+
+    /** Scoped Hub scene query. Does not alter ordinary browser control capture colors. */
+    @androidx.annotation.ColorInt
+    public int getRawSNativeHomeHubSceneColor() {
+        return mToolbar instanceof ToolbarPhone phone
+                ? phone.getRawSNativeHomeHubSceneColor()
+                : Color.TRANSPARENT;
     }''')
 
 

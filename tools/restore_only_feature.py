@@ -397,10 +397,10 @@ class Overlay:
             targets[relative] = (path, mode)
         return targets
 
-    def apply(self, source, upstream):
+    def apply(self, source, upstream, *, baseline_verifier=verify_baseline):
         """Verify exact preimages and payload again before writing any bytes."""
         with prep_phase('feature-baseline-recheck'):
-            verify_baseline(Path(source).resolve(), upstream)
+            baseline_verifier(Path(source).resolve(), upstream)
         with prep_phase('feature-payload-verification'):
             postimages = self.postimages()
         with prep_phase('feature-live-destination-recheck'):

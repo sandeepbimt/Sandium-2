@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'b3543ac0ca17e2b1de4cbdf855a30c921440fb08'
+PARENT = '450ad0b1186ca8125117f5047bfba1ad6fcf8e1a'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~93') != BASE):
+            or git(ROOT,'rev-parse','HEAD~94') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -293,7 +293,11 @@ def compile_apk():
     stage_engine()
     from restore_only_port1442 import prepare_stage
     prepare_stage(ROOT/'.raws-staged-engine',feature)
-    feature.apply(src,data)
+    fast_verify = ROOT/'tools/ci_baseline_parallel.py'
+    if fast_verify.is_symlink() or file_sha(fast_verify) != 'bca6ac2f5463facf344580a812c6d977c468d4066168330f19ecc534bf6f5423':
+        raise ValueError('Wrong reviewed RawS cold-restore verifier')
+    from ci_baseline_parallel import verify as verify_cold_restore
+    feature.apply(src, data, baseline_verifier=verify_cold_restore)
     check_pins(src,'before')
     git(src,'apply','--check',str(KIT/'pinned-ubo.patch'))
     args=desktop_prepare(src,(ROOT/'ci/args.gn').read_bytes(),apply=True)
@@ -381,19 +385,24 @@ def compile_apk():
         ('stage_home_shortcut_tiles.py', 'd7d449fe5ffff0f1a5e566961fb289b8adac96d6bdcc2bd8e658d1d304cfa21a'),
         ('stage_home_search_backing.py', '732598ede05a05d9fff15a1279f7763f1dbc37ba0afa1038df99b4a85cc7170d'),
         ('stage_home_search_cover.py', '6f026ef0c9f11a32222b332e96d148a044d454f215f8943e04821b125d1480dc'),
-        ('stage_native_home_hub_scene.py', '7c9407a0e5bb267e1767c4ed78dcd44d1a776415728ff3dcba4a4de957973011'),
+        ('stage_native_home_hub_scene.py', 'a0c3649f54b599127b2380cbb58b41daa10eb6d497d07a7a96f10265eb75b7ca'),
         ('stage_fast_lane.py', '23e1fe70d7817940a2d4a4af52b0a83d8593e3e374d25260607b77d87055f5c5'),
         ('stage_home_default_grid.py', '0dd6479ab9b40062002a0a7ab2edf36ea295972837cd45c6fc0b3d565ac24683'),
         ('sandium-ubo-filter-preset.json', '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'),
         ('stage_welcome_ublock_recommended.py', '0c5d9dc6202b1ded2fc98ed1619c67f9394fea9a778205c144354c4e5ed8769f'),
         ('stage_welcome_start_browsing.py', 'd3936a2bf39e042abd833d75f067bdb33fc842fb6f6afa10beaad2faefe86d07'),
         ('stage_welcome_lens_cards.py', 'd39721313494e38b5f0fb37a78db947d73554c9d9a7538222f0c77d92f345ea8'),
+        ('stage_welcome_live_theme.py', 'a92b3742ce1247d2569c8ee3645fe6213a7a745c2232c353153eeae0de7786ab'),
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_web_scroll_fling.py', '0ec7aec58be33cbf0cfaf8f9aeab1fa312f32ac7fd4465f599118f470984e778'),
-        ('stage_home_tab_bar_continuity.py', 'ea738a98a4c01f3f600b1ee45fece93fde89f9faf4ecbe9d5e25bb29edcebcd9'),
+        ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
+        ('stage_home_tab_bar_continuity.py', '1437b7cd0bd10222e8c8f7fac21d28b6149e82685d11eee53ebad62313775f5e'),
         ('stage_ui_interruptible_motion.py', 'dc4b44b484517a3b6da97b94145dbc4f1fca044ac771e54aa422d547465b5193'),
+        ('stage_menu_header_grey.py', 'd62653414168fb4dd5b4158bab62881564667f05e75b905dc4ddc37bf29e8808'),
         ('stage_back_scroll_recovery.py', 'bcbe55cfce1f1f213ddd05c421b56127aa04f675f706796176d35f8983b5f933'),
+        ('stage_back_1662_followup.py', '442e8ef36fd793748ca2700b654494930030d7b0be2332ed90104d20d7bd0c0b'),
         ('stage_background_logo_artwork.py', '336236b3166202cfac6358e2573f1c0ea90411d3d979cbcf902e257bde2ba6b4'),
+        ('stage_css_logo_1662_followup.py', '60be687f29d177d791eb1090e16296c897a5ff23e548ce90197f75b1d37fe443'),
     ):
         if file_sha(KIT/name) != digest:
             raise ValueError('Mismatched reviewed combined stager: '+name)
@@ -411,12 +420,17 @@ def compile_apk():
     from stage_welcome_ublock_recommended import stage as stage_welcome_ubo
     from stage_welcome_start_browsing import stage as stage_start_browsing
     from stage_welcome_lens_cards import stage as stage_welcome_lens
+    from stage_welcome_live_theme import stage as stage_welcome_live_theme
     from stage_fullscreen_sound import stage as stage_fullscreen_sound
     from stage_web_scroll_fling import stage as stage_web_scroll_fling
+    from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
     from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
     from stage_ui_interruptible_motion import stage as stage_ui_motion
+    from stage_menu_header_grey import stage as stage_menu_header_grey
     from stage_back_scroll_recovery import stage as stage_back_scroll_recovery
+    from stage_back_1662_followup import stage as stage_back_1662_followup
     from stage_background_logo_artwork import stage as stage_background_logo_artwork
+    from stage_css_logo_1662_followup import stage as stage_css_logo_1662_followup
     from stage_autofill_display import stage as stage_provider_display
     from stage_extension_control_swap import stage as stage_extension_controls
     from stage_native_home_hub_toolbar import stage as stage_home_hub
@@ -438,8 +452,10 @@ def compile_apk():
     stage_welcome_ubo(src)
     stage_start_browsing(src)
     stage_welcome_lens(src)
+    stage_welcome_live_theme(src)
     stage_fullscreen_sound(src)
     stage_web_scroll_fling(src)
+    stage_interactive_android_deadline(src)
     stage_app_links(src)
     stage_autofill(src)
     stage_provider_display(src)
@@ -455,8 +471,11 @@ def compile_apk():
     stage_hub_scene(src)
     stage_home_tab_bar_continuity(src)
     stage_ui_motion(src)
+    stage_menu_header_grey(src)
     stage_back_scroll_recovery(src)
+    stage_back_1662_followup(src)
     stage_background_logo_artwork(src)
+    stage_css_logo_1662_followup(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')
