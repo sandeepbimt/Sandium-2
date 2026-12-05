@@ -12,7 +12,7 @@ diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
 diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
 --- a/chrome/android/chrome_java_resources.gni
 +++ b/chrome/android/chrome_java_resources.gni
-@@ -654,6 +654,12 @@
+@@ -677,6 +677,12 @@
    "java/res/values/raws_main_settings_palette.xml",
    "java/res/values/raws_main_settings_strings.xml",
    "java/res/values/raws_clear_on_exit_strings.xml",
