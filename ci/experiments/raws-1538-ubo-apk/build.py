@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '539008f9cba23cfe57d9c655043e88719c3a9a9f'
+PARENT = 'a26ea2de4cba612e11ef8d25d2e946581aadb380'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -67,18 +67,24 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~2^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~3^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
         raise ValueError('Wrong reviewed Sandium combined patch')
+    drift = []
     for name,pins in manifest['paths'].items():
         path = safe_path(src,name)
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise ValueError('Unexpected Sandium combined input kind: '+name)
-        if (file_sha(path) if path.is_file() else None) != pins['before']:
-            raise ValueError('Sandium combined preimage drift: '+name)
+        actual = file_sha(path) if path.is_file() else None
+        if actual != pins['before']:
+            drift.append((name, pins['before'], actual))
+    if drift:
+        for name, expected, actual in drift:
+            print(f'SANDIUM_INPUT_DRIFT {name} expected={expected} actual={actual}', flush=True)
+        raise ValueError(f'Sandium combined preimage drift: {len(drift)} paths')
     git(src,'apply','--check','--whitespace=error',str(patch))
     git(src,'apply','--whitespace=error',str(patch))
     for name,pins in manifest['paths'].items():
@@ -97,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~110') != BASE):
+            or git(ROOT,'rev-parse','HEAD~111') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -609,7 +615,7 @@ def compile_apk():
     home_feed.write_text(home_feed_java.replace(old_dimensions, new_dimensions, 1))
     wallpaper.write_bytes(wallpaper_bytes)
     stage_home_status_wallpaper(src)
-    if file_sha(KIT/'sandium-combined-followup.json') != '4b35b9b45223eaad2dc1b086c7b4452018d203919b7bfd3c790d7b7afd044df5':
+    if file_sha(KIT/'sandium-combined-followup.json') != '2fb9c39bc4709becfe9e50dfc7129365307269e8b650daceedb38649f2586394':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.json')
     if file_sha(KIT/'sandium-combined-followup.patch') != 'a08e13f54221663f8a8ad1224712462611b7782dfafd587709fdc024b34fbb3b':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
