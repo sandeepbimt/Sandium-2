@@ -1,0 +1,13 @@
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/ToolbarPositionController.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/ToolbarPositionController.java
+@@ -813,7 +813,9 @@
+             layerYOffset += chinHeight;
+         }
+ 
+-        if (mIsOmniboxFocusedSupplier.get() && mCurrentPosition.get() == ControlsPosition.BOTTOM) {
++        if (mIsOmniboxFocusedSupplier.get()
++                && mCurrentPosition.get() == ControlsPosition.BOTTOM
++                && mControlContainer.getView().getRootWindowInsets() != null) {
+             WindowInsetsCompat windowInsetsCompat =
+                     WindowInsetsCompat.toWindowInsetsCompat(
+                             mControlContainer.getView().getRootWindowInsets(),

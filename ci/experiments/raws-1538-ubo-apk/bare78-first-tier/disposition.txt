@@ -1,0 +1,27 @@
+002 HOLD — existing Sandium Manage Extensions routing is custom; donor fallback would replace its owner and tests aren't isolated.
+012 HOLD — cutout expansion applies to every HTML fullscreen document, not just video; leaves important content potentially under the camera.
+013 HOLD — global UA fullscreen video geometry resizes native media controls; Sandium custom video and site players need a dedicated test matrix.
+073 REPLAY — actual phone form-factor gate only, keeping Sandium copy/Paste/edit behavior.
+074 HOLD — wholesale global night-mode lookup may change per-window and incognito appearance; not a drop-in for Sandium Dark Pages.
+096 REPLAY — Android EGL/GLES hardware context fallback; no changes to GPU sandbox.
+118 HOLD — Bare changes an extension list-menu anchor/visibility lifecycle; Sandium's custom toolbar/pin owner needs UI integration tests.
+147 HOLD — Bare canvas handoff depends on prior Bare painting changes; Sandium has a distinct navigation handoff and first-paint timing.
+163 KEEP-SANDIUM — Sandium already handles desktop Web Store routing without donor Home/onboarding scope; viewport enhancement depends on 173.
+173 HOLD — donor viewport adaptation must be isolated from its Store-specific script/header flow.
+189 HOLD — retry expiry calls createNewTab again, which can re-arm the same delayed chain after the expected cap. Needs a bounded lifecycle rewrite.
+203 REPLAY — direct finger tracking and bounded toolbar travel; independent from unchanged #1678 page fling curve.
+212 KEEP-SANDIUM — Bare uses native NTP location bar; Sandium custom Home and URL actions are deliberately preserved.
+213 REPLAY — adapted navigation-bar inset for bottom suggestions after keyboard closes.
+214 HOLD — scroll callback can release a URL-controls hold during pending navigation; retain existing outstanding-navigation/security protection.
+230 HOLD — full keyboard animation changes ToolbarManager and BottomBar ownership and depends on Bare controls geometry.
+232 HOLD — donor rect mutation would change Sandium's custom compositor backing dimensions; no clean exact replay.
+234 HOLD — bypasses keyboard debounce; conflicts with coordinated Sandium enter/exit behavior until hardware tested.
+250 REPLAY — keep edge-to-edge chin in the compositor path when the bottom bar is hidden; donor unit expectation included.
+269 REPLAY — provider-window focus heuristic only. Test dismissal and non-Autofill dialog/recents transitions; no new credentials permissions.
+294 REPLAY — Vulkan compatibility checks and hardware GL fallback; no changes to security policy or forced GPU override unrelated to fallback.
+345 HOLD — donor mixed app icon, Activity theme and PiP behavior; qualified black-frame-only change needs independent PiP checks.
+368 REPLAY — adapted early insets null check at actual Sandium dereference, preserving incumbent fallback positions.
+374 NOT-APPLICABLE — guarded promoted-notification API is in Bare-specific progress feature 361; that new feature is not approved for this APK.
+430 HOLD — globally removes startup splash transition, interacts with Sandium Welcome/startup handoff and photo-stable goal; needs proof.
+450 KEEP-SANDIUM — current phone toolbar path already enables Click and LongClick, donor centering structure is different.
+459 REPLAY — native Android message panels align above bottom bar; donor tests included; no change to permission choices.

@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '1f65d910b1d6747817d1931e3260403b15984660'
+PARENT = 'cd90a2632c7d1b7ca1ccd6c4ae831ff0688aeab3'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~105') != BASE):
+            or git(ROOT,'rev-parse','HEAD~106') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -398,6 +398,7 @@ def compile_apk():
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_fullscreen_live_levels.py', '0de0ebd40f59379bcd49f3c7fd4992cf49224ab1a17317fe480f566a9f17b15f'),
         ('stage_video_seek_sensitivity.py', 'e10b55b5bd2ef3f4f65614a0a5370a2a7a3e0901e71265e5dfab653f7648a245'),
+        ('stage_bare78_first_tier.py', 'e2aad9218b33300656436c81f44ddd7f01c769c2bdd204105a67b7fa8aa4ff12'),
         ('stage_bare_phone_fling_default.py', '70d37e414ce395982da740f09eb714cb4f75853886c54974a8c5c9929ce3838d'),
         ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
         ('stage_home_tab_bar_continuity.py', 'facd0f071331143ea065913d87acac279fb30d9f96d500de8d8fd0188ee1fbab'),
@@ -442,6 +443,7 @@ def compile_apk():
     from stage_fullscreen_sound import stage as stage_fullscreen_sound
     from stage_fullscreen_live_levels import stage as stage_fullscreen_live_levels
     from stage_video_seek_sensitivity import stage as stage_video_seek_sensitivity
+    from stage_bare78_first_tier import stage as stage_bare78_first_tier
     from stage_bare_phone_fling_default import stage as stage_bare_phone_fling_default
     from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
     from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
@@ -530,6 +532,7 @@ def compile_apk():
     stage_bundled_ubo_toggle_ui(src)
     stage_ubo_first_run_ui(src)
     stage_lens_saved_color_reset(src)
+    stage_bare78_first_tier(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')

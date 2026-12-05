@@ -1,0 +1,11 @@
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
+@@ -457,7 +457,7 @@
+         }
+         // The deferred keyboard height excludes the navigation bar while both height caps include it.
+         int navBarHeight = 0;
+-        if (keyboardHeight > 0 && contentView != null && contentView.getRootWindowInsets() != null) {
++        if (contentView != null && contentView.getRootWindowInsets() != null) {
+             navBarHeight =
+                     WindowInsetsCompat.toWindowInsetsCompat(contentView.getRootWindowInsets())
+                             .getInsets(WindowInsetsCompat.Type.navigationBars())

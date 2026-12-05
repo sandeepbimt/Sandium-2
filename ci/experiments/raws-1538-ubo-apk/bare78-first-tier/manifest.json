@@ -1,0 +1,144 @@
+{
+  "upstream": "https://github.com/BareBrowser/bare-browser/tree/v2.0.10",
+  "upstream_revision": "a0765154d82db7a521e22774a4ad6c4143543582",
+  "patches": [
+    {
+      "patch": "0000073-sandium.patch",
+      "sha256": "73bee2cdcd1334c7dbf85e3bc5963e32d77d1db04b7dcd733b656f0ef2322db6",
+      "paths": {
+        "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/EditUrlSuggestionProcessor.java": {
+          "before": "450dc58010853bf9bf5c4b6cebba701491be1899fc97823648093a228c4d6f04",
+          "after": "c6c25350f5f7e6144adc0b8d3b25955195d70a49acd69b16e02e135e47336d81"
+        }
+      }
+    },
+    {
+      "patch": "0000096.patch",
+      "sha256": "b6a8bf9283a6784e2d6bfc0f2a7374ba29ab63a59209043e09184bd5b6bdc29b",
+      "paths": {
+        "gpu/command_buffer/service/service_utils.cc": {
+          "before": "cb6cfcdeadb1875ad24b66a8a8a6e9c5a26aa242812cb5371476ba1164c82f2f",
+          "after": "d568f5f608134909e132fec09091e1c249577e1285798ebef4a6009e81ecf01e"
+        },
+        "gpu/config/gpu_info_collector.cc": {
+          "before": "0fbe7fe5a5584576f8e7df6f76e40f6eef7de0df8a13a60e6e1646fbd78d1b6d",
+          "after": "33a3cca9042d2cb53e8e2b2dcc8d2a8f9123a058575cecadfd352103d240e431"
+        },
+        "ui/gl/gl_context_egl.cc": {
+          "before": "67368e184014f98f3751cbd5c1a8382e4801140258de96ed96c239a0efc3bb3d",
+          "after": "70b4d8c08bcd34e040cbd8dc31072e95c55b998e762412325bb7363fd8e115df"
+        }
+      }
+    },
+    {
+      "patch": "0000269.patch",
+      "sha256": "a243ad97b28562eeca52bd04d77f73f0141ca75c89c3065265f29ba51a3f41c3",
+      "paths": {
+        "content/public/android/java/src/org/chromium/content/browser/input/ImeAdapterImpl.java": {
+          "before": "87e6d87f5eb728e42596c744382bbe38ebcd39719a2d13705b372648265e80a5",
+          "after": "682a2f251444b29a405d1e33be7f30eeccfefd0ddd9ffeb69106ce997e6fe77a"
+        }
+      }
+    },
+    {
+      "patch": "0000294.patch",
+      "sha256": "f44dba1ee0df16867324aff0c988203251d4f28b019c7cdcd55eaa259b7e0bfe",
+      "paths": {
+        "content/browser/gpu/gpu_data_manager_impl_private.cc": {
+          "before": "0fe4d6695ef4bb6545a5a5fd637bf210120b4d8e6cc5bcb12ecf5ece91e35bd2",
+          "after": "9e8194776c8375ec0d3a1910b524bbf93feca5e8aa74ee77430f21ea43d6a3ac"
+        },
+        "ui/gl/gl_switches.cc": {
+          "before": "02ed6c5d5b624cf20446efd564d838a1ac20da786eed5b61321181e69db51e10",
+          "after": "80c9083bc88c302766a1b454200d9d58db784a5ab46494a619d8f5badfc1167a"
+        }
+      }
+    },
+    {
+      "patch": "0000459.patch",
+      "sha256": "d6094fab87bbc8ca174540dd3ae67ece7a5c18bccd32e4ab8ab6db8126d9bf09",
+      "paths": {
+        "chrome/android/java/src/org/chromium/chrome/browser/messages/MessageContainerCoordinator.java": {
+          "before": "760e658cb72a76075d5c17d2f6824cc95a5d7a8618b04b1fee8de230272f5182",
+          "after": "5c3f39b004e2fbe953429ab8622f99d01b186802eb13a4a27aef69dbd58b933e"
+        },
+        "chrome/android/junit/src/org/chromium/chrome/browser/messages/MessageContainerCoordinatorTest.java": {
+          "before": "b4d7dc7d3e2731aa54a7ef47963febe9a7d89d0bdff534d1327223525785b1a0",
+          "after": "78358539eb66cddcea38b16d573f9bf283f095f634c7bb574aacf3a40084a2d9"
+        },
+        "components/messages/android/internal/java/src/org/chromium/components/messages/MessageBannerCoordinator.java": {
+          "before": "fe3c6cf93837a3da2a81cedb7667d89b0d59739534821e5eca2011e966922406",
+          "after": "ec00f055e33ca410cd3efff04e2efd7a228371af99b0b8503f5eaed5bf181ae0"
+        },
+        "components/messages/android/internal/java/src/org/chromium/components/messages/MessageBannerMediator.java": {
+          "before": "c80e928b2382cb15197ad32cef1b5407247395bfa2d26b39743bb0d4a3e6b150",
+          "after": "c1453e3236d8ec12efaf6744b237ac860cca63a5ca6b322249d204020b14235d"
+        },
+        "components/messages/android/internal/java/src/org/chromium/components/messages/MessageBannerView.java": {
+          "before": "d49d9958560e6ffdd9006d0450748f9078166471eb0ce3ac4fe160ceabf7fccd",
+          "after": "340b36fa36d00da4498e02f34101dfa963d6efcbf08c77e778b953d2c0e5cdae"
+        },
+        "components/messages/android/internal/java/src/org/chromium/components/messages/MessageBannerViewBinder.java": {
+          "before": "8ff59d9210714f91421b191a34138a1939e58b1e47e85fa697d0e1d9759b0fbf",
+          "after": "eb900ace9412da7272ac586604a290ce5bf2669433bdac4ea532deac0d18ca49"
+        },
+        "components/messages/android/java/src/org/chromium/components/messages/MessageContainer.java": {
+          "before": "82e1fc525eb861d78305c0988a1674ac33e7eef7a168c44a99e435f8dbd8c34e",
+          "after": "1167cfa012788ca95aedc8387d7527877078b7766ecd630c317dc4fb2b7782d6"
+        }
+      }
+    },
+    {
+      "donor": 203,
+      "patch": "0000203-reviewed.patch",
+      "sha256": "00154b8d902dd39d992c834f318e8fef4851fed12b729f6a40db5071953dafb7",
+      "paths": {
+        "cc/base/features.cc": {
+          "before": "ab5afd7d880e1d2e82221d01c21cfca7dad3e6135b5c2ba70e8aa342e9fe98d7",
+          "after": "f0ac73d26ea530d3b7280cc63e69f3a46c6a9797331ccba5fa31c0920c43a811"
+        },
+        "cc/input/browser_controls_offset_manager.cc": {
+          "before": "0c4bbb447cfb84cc89210b48031d9c4748664bf5789483e2df5d52766ca854f0",
+          "after": "05b8c26733f1b6765ef63897bf80252cf361daae3b9aaf33edeaf4336487a6c7"
+        }
+      }
+    },
+    {
+      "donor": 213,
+      "patch": "0000213-reviewed.patch",
+      "sha256": "8302b5d0891573832fabdcd82a9064108ab65a7dfe7eed0a6425426ac44fb24c",
+      "paths": {
+        "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java": {
+          "before": "4785d9e478d8bc552467f17772755d741792df8bf816eb92e7a425c664ec6323",
+          "after": "f9a30b29ff90e1d34a6b3f0836fa836f78d81b19712149bf8ee29ce5c980935e"
+        }
+      }
+    },
+    {
+      "donor": 250,
+      "patch": "0000250-reviewed.patch",
+      "sha256": "8767df788bf25580318d6bc7c72077ba9b4e5412c57b55932c3ed6ee38e7f57b",
+      "paths": {
+        "chrome/browser/ui/android/edge_to_edge/internal/java/src/org/chromium/chrome/browser/ui/edge_to_edge/EdgeToEdgeBottomChinMediator.java": {
+          "before": "12a9e0545d455cf86746b4da10c49f8c092af73caf5bfde483a597e71aece895",
+          "after": "9db4d48ffea16836e5c0cf4ef91cf1ae47340eb1f8c4e90db61eeab8a89754b4"
+        },
+        "chrome/browser/ui/android/edge_to_edge/internal/junit/src/org/chromium/chrome/browser/ui/edge_to_edge/EdgeToEdgeBottomChinMediatorTest.java": {
+          "before": "80b955d98019ca0e624bd2b9e1f27447e08600fd72edcf5e985e9bdf71fbcc0a",
+          "after": "6a04412878e8df627ab715384a33b902e534f9f155c6dc76b71422a6ec51c6ad"
+        }
+      }
+    },
+    {
+      "donor": 368,
+      "patch": "0000368-reviewed.patch",
+      "sha256": "29cf400d2a2696117143f5c66f0a2919131fa9cccfdf1c83806a0d01e73a5ce3",
+      "paths": {
+        "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/ToolbarPositionController.java": {
+          "before": "850b2c0d98aefa1e482f09e9869713aa47a7a55e2f955b739bc40338a2f5b6d0",
+          "after": "e6fdc47c0aa88c53c33c1ac60a10b663ce4e02e48e5b20041ba696cf835e8a30"
+        }
+      }
+    }
+  ]
+}
