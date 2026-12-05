@@ -200,14 +200,15 @@ new file mode 100644
 diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
 --- a/chrome/android/java/res/values/raws_welcome_palette.xml
 +++ b/chrome/android/java/res/values/raws_welcome_palette.xml
-@@ -47,7 +47,10 @@
+@@ -47,7 +47,11 @@
      <string name="raws_setup_restarting">Restarting in %1$d…</string>
      <string name="raws_setup_starting">Starting in %1$d…</string>
      <string name="raws_setup_save_failed">Could not save setup. Please try again.</string>
 -    <string name="raws_setup_ublock_title">uBlock Origin (recommended)</string>
-+    <string name="raws_setup_ublock_title">Install uBlock Origin</string>
++    <string name="raws_setup_ublock_title">Ad blocker</string>
++    <string name="raws_setup_ublock_short_summary">Blocks ads and trackers for faster browsing. Powered by uBlock Origin.</string>
 +    <string name="raws_setup_install_ublock_and_start">Install uBlock &amp; start browsing</string>
-+    <string name="raws_setup_ublock_access_disclosure">Blocks ads and pop-ups. Needs access to read and change site data on all websites and change privacy settings.</string>
++    <string name="raws_setup_ublock_access_disclosure">Can read and change data on all websites and change privacy settings.</string>
 +    <string name="raws_setup_ublock_restart_disclosure">uBlock won’t install if setup needs a restart.</string>
      <string name="raws_setup_ublock_queued_details">Installs after you finish setup</string>
      <string name="raws_setup_terms_link">&lt;TOS_LINK&gt;Google Terms of Service&lt;/TOS_LINK&gt;</string>
@@ -223,7 +224,7 @@ new file mode 100644
 +    <string name="sandium_vtabs_title" translatable="false">Vertical tabs</string>
 +    <string name="sandium_vtabs_view_options" translatable="false">View options</string>
 +    <string name="sandium_vtabs_list_view" translatable="false">List view</string>
-+    <string name="sandium_vtabs_grid_view" translatable="false">Grid view</string>
++    <string name="sandium_vtabs_grid_view" translatable="false">Card view</string>
 +    <string name="sandium_vtabs_close" translatable="false">Close vertical tabs</string>
 +    <string name="sandium_vtabs_empty" translatable="false">No open tabs</string>
 +    <string name="sandium_vtabs_new_tab" translatable="false">New tab</string>
@@ -243,21 +244,6 @@ new file mode 100644
 +    <string name="sandium_tab_layout_classic">Classic</string>
 +    <string name="sandium_tab_layout_frosted">Frosted</string>
 +</resources>
-diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
---- a/chrome/android/java/res/xml/main_preferences.xml
-+++ b/chrome/android/java/res/xml/main_preferences.xml
-@@ -198,4 +198,11 @@
-         android:title="Developer options"/>
- 
- 
-+
-+    <org.chromium.components.browser_ui.settings.ChromeBasePreference
-+        android:fragment="org.chromium.chrome.browser.settings.SandiumBookmarkBackupSettings"
-+        android:key="sandium_local_bookmark_backup"
-+        android:order="78"
-+        android:title="Bookmark backups"
-+        android:summary="Create or restore an encrypted local file"/>
- </PreferenceScreen>
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
@@ -354,7 +340,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedT
 new file mode 100644
 --- /dev/null
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
-@@ -0,0 +1,1806 @@
+@@ -0,0 +1,1792 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -371,8 +357,12 @@ new file mode 100644
 +import android.graphics.Bitmap;
 +import android.graphics.Canvas;
 +import android.graphics.Color;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
 +import android.graphics.Typeface;
 +import android.graphics.drawable.ColorDrawable;
++import android.graphics.drawable.Drawable;
 +import android.graphics.drawable.GradientDrawable;
 +import android.graphics.drawable.RippleDrawable;
 +import android.os.Build;
@@ -411,7 +401,6 @@ new file mode 100644
 +import androidx.core.view.WindowInsetsCompat;
 +import androidx.recyclerview.widget.DefaultItemAnimator;
 +import androidx.recyclerview.widget.DiffUtil;
-+import androidx.recyclerview.widget.GridLayoutManager;
 +import androidx.recyclerview.widget.ItemTouchHelper;
 +import androidx.recyclerview.widget.LinearLayoutManager;
 +import androidx.recyclerview.widget.RecyclerView;
@@ -425,7 +414,6 @@ new file mode 100644
 +import org.chromium.chrome.browser.tab.TabFavicon;
 +import org.chromium.chrome.browser.tab.TabLaunchType;
 +import org.chromium.chrome.browser.tab.TabSelectionType;
-+import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
 +import org.chromium.chrome.browser.tabmodel.TabClosureParams;
 +import org.chromium.chrome.browser.tabmodel.TabCreatorManager;
 +import org.chromium.chrome.browser.tabmodel.TabModel;
@@ -434,6 +422,7 @@ new file mode 100644
 +import org.chromium.components.embedder_support.util.UrlUtilities;
 +
 +import java.util.ArrayList;
++import java.util.Comparator;
 +import java.util.List;
 +import java.util.function.Supplier;
 +
@@ -489,14 +478,13 @@ new file mode 100644
 +    private boolean mOpen;
 +    private float mProgress;
 +    private boolean mRefreshPosted;
-+    private boolean mScrollToSelected;
++    private boolean mScrollToNewest;
 +    private boolean mGrid;
 +    private int mTopInset;
 +    private int mBottomInset;
 +    private int mPanelWidth;
 +    /** 1 when the panel comes from the left edge, -1 from the right. */
 +    private int mSide = 1;
-+    private @Nullable ImageButton mToggle;
 +    private @Nullable TabItemAnimator mItemAnimator;
 +    // The next fill of the list replaces it without animation: on open, a view switch and a
 +    // switch between the normal and the Incognito tabs.
@@ -581,13 +569,8 @@ new file mode 100644
 +        mObservedSelector = selector;
 +        selector.getCurrentTabModelSupplier().addSyncObserver(mModelSwitched);
 +        selector.addObserverToAllModels(mModelObserver);
-+        // With the address bar at the bottom the tabs start at the bottom, next to it and the
-+        // thumb, and run upward; otherwise they start at the top.
-+        LinearLayoutManager layoutManager = mLayoutManager;
-+        if (layoutManager != null) stackFromBottomIfListed(layoutManager);
-+        applyListPlacement();
 +        updateSide();
-+        mScrollToSelected = true;
++        mScrollToNewest = true;
 +        mSnapNext = true;
 +        refresh();
 +        // The window's insets are read directly: a parent in the activity may already have used
@@ -732,7 +715,10 @@ new file mode 100644
 +        TextView brand = new TextView(mActivity);
 +        brand.setText(R.string.sandium_frosted_tabs_wordmark);
 +        brand.setTextColor(color(0xFFF4F4F7, 0xFF1B1B1E));
-+        brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25);
++        brand.setSingleLine(true);
++        brand.setHorizontallyScrolling(false);
++        brand.setEllipsize(TextUtils.TruncateAt.END);
++        brand.setAutoSizeTextTypeUniformWithConfiguration(13, 25, 1, TypedValue.COMPLEX_UNIT_SP);
 +        brand.setTypeface(null, Typeface.BOLD);
 +        brand.setGravity(Gravity.CENTER_VERTICAL);
 +        brand.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -799,44 +785,25 @@ new file mode 100644
 +        footer.setOrientation(LinearLayout.VERTICAL);
 +        LinearLayout buttons = new LinearLayout(mActivity);
 +        buttons.setOrientation(LinearLayout.HORIZONTAL);
-+        buttons.setPadding(dp(12), dp(12), dp(12), dp(6));
-+        TextView newTab = footerButton(R.string.sandium_vtabs_new_tab);
++        buttons.setGravity(Gravity.CENTER);
++        buttons.setPadding(dp(8), dp(4), dp(8), dp(4));
++        ImageButton newTab = footerButton(R.string.sandium_vtabs_new_tab, true);
 +        newTab.setOnClickListener(
 +                v -> {
 +                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
 +                    addTab();
 +                });
-+        TextView closeAll = footerButton(R.string.sandium_vtabs_close_all);
++        ImageButton closeAll = footerButton(R.string.sandium_vtabs_close_all, false);
 +        closeAll.setOnClickListener(
 +                v -> {
 +                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
 +                    closeAllTabs();
 +                });
-+        LinearLayout.LayoutParams half =
-+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-+        buttons.addView(newTab, half);
-+        LinearLayout.LayoutParams half2 =
-+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-+        half2.setMarginStart(dp(8));
-+        buttons.addView(closeAll, half2);
++        buttons.addView(newTab, new LinearLayout.LayoutParams(dp(56), dp(48)));
++        var closeAllParams = new LinearLayout.LayoutParams(dp(56), dp(48));
++        closeAllParams.setMarginStart(dp(8));
++        buttons.addView(closeAll, closeAllParams);
 +        footer.addView(buttons);
-+        // The sidebar icon stays where the bottom bar has it, so the same spot closes the drawer.
-+        ImageButton toggle = new ImageButton(mActivity);
-+        mToggle = toggle;
-+        toggle.setImageResource(R.drawable.ic_sandium_frosted_vertical_tabs);
-+        toggle.setColorFilter(color(0xFFEEEEEE, 0xFF1B1B1F));
-+        toggle.setBackground(null);
-+        toggle.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-+        toggle.setPadding(dp(12), dp(18), dp(12), dp(18));
-+        toggle.setContentDescription(mActivity.getString(R.string.sandium_vtabs_title));
-+        toggle.setOnClickListener(
-+                v -> {
-+                    v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-+                    close();
-+                });
-+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(dp(48), dp(60));
-+        toggleParams.setMarginStart(dp(20.8f));
-+        footer.addView(toggle, toggleParams);
 +        panel.addView(footer);
 +
 +        panel.setOnDismissListener(this::close);
@@ -898,36 +865,11 @@ new file mode 100644
 +        return id > 0 ? mActivity.getResources().getDimensionPixelSize(id) : 0;
 +    }
 +
-+    /**
-+     * With the address bar at the bottom a list starts at the bottom. A grid cannot be stacked
-+     * from the end, so it keeps its natural order and is scrolled to the newest tab instead.
-+     */
-+    private void stackFromBottomIfListed(LinearLayoutManager layoutManager) {
-+        if (layoutManager instanceof GridLayoutManager) return;
-+        layoutManager.setStackFromEnd(!AddressBarPreference.isToolbarConfiguredToShowOnTop());
-+    }
-+
-+    /**
-+     * With the address bar at the bottom the grid also starts at the bottom. A grid cannot be
-+     * stacked from the end, so it is made as tall as its cards and held to the bottom of the space
-+     * instead, which looks the same until it is taller than the space and scrolls.
-+     */
-+    private void applyListPlacement() {
-+        RecyclerView list = mList;
-+        if (list == null) return;
-+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) list.getLayoutParams();
-+        boolean fromBottom = mGrid && !AddressBarPreference.isToolbarConfiguredToShowOnTop();
-+        int height = fromBottom ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
-+        int gravity = fromBottom ? Gravity.BOTTOM : Gravity.NO_GRAVITY;
-+        if (params.height == height && params.gravity == gravity) return;
-+        params.height = height;
-+        params.gravity = gravity;
-+        list.setLayoutParams(params);
-+    }
-+
 +    private LinearLayoutManager newLayoutManager() {
-+        // Two to a row in the grid, one in the list.
-+        return mGrid ? new GridLayoutManager(mActivity, 2) : new LinearLayoutManager(mActivity);
++        // One column in either presentation; only the RecyclerView scrolls.
++        var manager = new LinearLayoutManager(mActivity);
++        manager.setStackFromEnd(true);
++        return manager;
 +    }
 +
 +    private void showViewMenu(View anchor) {
@@ -960,13 +902,11 @@ new file mode 100644
 +        TabAdapter adapter = mAdapter;
 +        if (list == null || adapter == null) return;
 +        LinearLayoutManager layoutManager = newLayoutManager();
-+        stackFromBottomIfListed(layoutManager);
-+        applyListPlacement();
 +        list.setLayoutManager(layoutManager);
 +        mLayoutManager = layoutManager;
 +        // The rows and the cards are different views, so every one is made again.
 +        list.setAdapter(adapter);
-+        mScrollToSelected = true;
++        mScrollToNewest = true;
 +        mSnapNext = true;
 +        refresh();
 +    }
@@ -988,14 +928,8 @@ new file mode 100644
 +        if (panel == null) return;
 +        panel.setSide(mSide);
 +        // Opening from the right, the panel is drawn the other way round: its header, its rows and
-+        // the sidebar button that closes it all sit mirrored.
++        // the footer actions sit mirrored.
 +        panel.setLayoutDirection(onRight ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-+        if (mToggle != null) {
-+            mToggle.setImageResource(
-+                    onRight
-+                            ? R.drawable.ic_sandium_frosted_vertical_tabs_right
-+                            : R.drawable.ic_sandium_frosted_vertical_tabs);
-+        }
 +        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) panel.getLayoutParams();
 +        int gravity = onRight ? Gravity.RIGHT : Gravity.LEFT;
 +        if (params.gravity != gravity) {
@@ -1005,10 +939,21 @@ new file mode 100644
 +        applyProgress(mProgress);
 +    }
 +
++    private int panelWidthFor(int rootWidth) {
++        int previousWidth = Math.min(Math.round(rootWidth * WIDTH_FRACTION), dp(MAX_WIDTH_DP));
++        return oneCardPanelWidth(previousWidth, 2 * dp(9));
++    }
++
++    static int oneCardPanelWidth(int previousWidth, int listPadding) {
++        // Match the wider of the old grid's two columns, with the same outer list padding.
++        int contentWidth = Math.max(0, previousWidth - listPadding);
++        return Math.min(previousWidth, (contentWidth + 1) / 2 + listPadding);
++    }
++
 +    private void sizePanel(int rootWidth) {
 +        Panel panel = mPanel;
 +        if (panel == null) return;
-+        mPanelWidth = Math.min(Math.round(rootWidth * WIDTH_FRACTION), dp(MAX_WIDTH_DP));
++        mPanelWidth = panelWidthFor(rootWidth);
 +        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) panel.getLayoutParams();
 +        if (params.width != mPanelWidth) {
 +            params.width = mPanelWidth;
@@ -1028,19 +973,57 @@ new file mode 100644
 +        return button;
 +    }
 +
-+    private TextView footerButton(int label) {
-+        TextView button = new TextView(mActivity);
-+        button.setText(label);
-+        button.setGravity(Gravity.CENTER);
-+        button.setTextColor(color(0xFFEEEEEE, 0xFF1B1B1F));
-+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-+        button.setPadding(dp(5), dp(13), dp(5), dp(13));
++    private ImageButton footerButton(int label, boolean add) {
++        ImageButton button = new ImageButton(mActivity);
++        button.setImageDrawable(new Drawable() {
++            private final Paint mInk = new Paint(Paint.ANTI_ALIAS_FLAG);
++
++            @Override
++            public void draw(Canvas canvas) {
++                var bounds = getBounds();
++                int restore = canvas.save();
++                canvas.translate(bounds.left, bounds.top);
++                canvas.scale(bounds.width() / 24f, bounds.height() / 24f);
++                mInk.setColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++                mInk.setStyle(Paint.Style.STROKE);
++                mInk.setStrokeWidth(1.8f);
++                mInk.setStrokeCap(Paint.Cap.ROUND);
++                mInk.setStrokeJoin(Paint.Join.ROUND);
++                if (add) {
++                    canvas.drawLine(5, 12, 19, 12, mInk);
++                    canvas.drawLine(12, 5, 12, 19, mInk);
++                } else {
++                    // An X over a stack distinguishes Close all from a panel dismissal.
++                    canvas.drawLine(5, 3, 19, 3, mInk);
++                    canvas.drawRoundRect(4, 7, 20, 21, 2, 2, mInk);
++                    canvas.drawLine(9, 11, 15, 17, mInk);
++                    canvas.drawLine(15, 11, 9, 17, mInk);
++                }
++                canvas.restoreToCount(restore);
++            }
++
++            @Override
++            public int getIntrinsicWidth() { return dp(22); }
++
++            @Override
++            public int getIntrinsicHeight() { return dp(22); }
++
++            @Override
++            public void setAlpha(int alpha) {}
++
++            @Override
++            public void setColorFilter(@Nullable ColorFilter filter) {}
++
++            @Override
++            public int getOpacity() { return PixelFormat.TRANSLUCENT; }
++        });
++        button.setScaleType(ImageView.ScaleType.CENTER);
++        button.setContentDescription(mActivity.getString(label));
++        button.setTooltipText(mActivity.getString(label));
 +        GradientDrawable shape = new GradientDrawable();
 +        shape.setCornerRadius(dp(12));
 +        shape.setColor(color(0xFF303136, 0xFFE3E3E8));
 +        button.setBackground(shape);
-+        button.setClickable(true);
-+        button.setFocusable(true);
 +        return button;
 +    }
 +
@@ -1237,34 +1220,17 @@ new file mode 100644
 +            Tab tab = model.getTabAt(i);
 +            if (tab != null && !tab.isClosing()) tabs.add(tab);
 +        }
++        sortByOpenOrder(tabs);
 +        @Nullable Tab selected = null;
 +        int index = model.index();
 +        if (index >= 0 && index < model.getCount()) selected = model.getTabAt(index);
 +        adapter.submit(tabs, selected == null ? -1 : selected.getId(), !mSnapNext);
 +        mSnapNext = false;
-+        if (mScrollToSelected) {
-+            mScrollToSelected = false;
++        if (mScrollToNewest) {
++            mScrollToNewest = false;
 +            LinearLayoutManager layoutManager = mLayoutManager;
 +            if (layoutManager != null && !tabs.isEmpty()) {
-+                int position = selected == null ? -1 : tabs.indexOf(selected);
-+                if (position < 0) {
-+                    boolean fromBottom =
-+                            layoutManager.getStackFromEnd()
-+                                    || (layoutManager instanceof GridLayoutManager
-+                                            && !AddressBarPreference
-+                                                    .isToolbarConfiguredToShowOnTop());
-+                    if (fromBottom) layoutManager.scrollToPositionWithOffset(tabs.size() - 1, 0);
-+                } else {
-+                    // Opens on the tab being viewed, about halfway down, however many are open.
-+                    RecyclerView list = mList;
-+                    if (list != null) {
-+                        list.post(
-+                                () ->
-+                                        layoutManager.scrollToPositionWithOffset(
-+                                                position,
-+                                                Math.max(0, list.getHeight() / 2 - dp(120))));
-+                    }
-+                }
++                layoutManager.scrollToPosition(tabs.size() - 1);
 +            }
 +        }
 +        int n = tabs.size();
@@ -1275,6 +1241,12 @@ new file mode 100644
 +                        : mActivity.getResources()
 +                                .getQuantityString(R.plurals.sandium_vtabs_count, n, n));
 +        empty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
++    }
++
++    private static void sortByOpenOrder(List<Tab> tabs) {
++        // Chromium allocates increasing IDs for newly opened tabs and preserves IDs for
++        // session restore. Model positions may insert child tabs by an older parent.
++        tabs.sort(Comparator.comparingInt(Tab::getId));
 +    }
 +
 +    private void selectTab(Tab tab) {
@@ -1776,10 +1748,10 @@ new file mode 100644
 +                if (content == null || model == null || model.isIncognito() || isSecure()) return;
 +                long epoch = mThumbnailEpoch;
 +                long binding = ++mBinding;
-+                int width =
-+                        mPanelWidth > 0
-+                                ? (mPanelWidth - dp(18) - dp(16)) / 2
-+                                : mActivity.getResources().getDisplayMetrics().widthPixels / 3;
++                // Width of one full card, minus list padding, card margins and picture margins.
++                int panelWidth = mPanelWidth > 0 ? mPanelWidth
++                        : panelWidthFor(mActivity.getResources().getDisplayMetrics().widthPixels);
++                int width = panelWidth - 2 * (dp(9) + dp(4) + dp(5));
 +                int height = dp(120);
 +                int tabId = tab.getId();
 +                Callback<@Nullable Bitmap> render = bitmap -> {
@@ -1916,7 +1888,7 @@ new file mode 100644
 +    }
 +
 +    /**
-+     * One tab as a framed card, for the grid, like the cards of the full tab switcher: a header
++     * One full-width framed card in the preview stack: a header
 +     * with the round site icon, the name and the close button, and the page's picture inside the
 +     * frame below it.
 +     */
@@ -2231,7 +2203,23 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSe
      private android.widget.@Nullable CompoundButton mWelcomeUblockChoiceControl;
      private @Nullable TextView mWelcomeUblockChoiceStatus;
  
-@@ -544,7 +545,8 @@
+@@ -281,14 +282,7 @@
+         mRetry = retry;
+ 
+         LinearLayout adBlocking = welcomeSection(
+-                body, R.string.raws_setup_section_ad_blocking, R.drawable.raws_setup_icon_shield, 2);
+-        addSwitch(adBlocking, R.string.raws_setup_ads, 0,
+-                mAdsStaged == ADS_ON,
+-                RawsProtectionCopy.globalAdFilteringState(profile) != ADS_UNAVAILABLE,
+-                checked -> {
+-                    mAdsStaged = checked ? ADS_ON : ADS_OFF;
+-                    mAdsExplicit = true;
+-                });
++                body, R.string.raws_setup_section_ad_blocking, R.drawable.raws_setup_icon_shield, 1);
+         addWelcomeUblockCard(adBlocking);
+ 
+         boolean twoAppearanceTiles = useTwoAppearanceTiles();
+@@ -544,7 +538,8 @@
          boolean requiresConsent = requiresGoogleTermsForThisSetup();
          TextView terms = mTermsDisclosure;
          if (terms != null) terms.setVisibility(requiresConsent ? View.VISIBLE : View.GONE);
@@ -2241,7 +2229,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSe
                            : R.string.raws_setup_preparing_button;
          if (label != mRenderedButtonText) {
              int previous = mRenderedButtonText;
-@@ -634,6 +636,34 @@
+@@ -634,6 +629,34 @@
          return R.string.raws_setup_start;
      }
  
@@ -2276,7 +2264,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSe
      private void requestSetupCompletion() {
          dismissWelcomePicker();
          if (!canStartSetupAttempt()) return;
-@@ -651,12 +681,22 @@
+@@ -651,12 +674,22 @@
                  return;
              }
          }
@@ -2299,7 +2287,18 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSe
      }
  
      private void beginCountdown() {
-@@ -830,14 +870,17 @@
+@@ -673,7 +706,9 @@
+         // No settings capture after the user accepts the action.
+         View root = getView();
+         if (root != null) disableOptions(root, start);
+-        if (!ValueAnimator.areAnimatorsEnabled()) {
++        // Ordinary setup already uses the browser-launch fade. Only a genuine
++        // blur restart needs the existing countdown and restart feedback.
++        if (!restartNeeded() || !ValueAnimator.areAnimatorsEnabled()) {
+             finishSetup();
+             return;
+         }
+@@ -830,14 +865,17 @@
          }
          mConfirmed = true;
          mTermsConsentForSetup = false;
@@ -2319,7 +2318,37 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSe
          mSaveFailed = true;
          android.widget.Toast.makeText(requireContext(), R.string.raws_setup_save_failed,
                  android.widget.Toast.LENGTH_SHORT).show();
-@@ -1147,18 +1190,33 @@
+@@ -1094,7 +1132,7 @@
+         row.setPaddingRelative(dp(8), 0, dp(5), 0);
+         row.setMinimumHeight(dp(48));
+         addWelcomeIcon(row, R.drawable.raws_setup_icon_ubo, 17);
+-        group.addView(row, welcomeRowSize(1f));
++        group.addView(row, welcomeRowSize(0f));
+ 
+         var title = text(R.string.raws_setup_ublock_title, 15, TEXT);
+         title.setPaddingRelative(0, 0, dp(5), 0);
+@@ -1115,12 +1153,19 @@
+         var labels = column();
+         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         labels.addView(title);
++        // Short benefit copy fits in one line on a normal-width phone. Let it
++        // wrap rather than crop at narrow widths or a larger system text size.
++        var summary = text(R.string.raws_setup_ublock_short_summary, 11, SECONDARY);
++        labels.addView(summary);
+         row.addView(labels, new LinearLayout.LayoutParams(
+                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+ 
+         var status = text(R.string.sandium_ubo_unavailable, 11, SECONDARY);
+         status.setVisibility(View.GONE);
+-        labels.addView(status);
++        // Keep the exact permission disclosure visible, with the full tile width.
++        // The text stays bound to the existing install approval check.
++        status.setPaddingRelative(dp(8), 0, dp(8), dp(6));
++        group.addView(status, welcomeRowSize(0f));
+         var control = new com.google.android.material.materialswitch.MaterialSwitch(requireContext());
+         control.setShowText(false);
+         var context = requireContext();
+@@ -1147,18 +1192,33 @@
  
      private void renderWelcomeUblockPreapproval(
              android.widget.CompoundButton control, TextView status) {
@@ -2441,7 +2470,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayout.j
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
-@@ -6,34 +6,32 @@
+@@ -6,34 +6,33 @@
  import android.animation.ValueAnimator;
  import android.app.Activity;
  import android.app.AlertDialog;
@@ -2453,7 +2482,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
  import android.graphics.Typeface;
  import android.graphics.drawable.ColorDrawable;
 -import android.graphics.drawable.GradientDrawable;
--import android.graphics.drawable.InsetDrawable;
+ import android.graphics.drawable.InsetDrawable;
 -import android.graphics.drawable.RippleDrawable;
 -import android.text.TextUtils;
  import android.os.Handler;
@@ -2482,7 +2511,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
  @NullMarked
  public final class RawSColorChooser {
      public interface Actions {
-@@ -41,14 +39,14 @@
+@@ -41,66 +40,64 @@
          void save(int property, int rgb);
          void clear();
          void cancel();
@@ -2499,7 +2528,11 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);
          int inset = dp(activity, 16);
          body.setPaddingRelative(inset, dp(activity, 8), inset, dp(activity, 4));
-@@ -59,32 +57,30 @@
+-        body.setBackgroundResource(R.drawable.raws_frozen_shields_card);
++        body.setBackgroundColor(Color.TRANSPARENT);
+         TextView title = label(activity, R.string.raws_lens_color_editor_title);
+         title.setSingleLine(true);
+         title.setEllipsize(TextUtils.TruncateAt.END);
          title.setTextSize(20);
          title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
          title.setTextColor(activity.getColor(R.color.raws_shields_text));
@@ -2538,11 +2571,17 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 +        var gap = new View(activity);
 +        body.addView(gap, new LinearLayout.LayoutParams(1, dp(activity, 8)));
          RawsGlobalShieldSheet.addPickerDivider(body);
-+        actions.setPadding(0, dp(activity, 8), 0, 0);
-         actions.addView(preview, weightedAction(activity));
-         actions.addView(save, weightedAction(activity));
+-        actions.addView(preview, weightedAction(activity));
+-        actions.addView(save, weightedAction(activity));
++        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
++        actions.setPadding(0, dp(activity, 4), 0, 0);
++        actions.addView(preview, compactAction(activity, preview));
++        actions.addView(save, compactAction(activity, save));
          body.addView(actions);
-@@ -94,13 +90,12 @@
+         ScrollView scroll = new ScrollView(activity);
+         scroll.setBackgroundResource(R.drawable.raws_frozen_shields_rim);
+-        int rim = dp(activity, 10);
++        int rim = dp(activity, 3);
          scroll.setPaddingRelative(rim, rim, rim, rim);
          scroll.addView(body);
          AlertDialog dialog = new AlertDialog.Builder(activity).setView(scroll).create();
@@ -2560,7 +2599,33 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          reset.setOnClickListener(view -> handle.confirmClear());
          cancel.setOnClickListener(view -> dialog.dismiss());
          dialog.setOnDismissListener(ignored -> handle.onDismiss());
-@@ -143,15 +138,12 @@
+@@ -135,23 +132,33 @@
+         return view;
+     }
+ 
+-    private static LinearLayout.LayoutParams weightedAction(Activity activity) {
+-        var params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+-        params.setMarginStart(dp(activity, 3));
+-        params.setMarginEnd(dp(activity, 3));
+-        params.bottomMargin = dp(activity, 6);
++    private static LinearLayout.LayoutParams compactAction(Activity activity, Button button) {
++        button.setMinimumWidth(0);
++        button.setMinWidth(0);
++        button.setMinimumHeight(0);
++        button.setMinHeight(0);
++        button.setTextSize(13);
++        button.setIncludeFontPadding(false);
++        button.setPaddingRelative(dp(activity, 14), 0, dp(activity, 14), 0);
++        // Compact visible pill with a full-height touch target.
++        var background = button.getBackground();
++        if (background != null) {
++            button.setBackground(new InsetDrawable(background, 0, dp(activity, 5),
++                    0, dp(activity, 5)));
++            button.setPaddingRelative(dp(activity, 14), 0, dp(activity, 14), 0);
++        }
++        var params = new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 48));
++        params.setMarginStart(dp(activity, 6));
          return params;
      }
  
@@ -2580,7 +2645,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
  
              @Override
              protected void onDraw(Canvas canvas) {
-@@ -168,16 +160,9 @@
+@@ -168,16 +175,9 @@
                  mInk.setStrokeCap(Paint.Cap.ROUND);
                  mInk.setStrokeJoin(Paint.Join.ROUND);
                  switch (glyph) {
@@ -2600,7 +2665,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
                      }
                      case TARGET -> {
                          canvas.drawCircle(12, 12, 7, mInk);
-@@ -193,16 +178,7 @@
+@@ -193,16 +193,7 @@
                  canvas.restoreToCount(save);
              }
          };
@@ -2618,7 +2683,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          result.setContentDescription(activity.getString(description));
          result.setTooltipText(activity.getString(description));
          return result;
-@@ -212,65 +188,41 @@
+@@ -212,65 +203,53 @@
          return new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48));
      }
  
@@ -2691,19 +2756,31 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 +            mAnchor.setSingleLine(true);
 +            mAnchor.setEllipsize(TextUtils.TruncateAt.END);
 +            mAnchor.setMinWidth(0);
-+            mAnchor.setPaddingRelative(dp(activity, 10), 0, dp(activity, 10), 0);
++            mAnchor.setMinimumWidth(0);
++            mAnchor.setIncludeFontPadding(false);
++            mAnchor.setTextSize(14);
++            mAnchor.setBackgroundResource(R.drawable.raws_frozen_shields_card);
++            mAnchor.setPaddingRelative(dp(activity, 12), 0, dp(activity, 12), 0);
 +            updateValue();
 +            mAnchor.setOnClickListener(view -> showDropdown());
-+            row.addView(mAnchor, new LinearLayout.LayoutParams(0, dp(activity, 48), 1));
++            var anchorParams = new LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 40));
++            anchorParams.setMarginEnd(dp(activity, 4));
++            row.addView(mAnchor, anchorParams);
 +            row.addView(repick, iconSize(activity));
              row.addView(reset, iconSize(activity));
              body.addView(row, new LinearLayout.LayoutParams(
 -                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 +                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48)));
++            row.addOnLayoutChangeListener((view, left, top, right, bottom,
++                    oldLeft, oldTop, oldRight, oldBottom) -> {
++                if (right - left == oldRight - oldLeft) return;
++                mAnchor.setMaxWidth(Math.max(1, right - left - dp(activity, 100)));
++            });
          }
  
          private static int labelFor(int property) {
-@@ -281,57 +233,64 @@
+@@ -281,57 +260,70 @@
              };
          }
  
@@ -2756,8 +2833,6 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 -                card.addView(row, new LinearLayout.LayoutParams(
 -                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 -            }
--            mDropdown = menu;
--            menu.setOnDismissListener(ignored -> {
 +            String detected = mActivity.getString(R.string.raws_lens_color_detected)
 +                    .toLowerCase(Locale.getDefault());
 +            String[] options = new String[ORDER.length];
@@ -2775,9 +2850,14 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 +            menu.setBackgroundDrawable(
 +                    mActivity.getDrawable(R.drawable.raws_frozen_shields_card));
 +            // Fit the annotation when possible, but constrain to the foreground window.
-+            int available = mActivity.getWindow().getDecorView().getWidth() - dp(mActivity, 24);
-+            menu.setWidth(Math.min(Math.max(mAnchor.getWidth(), available),
-+                    Math.max(mAnchor.getWidth(), dp(mActivity, 240))));
++            int available = Math.max(mAnchor.getWidth(),
++                    mAnchor.getRootView().getWidth() - dp(mActivity, 48));
++            int longest = 0;
++            for (String option : options) {
++                longest = Math.max(longest, (int) Math.ceil(mAnchor.getPaint().measureText(option)));
++            }
++            menu.setWidth(Math.min(available,
++                    Math.max(mAnchor.getWidth(), longest + dp(mActivity, 58))));
 +            var adapter = new ArrayAdapter<String>(
 +                    mActivity, android.R.layout.simple_list_item_single_choice, options) {
 +                @Override
@@ -2785,6 +2865,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 +                    View view = super.getView(position, recycled, parent);
 +                    if (view instanceof TextView text) {
 +                        text.setTextColor(mActivity.getColor(R.color.raws_shields_text));
++                        text.setTextSize(14);
 +                        text.setMinHeight(dp(mActivity, 48));
 +                    }
 +                    return view;
@@ -2798,10 +2879,13 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
 +                closeMenu();
 +            });
 +            menu.setOnDismissListener(() -> {
-                 if (mDropdown == menu) mDropdown = null;
-             });
++                if (mDropdown == menu) mDropdown = null;
++            });
+             mDropdown = menu;
+-            menu.setOnDismissListener(ignored -> {
+-                if (mDropdown == menu) mDropdown = null;
+-            });
 -            menu.setCanceledOnTouchOutside(true);
-+            mDropdown = menu;
              menu.show();
 -            var window = menu.getWindow();
 -            if (window != null) {
@@ -2814,7 +2898,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
              }
          }
  
-@@ -345,7 +304,7 @@
+@@ -345,7 +337,7 @@
          }
  
          void setEnabled(boolean enabled) {
@@ -2823,7 +2907,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
              if (!enabled) closeMenu();
          }
      }
-@@ -356,9 +315,10 @@
+@@ -356,9 +348,10 @@
          private final ModePicker mChoices;
          private final Button mPreview;
          private final Button mSave;
@@ -2835,7 +2919,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          private final Actions mActions;
          private boolean mClosed;
          private boolean mInFlight;
-@@ -372,21 +332,22 @@
+@@ -372,21 +365,22 @@
          private final Runnable mRestorePreviewWindow = this::restorePreviewWindow;
  
          private Handle(Activity activity, AlertDialog dialog, ModePicker choices, Button preview,
@@ -2861,7 +2945,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
              int property = mChoices.property();
              int rgb = mChoices.rgb();
              setBusy(true, save);
-@@ -395,6 +356,18 @@
+@@ -395,6 +389,18 @@
              } else {
                  mActions.preview(property, rgb);
              }
@@ -2880,7 +2964,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          }
  
          private void setBusy(boolean busy, boolean saving) {
-@@ -406,12 +379,12 @@
+@@ -406,12 +412,12 @@
              mSave.setEnabled(!busy);
              mCancel.setEnabled(!mSaving);
              mReset.setEnabled(!busy);
@@ -2895,7 +2979,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSCo
          }
  
          /** Called only by the authoritative same-session native preview callback. */
-@@ -515,7 +488,6 @@
+@@ -515,7 +521,6 @@
  
          private void requestClear() {
              if (mClosed || mInFlight) return;
@@ -3882,11 +3966,13 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
  
  import org.chromium.base.Callback;
  import org.chromium.base.CallbackController;
-@@ -133,6 +138,36 @@
+@@ -133,6 +138,44 @@
      private final TopUiThemeColorProvider mTopUiThemeColor;
      private final EdgeToEdgeSystemBarColorHelper mEdgeToEdgeSystemBarColorHelper;
      private @Nullable EdgeToEdgeBaseLayout mRawSStatusInsetHost;
 +    private @Nullable View mRawSDecorStatusHost;
++    private @Nullable Boolean mRawSPreviousStatusContrast;
++    private @ColorInt int mRawSDecorStatusFallback;
 +    private final Drawable mRawSDecorStatusBackdrop = new Drawable() {
 +        @Override
 +        public void draw(Canvas canvas) {
@@ -3899,6 +3985,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
 +            int count = canvas.save();
 +            try {
 +                canvas.clipRect(0, 0, host.getWidth(), top);
++                canvas.drawColor(mRawSDecorStatusFallback);
 +                drawRawSHomeStatusInset(canvas, host);
 +            } finally {
 +                canvas.restoreToCount(count);
@@ -3916,19 +4003,30 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
 +            return PixelFormat.TRANSLUCENT;
 +        }
 +    };
++    private final View.OnLayoutChangeListener mRawSDecorStatusLayoutListener =
++            (view, l, top, r, b, oldL, oldTop, oldR, oldB) -> {
++                mRawSDecorStatusBackdrop.setBounds(0, 0, r - l, b - top);
++                view.invalidate();
++            };
      private final EdgeToEdgeBaseLayout.StatusInsetBackdrop mRawSStatusInsetBackdrop =
              this::drawRawSHomeStatusInset;
      private final BrowserControlsStateProvider mBrowserControlsStateProvider;
-@@ -412,6 +447,7 @@
+@@ -412,6 +455,8 @@
      @Override
      @SuppressWarnings("NullAway")
      public void onDestroy() {
 +        setRawSDecorStatusHost(null);
++        restoreRawSStatusContrast();
          if (mRawSStatusInsetHost != null) {
              mRawSStatusInsetHost.setStatusInsetBackdrop(null);
              mRawSStatusInsetHost = null;
-@@ -545,8 +581,12 @@
-     // Never change window flags or the status/nav control geometry to get there.
+@@ -541,20 +586,23 @@
+         }
+     }
+ 
+-    // Only paint where the existing edge-to-edge activity already owns this inset.
+-    // Never change window flags or the status/nav control geometry to get there.
++    // Paint the regular Home inset only; do not change window or navigation geometry.
      public boolean canDrawRawSHomeStatusInset(NewTabPage page) {
          Tab tab = mCurrentTab;
 -        return mRawSStatusInsetHost != null && tab != null
@@ -3942,7 +4040,18 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
                  && !mIsTablet && !mIsOmniboxFocused
                  && Color.alpha(mScrimColor) == 0 && Color.alpha(mOverviewColorSupplier.get()) == 0
                  && mStatusIndicatorColor == UNDEFINED_STATUS_BAR_COLOR
-@@ -574,11 +614,30 @@
+                 && mStatusBarColorProvider.getBaseStatusBarColor(tab) == UNDEFINED_STATUS_BAR_COLOR
+                 && NewTabPage.isRawSHomeMenu(mActivity, tab)
+-                && mLayoutStateProvider != null
+-                && mLayoutStateProvider.isLayoutVisible(LayoutType.BROWSING)
+-                && !mLayoutStateProvider.isLayoutVisible(LayoutType.HUB);
++                && (mLayoutStateProvider == null
++                        || (mLayoutStateProvider.isLayoutVisible(LayoutType.BROWSING)
++                                && !mLayoutStateProvider.isLayoutVisible(LayoutType.HUB)));
+     }
+ 
+     private void drawRawSHomeStatusInset(Canvas canvas, View host) {
+@@ -574,20 +622,50 @@
          if (previous != null && previous != mRawSStatusInsetHost) {
              previous.setStatusInsetBackdrop(null);
          }
@@ -3966,9 +4075,15 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
 +    private void setRawSDecorStatusHost(@Nullable View host) {
 +        View previous = mRawSDecorStatusHost;
 +        if (previous != host) {
-+            if (previous != null) previous.getOverlay().remove(mRawSDecorStatusBackdrop);
++            if (previous != null) {
++                previous.removeOnLayoutChangeListener(mRawSDecorStatusLayoutListener);
++                previous.getOverlay().remove(mRawSDecorStatusBackdrop);
++            }
 +            mRawSDecorStatusHost = host;
-+            if (host != null) host.getOverlay().add(mRawSDecorStatusBackdrop);
++            if (host != null) {
++                host.addOnLayoutChangeListener(mRawSDecorStatusLayoutListener);
++                host.getOverlay().add(mRawSDecorStatusBackdrop);
++            }
 +        }
 +        if (host != null) {
 +            mRawSDecorStatusBackdrop.setBounds(0, 0, host.getWidth(), host.getHeight());
@@ -3976,6 +4091,46 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/Statu
          }
      }
  
+     /** Calculate and update the status bar's color. */
+     public void updateStatusBarColor() {
+         updateRawSStatusInsetHost();
++        boolean rawSHome = mCurrentTab != null
++                && mCurrentTab.getNativePage() instanceof NewTabPage page
++                && canDrawRawSHomeStatusInset(page);
++        if (!rawSHome) restoreRawSStatusContrast();
+         @ColorInt int statusBarColor = calculateFinalStatusBarColor();
+         boolean rawTabbedStatus = mActivity instanceof ChromeTabbedActivity;
+         if (rawTabbedStatus) statusBarColor = rawsOpaqueStatusColor(statusBarColor);
++        if (rawSHome) mRawSDecorStatusFallback = statusBarColor;
+         // TaskDescription.Builder#setBackgroundColor is only supported on Android T+ (where 0 /
+         // Color.TRANSPARENT means no custom Recents background color is set).
+         @ColorInt int backgroundColor = Color.TRANSPARENT;
+@@ -609,6 +687,25 @@
+                 !rawTabbedStatus && mForceLightIconColorForNtp
+                         && isStandardNtp() && !mIsOmniboxFocused,
+                 backgroundColor);
++        if (rawSHome) {
++            // The regular color still determines icon contrast and serves as
++            // the edge-to-edge content fallback until the wallpaper is ready.
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                if (mRawSPreviousStatusContrast == null) {
++                    mRawSPreviousStatusContrast = mWindow.isStatusBarContrastEnforced();
++                }
++                mWindow.setStatusBarContrastEnforced(false);
++            }
++            UiUtils.setStatusBarColor(mWindow, Color.TRANSPARENT);
++        }
++    }
++
++    private void restoreRawSStatusContrast() {
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
++                && mRawSPreviousStatusContrast != null) {
++            mWindow.setStatusBarContrastEnforced(mRawSPreviousStatusContrast);
++            mRawSPreviousStatusContrast = null;
++        }
+     }
+ 
+     /**
 diff --git a/chrome/browser/bookmarks/android/BUILD.gn b/chrome/browser/bookmarks/android/BUILD.gn
 --- a/chrome/browser/bookmarks/android/BUILD.gn
 +++ b/chrome/browser/bookmarks/android/BUILD.gn
@@ -5869,7 +6024,15 @@ diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_par
 diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
 --- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
 +++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
-@@ -72,7 +72,6 @@
+@@ -46,6 +46,7 @@
+     private final RawSParityMenuPreferences mPreferences;
+     private final RawSParityMenuPreferences mDirectoryPreferences;
+     private SandiumMenuState mDirectorySaved;
++    private boolean mHasSavedDirectoryOrder;
+     private final boolean mRecentTabs;
+     private final boolean mReadOnlyPrivateMenu;
+     private static final int PAGE_SIZE = 8;
+@@ -72,7 +73,6 @@
      private final int mGroupStrokeColor;
      private final int mGroupColor, mPanelColor, mTextColor, mSecondaryTextColor, mDividerColor, mAccentColor;
      private final int mHeaderActionColor;
@@ -5877,7 +6040,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
      private final ModelList mModels;
      private final View mNative;
      private final ListView mNativeList;
-@@ -149,7 +148,6 @@
+@@ -149,14 +149,14 @@
          mDividerColor = palette.getColor(R.color.sandium_menu_outline_variant);
          mAccentColor = palette.getColor(R.color.sandium_menu_accent);
          mHeaderActionColor = palette.getColor(R.color.sandium_menu_header_action);
@@ -5885,7 +6048,17 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
          mModels = models; mNative = nativeContent; mNativeList = nativeList;
          setClipChildren(true);
          refreshCatalog();
-@@ -277,8 +275,29 @@
+         mSaved = SandiumMenuState.loadQuickLayout(mPreferences.load(),
+                 mCatalog.keySet(), nativeExtrasHidden(), mRecentTabs);
+-        mDirectorySaved = SandiumMenuState.load(
+-                mDirectoryPreferences.load(), initialDirectoryKeys(), Set.of());
++        String directoryLayout = mDirectoryPreferences.load();
++        mHasSavedDirectoryOrder = !directoryLayout.isEmpty();
++        mDirectorySaved = SandiumMenuState.load(directoryLayout, initialDirectoryKeys(), Set.of());
+         render();
+     }
+ 
+@@ -277,8 +277,29 @@
          }
      }
  
@@ -5916,7 +6089,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
          for (String name : LIBRARY) if (name.equals(key)) return true;
          return false;
      }
-@@ -295,9 +314,8 @@
+@@ -295,9 +316,8 @@
  
      private Set<String> editableKeys() {
          Set<String> keys = new java.util.LinkedHashSet<>(mCatalog.keySet());
@@ -5927,7 +6100,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
          // These native commands are already reached elsewhere in Sandium.
          // Do not offer Chromium duplicates in the editable action grid.
          keys.remove("quick_delete_menu_id");
-@@ -334,6 +352,7 @@
+@@ -334,6 +354,7 @@
      // Presentation-only short names; native titles remain the accessibility/action names.
      private String tileTitle(String key, Entry entry) {
          switch (key) {
@@ -5935,7 +6108,22 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
              case "new_incognito_tab_menu_id": case "new_incognito_window_menu_id": return s(R.string.sandium_menu_private_tab);
              case "add_to_group_menu_id": return s(R.string.sandium_menu_group_tab);
              case "reader_mode_menu_id": return s(R.string.sandium_menu_reader);
-@@ -629,16 +648,15 @@
+@@ -529,8 +550,12 @@
+             mWriteInFlight = false;
+             if (!isAttachedToWindow()) return;
+             if (saved) {
+-                if (directory) mDirectorySaved = snapshot;
+-                else mSaved = snapshot;
++                if (directory) {
++                    mDirectorySaved = snapshot;
++                    mHasSavedDirectoryOrder = true;
++                } else {
++                    mSaved = snapshot;
++                }
+                 mDraft = null;
+             } else android.widget.Toast.makeText(getContext(), R.string.sandium_menu_save_failed,
+                     android.widget.Toast.LENGTH_LONG).show();
+@@ -629,16 +654,15 @@
      }
      int preferredHeight(int width, int available) {
          if (mAllMenu && mDraft == null) {
@@ -5954,7 +6142,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
                  + (PAGE_SIZE + columns() - 1) / columns();
          if (mDraft != null) {
              int editorRows = mAllMenu ? gridRows(quickKeys().size())
-@@ -818,8 +836,6 @@
+@@ -818,8 +842,6 @@
              done.setTextColor(mHeaderActionColor);
              weighted(heading, done);
          } else {
@@ -5963,7 +6151,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
              TextView title = text(s(mAllMenu ? R.string.sandium_menu_all : R.string.sandium_menu_title),
                      HEADER_TITLE_SP - 1, mTextColor);
              title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-@@ -832,16 +848,10 @@
+@@ -832,16 +854,10 @@
              startTitle = title;
              heading.addView(title, new LinearLayout.LayoutParams(0, headerHeight, 1));
  
@@ -5984,7 +6172,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
              }
              heading.addView(new View(getContext()), new LinearLayout.LayoutParams(dp(8), 1));
          }
-@@ -870,11 +880,12 @@
+@@ -870,11 +886,12 @@
          }
          panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
          LinearLayout body = column(); mBody = body; scroll.addView(body);
@@ -6001,7 +6189,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
          }
          LinearLayout actionsGroup = group(body);
          if (mDraft != null) {
-@@ -954,7 +965,11 @@
+@@ -954,7 +971,11 @@
      }
  
      private void grid(LinearLayout parent, List<String> keys, boolean available) {
@@ -6014,7 +6202,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
          LinearLayout line = null;
          for (int i = 0; i < keys.size(); i++) {
              if (i % columns == 0) { line = row(); parent.addView(line); }
-@@ -999,6 +1014,7 @@
+@@ -999,6 +1020,7 @@
                  donor = R.drawable.raws_sandium_menu_bookmark_added;
              }
              if (donor != 0 && !liveReloadStop) drawable = getContext().getDrawable(donor);
@@ -6022,18 +6210,27 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
              int level = drawable == null ? 0 : drawable.getLevel();
              if (drawable != null && drawable.getConstantState() != null) {
                  drawable = drawable.getConstantState().newDrawable(getResources()).mutate();
-@@ -1030,6 +1046,10 @@
+@@ -1030,6 +1052,19 @@
              icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
              if (drawable != null) tile.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
              TextView label = tileLabel(tileTitle(key, entry));
 +            if (libraryRow) {
-+                // Same label box for all five: wrapping cannot shift one glyph off-center.
-+                label.setMinLines(2);
++                tile.setPaddingRelative(dp(1), dp(4), dp(1), dp(4));
++                label.setSingleLine(true);
++                label.setHorizontallyScrolling(false);
++                label.setGravity(Gravity.CENTER);
++                // Fit the five centered labels without wrapping on compact phones. Full
++                // localized names are retained as the accessible names of the tiles.
++                if (columns == LIBRARY.length) {
++                    label.setTextSize(11);
++                    label.setAutoSizeTextTypeUniformWithConfiguration(
++                            9, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
++                }
 +            }
              addTileLabel(tile, label);
              tile.setTag("action:" + key); tile.setFocusable(true);
              boolean placeholder = entry.model.get(AppMenuItemProperties.MENU_ITEM_ID) == 0;
-@@ -1052,7 +1072,8 @@
+@@ -1052,7 +1087,8 @@
              } else {
                  tile.setEnabled(enabled(entry.model));
                  if (enabled(entry.model)) tile.setOnClickListener(v -> activate(key, entry.model));
@@ -6043,7 +6240,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
                          ? entry.model.get(AppMenuItemProperties.ADDITIONAL_ICONS) : null;
                  if (secondary != null && secondary.size() == 1) {
                      PropertyModel action = secondary.get(0).model;
-@@ -1120,42 +1141,41 @@
+@@ -1120,42 +1156,41 @@
          if (line != null) for (int i = keys.size() % columns; i != 0 && i < columns; i++) line.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1));
      }
  
@@ -6115,7 +6312,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
      }
  
      private Drawable pencilIcon() {
-@@ -1171,7 +1191,7 @@
+@@ -1171,7 +1206,7 @@
                  canvas.save();
                  canvas.translate(getBounds().left, getBounds().top);
                  canvas.scale(getBounds().width() / 24f, getBounds().height() / 24f);
@@ -6124,7 +6321,7 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
                  mPaint.setStyle(android.graphics.Paint.Style.STROKE);
                  mPaint.setStrokeWidth(2.1f);
                  mPaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-@@ -1220,7 +1240,10 @@
+@@ -1220,7 +1255,10 @@
                  path.cubicTo(14.5f, 17.3f, 9.5f, 17.3f, 9.5f, 21);
                  path.lineTo(4, 21);
                  path.close();
@@ -6136,6 +6333,34 @@ diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/ch
                  canvas.drawPath(path, mPaint);
                  canvas.restore();
              }
+@@ -1361,7 +1399,26 @@
+     }
+     private List<String> quickKeys() {
+         List<String> keys = state().visibleKeys(quickAvailable());
+-        return mDraft == null ? firstQuickSlots(pinExit(keys)) : keys;
++        if (mDraft != null) return keys;
++        // All Menu is the shared order for actions present in both views. Compact-only
++        // actions, visibility choices, library tiles, and the fixed Exit slot stay intact.
++        if (mHasSavedDirectoryOrder) keys = compactOrder(keys, allMenuKeys());
++        return firstQuickSlots(pinExit(keys));
++    }
++
++    static List<String> compactOrder(List<String> compact, List<String> directory) {
++        Set<String> compactKeys = new HashSet<>(compact);
++        Set<String> directoryKeys = new HashSet<>(directory);
++        var shared = new ArrayList<String>();
++        for (String key : directory) {
++            if (compactKeys.contains(key)) shared.add(key);
++        }
++        var ordered = new ArrayList<String>(compact.size());
++        int next = 0;
++        for (String key : compact) {
++            ordered.add(directoryKeys.contains(key) ? shared.get(next++) : key);
++        }
++        return ordered;
+     }
+ 
+     private static List<String> firstQuickSlots(List<String> keys) {
 diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
 --- a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
 +++ b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
