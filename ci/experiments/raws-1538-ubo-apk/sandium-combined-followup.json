@@ -6,19 +6,15 @@
       "before": "c643b90b480b677751ca82bbac7be458fd5b4839266c5b46b91519e0942c0da4"
     },
     "chrome/android/chrome_java_resources.gni": {
-      "after": "092e23e87a09a7cf8d46dcab9bd62798dccfef4740200ed7b0d7c943a0c69955",
+      "after": "45011c9611eb3a0a72034f9afea10663f747745306b227c5776360fd5c5021cf",
       "before": "eeeb2d7872add52a5ecfe59166a44b094e4c891894b8b92460d3ef3438051217"
     },
     "chrome/android/chrome_java_sources.gni": {
-      "after": "66af4f65667f5bc6b2f7319a33320554e2514de1c3b115a26820632a5f660614",
+      "after": "1468c04b4decec04cc09872f95ad35077294a0add8eefb30ef3e1e09a3615a86",
       "before": "ad1970d8019f84f0c9df4311519d0fc49b0ded7dc1736485dcfc254779e93814"
     },
     "chrome/android/java/res/drawable/ic_sandium_frosted_close.xml": {
       "after": "0bb45d142744667960d827ef919abd27869e6fb17a950183ef7aa6f8dae62a12",
-      "before": null
-    },
-    "chrome/android/java/res/drawable/ic_sandium_frosted_menu.xml": {
-      "after": "14b4fa1883f59bc4a73be3fd166afb405837f11a62673087dd919c558b857506",
       "before": null
     },
     "chrome/android/java/res/drawable/ic_sandium_frosted_vertical_tabs.xml": {
@@ -42,19 +38,15 @@
       "before": "7a311e893bc1f616b0ece3fe3d40879e70f6e891c0bfed98889619309b3bc9a3"
     },
     "chrome/android/java/res/values/sandium_frosted_tabs.xml": {
-      "after": "63515d600e4e67dffb5c2c99ba41319d37bf9ec66abf07ae5388f8461564d4ee",
+      "after": "3881ff69f0c667e2a277e3e7977865340dd7924466bc0506e38fefeee118998b",
       "before": null
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
-      "after": "3943efa0aec3ac49ac9da60eb1a517f5d9a38a0fedcaa1e49fbc973784e71783",
+      "after": "64fe318df4937e73dffbb8dd584f67be47c66d147b2bfe305d5922cbb4cee5e4",
       "before": "05750651ce99e27fb2ce024a9b0f0625e0913d5b300bb8d04002a8dfd155643b"
     },
     "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": {
-      "after": "2d9ca4ecddcf0dfdf73e2a7f0896585b4627d6560bd8856a28804fc36c6bdcf1",
-      "before": null
-    },
-    "chrome/android/java/src/org/chromium/chrome/browser/SandiumTabLayout.java": {
-      "after": "ec68b27c630e250bbe409ba58804c1096b9757aa6a32297c433f1d3ed5da34be",
+      "after": "1cbbba93bac1f0f728f45ac5d258092211b3345c0f48421ddb4b209b31f7db3e",
       "before": null
     },
     "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
@@ -84,10 +76,6 @@
     "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
       "after": "0ba0a4f50e8b5c82bb73c05901d79b0d8e5a794db8a3457a8c25157227be4911",
       "before": "5cc346000fd93aee95c4181d3f908b9029774aecd32641cb9963114c1997f0bb"
-    },
-    "chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java": {
-      "after": "ea30e46a044cd551ce9366768ca4c4c0f46d9d18b3ddf77e608458c673091f7e",
-      "before": "4886f0cb61b71ea197e5454ae0433c7d6c42a6d6db258d0bc85efeab221ab323"
     },
     "chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java": {
       "after": "ebf1a2b49b2fe870d5c492ddf26da99c5afc973a9394ad46e194b74cad855fd6",
@@ -218,7 +206,7 @@
       "before": "c2dd8de11b19c1c4cf142292502b75e67d60947a227f13159a690a1eedabf03e"
     }
   },
-  "sha256": "0935663023f5f05cf5773785d52c5815214fe4ef487ec7bae6405ae954ff86f2",
+  "sha256": "e5b827e9ac7babecab26093c8e8c2e98ce481f71c34b67d51e85d3affe6adf74",
   "tree": "fcbc1f5e736b85ddb8adc83f2cc90f2234761e59",
   "welcome": "single"
 }

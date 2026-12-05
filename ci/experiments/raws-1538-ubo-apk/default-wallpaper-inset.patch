@@ -1,0 +1,56 @@
+diff --git a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+--- a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
++++ b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+@@ -280,6 +280,7 @@
+     private boolean mRawSHomeWallpaperDirty;
+     private int mRawSHomeWallpaperWidth;
+     private int mRawSHomeWallpaperHeight;
++    private int mRawSHomeWallpaperAppliedTop;
+ 
+ 
+     /** Provides the additional capabilities needed for the container view. */
+@@ -1083,9 +1084,14 @@
+     }
+ 
+     public void drawRawSHomeStatusInset(Canvas canvas, View host) {
+-        if (mRawSHomeArtworkInset == 0 || !mRootView.isAttachedToWindow()
+-                || mRawSHomeStatusInsetColor == Color.TRANSPARENT) return;
++        if (mRawSHomeArtworkInset == 0 || !mRootView.isAttachedToWindow()) return;
+         NtpBackgroundImageLayout layer = rawSHomeNativeWallpaper();
++        boolean bundled = layer == null && mRawSHomeWallpaperPainting
++                && mRawSHomeWallpaperBitmap != null && !mRawSHomeWallpaperDest.isEmpty()
++                && mRawSHomeWallpaperAppliedTop == mRawSHomeArtworkTop;
++        // The default bitmap is already on the GPU-ready Home path. Color sampling
++        // drives contrast, not whether that bitmap is allowed to cover the status inset.
++        if (!bundled && (layer == null || mRawSHomeStatusInsetColor == Color.TRANSPARENT)) return;
+         View art = layer != null ? layer : mRootView;
+         art.getLocationInWindow(mRawSHomeInsetArtAt);
+         host.getLocationInWindow(mRawSHomeInsetOwnerAt);
+@@ -1100,7 +1106,8 @@
+             } else {
+                 drawRawSHomeWallpaper(canvas);
+             }
+-            if (Color.alpha(mRawSHomeStatusTint) != 0) {
++            if (mRawSHomeStatusInsetColor != Color.TRANSPARENT
++                    && Color.alpha(mRawSHomeStatusTint) != 0) {
+                 canvas.drawColor(mRawSHomeStatusTint);
+             }
+         } finally {
+@@ -1425,7 +1432,8 @@
+         int width = mRootView.getWidth();
+         int height = mRootView.getHeight();
+         boolean sameViewport = width == mRawSHomeWallpaperWidth
+-                && height == mRawSHomeWallpaperHeight;
++                && height == mRawSHomeWallpaperHeight
++                && mRawSHomeWallpaperAppliedTop == mRawSHomeArtworkTop;
+         if (width <= 0 || height <= width) {
+             setPaintingRawSHomeWallpaper(false);
+             return true;
+@@ -1480,6 +1488,7 @@
+         }
+         mRawSHomeWallpaperWidth = width;
+         mRawSHomeWallpaperHeight = height;
++        mRawSHomeWallpaperAppliedTop = mRawSHomeArtworkTop;
+         setPaintingRawSHomeWallpaper(true);
+         return true;
+     }

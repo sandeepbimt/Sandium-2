@@ -1,0 +1,644 @@
+diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -48,7 +48,8 @@
+     <string name="raws_setup_starting">Starting in %1$d…</string>
+     <string name="raws_setup_save_failed">Could not save setup. Please try again.</string>
+     <string name="raws_setup_ublock_title">Ad blocker</string>
+-    <string name="raws_setup_ublock_short_summary">Blocks ads and trackers for faster browsing. Powered by uBlock Origin.</string>
++    <string name="raws_setup_ublock_short_summary">Powered by uBlock Origin</string>
++    <string name="raws_setup_bundled_ubo_unavailable">Ad blocker isn’t ready. Try again or turn it off to continue.</string>
+     <string name="raws_setup_install_ublock_and_start">Install uBlock &amp; start browsing</string>
+     <string name="raws_setup_ublock_access_disclosure">Can read and change data on all websites and change privacy settings.</string>
+     <string name="raws_setup_ublock_restart_disclosure">uBlock won’t install if setup needs a restart.</string>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+@@ -97,7 +97,10 @@
+     private static long sUblockHandoffDeadline;
+     private boolean mWelcomeUblockPreapproval;
+     private boolean mWelcomeUblockRequested = true;
+-    private boolean mWelcomeUblockApprovedForAttempt;
++    private static final String BUNDLED_UBLOCK_CHOICE = "sandium.bundled_ublock_onboarding";
++    private static final long BUNDLED_UBLOCK_WAIT_MS = 12_000;
++    private long mBundledUblockDeadline;
++    private boolean mBundledUblockFailed;
+     private android.widget.@Nullable CompoundButton mWelcomeUblockChoiceControl;
+     private @Nullable TextView mWelcomeUblockChoiceStatus;
+ 
+@@ -368,6 +371,9 @@
+     public void onPause() {
+         var ublockToggle = mWelcomeUblockToggle;
+         if (ublockToggle != null) ublockToggle.pause();
++        if (mBundledUblockDeadline != 0) {
++            mBundledUblockDeadline = 0;
++        }
+         clearTermsAttempt();
+         stopPreparingDots();
+         dismissWelcomePicker();
+@@ -526,6 +532,10 @@
+             retry.setVisibility(canRetry ? View.VISIBLE : View.GONE);
+             retry.setEnabled(canRetry && SystemClock.uptimeMillis() - mLastRetryMs >= 1000);
+         }
++        if (mBundledUblockDeadline != 0 && !mAdsWritePending && mCountdownEnd == 0) {
++            finishSetup();
++            if (mConfirmed) return;
++        }
+         if (mCountdownEnd == 0) updateButton();
+         refreshWelcomeUblockCard();
+         mUi.postDelayed(this::poll, 400);
+@@ -533,12 +543,12 @@
+ 
+     private void updateButton() {
+         Button start = mStart;
+-        if (start == null || mCountdownEnd != 0 || mConfirmed || mAdsWritePending) return;
++        if (start == null || mCountdownEnd != 0 || mConfirmed || mAdsWritePending
++                || mBundledUblockDeadline != 0) return;
+         boolean ready = canSaveSetup();
+         boolean requiresConsent = requiresGoogleTermsForThisSetup();
+         TextView terms = mTermsDisclosure;
+         if (terms != null) terms.setVisibility(requiresConsent ? View.VISIBLE : View.GONE);
+-        refreshWelcomeUblockDisclosure();
+         int label = ready ? welcomeReadyActionLabel(requiresConsent)
+                           : R.string.raws_setup_preparing_button;
+         if (label != mRenderedButtonText) {
+@@ -629,32 +639,9 @@
+         return R.string.raws_setup_start;
+     }
+ 
+-    private boolean offersDisclosedWelcomeUblockInstall() {
+-        return mWelcomeUblockPreapproval && mWelcomeUblockRequested
+-                && !restartNeeded() && !requiresGoogleTermsForThisSetup();
+-    }
+ 
+     private int welcomeReadyActionLabel(boolean requiresConsent) {
+-        if (!requiresConsent && offersDisclosedWelcomeUblockInstall()) {
+-            return R.string.raws_setup_install_ublock_and_start;
+-        }
+         return readyActionLabel(requiresConsent, restartNeeded());
+-    }
+-
+-    private boolean hasVisibleUblockInstallApproval(Button start) {
+-        TextView disclosure = mWelcomeUblockChoiceStatus;
+-        var control = mWelcomeUblockChoiceControl;
+-        Profile profile = mProfile;
+-        return offersDisclosedWelcomeUblockInstall()
+-                && mRenderedButtonText == R.string.raws_setup_install_ublock_and_start
+-                && TextUtils.equals(start.getText(),
+-                        getString(R.string.raws_setup_install_ublock_and_start))
+-                && disclosure != null && disclosure.isAttachedToWindow() && disclosure.isShown()
+-                && TextUtils.equals(disclosure.getText(),
+-                        getString(R.string.raws_setup_ublock_access_disclosure))
+-                && control != null && control.isAttachedToWindow() && control.isShown()
+-                && control.isChecked()
+-                && profile != null && ExtensionUi.canOfferFirstRunUblockInstall(profile);
+     }
+ 
+     private void requestSetupCompletion() {
+@@ -678,18 +665,12 @@
+             updateButton();
+             return;
+         }
+-        mWelcomeUblockApprovedForAttempt = hasVisibleUblockInstallApproval(start);
+-        if (offersDisclosedWelcomeUblockInstall() && !mWelcomeUblockApprovedForAttempt) {
+-            updateButton();
+-            return;
+-        }
+         mTermsConsentForSetup = requiresConsent;
+         beginCountdown();
+     }
+ 
+     private void clearTermsAttempt() {
+         mTermsConsentForSetup = false;
+-        mWelcomeUblockApprovedForAttempt = false;
+     }
+ 
+     private void beginCountdown() {
+@@ -701,6 +682,8 @@
+         Button start = mStart;
+         if (start == null) return;
+         mSaveFailed = false;
++        mBundledUblockFailed = false;
++        refreshWelcomeUblockFailure();
+         stopPreparingDots();
+         start.setEnabled(false);
+         // No settings capture after the user accepts the action.
+@@ -826,6 +809,7 @@
+                 return;
+             }
+         }
++        if (mWelcomeUblockPreapproval && !finishBundledUblockChoice(profile)) return;
+         if (RawSDarkPages.canManageGlobal(profile)
+                 && RawSDarkPages.getGlobal(profile) != mStagedDarkPages
+                 && !RawSDarkPages.setGlobal(profile, mStagedDarkPages)) {
+@@ -863,15 +847,68 @@
+             // Preserve the old explicit pathway outside Sandium's personal launcher setup.
+             delegate.acceptTermsOfService(/* allowMetricsAndCrashUploading= */ false);
+         }
++        if (mWelcomeUblockPreapproval && mWelcomeUblockRequested
++                && !profilePrefs.isManagedPreference(BUNDLED_UBLOCK_CHOICE)
++                && profilePrefs.getInteger(BUNDLED_UBLOCK_CHOICE) == 2) {
++            profilePrefs.setInteger(BUNDLED_UBLOCK_CHOICE, 3);
++        }
+         mConfirmed = true;
+         mTermsConsentForSetup = false;
+-        final boolean approvedInstall = mWelcomeUblockApprovedForAttempt;
+-        mWelcomeUblockApprovedForAttempt = false;
+-        if (approvedInstall && offersDisclosedWelcomeUblockInstall()
+-                && ExtensionUi.canOfferFirstRunUblockInstall(profile)) {
+-            activity.noteFirstRunUblockChoice(profile);
+-        }
+         delegate.advanceToNextPage();
++    }
++
++    private boolean finishBundledUblockChoice(Profile profile) {
++        var prefs = UserPrefs.get(profile);
++        if (prefs.isManagedPreference(BUNDLED_UBLOCK_CHOICE)) return true;
++        if (!mWelcomeUblockRequested) {
++            prefs.setInteger(BUNDLED_UBLOCK_CHOICE, 1);
++            if (ExtensionUi.getBundledUblockState(profile)
++                            == ExtensionUi.BUNDLED_UBLOCK_ENABLED
++                    && !ExtensionUi.setBundledUblockEnabled(profile, false)) {
++                showSaveFailure();
++                return false;
++            }
++            mBundledUblockDeadline = 0;
++            return true;
++        }
++        if (ExtensionUi.getBundledUblockState(profile) == ExtensionUi.BUNDLED_UBLOCK_ENABLED) {
++            mBundledUblockDeadline = 0;
++            return true;
++        }
++        if (mBundledUblockDeadline == 0) {
++            if (!ExtensionUi.canOfferFirstRunUblockInstall(profile)) {
++                showBundledUblockFailure();
++                return false;
++            }
++            mBundledUblockDeadline = SystemClock.uptimeMillis() + BUNDLED_UBLOCK_WAIT_MS;
++            prefs.setInteger(BUNDLED_UBLOCK_CHOICE, 2);
++            return false;
++        }
++        if (SystemClock.uptimeMillis() >= mBundledUblockDeadline) {
++            // Withdraw before allowing the user to continue. The native
++            // registrar rechecks this choice after the asynchronous unpack.
++            prefs.setInteger(BUNDLED_UBLOCK_CHOICE, 1);
++            if (ExtensionUi.getBundledUblockState(profile)
++                    == ExtensionUi.BUNDLED_UBLOCK_ENABLED) {
++                ExtensionUi.setBundledUblockEnabled(profile, false);
++            }
++            showBundledUblockFailure();
++        }
++        return false;
++    }
++
++    private void showBundledUblockFailure() {
++        mBundledUblockDeadline = 0;
++        mBundledUblockFailed = true;
++        showSaveFailure();
++        refreshWelcomeUblockFailure();
++    }
++
++    private void refreshWelcomeUblockFailure() {
++        TextView status = mWelcomeUblockChoiceStatus;
++        if (!mWelcomeUblockPreapproval || status == null) return;
++        status.setText(R.string.raws_setup_bundled_ubo_unavailable);
++        status.setVisibility(mBundledUblockFailed ? View.VISIBLE : View.GONE);
+     }
+ 
+     private void showSaveFailure() {
+@@ -1136,20 +1173,6 @@
+ 
+         var title = text(R.string.raws_setup_ublock_title, 15, TEXT);
+         title.setPaddingRelative(0, 0, dp(5), 0);
+-        bindWelcomePalette(() -> {
+-            String label = getString(R.string.raws_setup_ublock_title);
+-            String brand = "uBlock Origin";
+-            if (label.startsWith(brand) && label.length() > brand.length()) {
+-                var copy = new android.text.SpannableString(label);
+-                copy.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+-                        0, brand.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                copy.setSpan(new android.text.style.ForegroundColorSpan(welcomeColor(SECONDARY)),
+-                        brand.length(), label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                copy.setSpan(new android.text.style.RelativeSizeSpan(0.88f),
+-                        brand.length(), label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                title.setText(copy);
+-            }
+-        });
+         var labels = column();
+         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         labels.addView(title);
+@@ -1162,8 +1185,6 @@
+ 
+         var status = text(R.string.sandium_ubo_unavailable, 11, SECONDARY);
+         status.setVisibility(View.GONE);
+-        // Keep the exact permission disclosure visible, with the full tile width.
+-        // The text stays bound to the existing install approval check.
+         status.setPaddingRelative(dp(8), 0, dp(8), dp(6));
+         group.addView(status, welcomeRowSize(0f));
+         var control = new com.google.android.material.materialswitch.MaterialSwitch(requireContext());
+@@ -1204,21 +1225,9 @@
+                 updateButton();
+             }
+         });
+-        refreshWelcomeUblockDisclosure();
++
++        refreshWelcomeUblockFailure();
+         updateButton();
+-    }
+-
+-    private void refreshWelcomeUblockDisclosure() {
+-        if (!mWelcomeUblockPreapproval) return;
+-        TextView status = mWelcomeUblockChoiceStatus;
+-        if (status == null) return;
+-        boolean show = mWelcomeUblockRequested;
+-        if (show) {
+-            int label = restartNeeded() ? R.string.raws_setup_ublock_restart_disclosure
+-                    : R.string.raws_setup_ublock_access_disclosure;
+-            if (!TextUtils.equals(status.getText(), getString(label))) status.setText(label);
+-        }
+-        status.setVisibility(show ? View.VISIBLE : View.GONE);
+     }
+ 
+     private void refreshWelcomeUblockCard() {
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -629,6 +629,7 @@
+     "//components/vector_icons",
+     "//content/public/browser",
+     "//extensions/browser",
++    "//crypto",
+     "//extensions/browser:crx_installer",
+     "//extensions/browser:cws_item_service_proto",
+     "//extensions/browser:keepalive",
+diff --git a/chrome/browser/extensions/external_provider_impl.cc b/chrome/browser/extensions/external_provider_impl.cc
+--- a/chrome/browser/extensions/external_provider_impl.cc
++++ b/chrome/browser/extensions/external_provider_impl.cc
+@@ -61,6 +61,22 @@
+ #include "extensions/common/manifest.h"
+ #include "ui/base/l10n/l10n_util.h"
+ 
++#if BUILDFLAG(IS_ANDROID)
++#include "base/android/apk_assets.h"
++#include "base/containers/span.h"
++#include "base/files/file.h"
++#include "base/files/file_util.h"
++#include "base/files/important_file_writer.h"
++#include "base/functional/bind.h"
++#include "base/memory/raw_ref.h"
++#include "base/memory/weak_ptr.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/task/thread_pool.h"
++#include "components/prefs/pref_change_registrar.h"
++#include "crypto/hash.h"
++#include "extensions/browser/raws_pinned_ubo.h"
++#endif
++
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+ #include "chrome/browser/extensions/policy_dse_ntp_override_metrics_reporter.h"
+ #endif
+@@ -127,6 +143,144 @@
+ 
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++
++#if BUILDFLAG(IS_ANDROID)
++constexpr char kBundledUblockOnboarding[] = "sandium.bundled_ublock_onboarding";
++constexpr char kBundledUblockAsset[] = "assets/sandium/ublock_origin.crx";
++constexpr int64_t kBundledUblockSize = 6133658;
++
++base::FilePath BundledUblockPath(const base::FilePath& profile_path) {
++  return profile_path.AppendASCII("SandiumBundledExtensions")
++      .AppendASCII(std::string("ublock_origin-") +
++                   raws_pinned_ubo::kVersion + ".crx");
++}
++
++base::FilePath VerifyAndStageBundledUblock(const base::FilePath& path) {
++  base::MemoryMappedFile::Region region;
++  base::File asset(base::android::OpenApkAsset(kBundledUblockAsset, &region));
++  if (!asset.IsValid() || region.offset < 0 ||
++      region.size != kBundledUblockSize) {
++    return {};
++  }
++  std::string bytes(kBundledUblockSize, '\0');
++  if (!asset.ReadAndCheck(region.offset, base::as_writable_byte_span(bytes)) ||
++      base::HexEncodeLower(crypto::hash::Sha256(bytes)) !=
++          raws_pinned_ubo::kCrxSha256 ||
++      !base::CreateDirectory(path.DirName()) ||
++      !base::ImportantFileWriter::WriteFileAtomically(path, bytes)) {
++    return {};
++  }
++  return path;
++}
++
++base::DictValue BundledUblockPrefs(const base::FilePath& staged,
++                                  const std::string& version) {
++  base::DictValue prefs;
++  if (!staged.empty()) {
++    base::DictValue entry;
++    entry.Set(ExternalProviderImpl::kExternalCrx, staged.value());
++    entry.Set(ExternalProviderImpl::kExternalVersion, version);
++    prefs.Set(raws_pinned_ubo::kExtensionId, std::move(entry));
++  }
++  return prefs;
++}
++
++// This provider only supplies the APK asset to the removable external-pref
++// route. It doesn't manage permissions, acknowledgment, or extension updates.
++class SandiumBundledUblockLoader final : public ExternalLoader {
++ public:
++  explicit SandiumBundledUblockLoader(Profile& profile)
++      : profile_(profile), path_(BundledUblockPath(profile.GetPath())) {
++    registrar_.Init(profile.GetPrefs());
++    registrar_.Add(kBundledUblockOnboarding,
++                   base::BindRepeating(&SandiumBundledUblockLoader::OnChoice,
++                                       base::Unretained(this)));
++  }
++
++  void StartLoading() override {
++    CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M161);
++    Refresh();
++  }
++
++ private:
++  ~SandiumBundledUblockLoader() override = default;
++
++  void OnChoice() {
++    if (reported_) {
++      Refresh();
++    }
++  }
++
++  void Refresh() {
++    if (!has_owner() || staging_) {
++      return;
++    }
++    const auto* installed = ExtensionRegistry::Get(&*profile_)->GetInstalledExtension(
++        raws_pinned_ubo::kExtensionId);
++    if (installed) {
++      const bool is_our_bundle =
++          installed->location() == ManifestLocation::kExternalPref &&
++          installed->was_installed_by_default() &&
++          installed->public_key() == raws_pinned_ubo::kSigningPublicKey;
++      // Keep an existing bundle claimed even if the packaged asset is later
++      // unavailable. The same-version stock check never opens this path.
++      // A differently sourced installation is not ours to change.
++      Report(is_our_bundle ? BundledUblockPrefs(path_, installed->VersionString())
++                            : base::DictValue());
++      return;
++    }
++    const auto* prefs = ExtensionPrefs::Get(&*profile_);
++    if (!prefs || !prefs->CanProvisionSandiumBundledUblock() ||
++        prefs->IsExternalExtensionUninstalled(
++            raws_pinned_ubo::kExtensionId)) {
++      Report({});
++      return;
++    }
++    staging_ = true;
++    base::ThreadPool::PostTaskAndReplyWithResult(
++        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++        base::BindOnce(&VerifyAndStageBundledUblock, path_),
++        base::BindOnce(&SandiumBundledUblockLoader::Staged,
++                       weak_ptr_factory_.GetWeakPtr()));
++  }
++
++  void Staged(base::FilePath path) {
++    staging_ = false;
++    if (!has_owner()) {
++      return;
++    }
++    const auto* prefs = ExtensionPrefs::Get(&*profile_);
++    if (!prefs || !prefs->CanProvisionSandiumBundledUblock()) {
++      Report({});
++      return;
++    }
++    const auto* installed = ExtensionRegistry::Get(&*profile_)->GetInstalledExtension(
++        raws_pinned_ubo::kExtensionId);
++    if (installed) {
++      Refresh();
++      return;
++    }
++    Report(BundledUblockPrefs(path, raws_pinned_ubo::kVersion));
++  }
++
++  void Report(base::DictValue prefs) {
++    if (reported_) {
++      OnUpdated(std::move(prefs));
++      return;
++    }
++    reported_ = true;
++    LoadFinished(std::move(prefs));
++  }
++
++  const raw_ref<Profile> profile_;
++  const base::FilePath path_;
++  PrefChangeRegistrar registrar_;
++  bool reported_ = false;
++  bool staging_ = false;
++  base::WeakPtrFactory<SandiumBundledUblockLoader> weak_ptr_factory_{this};
++};
++#endif  // BUILDFLAG(IS_ANDROID)
++
+ }  // namespace
+ 
+ // Constants for keeping track of extension preferences in a dictionary.
+@@ -953,6 +1107,18 @@
+       ManifestLocation::kInvalidLocation, ManifestLocation::kExternalComponent,
+       Extension::FROM_WEBSTORE | Extension::WAS_INSTALLED_BY_DEFAULT));
+ 
++#if BUILDFLAG(IS_ANDROID)
++  if (profile->IsRegularProfile() && !profile->IsOffTheRecord()) {
++    auto sandium_bundled_provider = std::make_unique<ExternalProviderImpl>(
++        service, base::MakeRefCounted<SandiumBundledUblockLoader>(*profile),
++        profile, ManifestLocation::kExternalPref,
++        ManifestLocation::kInvalidLocation, Extension::WAS_INSTALLED_BY_DEFAULT);
++    sandium_bundled_provider->set_allow_updates(true);
++    sandium_bundled_provider->set_install_immediately(true);
++    provider_list->push_back(std::move(sandium_bundled_provider));
++  }
++#endif  // BUILDFLAG(IS_ANDROID)
++
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+   if (base::FeatureList::IsEnabled(features::kInitialExternalExtensions)) {
+     auto initial_external_extensions_provider =
+diff --git a/chrome/browser/extensions/external_provider_manager.cc b/chrome/browser/extensions/external_provider_manager.cc
+--- a/chrome/browser/extensions/external_provider_manager.cc
++++ b/chrome/browser/extensions/external_provider_manager.cc
+@@ -41,6 +41,9 @@
+ #include "extensions/browser/forced_extensions/install_stage_tracker.h"
+ #include "extensions/browser/management_policy.h"
+ #include "extensions/browser/pending_extension_manager.h"
++#if BUILDFLAG(IS_ANDROID)
++#include "extensions/browser/raws_pinned_ubo.h"
++#endif
+ #include "extensions/browser/updater/extension_cache.h"
+ #include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/constants.h"
+@@ -303,6 +306,21 @@
+                                   true /* fail_install_if_unexpected */);
+   installer->set_install_immediately(info.install_immediately);
+   installer->set_creation_flags(info.creation_flags);
++#if BUILDFLAG(IS_ANDROID)
++  // Do not opt other external installs, or any update, into this preset.
++  // The provider verified the exact APK asset before atomically staging it.
++  const auto* profile = Profile::FromBrowserContext(context_.get());
++  if (profile && profile->IsRegularProfile() && !profile->IsOffTheRecord() &&
++      !existing && info.crx_location == mojom::ManifestLocation::kExternalPref &&
++      info.creation_flags == Extension::WAS_INSTALLED_BY_DEFAULT &&
++      info.extension_id == raws_pinned_ubo::kExtensionId &&
++      info.version == base::Version(raws_pinned_ubo::kVersion) &&
++      info.path == profile->GetPath().AppendASCII("SandiumBundledExtensions")
++                       .AppendASCII(std::string("ublock_origin-") +
++                                    raws_pinned_ubo::kVersion + ".crx")) {
++    installer->set_raws_seed_ubo_preset();
++  }
++#endif
+ 
+   CRXFileInfo file_info(
+       info.path, info.crx_location == mojom::ManifestLocation::kExternalPolicy
+diff --git a/chrome/browser/ui/android/extensions/extension_util_bridge.cc b/chrome/browser/ui/android/extensions/extension_util_bridge.cc
+--- a/chrome/browser/ui/android/extensions/extension_util_bridge.cc
++++ b/chrome/browser/ui/android/extensions/extension_util_bridge.cc
+@@ -48,6 +48,8 @@
+ #include "extensions/browser/extension_prefs.h"
+ #include "extensions/browser/extension_registrar.h"
+ #include "extensions/browser/extension_registry.h"
++#include "extensions/browser/extension_host.h"
++#include "extensions/browser/process_manager.h"
+ #include "extensions/browser/extension_system.h"
+ #include "extensions/browser/management_policy.h"
+ #include "extensions/browser/install/crx_install_error.h"
+@@ -243,6 +245,15 @@
+       extension.id(), extension.version().GetString(), extension.public_key());
+ }
+ 
++// Read-only recognition; never used to authorize installation.
++bool IsInstalledBundledPin(const Extension& extension) {
++  return raws_pinned_ubo::IsPinnedManifest(
++      extension.manifest_version(),
++      extension.is_extension() && extension.was_installed_by_default() &&
++          extension.location() == mojom::ManifestLocation::kExternalPref,
++      extension.id(), extension.version().GetString(), extension.public_key());
++}
++
+ base::FilePath VerifyWelcomePackage(base::FilePath path) {
+   std::string bytes;
+   if (!base::ReadFileToStringWithMaxSize(path, &bytes, kPinnedWelcomeCrxSize) ||
+@@ -372,7 +383,8 @@
+     }
+     if (const auto* installed =
+             registry->GetInstalledExtension(raws_pinned_ubo::kExtensionId)) {
+-      if (IsInstalledWelcomePin(*installed)) {
++      if (IsInstalledWelcomePin(*installed) ||
++          IsInstalledBundledPin(*installed)) {
+         return WelcomeUblockState::kInstalled;
+       }
+       if (installed->public_key() != raws_pinned_ubo::kSigningPublicKey ||
+@@ -622,7 +634,7 @@
+ };
+ 
+ bool IsVerifiedUblockForToggle(const Extension& extension) {
+-  if (IsInstalledWelcomePin(extension)) {
++  if (IsInstalledWelcomePin(extension) || IsInstalledBundledPin(extension)) {
+     return true;
+   }
+   // The already installed #1671 publisher-signed package was admitted only
+@@ -674,6 +686,17 @@
+   }
+ 
+   if (registry->enabled_extensions().Contains(extension->id())) {
++    const auto* pref_service = ExtensionPrefs::Get(profile);
++    if (IsInstalledBundledPin(*extension) && pref_service &&
++        pref_service->CanProvisionSandiumBundledUblock()) {
++      auto* process_manager = ProcessManager::Get(profile);
++      auto* host = process_manager
++                       ? process_manager->GetBackgroundHostForExtension(extension->id())
++                       : nullptr;
++      if (!host || !host->has_loaded_once()) {
++        return SandiumUblockToggleState::kSettingUp;
++      }
++    }
+     return SandiumUblockToggleState::kEnabled;
+   }
+   auto* prefs = ExtensionPrefs::Get(profile);
+diff --git a/extensions/browser/crx_installer.cc b/extensions/browser/crx_installer.cc
+--- a/extensions/browser/crx_installer.cc
++++ b/extensions/browser/crx_installer.cc
+@@ -1198,7 +1198,10 @@
+       raws_pinned_ubo::IsPinnedManifest(
+           extension()->manifest_version(),
+           extension()->is_extension() &&
+-              extension()->location() == mojom::ManifestLocation::kInternal,
++              (extension()->location() == mojom::ManifestLocation::kInternal ||
++               (extension()->location() ==
++                    mojom::ManifestLocation::kExternalPref &&
++                extension()->was_installed_by_default())),
+           extension()->id(), extension()->version().GetString(),
+           extension()->public_key())) {
+     auto* storage = StorageFrontend::Get(browser_context_);
+@@ -1282,6 +1285,20 @@
+     return;
+   }
+ 
++#if BUILDFLAG(IS_ANDROID)
++  // Welcome can be interrupted while the worker is verifying or seeding.
++  // Never register a newly bundled extension once its choice was withdrawn.
++  if (raws_seed_ubo_preset_ &&
++      extension()->location() == mojom::ManifestLocation::kExternalPref) {
++    const auto* prefs = ExtensionPrefs::Get(browser_context_);
++    if (!prefs || !prefs->CanProvisionSandiumBundledUblock()) {
++      ReportFailureFromUIThread(CrxInstallError(
++          CrxInstallErrorType::OTHER, CrxInstallErrorDetail::USER_ABORTED));
++      return;
++    }
++  }
++#endif
++
+   extension()->permissions_data()->BindToCurrentThread();
+ 
+   if (!update_from_settings_page_) {
+diff --git a/extensions/browser/extension_prefs.cc b/extensions/browser/extension_prefs.cc
+--- a/extensions/browser/extension_prefs.cc
++++ b/extensions/browser/extension_prefs.cc
+@@ -2255,9 +2255,19 @@
+   registry->RegisterDictionaryPref(pref_names::kGlobalShortcutsPortalState);
+ }
+ 
++#if BUILDFLAG(IS_ANDROID)
++bool ExtensionPrefs::CanProvisionSandiumBundledUblock() const {
++  constexpr char kPref[] = "sandium.bundled_ublock_onboarding";
++  return !prefs_->IsManagedPreference(kPref) && prefs_->GetInteger(kPref) == 2;
++}
++#endif
++
+ // static
+ void ExtensionPrefs::RegisterProfilePrefs(
+     user_prefs::PrefRegistrySyncable* registry) {
++#if BUILDFLAG(IS_ANDROID)
++  registry->RegisterIntegerPref("sandium.bundled_ublock_onboarding", 0);
++#endif
+   registry->RegisterDictionaryPref(pref_names::kExtensions);
+   registry->RegisterListPref(pref_names::kPinnedExtensions,
+                              user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+diff --git a/extensions/browser/extension_prefs.h b/extensions/browser/extension_prefs.h
+--- a/extensions/browser/extension_prefs.h
++++ b/extensions/browser/extension_prefs.h
+@@ -17,6 +17,7 @@
+ #include "base/observer_list.h"
+ #include "base/time/time.h"
+ #include "base/values.h"
++#include "build/build_config.h"
+ #include "components/keyed_service/core/keyed_service.h"
+ #include "components/prefs/pref_registry_simple.h"
+ #include "components/prefs/scoped_user_pref_update.h"
+@@ -750,6 +751,10 @@
+   bool extensions_disabled() const { return extensions_disabled_; }
+ 
+   // The underlying PrefService.
++#if BUILDFLAG(IS_ANDROID)
++  bool CanProvisionSandiumBundledUblock() const;
++#endif
++
+   PrefService* pref_service() const { return prefs_; }
+ 
+   // The underlying AppSorting.

@@ -1,0 +1,113 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -1060,9 +1060,15 @@
+                 // Fit the five centered labels without wrapping on compact phones. Full
+                 // localized names are retained as the accessible names of the tiles.
+                 if (columns == LIBRARY.length) {
+-                    label.setTextSize(11);
++                    label.setTextSize(10);
++                    // Soften only the compact shortcut captions. Blend towards the card
++                    // using the active Lens palette, not a dark-theme-only text color.
++                    label.setTextColor(Color.rgb(
++                            (6 * Color.red(mTextColor) + Color.red(mGroupColor)) / 7,
++                            (6 * Color.green(mTextColor) + Color.green(mGroupColor)) / 7,
++                            (6 * Color.blue(mTextColor) + Color.blue(mGroupColor)) / 7));
+                     label.setAutoSizeTextTypeUniformWithConfiguration(
+-                            9, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
++                            9, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                 }
+             }
+             addTileLabel(tile, label);
+@@ -1071,7 +1077,7 @@
+             tile.setContentDescription(placeholder
+                     ? s(R.string.raws_parity_menu_unavailable, title(entry)) : title(entry));
+             tile.setAlpha(enabled(entry.model) || mDraft != null ? 1 : .4f);
+-            if (mDraft != null && !mAllMenu && EXIT.equals(key) && hasFixedExit()) {
++            if (mDraft != null && isPinnedExit(key)) {
+                 tile.setEnabled(false);
+             } else if (mDraft != null && !library(key)) {
+                 // A full-size action tile remains the editing target. Tap exposes the
+@@ -1368,7 +1374,17 @@
+         Set<String> available = directoryAvailable();
+         Set<String> ordered = new java.util.LinkedHashSet<>(mDirectorySaved.visibleKeys(available));
+         ordered.addAll(available);
+-        return new ArrayList<>(ordered);
++        return pinExit(new ArrayList<>(ordered));
++    }
++
++    private boolean isPinnedExit(String key) {
++        return EXIT.equals(key) && hasFixedExit();
++    }
++
++    private Set<String> directoryEditableActions() {
++        Set<String> available = directoryAvailable();
++        if (hasFixedExit()) available.remove(EXIT);
++        return available;
+     }
+ 
+     private Set<String> directoryAvailable() {
+@@ -1399,7 +1415,7 @@
+     }
+     private List<String> quickKeys() {
+         List<String> keys = state().visibleKeys(quickAvailable());
+-        if (mDraft != null) return keys;
++        if (mDraft != null) return pinExit(keys);
+         // All Menu is the shared order for actions present in both views. Compact-only
+         // actions, visibility choices, library tiles, and the fixed Exit slot stay intact.
+         if (mHasSavedDirectoryOrder) keys = compactOrder(keys, allMenuKeys());
+@@ -1439,6 +1455,7 @@
+     }
+ 
+     private void bindMove(View tile, String key) {
++        if (isPinnedExit(key)) return;
+         tile.setOnLongClickListener(v -> {
+             mDragging = key;
+             boolean started = v.startDragAndDrop(ClipData.newPlainText("Sandium menu action", key),
+@@ -1475,7 +1492,7 @@
+     private void editOptions(String key) {
+         Entry entry = mCatalog.get(key);
+         SandiumMenuState draft = mDraft;
+-        if (entry == null || draft == null || mWriteInFlight) return;
++        if (entry == null || draft == null || mWriteInFlight || isPinnedExit(key)) return;
+         boolean directory = mAllMenu;
+         boolean selected = directory || compactEditorKeys().contains(key);
+         if (!selected) {
+@@ -1494,7 +1511,8 @@
+         new AlertDialog.Builder(getContext()).setTitle(title(entry))
+                 .setItems(moves, (dialog, which) -> {
+                     if (mDraft != draft || mWriteInFlight) return;
+-                    List<String> visible = quickKeys();
++                    Set<String> movable = directory ? directoryEditableActions() : quickAvailable();
++                    List<String> visible = directory ? draft.visibleKeys(movable) : quickKeys();
+                     int index = visible.indexOf(key);
+                     if (index < 0) return;
+                     if (which == 2 && !directory) mDraft.hide(key);
+@@ -1502,7 +1520,7 @@
+                         int last = directory ? visible.size() - 1
+                                 : Math.min(visible.size() - 1, PAGE_SIZE - (hasFixedExit() ? 2 : 1));
+                         int destination = Math.max(0, Math.min(last, index + (which == 0 ? -1 : 1)));
+-                        mDraft.move(key, destination, quickAvailable());
++                        draft.move(key, destination, movable);
+                     }
+                     renderEditorAtScroll();
+                 }).show();
+@@ -1553,13 +1571,14 @@
+                     if (EMPTY_SLOT.equals(key)) continue;
+                     View target = findViewWithTag("action:" + key);
+                     if (dragHit(target, event.getX(), event.getY())) {
+-                        if (mAllMenu) mDraft.move(mDragging, position, directoryAvailable());
+-                        else promoteShortcut(mDragging, hasFixedExit() && EXIT.equals(key)
+-                                ? PAGE_SIZE - 2 : position);
++                        if (isPinnedExit(key)) return true;
++                        if (mAllMenu) mDraft.move(mDragging, position, directoryEditableActions());
++                        else promoteShortcut(mDragging, position);
+                         renderEditorAtScroll();
+                         return true;
+                     }
+-                    position++;
++                    // Exit is inserted as a display slot, not part of the draggable order.
++                    if (!isPinnedExit(key)) position++;
+                 }
+                 if (!mAllMenu && compactEditorKeys().contains(mDragging)) {
+                     for (String key : otherEditorKeys()) {

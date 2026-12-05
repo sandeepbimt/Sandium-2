@@ -1,0 +1,215 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+@@ -9,8 +9,10 @@
+ import android.graphics.Canvas;
+ import android.graphics.Color;
+ import android.graphics.Paint;
++import android.graphics.Rect;
+ import android.graphics.Typeface;
+ import android.graphics.drawable.ColorDrawable;
++import android.graphics.drawable.GradientDrawable;
+ import android.graphics.drawable.InsetDrawable;
+ import android.os.Handler;
+ import android.os.Looper;
+@@ -23,6 +25,7 @@
+ import android.widget.LinearLayout;
+ import android.widget.ListPopupWindow;
+ import android.widget.ScrollView;
++import android.widget.Space;
+ import android.widget.TextView;
+ import android.widget.Toast;
+ 
+@@ -74,18 +77,21 @@
+                 R.string.raws_lens_pick_color_again);
+         Button reset = iconButton(activity, Glyph.RESET, R.string.raws_lens_color_reset_short);
+         var choices = new ModePicker(activity, body, suggestedProperty, darkPage, pickAgain, reset);
+-        LinearLayout actions=new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);
++        var actions = new LinearLayout(activity);
++        actions.setOrientation(LinearLayout.HORIZONTAL);
+         Button preview = button(activity, R.string.raws_shields_color_preview, false, false);
+         Button save = button(activity, R.string.raws_shields_color_save, true, false);
+         // Keep the editor geometry stable while a dropdown or feedback toast is shown.
+         var gap = new View(activity);
+         body.addView(gap, new LinearLayout.LayoutParams(1, dp(activity, 8)));
+         RawsGlobalShieldSheet.addPickerDivider(body);
+-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+-        actions.setPadding(0, dp(activity, 4), 0, 0);
++        actions.setGravity(Gravity.CENTER_VERTICAL);
++        actions.setPadding(0, dp(activity, 6), 0, 0);
+         actions.addView(preview, compactAction(activity, preview));
++        actions.addView(new Space(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+         actions.addView(save, compactAction(activity, save));
+-        body.addView(actions);
++        body.addView(actions, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+         ScrollView scroll = new ScrollView(activity);
+         scroll.setBackgroundResource(R.drawable.raws_frozen_shields_rim);
+         int rim = dp(activity, 3);
+@@ -106,7 +112,17 @@
+         var window = dialog.getWindow();
+         if (window != null) {
+             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+-            window.setGravity(editorAtTop ? Gravity.TOP : Gravity.BOTTOM);
++            window.setGravity(Gravity.CENTER_HORIZONTAL
++                    | (editorAtTop ? Gravity.TOP : Gravity.BOTTOM));
++            var visible = new Rect();
++            activity.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
++            int windowWidth = visible.width() > 0 ? visible.width()
++                    : activity.getResources().getDisplayMetrics().widthPixels;
++            float fontScale = activity.getResources().getConfiguration().fontScale;
++            int targetDp = 304 + Math.round(Math.max(0f, fontScale - 1f) * 56f);
++            int width = Math.min(dp(activity, Math.min(targetDp, 360)),
++                    Math.max(1, windowWidth - dp(activity, 24)));
++            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+             window.setDimAmount(0.12f);
+         }
+         return handle;
+@@ -149,7 +165,6 @@
+         }
+         var params = new LinearLayout.LayoutParams(
+                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 48));
+-        params.setMarginStart(dp(activity, 6));
+         return params;
+     }
+ 
+@@ -165,7 +180,8 @@
+                 super.onDraw(canvas);
+                 final int save = canvas.save();
+                 canvas.translate((getWidth() - dp(activity, 20)) / 2f,
+-                        (getHeight() - dp(activity, 20)) / 2f);
++                        glyph == Glyph.CLOSE ? (getHeight() - dp(activity, 20)) / 2f
++                                : dp(activity, 7));
+                 float scale = dp(activity, 20) / 24f;
+                 canvas.scale(scale, scale);
+                 mInk.setColor(tint);
+@@ -194,13 +210,24 @@
+             }
+         };
+         RawsGlobalShieldSheet.stylePickerAction(result, false, true);
++        if (glyph != Glyph.CLOSE) {
++            result.setText(glyph == Glyph.TARGET
++                    ? R.string.raws_lens_color_repick_short : R.string.raws_lens_color_reset_short);
++            result.setAllCaps(false);
++            result.setTextSize(10);
++            result.setIncludeFontPadding(false);
++            result.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
++            result.setPaddingRelative(0, 0, 0, dp(activity, 7));
++            result.setMaxLines(1);
++            result.setEllipsize(TextUtils.TruncateAt.END);
++        }
+         result.setContentDescription(activity.getString(description));
+         result.setTooltipText(activity.getString(description));
+         return result;
+     }
+ 
+     private static LinearLayout.LayoutParams iconSize(Activity activity) {
+-        return new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48));
++        return new LinearLayout.LayoutParams(dp(activity, 56), dp(activity, 56));
+     }
+ 
+     /** An anchored one-of-three menu; selecting a value does not touch the page. */
+@@ -241,14 +268,15 @@
+                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 40));
+             anchorParams.setMarginEnd(dp(activity, 4));
+             row.addView(mAnchor, anchorParams);
++            row.addView(new Space(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+             row.addView(repick, iconSize(activity));
+             row.addView(reset, iconSize(activity));
+             body.addView(row, new LinearLayout.LayoutParams(
+-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48)));
++                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 56)));
+             row.addOnLayoutChangeListener((view, left, top, right, bottom,
+                     oldLeft, oldTop, oldRight, oldBottom) -> {
+                 if (right - left == oldRight - oldLeft) return;
+-                mAnchor.setMaxWidth(Math.max(1, right - left - dp(activity, 100)));
++                mAnchor.setMaxWidth(Math.max(1, right - left - dp(activity, 116)));
+             });
+         }
+ 
+@@ -282,30 +310,57 @@
+             }
+             var menu = new ListPopupWindow(mActivity);
+             menu.setAnchorView(mAnchor);
++            menu.setDropDownGravity(Gravity.START);
+             menu.setModal(true);
+             menu.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
+-            menu.setBackgroundDrawable(
+-                    mActivity.getDrawable(R.drawable.raws_frozen_shields_card));
+-            // Fit the annotation when possible, but constrain to the foreground window.
+-            int available = Math.max(mAnchor.getWidth(),
+-                    mAnchor.getRootView().getWidth() - dp(mActivity, 48));
++            var background = mActivity.getDrawable(R.drawable.raws_frozen_shields_card);
++            menu.setBackgroundDrawable(background);
++            int horizontalPadding = dp(mActivity, 16);
++            var measure = new TextView(mActivity);
++            measure.setTextSize(14);
+             int longest = 0;
+             for (String option : options) {
+-                longest = Math.max(longest, (int) Math.ceil(mAnchor.getPaint().measureText(option)));
+-            }
+-            menu.setWidth(Math.min(available,
+-                    Math.max(mAnchor.getWidth(), longest + dp(mActivity, 58))));
++                longest = Math.max(longest, (int) Math.ceil(measure.getPaint().measureText(option)));
++            }
++            var bounds = new Rect();
++            mAnchor.getWindowVisibleDisplayFrame(bounds);
++            int available = bounds.width() > 0
++                    ? Math.max(1, bounds.width() - dp(mActivity, 24))
++                    : Math.max(1, mAnchor.getRootView().getWidth());
++            var popupInsets = new Rect();
++            if (background != null) background.getPadding(popupInsets);
++            int decorativeWidth = popupInsets.left + popupInsets.right;
++            int contentWidth = Math.max(1, Math.min(available - decorativeWidth,
++                    Math.max(mAnchor.getWidth() - decorativeWidth,
++                            longest + 2 * horizontalPadding)));
++            menu.setContentWidth(contentWidth);
++            int selectedIndex = selected;
++            int accent = RawsGlobalShieldSheet.pickerAccent(mActivity);
+             var adapter = new ArrayAdapter<String>(
+-                    mActivity, android.R.layout.simple_list_item_single_choice, options) {
++                    mActivity, android.R.layout.simple_list_item_1, options) {
+                 @Override
+                 public View getView(int position, @Nullable View recycled, ViewGroup parent) {
+-                    View view = super.getView(position, recycled, parent);
+-                    if (view instanceof TextView text) {
+-                        text.setTextColor(mActivity.getColor(R.color.raws_shields_text));
+-                        text.setTextSize(14);
+-                        text.setMinHeight(dp(mActivity, 48));
++                    TextView text = recycled instanceof TextView row ? row : new TextView(mActivity);
++                    boolean chosen = position == selectedIndex;
++                    text.setText(options[position]);
++                    text.setTextSize(14);
++                    text.setTextColor(chosen ? accent : mActivity.getColor(R.color.raws_shields_text));
++                    text.setPaddingRelative(horizontalPadding, dp(mActivity, 8),
++                            horizontalPadding, dp(mActivity, 8));
++                    text.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
++                    text.setMinHeight(dp(mActivity, 48));
++                    // These rows have no checkmark glyph. Accessibility still knows the selected
++                    // state; if very large text cannot fit in the window, wrap instead of clipping.
++                    text.setSelected(chosen);
++                    if (chosen) {
++                        var highlight = new GradientDrawable();
++                        highlight.setColor((accent & 0x00ffffff) | 0x29000000);
++                        highlight.setCornerRadius(dp(mActivity, 10));
++                        text.setBackground(highlight);
++                    } else {
++                        text.setBackground(null);
+                     }
+-                    return view;
++                    return text;
+                 }
+             };
+             menu.setAdapter(adapter);
+@@ -320,11 +375,6 @@
+             });
+             mDropdown = menu;
+             menu.show();
+-            var list = menu.getListView();
+-            if (list != null) {
+-                list.setChoiceMode(android.widget.ListView.CHOICE_MODE_SINGLE);
+-                list.setItemChecked(selected, true);
+-            }
+         }
+ 
+         int property() { return mProperty; }

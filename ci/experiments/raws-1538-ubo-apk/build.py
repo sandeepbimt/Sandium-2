@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '175746bed865de7f384dcb35647429668ba1ec42'
+PARENT = '296a487030cf713dbbed11f55d000fa20d1f487c'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = 'b1eca3392a3ee8cb6004c92ec3e46e446b412149'
+COMPLETED_PRODUCER = '296a487030cf713dbbed11f55d000fa20d1f487c'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6472519017
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'fb5ba056427b4999c95456f3608ae35dd730fabee97f9e19b0cbb317ea43c620'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6483828920
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'f31653e9d5e167ba2e58c7180949a732e803d1ccae82557537d29b8718757f9e'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~9^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~10^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~117') != BASE):
+            or git(ROOT,'rev-parse','HEAD~118') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -318,6 +318,35 @@ def compile_apk():
     src=WORK/'src'
     depot=WORK/'depot_tools'
     ART.mkdir(exist_ok=True)
+    if file_sha(KIT/'sandium_bundle/apply_reviewed_patch.py') != 'cdd18a9a95478e0551101d182f9975a05dec5f071bb6e9712b36fa60041d763b':
+        raise ValueError('Wrong reviewed bundle input: apply_reviewed_patch.py')
+    if file_sha(KIT/'sandium_bundle/bundled-ubo.patch') != 'acea2c56f6927d373aa58eba5dbf0e74891ffdfb1ff5852067f90e0cb1d8c4c5':
+        raise ValueError('Wrong reviewed bundle input: bundled-ubo.patch')
+    if file_sha(KIT/'sandium_bundle/check_bundle.py') != 'cc8323f35bc7f4e42bb44ba568b5ff1e382fe4cc0bceb13bbd6cef3db468c9ff':
+        raise ValueError('Wrong reviewed bundle input: check_bundle.py')
+    if file_sha(KIT/'sandium_bundle/fetch_reviewed_ubo.py') != '09e367623e57b80aab41875d052f57e8ac33309644980a1e00f6ba9741a44ac8':
+        raise ValueError('Wrong reviewed bundle input: fetch_reviewed_ubo.py')
+    if file_sha(KIT/'sandium_bundle/manifest.json') != '4ae3f8df1190a6d82485d3cf978422297ed6301890e8499936e72bb2014c2293':
+        raise ValueError('Wrong reviewed bundle input: manifest.json')
+    if file_sha(KIT/'sandium_bundle/payload/LICENSE-uBlock-Origin.txt') != 'e73d33841f942fa73aa5a63d4a6399cc39a29564db1dbca0915485842fcb236d':
+        raise ValueError('Wrong reviewed bundle input: payload/LICENSE-uBlock-Origin.txt')
+    if file_sha(KIT/'sandium_bundle/payload/NOTICE-uBlock-Origin.txt') != '3f74c8665846edae694b589832ef40a9c02e7041823f887c65e3a687005a612e':
+        raise ValueError('Wrong reviewed bundle input: payload/NOTICE-uBlock-Origin.txt')
+    if file_sha(KIT/'sandium_bundle/prepare_asset.py') != '1b184ef3a183d9218ead2ca40fd14ea0d03a1be3288a3d78240cdb5a3eafdd22':
+        raise ValueError('Wrong reviewed bundle input: prepare_asset.py')
+    if file_sha(KIT/'sandium_bundle/reviewed-release.json') != 'a7c7b472e1d5647da98f19a6c05d9ecf9321d3f5299353ef6d2d4b11f370d5ac':
+        raise ValueError('Wrong reviewed bundle input: reviewed-release.json')
+    if file_sha(KIT/'sandium_bundle/verify_bundled_apk.py') != '2103d5be615b6a9528c5c17a1a90e8f05c1d6ff7c8eb5b369a5f9884d716c987':
+        raise ValueError('Wrong reviewed bundle input: verify_bundled_apk.py')
+    bundle_kit = KIT/'sandium_bundle'
+    bundle_cache = ROOT/'.sandium-bundle-staging'
+    bundle_cache.mkdir(exist_ok=True)
+    resolved_crx = Path(subprocess.check_output(
+        [sys.executable, str(bundle_kit/'fetch_reviewed_ubo.py'), str(bundle_cache)],
+        text=True, timeout=180).strip())
+    if (resolved_crx.parent != bundle_cache.resolve()
+            or not resolved_crx.is_file() or resolved_crx.is_symlink()):
+        raise ValueError('Unexpected bundled uBlock input path')
     feature=ro.active_feature()
     data=lock()
     if git(depot,'rev-parse','HEAD') != data['depot_tools']['revision']:
@@ -615,11 +644,48 @@ def compile_apk():
     home_feed.write_text(home_feed_java.replace(old_dimensions, new_dimensions, 1))
     wallpaper.write_bytes(wallpaper_bytes)
     stage_home_status_wallpaper(src)
-    if file_sha(KIT/'sandium-combined-followup.json') != '490426fe1061d15aa770f7f00dca25e3ed49144c1f1cef910d039123b033b498':
+    if file_sha(KIT/'sandium-combined-followup.json') != '0b7542e4a3fc1406c19807f3aaca67826a5cbacec477f306c01608ee063f78fa':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.json')
-    if file_sha(KIT/'sandium-combined-followup.patch') != '0935663023f5f05cf5773785d52c5815214fe4ef487ec7bae6405ae954ff86f2':
+    if file_sha(KIT/'sandium-combined-followup.patch') != 'e5b827e9ac7babecab26093c8e8c2e98ce481f71c34b67d51e85d3affe6adf74':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
     stage_sandium_combined_followup(src)
+    manifest_path = KIT/'sandium-next-visual-layers.json'
+    if file_sha(manifest_path) != 'b0b58193f38ae93986a67335b90a7213aef7225f4f63133a045022fa7985f982':
+        raise ValueError('Visual follow-up manifest hash mismatch')
+    for layer in json.loads(manifest_path.read_text()):
+        patch = KIT/layer['patch']
+        target_source = safe_path(src, layer['path'])
+        if (patch.is_symlink() or file_sha(patch) != layer['patch_sha256']
+                or target_source.is_symlink() or file_sha(target_source) != layer['before']):
+            raise ValueError('Visual follow-up preimage mismatch: '+layer['path'])
+        git(src, 'apply', '--check', '--whitespace=error', str(patch))
+        git(src, 'apply', '--whitespace=error', str(patch))
+        if file_sha(target_source) != layer['after']:
+            raise ValueError('Visual follow-up postimage mismatch: '+layer['path'])
+    if file_sha(KIT/'stage_repick_label.py') != '628fed6e4b9018cca13fbb717d209fba1d13079c079067de4d09daa47b2fbb49':
+        raise ValueError('Repick resource stage hash mismatch')
+    from stage_repick_label import transform as add_repick_label
+    lens_strings = safe_path(src, 'chrome/android/java/res/values/raws_lens_strings.xml')
+    lens_strings.write_text(add_repick_label(lens_strings.read_text()))
+    if file_sha(KIT/'sandium_classic_final/classic-final.patch') != 'b9e4aef11df8d423ae977fcc3d062d0ea22668e24252fabba94bbd5462149781':
+        raise ValueError('Wrong reviewed Classic-removal input: classic-final.patch')
+    if file_sha(KIT/'sandium_classic_final/manifest.json') != '85d3e7cc8cffa47b472634403235b162b1c5f6571d1aef8f74abc280ed654769':
+        raise ValueError('Wrong reviewed Classic-removal input: manifest.json')
+    if file_sha(KIT/'sandium_classic_final/apply_reviewed_patch.py') != 'cdd18a9a95478e0551101d182f9975a05dec5f071bb6e9712b36fa60041d763b':
+        raise ValueError('Wrong reviewed Classic-removal input: apply_reviewed_patch.py')
+    subprocess.run([sys.executable, str(KIT/'sandium_classic_final/apply_reviewed_patch.py'), str(src),
+                    str(KIT/'sandium_classic_final/classic-final.patch'),
+                    str(KIT/'sandium_classic_final/manifest.json')], check=True)
+    if file_sha(KIT/'sandium_settings_icons/stage.py') != 'c8deff1f7e76758a0a661bc303acc85315eb6801bc3a87016e531bf19b6f0c38':
+        raise ValueError('Wrong reviewed stage input: sandium_settings_icons/stage.py')
+    if file_sha(KIT/'sandium_settings_icons/runtime.py') != '9e03a6d65bcd99005f332433cacae30f23ac1b7d6b77b03dc59c689445a0e921':
+        raise ValueError('Wrong reviewed stage input: sandium_settings_icons/runtime.py')
+    subprocess.run([sys.executable, str(KIT/'sandium_settings_icons/stage.py'), str(src)], check=True)
+    subprocess.run([sys.executable, str(bundle_kit/'apply_reviewed_patch.py'), str(src),
+                    str(bundle_kit/'bundled-ubo.patch'), str(bundle_kit/'manifest.json')], check=True)
+    subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
+                   check=True, timeout=180)
+    print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -642,7 +708,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1627 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1690 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
@@ -716,6 +782,8 @@ def compile_apk():
         raise ValueError('Not a single-ABI Android test APK')
     sdk=sorted((src/'third_party/android_sdk/public/build-tools').glob('*/apksigner'))[-1].parent
     subprocess.run([str(sdk/'apksigner'),'verify',str(apk)],check=True,timeout=120)
+    subprocess.run([sys.executable, str(bundle_kit/'verify_bundled_apk.py'), str(apk),
+                    str(bundle_kit/'reviewed-release.json')], check=True, timeout=120)
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')

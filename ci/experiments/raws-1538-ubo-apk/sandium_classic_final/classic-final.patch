@@ -1,0 +1,376 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -167,10 +167,8 @@
+ import org.chromium.chrome.browser.hub.HubLayoutDependencyHolder;
+ import org.chromium.chrome.browser.hub.HubManager;
+ import org.chromium.chrome.browser.hub.HubProvider;
+-import org.chromium.chrome.browser.hub.HubShowPaneHelper;
+ import org.chromium.chrome.browser.hub.Pane;
+ import org.chromium.chrome.browser.hub.PaneId;
+-import org.chromium.chrome.browser.hub.PaneManager;
+ import org.chromium.chrome.browser.incognito.IncognitoNotificationManager;
+ import org.chromium.chrome.browser.incognito.IncognitoNotificationPresenceController;
+ import org.chromium.chrome.browser.incognito.IncognitoProfileDestroyer;
+@@ -296,7 +294,6 @@
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncServiceFactory;
+ import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncUtils;
+ import org.chromium.chrome.browser.tab_ui.ActionConfirmationManager;
+-import org.chromium.chrome.browser.tab_ui.TabGridIphDialogCoordinator;
+ import org.chromium.chrome.browser.tab_ui.TabSwitcher;
+ import org.chromium.chrome.browser.tab_ui.TabSwitcherUtils;
+ import org.chromium.chrome.browser.tabbed_mode.TabbedAppMenuPropertiesDelegate;
+@@ -340,7 +337,6 @@
+ import org.chromium.chrome.browser.tasks.tab_management.TabGroupsPaneFactory;
+ import org.chromium.chrome.browser.tasks.tab_management.TabSearchOverlayCoordinator.TabSearchEntryPoint;
+ import org.chromium.chrome.browser.tasks.tab_management.TabSwitcherBackPressHandlerManager;
+-import org.chromium.chrome.browser.tasks.tab_management.TabSwitcherPaneBase;
+ import org.chromium.chrome.browser.tasks.tab_management.TabSwitcherPaneFactory;
+ import org.chromium.chrome.browser.tasks.tab_management.TabUiUtils;
+ import org.chromium.chrome.browser.tasks.tab_management.TabsSettings;
+@@ -1452,6 +1448,7 @@
+             if (mLayoutManager == null) {
+                 mLayoutManager =
+                         isTablet() ? createLayoutManagerForTablet() : createLayoutManagerForPhone();
++                mLayoutManager.setSandiumTabSwitcherAction(this::requestSandiumTabSwitcher);
+                 mLayoutStateProviderSupplier.set(mLayoutManager);
+             }
+ 
+@@ -1469,6 +1466,33 @@
+     }
+ 
+     private @Nullable SandiumFrostedTabsDrawer mSandiumFrostedTabs;
++    private boolean mSandiumTabSwitcherRequested;
++
++    /** Post until the native model's close/switch notification stack has unwound. */
++    private void requestSandiumTabSwitcher() {
++        if (isFinishing() || isDestroyed() || mSandiumTabSwitcherRequested) return;
++        mSandiumTabSwitcherRequested = true;
++        getWindow().getDecorView().post(this::flushSandiumTabSwitcherRequest);
++    }
++
++    private void flushSandiumTabSwitcherRequest() {
++        if (!mSandiumTabSwitcherRequested || !didFinishNativeInitialization()) return;
++        if (isFinishing() || isDestroyed()) {
++            mSandiumTabSwitcherRequested = false;
++            return;
++        }
++        if (!hasWindowFocus()) return;
++        mSandiumTabSwitcherRequested = false;
++        showSandiumFrostedTabs();
++    }
++
++    @Override
++    public void onWindowFocusChanged(boolean hasFocus) {
++        super.onWindowFocusChanged(hasFocus);
++        if (hasFocus && mSandiumTabSwitcherRequested) {
++            getWindow().getDecorView().post(this::flushSandiumTabSwitcherRequest);
++        }
++    }
+ 
+     private boolean showSandiumFrostedTabs() {
+         if (isFinishing() || isDestroyed() || !didFinishNativeInitialization()
+@@ -1487,7 +1511,8 @@
+                     this,
+                     this::getTabModelSelector,
+                     () -> getTabCreatorManagerSupplier().get(),
+-                    () -> getTabContentManagerSupplier().get());
++                    () -> getTabContentManagerSupplier().get(),
++                    getSnackbarManager());
+         }
+         mSandiumFrostedTabs.open();
+         return mSandiumFrostedTabs.isOpen();
+@@ -1716,6 +1741,7 @@
+             }
+ 
+             super.finishNativeInitialization();
++            getWindow().getDecorView().post(this::flushSandiumTabSwitcherRequest);
+ 
+             TabbedStartupCoordinator.onNativeInitialized(originalProfile);
+ 
+@@ -2147,31 +2173,22 @@
+ 
+     private void openTabGroupFromHubSearchSuggestion(
+             String tabGroupId, TabGroupSyncService tabGroupSyncService, TabModel tabModel) {
+-        Runnable openTabGroupRunnable =
+-                () -> {
+-                    HubManager hubManager = mHubProvider.getHubManagerSupplier().get();
+-                    assumeNonNull(hubManager);
+-                    PaneManager paneManager = hubManager.getPaneManager();
+-                    TabSwitcherPaneBase tabSwitcherPaneBase =
+-                            (TabSwitcherPaneBase) paneManager.getDefaultPane();
+-                    TabSwitcherUtils.focusTabGroup(
+-                            tabGroupId,
+-                            tabGroupSyncService,
+-                            ((TabbedRootUiCoordinator) mRootUiCoordinator)
+-                                    .getTabGroupSyncController(),
+-                            tabModel,
+-                            (localTabGroupId) -> {
+-                                Pane curPane =
+-                                        assumeNonNull(paneManager.getFocusedPaneSupplier().get());
+-                                if (curPane.getPaneId() != PaneId.TAB_SWITCHER) {
+-                                    paneManager.focusPane(PaneId.TAB_SWITCHER);
+-                                }
+-                                assumeNonNull(tabSwitcherPaneBase);
+-                                tabSwitcherPaneBase.requestOpenTabGroupDialog(localTabGroupId);
+-                            });
+-                };
+-        // Navigate to the tab switcher while waiting for the layout and tab model to be available.
+-        doRunnableOnTabSwitcher(openTabGroupRunnable);
++        runAfterSandiumTabModelReady(
++                () ->
++                        TabSwitcherUtils.focusTabGroup(
++                                tabGroupId,
++                                tabGroupSyncService,
++                                ((TabbedRootUiCoordinator) mRootUiCoordinator)
++                                        .getTabGroupSyncController(),
++                                tabModel,
++                                (localTabGroupId) -> {
++                                    Tab tab = TabGroupUtils.getSelectedOrFirstTabInGroup(
++                                            tabModel, localTabGroupId);
++                                    if (tab != null) {
++                                        tabModel.setIndex(tabModel.indexOf(tab),
++                                                TabSelectionType.FROM_USER);
++                                    }
++                                }));
+         RecordUserAction.record("TabGroups.HubSearchTabGroupSuggestionClicked");
+     }
+ 
+@@ -3846,26 +3863,24 @@
+ 
+             @Override
+             public void openHubPane(int paneId) {
+-                if (mLayoutManager == null || TabSwitcherUtils.isGridTabSwitcherDisabled()) return;
+-
+-                // Opens the tab switcher and displays a specific pane.
+-                HubShowPaneHelper hubShowPaneHelper = mHubProvider.getHubShowPaneHelper();
+-                hubShowPaneHelper.setPaneToShow(paneId);
+-                mLayoutManager.showLayout(LayoutType.HUB, false);
++                if (paneId == PaneId.BOOKMARKS) {
++                    onMenuOrKeyboardAction(R.id.all_bookmarks_menu_id, false, null, null);
++                } else if (paneId == PaneId.CROSS_DEVICE) {
++                    onMenuOrKeyboardAction(R.id.recent_tabs_menu_id, false, null, null);
++                } else if (paneId == PaneId.HISTORY) {
++                    getProfileProviderSupplier().runSyncOrOnAvailable(
++                            provider -> HistoryManagerUtils.showHistoryManager(
++                                    ChromeTabbedActivity.this, getActivityTab(),
++                                    provider.getOriginalProfile()));
++                } else {
++                    showSandiumFrostedTabs();
++                }
+             }
+ 
+             @Override
+             public void openTabGroupIphDialog() {
+-                if (TabSwitcherUtils.isGridTabSwitcherDisabled()) return;
+-
+-                var modalDialogManager = assertNonNull(getModalDialogManager());
+-                TabGridIphDialogCoordinator tabGridIphDialogCoordinator =
+-                        new TabGridIphDialogCoordinator(
+-                                ChromeTabbedActivity.this, modalDialogManager);
+-                tabGridIphDialogCoordinator.setParentView(mCompositorViewHolder);
+-
+-                assumeNonNull(mLayoutManager).showLayout(LayoutType.HUB, false);
+-                tabGridIphDialogCoordinator.showIph();
++                // The stock tutorial describes the Classic grid, not Sandium's drawer.
++                showSandiumFrostedTabs();
+             }
+ 
+             @Override
+@@ -6266,7 +6281,7 @@
+ 
+             DataSharingTabManager dataSharingTabManager =
+                     assumeNonNull(mRootUiCoordinator.getDataSharingTabManager());
+-            dataSharingTabManager.initiateJoinFlow(url, this::doRunnableOnTabSwitcher);
++            dataSharingTabManager.initiateJoinFlow(url, this::runAfterSandiumTabModelReady);
+         } else if (IntentUtils.safeHasExtra(
+                 intent, DataSharingIntentUtils.TAB_GROUP_SYNC_ID_EXTRA)) {
+             String syncId =
+@@ -6286,17 +6301,17 @@
+                         dataSharingTabManager.displayTabGroupAnywhere(
+                                 syncGroup.collaborationId, /* isFromInviteFlow= */ false);
+                     };
+-            doRunnableOnTabSwitcher(openTabGroupDialogRunnable);
+-        }
+-    }
+-
+-    private void doRunnableOnTabSwitcher(Runnable runnable) {
++            runAfterSandiumTabModelReady(openTabGroupDialogRunnable);
++        }
++    }
++
++    private void runAfterSandiumTabModelReady(Runnable runnable) {
+         OneshotSupplier<TabModelSelector> wrappedSelector =
+                 TabModelUtils.onInitializedTabModelSelector(getTabModelSelectorSupplier());
+         SupplierUtils.waitForAll(
+-                () ->
+-                        TabSwitcherUtils.navigateToTabSwitcher(
+-                                assumeNonNull(mLayoutManager), /* animate= */ false, runnable),
++                () -> {
++                    if (!isFinishing() && !isDestroyed()) runnable.run();
++                },
+                 wrappedSelector,
+                 mLayoutStateProviderSupplier);
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
+@@ -70,7 +70,9 @@
+ import org.chromium.chrome.browser.tab.TabFavicon;
+ import org.chromium.chrome.browser.tab.TabLaunchType;
+ import org.chromium.chrome.browser.tab.TabSelectionType;
++import org.chromium.chrome.browser.tabmodel.TabClosingSource;
+ import org.chromium.chrome.browser.tabmodel.TabClosureParams;
++import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager;
+ import org.chromium.chrome.browser.tabmodel.TabCreatorManager;
+ import org.chromium.chrome.browser.tabmodel.TabModel;
+ import org.chromium.chrome.browser.tabmodel.TabModelObserver;
+@@ -108,6 +110,8 @@
+     private static final long FADE_MS = 140;
+ 
+     private final Activity mActivity;
++    private final SnackbarManager mSnackbarManager;
++    private boolean mSnackbarAttached;
+     private long mThumbnailEpoch;
+     private @Nullable View mPage;
+     private float mPageBaseTranslation;
+@@ -189,8 +193,10 @@
+             Activity activity,
+             Supplier<@Nullable TabModelSelector> selectorSupplier,
+             Supplier<@Nullable TabCreatorManager> creatorsSupplier,
+-            Supplier<@Nullable TabContentManager> contentSupplier) {
++            Supplier<@Nullable TabContentManager> contentSupplier,
++            SnackbarManager snackbarManager) {
+         mActivity = activity;
++        mSnackbarManager = snackbarManager;
+         mSelectorSupplier = selectorSupplier;
+         mCreatorsSupplier = creatorsSupplier;
+         mContentSupplier = contentSupplier;
+@@ -238,6 +244,11 @@
+         }
+         hostRoot(root, !selector.getCurrentModel().isIncognito() && !isSecure() && glassWanted());
+         root.setVisibility(View.VISIBLE);
++        // Native tab-close Undo must live in this window, above the frosted panel.
++        // The stock Hub never opens in this activity and does not own this slot.
++        mSnackbarManager.pushParentViewOverride(
++                SnackbarManager.ParentOverrideSlot.HUB, root, null);
++        mSnackbarAttached = true;
+         root.requestApplyInsets();
+         if (mBackCallback != null) mBackCallback.setEnabled(true);
+         animateTo(1f, null);
+@@ -251,6 +262,7 @@
+     public void close() {
+         if (!mOpen) return;
+         mOpen = false;
++        detachSnackbar();
+         mThumbnailEpoch++;
+         if (mBackCallback != null) mBackCallback.setEnabled(false);
+         animateTo(
+@@ -265,9 +277,16 @@
+                 });
+     }
+ 
+-    /** Removes old content before model switches and transfers to the stock Hub. */
++    private void detachSnackbar() {
++        if (!mSnackbarAttached) return;
++        mSnackbarAttached = false;
++        mSnackbarManager.popParentViewOverride(SnackbarManager.ParentOverrideSlot.HUB);
++    }
++
++    /** Removes old content before model switches or another native surface opens. */
+     public void dismissNow() {
+         mOpen = false;
++        detachSnackbar();
+         mThumbnailEpoch++;
+         if (mAnimator != null) mAnimator.cancel();
+         if (mBackCallback != null) mBackCallback.setEnabled(false);
+@@ -906,7 +925,12 @@
+         }
+         if (!exists) return;
+         model.getTabRemover()
+-                .closeTabs(TabClosureParams.closeTab(tab).allowUndo(true).build(), /* allowDialog= */ true);
++                .closeTabs(
++                        TabClosureParams.closeTab(tab)
++                                .tabClosingSource(TabClosingSource.GRID_TAB_SWITCHER)
++                                .allowUndo(true)
++                                .build(),
++                        /* allowDialog= */ true);
+     }
+ 
+     private void addTab() {
+@@ -931,7 +955,10 @@
+                     if (!mOpen || currentModel() != model) return;
+                     dismissNow();
+                     model.getTabRemover().closeTabs(
+-                            TabClosureParams.closeAllTabs().build(), /* allowDialog= */ true);
++                            TabClosureParams.closeAllTabs()
++                                    .tabClosingSource(TabClosingSource.GRID_TAB_SWITCHER)
++                                    .build(),
++                            /* allowDialog= */ true);
+                 })
+                 .show();
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
+@@ -237,11 +237,26 @@
+         mFinishNativeInitialization = true;
+     }
+ 
++    private @Nullable Runnable mSandiumTabSwitcherAction;
++
++    /** Intercept the visual Hub for Sandium activities; retain the native tab model. */
++    public void setSandiumTabSwitcherAction(Runnable action) {
++        mSandiumTabSwitcherAction = action;
++    }
++
++    public boolean hasSandiumTabSwitcherAction() {
++        return mSandiumTabSwitcherAction != null;
++    }
++
+     @Override
+     public void showLayout(int layoutType, boolean animate) {
+         if (mDestroyChecker.isDestroyed()) return;
+ 
+         if (layoutType == LayoutType.HUB) {
++            if (mSandiumTabSwitcherAction != null) {
++                mSandiumTabSwitcherAction.run();
++                return;
++            }
+             if (TabSwitcherUtils.isGridTabSwitcherDisabled()) {
+                 throw new IllegalStateException(
+                         "Hub should not be shown when Grid Tab Switcher is disabled.");
+--- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
+@@ -152,7 +152,12 @@
+             // Since there will be no 'next' tab to display, switch to
+             // overview mode when the animation is finished.
+             if (getActiveLayoutType() == LayoutType.SIMPLE_ANIMATION) {
+-                setNextLayout(getLayoutForType(LayoutType.HUB), true);
++                if (hasSandiumTabSwitcherAction()) {
++                    setNextLayout(getLayoutForType(LayoutType.BROWSING), true);
++                    super.tabClosed(id, nextId, incognito, tabRemoved);
++                } else {
++                    setNextLayout(getLayoutForType(LayoutType.HUB), true);
++                }
+             } else {
+                 super.tabClosed(id, nextId, incognito, tabRemoved);
+             }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
+@@ -90,6 +90,7 @@
+ import org.chromium.chrome.browser.collaboration.CollaborationServiceFactory;
+ import org.chromium.chrome.browser.collaboration.messaging.MessagingBackendServiceFactory;
+ import org.chromium.chrome.browser.compositor.CompositorViewHolder;
++import org.chromium.chrome.browser.compositor.layouts.LayoutManagerChrome;
+ import org.chromium.chrome.browser.compositor.layouts.LayoutManagerImpl;
+ import org.chromium.chrome.browser.compositor.overlays.strip.GlicButtonContextMenuCoordinator;
+ import org.chromium.chrome.browser.compositor.overlays.strip.StripLayoutHelper.LeadingButtonDelegate;
+@@ -2350,7 +2351,9 @@
+                     return;
+                 }
+ 
+-                if (TabSwitcherUtils.isGridTabSwitcherDisabled()) {
++                if (TabSwitcherUtils.isGridTabSwitcherDisabled()
++                        || (mLayoutManager instanceof LayoutManagerChrome layoutManager
++                                && layoutManager.hasSandiumTabSwitcherAction())) {
+                     Tab tab = TabGroupUtils.getSelectedOrFirstTabInGroup(tabModel, tabGroupId);
+                     if (tab != null) {
+                         tabModel.setIndex(tabModel.indexOf(tab), TabSelectionType.FROM_USER);

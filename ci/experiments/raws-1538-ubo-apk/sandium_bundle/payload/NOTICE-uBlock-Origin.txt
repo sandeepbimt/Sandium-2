@@ -1,0 +1,13 @@
+uBlock Origin 1.77.4
+Copyright Raymond Hill and contributors.
+Distributed as a separate, unmodified publisher-signed Chromium extension.
+License: GNU General Public License, version 3. See LICENSE-uBlock-Origin.txt
+and the original LICENSE.txt inside the extension.
+
+Exact corresponding upstream source (including build instructions):
+https://github.com/gorhill/uBlock/releases/tag/1.77.4
+https://github.com/gorhill/uBlock/archive/107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa.tar.gz
+
+Original signed package:
+https://github.com/gorhill/uBlock/releases/download/1.77.4/uBlock0_1.77.4.chromium.crx
+SHA-256: a61935b3d43bb6cae673aadb1f3ed25a26b6dcfa2b875d7b2fc97d8dafe2c807

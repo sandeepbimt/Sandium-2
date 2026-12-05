@@ -1,0 +1,30 @@
+{
+  "base_chromium": "52bdd21723d5db0c9ab11716d38feac74828cf84",
+  "staged_inputs": "next-frosted-only/review",
+  "production_inputs": [
+    "TabbedRootUiCoordinator.java"
+  ],
+  "sha256": "b9e4aef11df8d423ae977fcc3d062d0ea22668e24252fabba94bbd5462149781",
+  "files": {
+    "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+      "before_sha256": "64fe318df4937e73dffbb8dd584f67be47c66d147b2bfe305d5922cbb4cee5e4",
+      "after_sha256": "02ec72b23cff8600f88214d1e5fd9d8f17602c3adc926aaf7074cc97a3341647"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": {
+      "before_sha256": "1cbbba93bac1f0f728f45ac5d258092211b3345c0f48421ddb4b209b31f7db3e",
+      "after_sha256": "878fe59ffd35627094b8e1f478e00a7357fe22b3241b46c74577bb96ca424d6c"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java": {
+      "before_sha256": "3e64ff2a855a1f9e9664d4918d3cd0e526239b4a7b4454a419d7345f1e5f0d07",
+      "after_sha256": "0716cac500686900cd749a74b6c0cfa8fa9eeb648baa160198201b2c92cae93d"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java": {
+      "before_sha256": "d4917f27582b7e89bb9ca92cecc4c3e776c6b2fa5ab9d05f212d692750621152",
+      "after_sha256": "7686d310f8bbb6e448b4d18e12d869e6a0277b12582c841c83eed17b3a34e6a7"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java": {
+      "before_sha256": "9b692a7e8ee491cf777965710d1cce6ed790d6de18b2bad8f534f015e276e103",
+      "after_sha256": "4578b32aac65d578bcd784a02e0d3ce30250efd2fec885bfde73d0ed2ca22558"
+    }
+  }
+}

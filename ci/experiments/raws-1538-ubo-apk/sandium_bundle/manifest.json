@@ -1,0 +1,41 @@
+{
+  "files": {
+    "chrome/android/java/res/values/raws_welcome_palette.xml": {
+      "after_sha256": "43edfe16ec16dfb2731dd275ee41eefa64b04f7622852c841b5021dd64af5bf7",
+      "before_sha256": "d31c46ae6aad8e322e34a0cecb11d290d2a6827974ccb3be4cd2e6226c0b318f"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
+      "after_sha256": "7a193a3c1bf8687e4faaf4b2cb4045f63544ef5edc57353151ecbaacd93da9fc",
+      "before_sha256": "e4c1f4125ca9a2ea49231356b62f0d0d7d2a08d2eebc5e38cccbd983e4c044c8"
+    },
+    "chrome/browser/extensions/BUILD.gn": {
+      "after_sha256": "6bdea03d7cf94e4d1a557e7e2bae0f5e8b21be135190d637d3b27959fd730195",
+      "before_sha256": "ec35fff5ccd7af82c4355d0515c756d77a49a0d06cfaa3c78aa06c11cdc1750b"
+    },
+    "chrome/browser/extensions/external_provider_impl.cc": {
+      "after_sha256": "c2c3d92efcd24d9e979d72a0a8b031d2733c291a2b013add40079e22401c23a3",
+      "before_sha256": "75885ef58883c029dee9f3e6024371d190fc0369917ea64d99fc189abb0007dd"
+    },
+    "chrome/browser/extensions/external_provider_manager.cc": {
+      "after_sha256": "c50e13afc7a49e38f41fd6fc155326ce2e417b6aa87d95130a15173008b35340",
+      "before_sha256": "3fe2115fb327b7280242b1fefafb1f147bc88957d4aca61f845205ecbe5224e3"
+    },
+    "chrome/browser/ui/android/extensions/extension_util_bridge.cc": {
+      "after_sha256": "1c7c01c09822c996b7d93c0c1030502f1120b3f144db43a1d10fc015d3af8db8",
+      "before_sha256": "884cb77eb50b568f3bce7c2caa9929fdb974522ecff815c59c51c60c726d543f"
+    },
+    "extensions/browser/crx_installer.cc": {
+      "after_sha256": "203d189620deb909d7cbdd85269d3517c26555943c5cd2002e4c3d1386b9024e",
+      "before_sha256": "d3883b96751b25980ec04f40c7cdab1c1a2ca459d1247c2921f27329fa285dce"
+    },
+    "extensions/browser/extension_prefs.cc": {
+      "after_sha256": "d374fcf04a27d6c332735df4dd01282318b8585e379977e603bdb088f4ca8103",
+      "before_sha256": "7822e4bf41266b885704ebbe693a2410700db34cfa8011934014ed22fb6b7c06"
+    },
+    "extensions/browser/extension_prefs.h": {
+      "after_sha256": "070372fae811e9d87f4ae8cec9c08b8114ebf4bebc136251a91038b1713f025d",
+      "before_sha256": "de8fb8bc18f29ad42b89d643cf5177fc9a4bc16a88c15f8259e7c2b990b5379d"
+    }
+  },
+  "sha256": "acea2c56f6927d373aa58eba5dbf0e74891ffdfb1ff5852067f90e0cb1d8c4c5"
+}

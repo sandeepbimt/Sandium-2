@@ -1,0 +1,23 @@
+[
+  {
+    "after": "a177a14834c8a2a92d65895fc3088f90a97bb61e0169a40944bff3eef1b72e16",
+    "before": "39edca3f8c5aaccf00ce703c8e9ee8394a665fab8165198c866240b3aee17974",
+    "patch": "default-wallpaper-inset.patch",
+    "patch_sha256": "455d2395a4b7c674db4dce2638ebd852f0985bd70adfdd2a9514601ea404cea4",
+    "path": "chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java"
+  },
+  {
+    "after": "4006d492ef9ca1922062a106503d14a6a4346a931e567e007f52b6d3dc9b0bf4",
+    "before": "75bb31d075ca0ce12c30fabb283ad8e830cd77de49a1f1cdbd12e1028f7f7d80",
+    "patch": "lens-fixed-actions.patch",
+    "patch_sha256": "9c4b8f976a4aae899a5dfcd68686393759a06458553268510616a247742dc385",
+    "path": "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java"
+  },
+  {
+    "after": "07e561659497337d2edf3dcea42bfc25bcb4fd65e81f725d3abae3f2bc626c1d",
+    "before": "5baa863b7dca8ca83165dfd303c1c4b6f47ed495ce9a835f73e256d8b0b3b212",
+    "patch": "menu-shortcut-labels.patch",
+    "patch_sha256": "33d33e2b2e251c70e7254a6dc2e8cad84f1256ac011e8409beae1d3c694cc99b",
+    "path": "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java"
+  }
+]
