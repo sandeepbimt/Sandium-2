@@ -21,7 +21,7 @@ import slice_state
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '50b1c628853e9b8d4ba010693060127a76a1899b'
+PARENT = '1f65d910b1d6747817d1931e3260403b15984660'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +73,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~104') != BASE):
+            or git(ROOT,'rev-parse','HEAD~105') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -398,7 +398,7 @@ def compile_apk():
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_fullscreen_live_levels.py', '0de0ebd40f59379bcd49f3c7fd4992cf49224ab1a17317fe480f566a9f17b15f'),
         ('stage_video_seek_sensitivity.py', 'e10b55b5bd2ef3f4f65614a0a5370a2a7a3e0901e71265e5dfab653f7648a245'),
-        ('stage_web_scroll_fling.py', 'a1d22462341cdab90d62177271e0e13317649a9b8f07018125620b364c4968f7'),
+        ('stage_bare_phone_fling_default.py', '70d37e414ce395982da740f09eb714cb4f75853886c54974a8c5c9929ce3838d'),
         ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
         ('stage_home_tab_bar_continuity.py', 'facd0f071331143ea065913d87acac279fb30d9f96d500de8d8fd0188ee1fbab'),
         ('stage_native_home_hub_flat_owner.py', 'b6e520d0c924edd5793a1e0049edd3c5cdc85ed7677806c7f7d136eeaa45699f'),
@@ -413,8 +413,6 @@ def compile_apk():
         ('stage_ubo_toggle_bridge.py', '4b04b7929e3ca15ad743658f62e8753d34db574a06bf9592cfc6aaa7d70fa4a0'),
         ('stage_pinned_ubo_1774.py', 'cfba59dca35dcc2e48d29f194a316e24cf0e529278d7a32a493466deb2145e56'),
         ('stage_ubo_first_run_prompt.py', '1f268d3c0872ccd2ac23e29aff55dae5f8aa4a590814e00056ec3e72eb11285f'),
-        ('stage_android_fling_frame_cadence_1671.py', '77f1cfe9abb4147459d5f054351bde7eae34c80c24b7f4a283be4445a4c39bf0'),
-        ('stage_legacy_fling_travel_1671.py', 'd6e0b64b2e71ec1a4d387fee98666d1d7135aff33b2ffc4961e49d8396b4b52d'),
         ('stage_back_swap_outgoing_recovery.py', '6e0409053c258198a9bef23e45236bcfc04b24b1a4ef848daaf4a804594b11f8'),
         ('stage_native_home_hub_live_owner_1671.py', '5dbe881cd80eef090b50998c5c235c3d26360ee5e8cae3d08962249e0c6a45a4'),
         ('stage_css_logo_zoom_bounds.py', 'cf070855f3573618eed53c3c85f8668914591eac768b8c366029a64db72f6909'),
@@ -444,7 +442,7 @@ def compile_apk():
     from stage_fullscreen_sound import stage as stage_fullscreen_sound
     from stage_fullscreen_live_levels import stage as stage_fullscreen_live_levels
     from stage_video_seek_sensitivity import stage as stage_video_seek_sensitivity
-    from stage_web_scroll_fling import stage as stage_web_scroll_fling
+    from stage_bare_phone_fling_default import stage as stage_bare_phone_fling_default
     from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
     from stage_home_tab_bar_continuity import stage as stage_home_tab_bar_continuity
     from stage_native_home_hub_flat_owner import stage as stage_native_home_hub_flat_owner
@@ -459,8 +457,6 @@ def compile_apk():
     from stage_ubo_toggle_bridge import stage as stage_ubo_toggle_bridge
     from stage_pinned_ubo_1774 import stage as stage_pinned_ubo_1774
     from stage_ubo_first_run_prompt import stage as stage_ubo_first_run_prompt
-    from stage_android_fling_frame_cadence_1671 import stage as stage_android_fling_frame_cadence_1671
-    from stage_legacy_fling_travel_1671 import stage as stage_legacy_fling_travel_1671
     from stage_back_swap_outgoing_recovery import stage as stage_back_swap_outgoing_recovery
     from stage_native_home_hub_live_owner_1671 import stage as stage_native_home_hub_live_owner_1671
     from stage_css_logo_zoom_bounds import stage as stage_css_logo_zoom_bounds
@@ -496,9 +492,7 @@ def compile_apk():
     stage_fullscreen_sound(src)
     stage_fullscreen_live_levels(src)
     stage_video_seek_sensitivity(src)
-    stage_web_scroll_fling(src)
-    stage_android_fling_frame_cadence_1671(src)
-    stage_legacy_fling_travel_1671(src)
+    stage_bare_phone_fling_default(src)
     stage_interactive_android_deadline(src)
     stage_app_links(src)
     stage_autofill(src)
