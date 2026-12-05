@@ -165,6 +165,14 @@
       "after": "4b39f666fc95e45b4004c53ab721f0d6498e9f2c587c0d03bf990c38786f87cc",
       "before": "fd83dfdba10918d3d026ac1fc124baf646c6a34c7c3503d60bb401b8eea7800f"
     },
+    "chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml": {
+      "after": "a62b33ce77500180623a6be523bca81b59f11efd8cf5527a9ce99d88de86f1e4",
+      "before": "84d0f20cc1e3bac50040b6e1bed1bad2157bb6473e12c6b7c4eb115d726082b3"
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java": {
+      "after": "3069600d24e74a679ef322c59a635ff4014cba414d636f6476a4590d22c1bace",
+      "before": "331425a168980d80ff8ac4f60a9b3c83ac89f92d778bac0a3480baf108070d32"
+    },
     "chrome/browser/ui/android/extensions/extension_util_bridge.cc": {
       "after": "884cb77eb50b568f3bce7c2caa9929fdb974522ecff815c59c51c60c726d543f",
       "before": "158753b718be6527873e486dfbc68639b8b1f4fa461054a0f50e656e493e939b"
@@ -214,7 +222,7 @@
       "before": "c2dd8de11b19c1c4cf142292502b75e67d60947a227f13159a690a1eedabf03e"
     }
   },
-  "sha256": "5745c5b89b38a74c9edd8bd387e9be64b952697250e12a9683e1cb11a45e901f",
+  "sha256": "9418b634f2f1e96781a9e01a5f07821427704948bae899a78834482ce678ea52",
   "tree": "fcbc1f5e736b85ddb8adc83f2cc90f2234761e59",
   "welcome": "single"
 }

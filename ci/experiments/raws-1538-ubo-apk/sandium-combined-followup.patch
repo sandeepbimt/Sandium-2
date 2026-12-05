@@ -5866,3 +5866,293 @@ diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_par
  bool WebElement::SandiumPreviewColor(int property, unsigned rgb) {
    if (IsNull()) return false;
    Element* element = Unwrap<Element>();
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -72,7 +72,6 @@
+     private final int mGroupStrokeColor;
+     private final int mGroupColor, mPanelColor, mTextColor, mSecondaryTextColor, mDividerColor, mAccentColor;
+     private final int mHeaderActionColor;
+-    private final int mHeaderIconColor;
+     private final ModelList mModels;
+     private final View mNative;
+     private final ListView mNativeList;
+@@ -149,7 +148,6 @@
+         mDividerColor = palette.getColor(R.color.sandium_menu_outline_variant);
+         mAccentColor = palette.getColor(R.color.sandium_menu_accent);
+         mHeaderActionColor = palette.getColor(R.color.sandium_menu_header_action);
+-        mHeaderIconColor = nightMode ? 0xFFC5C8CC : 0xFF616873;
+         mModels = models; mNative = nativeContent; mNativeList = nativeList;
+         setClipChildren(true);
+         refreshCatalog();
+@@ -277,8 +275,29 @@
+         }
+     }
+ 
+-    private static final String[] LIBRARY = {"all_bookmarks_menu_id", "open_history_menu_id", "downloads_menu_id", "preferences_id"};
++    private static final String[] LIBRARY = {
++        "all_bookmarks_menu_id", "open_history_menu_id", "downloads_menu_id",
++        EXTENSIONS, "preferences_id"
++    };
++    private int libraryColumns() {
++        Configuration config = getResources().getConfiguration();
++        // Preserve 48dp targets in narrow windows and the existing large-text layout.
++        return config.fontScale <= 1.3f && config.screenWidthDp >= 300
++                ? LIBRARY.length : columns();
++    }
++    private List<String> libraryKeys() {
++        List<String> keys = new ArrayList<>();
++        for (String key : LIBRARY) {
++            if (mCatalog.containsKey(key) && library(key)) keys.add(key);
++        }
++        return keys;
++    }
++    private int libraryRows() {
++        int columns = libraryColumns();
++        return (libraryKeys().size() + columns - 1) / columns;
++    }
+     private boolean library(String key) {
++        if (EXTENSIONS.equals(key)) return eligibleExtensionsShortcut() != null;
+         for (String name : LIBRARY) if (name.equals(key)) return true;
+         return false;
+     }
+@@ -295,9 +314,8 @@
+ 
+     private Set<String> editableKeys() {
+         Set<String> keys = new java.util.LinkedHashSet<>(mCatalog.keySet());
+-        for (String key : LIBRARY) keys.remove(key);
++        keys.removeAll(libraryKeys());
+         if (hasFixedExit()) keys.remove(EXIT);
+-        if (headerExtension() != null) keys.remove(EXTENSIONS);
+         // These native commands are already reached elsewhere in Sandium.
+         // Do not offer Chromium duplicates in the editable action grid.
+         keys.remove("quick_delete_menu_id");
+@@ -334,6 +352,7 @@
+     // Presentation-only short names; native titles remain the accessibility/action names.
+     private String tileTitle(String key, Entry entry) {
+         switch (key) {
++            case EXTENSIONS: return s(R.string.sandium_menu_extensions_shortcut);
+             case "new_incognito_tab_menu_id": case "new_incognito_window_menu_id": return s(R.string.sandium_menu_private_tab);
+             case "add_to_group_menu_id": return s(R.string.sandium_menu_group_tab);
+             case "reader_mode_menu_id": return s(R.string.sandium_menu_reader);
+@@ -629,16 +648,15 @@
+     }
+     int preferredHeight(int width, int available) {
+         if (mAllMenu && mDraft == null) {
+-            int libraryRows = (LIBRARY.length + columns() - 1) / columns();
+             // Keep the prior directory row capacity and scroll fallback.
+             // All Menu has no quick-page indicator.
+             int directoryHeight =
+-                    styledHeightWithoutTiles() + (libraryRows + allMenuActionRows()) * tileHeight();
++                    styledHeightWithoutTiles() + (libraryRows() + allMenuActionRows()) * tileHeight();
+             return Math.max(1, Math.min(available, directoryHeight));
+         }
+         // Keep the quick menu and editor envelopes independent of the directory.
+         // Only window/font configuration changes it, never current labels or action count.
+-        int rows = (LIBRARY.length + columns() - 1) / columns()
++        int rows = libraryRows()
+                 + (PAGE_SIZE + columns() - 1) / columns();
+         if (mDraft != null) {
+             int editorRows = mAllMenu ? gridRows(quickKeys().size())
+@@ -818,8 +836,6 @@
+             done.setTextColor(mHeaderActionColor);
+             weighted(heading, done);
+         } else {
+-            int actionWidth = dp(48);
+-            Entry extensions = headerExtension();
+             TextView title = text(s(mAllMenu ? R.string.sandium_menu_all : R.string.sandium_menu_title),
+                     HEADER_TITLE_SP - 1, mTextColor);
+             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+@@ -832,16 +848,10 @@
+             startTitle = title;
+             heading.addView(title, new LinearLayout.LayoutParams(0, headerHeight, 1));
+ 
+-            if (!mReadOnlyPrivateMenu) {
+-                View edit = headerIconButton(
+-                        pencilIcon(), s(R.string.sandium_menu_edit_description),
+-                        "control:" + s(R.string.sandium_menu_edit_description),
+-                        this::beginEditing);
+-                heading.addView(edit, new LinearLayout.LayoutParams(actionWidth, headerHeight));
+-            }
+-            if (extensions != null) {
+-                heading.addView(extensionsHeaderButton(extensions),
+-                        new LinearLayout.LayoutParams(actionWidth, headerHeight));
++            if (mAllMenu && !mReadOnlyPrivateMenu) {
++                heading.addView(editMenuButton(),
++                        new LinearLayout.LayoutParams(
++                                ViewGroup.LayoutParams.WRAP_CONTENT, headerHeight));
+             }
+             heading.addView(new View(getContext()), new LinearLayout.LayoutParams(dp(8), 1));
+         }
+@@ -870,11 +880,12 @@
+         }
+         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+         LinearLayout body = column(); mBody = body; scroll.addView(body);
+-        List<String> libraryKeys = new ArrayList<>();
+-        for (String key : LIBRARY) if (mCatalog.containsKey(key)) libraryKeys.add(key);
+         if (mDraft == null) {
+-            LinearLayout libraryGroup = group(body);
+-            grid(libraryGroup, libraryKeys, false);
++            List<String> shortcuts = libraryKeys();
++            if (!shortcuts.isEmpty()) {
++                LinearLayout libraryGroup = group(body);
++                grid(libraryGroup, shortcuts, false, libraryColumns(), true);
++            }
+         }
+         LinearLayout actionsGroup = group(body);
+         if (mDraft != null) {
+@@ -954,7 +965,11 @@
+     }
+ 
+     private void grid(LinearLayout parent, List<String> keys, boolean available) {
+-        int columns = columns();
++        grid(parent, keys, available, columns(), false);
++    }
++
++    private void grid(LinearLayout parent, List<String> keys, boolean available,
++            int columns, boolean libraryRow) {
+         LinearLayout line = null;
+         for (int i = 0; i < keys.size(); i++) {
+             if (i % columns == 0) { line = row(); parent.addView(line); }
+@@ -999,6 +1014,7 @@
+                 donor = R.drawable.raws_sandium_menu_bookmark_added;
+             }
+             if (donor != 0 && !liveReloadStop) drawable = getContext().getDrawable(donor);
++            if (drawable == null && EXTENSIONS.equals(key)) drawable = puzzleIcon();
+             int level = drawable == null ? 0 : drawable.getLevel();
+             if (drawable != null && drawable.getConstantState() != null) {
+                 drawable = drawable.getConstantState().newDrawable(getResources()).mutate();
+@@ -1030,6 +1046,10 @@
+             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+             if (drawable != null) tile.addView(icon, new LinearLayout.LayoutParams(dp(26), dp(26)));
+             TextView label = tileLabel(tileTitle(key, entry));
++            if (libraryRow) {
++                // Same label box for all five: wrapping cannot shift one glyph off-center.
++                label.setMinLines(2);
++            }
+             addTileLabel(tile, label);
+             tile.setTag("action:" + key); tile.setFocusable(true);
+             boolean placeholder = entry.model.get(AppMenuItemProperties.MENU_ITEM_ID) == 0;
+@@ -1052,7 +1072,8 @@
+             } else {
+                 tile.setEnabled(enabled(entry.model));
+                 if (enabled(entry.model)) tile.setOnClickListener(v -> activate(key, entry.model));
+-                ModelList secondary = entry.model.containsKey(AppMenuItemProperties.ADDITIONAL_ICONS)
++                ModelList secondary = !(libraryRow && EXTENSIONS.equals(key))
++                        && entry.model.containsKey(AppMenuItemProperties.ADDITIONAL_ICONS)
+                         ? entry.model.get(AppMenuItemProperties.ADDITIONAL_ICONS) : null;
+                 if (secondary != null && secondary.size() == 1) {
+                     PropertyModel action = secondary.get(0).model;
+@@ -1120,42 +1141,41 @@
+         if (line != null) for (int i = keys.size() % columns; i != 0 && i < columns; i++) line.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1));
+     }
+ 
+-    private Entry headerExtension() {
++    private Entry eligibleExtensionsShortcut() {
+         Entry entry = mCatalog.get(EXTENSIONS);
+-        // The header is only a presentation of the existing eligible native command.
++        // Keep the same model and permission checks as the former header shortcut.
+         return entry != null && !entry.nativeRow && enabled(entry.model)
+                 && entry.model.containsKey(AppMenuItemProperties.CLICK_HANDLER)
+                 && entry.model.get(AppMenuItemProperties.CLICK_HANDLER) != null ? entry : null;
+     }
+ 
+-    private View extensionsHeaderButton(Entry entry) {
+-        Drawable drawable = entry.model.containsKey(AppMenuItemProperties.ICON)
+-                ? entry.model.get(AppMenuItemProperties.ICON) : null;
+-        if (drawable == null) {
+-            drawable = puzzleIcon();
+-        } else if (drawable.getConstantState() != null) {
+-            drawable = drawable.getConstantState().newDrawable(getResources()).mutate();
+-        }
+-        return headerIconButton(drawable, title(entry), "action:" + EXTENSIONS,
+-                () -> activate(EXTENSIONS, entry.model));
+-    }
+-
+-    private View headerIconButton(Drawable drawable, String label, String tag, Runnable action) {
+-        android.widget.FrameLayout button = new android.widget.FrameLayout(getContext());
+-        ImageView glyph = new ImageView(getContext());
+-        glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+-        glyph.setImageDrawable(drawable);
+-        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(mHeaderIconColor));
+-        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+-        button.addView(glyph, new android.widget.FrameLayout.LayoutParams(
+-                dp(24), dp(24), Gravity.CENTER));
+-        button.setContentDescription(label);
+-        button.setTooltipText(label);
+-        button.setTag(tag);
+-        button.setFocusable(true);
+-        bindPressFeedback(button);
+-        button.setOnClickListener(view -> action.run());
+-        return button;
++    private TextView editMenuButton() {
++        String label = s(R.string.sandium_menu_edit_description);
++        TextView edit = button(label, label, this::beginEditing);
++        edit.setTextColor(mHeaderActionColor);
++        edit.setSingleLine(true);
++        edit.setEllipsize(android.text.TextUtils.TruncateAt.END);
++        edit.setMaxWidth(dp(146));
++        edit.setCompoundDrawablePadding(dp(6));
++        Drawable pencil = pencilIcon();
++        pencil.setBounds(0, 0, dp(16), dp(16));
++        edit.setCompoundDrawablesRelative(pencil, null, null, null);
++
++        GradientDrawable surface = shape(mGroupColor, 18);
++        surface.setStroke(dp(1), mGroupStrokeColor);
++        GradientDrawable pressed = shape(mGroupStrokeColor, 18);
++        pressed.setStroke(dp(1), mHeaderActionColor);
++        android.graphics.drawable.StateListDrawable states =
++                new android.graphics.drawable.StateListDrawable();
++        states.addState(new int[] {android.R.attr.state_pressed}, pressed);
++        GradientDrawable focused = shape(mGroupColor, 18);
++        focused.setStroke(dp(1), mHeaderActionColor);
++        states.addState(new int[] {android.R.attr.state_focused}, focused);
++        states.addState(new int[] {}, surface);
++        edit.setBackground(new android.graphics.drawable.InsetDrawable(states, 0, dp(6), 0, dp(6)));
++        // Inset the visible outline only; keep the original 48dp input target.
++        edit.setPaddingRelative(dp(10), 0, dp(12), 0);
++        return edit;
+     }
+ 
+     private Drawable pencilIcon() {
+@@ -1171,7 +1191,7 @@
+                 canvas.save();
+                 canvas.translate(getBounds().left, getBounds().top);
+                 canvas.scale(getBounds().width() / 24f, getBounds().height() / 24f);
+-                mPaint.setColor(mHeaderIconColor);
++                mPaint.setColor(mHeaderActionColor);
+                 mPaint.setStyle(android.graphics.Paint.Style.STROKE);
+                 mPaint.setStrokeWidth(2.1f);
+                 mPaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+@@ -1220,7 +1240,10 @@
+                 path.cubicTo(14.5f, 17.3f, 9.5f, 17.3f, 9.5f, 21);
+                 path.lineTo(4, 21);
+                 path.close();
+-                mPaint.setColor(mHeaderIconColor);
++                mPaint.setColor(mAccentColor);
++                mPaint.setStyle(android.graphics.Paint.Style.STROKE);
++                mPaint.setStrokeWidth(1.8f);
++                mPaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                 canvas.drawPath(path, mPaint);
+                 canvas.restore();
+             }
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
+--- a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
++++ b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+   <string name="sandium_menu_title">Menu</string>
+-  <string name="sandium_menu_all">All menu</string>
++  <string name="sandium_menu_all">All Menu</string>
+   <string name="sandium_menu_all_description">Show all menu actions</string>
+   <string name="sandium_menu_swipe_up">↑  Swipe up for all actions</string>
+   <string name="sandium_menu_cancel">Cancel</string>
+@@ -9,6 +9,7 @@
+   <string name="sandium_menu_edit">Edit</string>
+   <string name="sandium_menu_done">Done</string>
+   <string name="sandium_menu_save_edits">Save menu edits</string>
++  <string name="sandium_menu_extensions_shortcut">Extensions</string>
+   <string name="sandium_menu_edit_description">Edit menu</string>
+   <string name="sandium_menu_drag_hint">Drag to move · Tap for options</string>
+   <string name="sandium_menu_native">Original controls</string>

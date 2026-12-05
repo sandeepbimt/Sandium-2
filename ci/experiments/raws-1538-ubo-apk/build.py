@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '21069ab2b03f07d41713b7319fbf9c2c15f9cb17'
+PARENT = '265bb9a6dc22fdecb236795bbf2c08aec2022837'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~6^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~7^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~114') != BASE):
+            or git(ROOT,'rev-parse','HEAD~115') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -615,9 +615,9 @@ def compile_apk():
     home_feed.write_text(home_feed_java.replace(old_dimensions, new_dimensions, 1))
     wallpaper.write_bytes(wallpaper_bytes)
     stage_home_status_wallpaper(src)
-    if file_sha(KIT/'sandium-combined-followup.json') != '08aa3671d969c03dd6f3e4faa4e7aef3b46ebfd6a3ee49c972176216b4bd572e':
+    if file_sha(KIT/'sandium-combined-followup.json') != '68c288759bbb796e2ae2e40c11fb684504e3d8219fd6b8d9e148c804308d077f':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.json')
-    if file_sha(KIT/'sandium-combined-followup.patch') != '5745c5b89b38a74c9edd8bd387e9be64b952697250e12a9683e1cb11a45e901f':
+    if file_sha(KIT/'sandium-combined-followup.patch') != '9418b634f2f1e96781a9e01a5f07821427704948bae899a78834482ce678ea52':
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
     stage_sandium_combined_followup(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
