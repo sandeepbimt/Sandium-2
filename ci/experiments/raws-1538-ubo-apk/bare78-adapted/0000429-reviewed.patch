@@ -1,0 +1,45 @@
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
+@@ -832,7 +832,13 @@
+ 
+     @Override
+     public boolean performLongClick() {
+-        boolean handled = super.performLongClick();
++        boolean handled;
++        try {
++            handled = super.performLongClick();
++        } catch (NullPointerException e) {
++            if (!isPlatformSelectionUnavailable(e)) throw e;
++            return false;
++        }
+         if (handled) {
+             mLongPressPerformed = true;
+         }
+@@ -841,11 +847,26 @@
+ 
+     @Override
+     public boolean performLongClick(float x, float y) {
+-        boolean handled = super.performLongClick(x, y);
++        boolean handled;
++        try {
++            handled = super.performLongClick(x, y);
++        } catch (NullPointerException e) {
++            if (!isPlatformSelectionUnavailable(e)) throw e;
++            return false;
++        }
+         if (handled) {
+             mLongPressPerformed = true;
+         }
+         return handled;
++    }
++
++    // Some Android versions can start selection before TextView's editor is ready.
++    // Do not mask NPEs from Sandium/Chromium click listeners or unrelated Android paths.
++    private static boolean isPlatformSelectionUnavailable(NullPointerException e) {
++        StackTraceElement[] stack = e.getStackTrace();
++        if (stack.length == 0) return false;
++        String origin = stack[0].getClassName();
++        return origin.equals("android.widget.Editor") || origin.startsWith("android.widget.Editor$");
+     }
+ 
+     @Override

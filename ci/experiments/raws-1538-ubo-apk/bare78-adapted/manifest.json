@@ -1,0 +1,49 @@
+{
+  "base": "88f3c47431548540e45c3ce444988ad9a4af9cb0",
+  "reviewed_patches": [
+    {
+      "patch": "0000429-reviewed.patch",
+      "sha256": "d16184c5a7311cc467001e78d62355a6c9b64d324c6a32acf47c320908e26527",
+      "paths": {
+        "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java": {
+          "before": "07e776f19430375a7627af244b23ab605186efeef3ab0d9c4be29b2b978417c8",
+          "after": "d1685edbf1c8eb1b0e99d0d7436faa108561d58f5e1093e772685a3af4761ba9"
+        }
+      }
+    },
+    {
+      "patch": "0000152-keyboard-shortcuts.patch",
+      "sha256": "ad70db67d50981f88cd50dee28a45a40e430c43b8aa50ed6804823697f4504c6",
+      "paths": {
+        "chrome/browser/resources/extensions/keyboard_shortcuts.css": {
+          "before": "0a279b5b0f067d3f8f4259235a2ed47f27d8b4ee8c6e501d4817a96d8d049264",
+          "after": "2442945e1bfea1790ba4ea31fd4226a8f2f07bcbe8de279d28ac6470fb022154"
+        }
+      }
+    },
+    {
+      "patch": "lens-review-layout.patch",
+      "sha256": "9012a28667e22db3285dd01b1dab1eca8bd585bb5406e705e4510eb78a2a6e0c",
+      "paths": {
+        "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java": {
+          "before": "1a7d366367eddaf1462f5d0f5b898946f8e187d710ddf6209e5f117af1dd24ed",
+          "after": "f006918354f6a7dbd4797bd7a75008acc4055efe28ce887291638182437c7ac5"
+        },
+        "chrome/android/java/res/values/raws_lens_strings.xml": {
+          "before": "5fc01f5e59c15fad28e381e807187dd82494e6bc0b7673e432190b17be641f66",
+          "after": "97c4ad0d848a2699776fc9615eb25a2fb3596e85921f1e00103bc37a9fbd17e2"
+        }
+      }
+    },
+    {
+      "patch": "0000272-sandium.patch",
+      "sha256": "5a83570d66a80c0d88f0c65615c80e68d38eb1d3c1dada339bd29e8810532bb9",
+      "paths": {
+        "chrome/renderer/chrome_render_frame_observer.cc": {
+          "before": "d72f8a021d69da5c29f7926fe65ab449ecd7a359e3f56c5871e9123a4e35b75b",
+          "after": "02d11af9d673fcde91b06d95e71c114e79017d121c2a7b68569af0da35443d27"
+        }
+      }
+    }
+  ]
+}

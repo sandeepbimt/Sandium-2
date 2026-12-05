@@ -1,0 +1,43 @@
+diff --git a/chrome/browser/resources/extensions/keyboard_shortcuts.css b/chrome/browser/resources/extensions/keyboard_shortcuts.css
+index 075b92d..36cd88f 100644
+--- a/chrome/browser/resources/extensions/keyboard_shortcuts.css
++++ b/chrome/browser/resources/extensions/keyboard_shortcuts.css
+@@ -103,3 +103,38 @@
+   margin-inline-end: 20px;
+   margin-inline-start: 60px;
+ }
++
++/* Stack shortcut controls on narrow screens without changing other manager views. */
++@media (max-width: 599px) {
++  .shortcut-card {
++    box-sizing: border-box;
++    max-width: calc(100% - 24px);
++  }
++
++  .card-controls {
++    margin-inline: 20px;
++  }
++
++  .command-entry {
++    flex-wrap: wrap;
++    gap: 8px var(--cr-section-padding);
++  }
++
++  .command-name {
++    flex: 0 0 100%;
++    margin-inline-end: 0;
++    min-width: 0;
++  }
++
++  .shortcut-input-container,
++  .shortcut-scope-container {
++    margin-inline-end: 0;
++    min-width: 0;
++    max-width: 100%;
++  }
++
++  .shortcut-input-container cr-shortcut-input,
++  .shortcut-scope-container select {
++    max-width: 100%;
++  }
++}

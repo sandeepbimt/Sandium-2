@@ -1,0 +1,23 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1781,14 +1781,18 @@
+     }
+     // Overlay controls are often siblings of the video. Require a nearby
+     // matching player in the input path and an actual geometric overlap.
++    // When only this indirect fallback can identify the target, two matches
++    // are ambiguous (e.g. a nested player or an overlapping feed preview).
++    let overlayVideo = null;
+     for (const candidate of new Set([...videos, ...mediaHints])) {
+       const r = visible(candidate), owner = playerContainer(candidate);
+       if (r && owner && path.includes(owner) && hasMedia(candidate) &&
+           e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) {
+-        return candidate;
++        if (overlayVideo) return null;
++        overlayVideo = candidate;
+       }
+     }
+-    return null;
++    return overlayVideo;
+   }
+   function playerContainer(v) {
+     let parent = v.parentElement;

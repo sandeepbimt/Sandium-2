@@ -18,10 +18,11 @@ from ci_prepare_raws_engine import prepare as stage_engine
 from prepare import prepare as desktop_prepare, OUTPUT, safe_path
 from raw import lock
 import slice_state
+from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'cd90a2632c7d1b7ca1ccd6c4ae831ff0688aeab3'
+PARENT = '88f3c47431548540e45c3ce444988ad9a4af9cb0'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -73,7 +74,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~106') != BASE):
+            or git(ROOT,'rev-parse','HEAD~107') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -161,7 +162,8 @@ def save_completed():
         shutil.rmtree(COMPLETED)
     identity = completed_identity(os.environ['CIRCLE_SHA1'], args)
     identity.update(recipe=RECIPE, patch=PATCH, apk_sha256=receipt['apk_sha256'])
-    slice_state.save(out,COMPLETED,identity,'compiled_apk',WORK)
+    with checkpoint('Archiving the completed build for future runs.'):
+        slice_state.save(out,COMPLETED,identity,'compiled_apk',WORK)
     print('RAWS_COMPLETED_CHECKPOINT_ARCHIVED='+os.environ['CIRCLE_SHA1'],flush=True)
 
 
@@ -268,7 +270,8 @@ def checkpoint_compile_slice(out, target, n, log_name):
     summaries = re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining', log)
     if not summaries or summaries[-1][0] != '0' or int(summaries[-1][1]) <= 0:
         raise ValueError('Cannot prove a clean time limit interruption: '+log_name)
-    slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
+    with checkpoint('The time slice ended cleanly; the next job will resume. No APK yet.'):
+        slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
     print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
 
 
@@ -398,6 +401,8 @@ def compile_apk():
         ('stage_fullscreen_sound.py', '01c2cee230c618c9ba1407dd8f6e6db868f42ec07714d025791ac98358feaeaf'),
         ('stage_fullscreen_live_levels.py', '0de0ebd40f59379bcd49f3c7fd4992cf49224ab1a17317fe480f566a9f17b15f'),
         ('stage_video_seek_sensitivity.py', 'e10b55b5bd2ef3f4f65614a0a5370a2a7a3e0901e71265e5dfab653f7648a245'),
+        ('stage_bare78_adapted.py', '872761ed79e3bd2c9d777e7626e8da5833efa2c458e9c494494567c6444aea55'),
+        ('stage_bare78_external.py', '4d4e12bad18d844c30a2089720417cfaa8ddbf6df8bb11402c4fe7587f8a5407'),
         ('stage_bare78_first_tier.py', 'e2aad9218b33300656436c81f44ddd7f01c769c2bdd204105a67b7fa8aa4ff12'),
         ('stage_bare_phone_fling_default.py', '70d37e414ce395982da740f09eb714cb4f75853886c54974a8c5c9929ce3838d'),
         ('stage_interactive_android_deadline.py', 'e66b6dc1c354325ace133431ca6fb483e1d12747ca98ddbaf837807c8576c34f'),
@@ -443,6 +448,8 @@ def compile_apk():
     from stage_fullscreen_sound import stage as stage_fullscreen_sound
     from stage_fullscreen_live_levels import stage as stage_fullscreen_live_levels
     from stage_video_seek_sensitivity import stage as stage_video_seek_sensitivity
+    from stage_bare78_adapted import stage as stage_bare78_adapted
+    from stage_bare78_external import stage as stage_bare78_external
     from stage_bare78_first_tier import stage as stage_bare78_first_tier
     from stage_bare_phone_fling_default import stage as stage_bare_phone_fling_default
     from stage_interactive_android_deadline import stage as stage_interactive_android_deadline
@@ -497,6 +504,7 @@ def compile_apk():
     stage_bare_phone_fling_default(src)
     stage_interactive_android_deadline(src)
     stage_app_links(src)
+    stage_bare78_external(src)
     stage_autofill(src)
     stage_provider_display(src)
     stage_autofill_provider_activation(src)
@@ -533,6 +541,7 @@ def compile_apk():
     stage_ubo_first_run_ui(src)
     stage_lens_saved_color_reset(src)
     stage_bare78_first_tier(src)
+    stage_bare78_adapted(src)
     pwa_patch = KIT/'raws-m158-pwa-video-lifecycle.patch'
     pwa = safe_path(src, 'chrome/android/java/src/org/chromium/chrome/browser/customtabs/'
                          'BaseCustomTabActivity.java')
@@ -646,7 +655,8 @@ def compile_apk():
     if budget < 120:
         if n == LAST:
             raise ValueError('Insufficient compile budget after verified focused compile')
-        slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
+        with checkpoint('Not enough time for APK packaging; the next job will resume. No APK yet.'):
+            slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
         print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
         return
     result=run_logged(remote_command(out,str(ART/'metrics.json'),'chrome_public_apk',budget),
@@ -681,8 +691,10 @@ def compile_apk():
     }, indent=2)+'\n')
     proof = slice_identity(n)
     proof.update(output_dir=out.as_posix(), args_sha256=hashlib.sha256(args).hexdigest())
-    slice_state.save(out,target,proof,'done',WORK)
+    with checkpoint('Saving the handoff before the APK upload.'):
+        slice_state.save(out,target,proof,'done',WORK)
     staged_apk.replace(APK_ART/APK_NAME)
+    emit('BUILD SUCCEEDED', 'Signed APK verified and ready for CircleCI upload. Device tests not run.', 'success')
 
 
 if __name__ == '__main__':

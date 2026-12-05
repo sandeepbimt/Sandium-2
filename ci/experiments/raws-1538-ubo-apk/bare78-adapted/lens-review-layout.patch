@@ -1,0 +1,195 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java
+@@ -7,9 +7,16 @@
+ import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.res.ColorStateList;
++import android.graphics.Canvas;
+ import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.Path;
+ import android.graphics.Typeface;
+ import android.graphics.drawable.ColorDrawable;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.InsetDrawable;
++import android.graphics.drawable.RippleDrawable;
++import android.text.TextUtils;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.view.Gravity;
+@@ -46,7 +53,9 @@
+         int inset = dp(activity, 16);
+         body.setPaddingRelative(inset, dp(activity, 8), inset, dp(activity, 4));
+         body.setBackgroundResource(R.drawable.raws_frozen_shields_card);
+-        TextView title = label(activity, R.string.raws_shields_correct_colors);
++        TextView title = label(activity, R.string.raws_lens_color_editor_title);
++        title.setSingleLine(true);
++        title.setEllipsize(TextUtils.TruncateAt.END);
+         title.setTextSize(20);
+         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+         title.setTextColor(activity.getColor(R.color.raws_shields_text));
+@@ -57,11 +66,6 @@
+         header.setGravity(Gravity.CENTER_VERTICAL);
+         header.addView(title, new LinearLayout.LayoutParams(
+                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+-        Button pickAgain = button(activity, 0, false, true);
+-        pickAgain.setText("\u2316");
+-        pickAgain.setTextSize(23);
+-        pickAgain.setContentDescription(activity.getString(R.string.raws_lens_pick_color_again));
+-        header.addView(pickAgain, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+         Button cancel = button(activity, 0, false, true);
+         cancel.setText("\u00d7");
+         cancel.setTextSize(23);
+@@ -69,7 +73,10 @@
+         header.addView(cancel, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+         body.addView(header);
+         RawsGlobalShieldSheet.addPickerDivider(body);
+-        var choices = new ModePicker(activity, body, suggestedProperty, darkPage);
++        Button pickAgain = iconButton(activity, Glyph.TARGET,
++                R.string.raws_lens_pick_color_again, false);
++        Button reset = iconButton(activity, Glyph.RESET, R.string.raws_lens_color_reset_short, false);
++        var choices = new ModePicker(activity, body, suggestedProperty, darkPage, pickAgain, reset);
+         TextView feedback = label(activity, R.string.raws_shields_color_preview_failed);
+         feedback.setVisibility(View.GONE);
+         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+@@ -77,8 +84,7 @@
+         LinearLayout actions=new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);
+         Button preview = button(activity, R.string.raws_shields_color_preview, false, false);
+         Button save = button(activity, R.string.raws_shields_color_save, true, false);
+-        Button reset = button(activity, R.string.raws_lens_color_reset_short, false, true);
+-        actions.addView(reset, weightedAction(activity));
++        RawsGlobalShieldSheet.addPickerDivider(body);
+         actions.addView(preview, weightedAction(activity));
+         actions.addView(save, weightedAction(activity));
+         body.addView(actions);
+@@ -137,6 +143,75 @@
+         return params;
+     }
+ 
++    private enum Glyph { CHANGE, TARGET, RESET }
++
++    private static Button iconButton(Activity activity, Glyph glyph, int description,
++            boolean quiet) {
++        final int tint = quiet ? activity.getColor(R.color.raws_shields_secondary)
++                : RawsGlobalShieldSheet.pickerAccent(activity);
++        Button result = new Button(activity) {
++            private final Paint mInk = new Paint(Paint.ANTI_ALIAS_FLAG);
++            private final Path mPencil = new Path();
++
++            @Override
++            protected void onDraw(Canvas canvas) {
++                super.onDraw(canvas);
++                final int save = canvas.save();
++                canvas.translate((getWidth() - dp(activity, 20)) / 2f,
++                        (getHeight() - dp(activity, 20)) / 2f);
++                float scale = dp(activity, 20) / 24f;
++                canvas.scale(scale, scale);
++                mInk.setColor(tint);
++                mInk.setAlpha(isEnabled() ? 255 : 115);
++                mInk.setStyle(Paint.Style.STROKE);
++                mInk.setStrokeWidth(1.8f);
++                mInk.setStrokeCap(Paint.Cap.ROUND);
++                mInk.setStrokeJoin(Paint.Join.ROUND);
++                switch (glyph) {
++                    case CHANGE -> {
++                        mPencil.rewind();
++                        mPencil.moveTo(4, 20);
++                        mPencil.lineTo(5, 15);
++                        mPencil.lineTo(16, 4);
++                        mPencil.lineTo(20, 8);
++                        mPencil.lineTo(9, 19);
++                        mPencil.close();
++                        canvas.drawPath(mPencil, mInk);
++                        canvas.drawLine(13, 7, 17, 11, mInk);
++                    }
++                    case TARGET -> {
++                        canvas.drawCircle(12, 12, 7, mInk);
++                        canvas.drawLine(12, 2, 12, 22, mInk);
++                        canvas.drawLine(2, 12, 22, 12, mInk);
++                    }
++                    case RESET -> {
++                        canvas.drawArc(4, 4, 20, 20, 225, 285, false, mInk);
++                        canvas.drawLine(4, 3, 4, 9, mInk);
++                        canvas.drawLine(4, 9, 10, 9, mInk);
++                    }
++                }
++                canvas.restoreToCount(save);
++            }
++        };
++        RawsGlobalShieldSheet.stylePickerAction(result, false, !quiet);
++        if (quiet) {
++            GradientDrawable fill = new GradientDrawable();
++            fill.setCornerRadius(dp(activity, 8));
++            fill.setColor((tint & 0x00ffffff) | 0x16000000);
++            result.setBackgroundTintList(null);
++            result.setBackground(new RippleDrawable(
++                    ColorStateList.valueOf((tint & 0x00ffffff) | 0x26000000),
++                    new InsetDrawable(fill, dp(activity, 7)), null));
++        }
++        result.setContentDescription(activity.getString(description));
++        result.setTooltipText(activity.getString(description));
++        return result;
++    }
++
++    private static LinearLayout.LayoutParams iconSize(Activity activity) {
++        return new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48));
++    }
++
+     /** A suggested one-of-three choice. Changing it never changes the page. */
+     private static final class ModePicker {
+         private static final int OFF_WHITE = 0xf4f0e8;
+@@ -150,7 +225,8 @@
+         private int mProperty;
+         private @Nullable AlertDialog mDropdown;
+ 
+-        ModePicker(Activity activity, LinearLayout body, int suggestion, boolean darkPage) {
++        ModePicker(Activity activity, LinearLayout body, int suggestion, boolean darkPage,
++                Button retarget, Button reset) {
+             mActivity = activity;
+             mProperty = suggestion;
+             mRgb = darkPage ? OFF_WHITE : CHARCOAL;
+@@ -169,12 +245,30 @@
+             mValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+             mValue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+             summary.addView(mState);
+-            summary.addView(mValue);
++            final int actionWidth = dp(activity, 48);
++            var valueRow = new LinearLayout(activity) {
++                @Override
++                protected void onMeasure(int widthSpec, int heightSpec) {
++                    int limit = MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED
++                            ? Integer.MAX_VALUE
++                            : Math.max(0, MeasureSpec.getSize(widthSpec) - actionWidth);
++                    if (mValue.getMaxWidth() != limit) mValue.setMaxWidth(limit);
++                    super.onMeasure(widthSpec, heightSpec);
++                }
++            };
++            valueRow.setGravity(Gravity.CENTER_VERTICAL);
++            mValue.setSingleLine(true);
++            mValue.setEllipsize(TextUtils.TruncateAt.END);
++            valueRow.addView(mValue);
++            mChange = iconButton(activity, Glyph.CHANGE, R.string.raws_lens_color_change, true);
++            mChange.setOnClickListener(view -> showDropdown());
++            valueRow.addView(mChange, iconSize(activity));
++            summary.addView(valueRow, new LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+             row.addView(summary, new LinearLayout.LayoutParams(
+                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+-            mChange = button(activity, R.string.raws_lens_color_change, false, true);
+-            mChange.setOnClickListener(view -> showDropdown());
+-            row.addView(mChange);
++            row.addView(retarget, iconSize(activity));
++            row.addView(reset, iconSize(activity));
+             body.addView(row, new LinearLayout.LayoutParams(
+                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+         }
+diff --git a/chrome/android/java/res/values/raws_lens_strings.xml b/chrome/android/java/res/values/raws_lens_strings.xml
+--- a/chrome/android/java/res/values/raws_lens_strings.xml
++++ b/chrome/android/java/res/values/raws_lens_strings.xml
+@@ -47,4 +47,5 @@
+     <string name="raws_lens_color_reset_message">Remove saved color corrections for %1$s?</string>
+     <string name="raws_lens_color_reset_confirm">Reset corrections</string>
+     <string name="raws_lens_color_reset_unavailable">Could not reset site corrections</string>
++    <string name="raws_lens_color_editor_title">Correct element color</string>
+ </resources>

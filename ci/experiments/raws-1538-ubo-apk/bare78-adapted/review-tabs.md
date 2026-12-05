@@ -1,0 +1,21 @@
+# Bare78 tab and transition review against Sandium #1679
+
+Sandium exact checkout `88f3c47431548540e45c3ce444988ad9a4af9cb0`; Chromium pin 52bdd21723d5db0c9ab11716d38feac74828cf84; Bare v2.0.10. None of these eight mixed donor patches is suitable for the next APK from current evidence. No app patch produced and no CircleCI run started.
+
+| ID | Disposition | Evidence / precise reason |
+|---|---|---|
+| 197 | Exclude | Its apparent new-tab seam fix paints over the old toolbar line and changes all non-custom-tab textbox colors, NTP search visibility, toolbar separators and semantic palette. Sandium intentionally preserves a thin toolbar edge and its own NTP controls; this is not scoped to either direction of the normal Home/Hub transition. |
+| 204 | Exclude | Replaces live toolbar presentation with a hand-built row/search pill and two bitmap side crops during foreground new-tab glide; separately forces an unconditional non-card Hub path. Sandium's Hub must retain its existing transition and live native Home controls, including Glide-Up and URL behavior. |
+| 209 | Exclude | Observes web background and uses it as status-bar fallback for non-native pages; modifies the exact surface Sandeep asked to leave alone. It does not extend Home wallpaper under status icons. |
+| 219 | Already no-op for color; do not import | Bare turns 209's new web fallback off using `USE_PAGE_BACKGROUND = false`; that cancels the color change, not the added web background observer. Sandium should preserve existing status-bar ownership, not add disabled logic or an extra callback. |
+| 231 | Hold unless focused-keyboard regression | Retains the last chin height during omnibox focus/IME, requiring a new observer and factory overload, and alters chin layer visibility. It shares `EdgeToEdgeBottomChinMediator` with shipped #250, and can retain an overlay through changed/consumed insets. #1679 passed the user's toolbar/keyboard flow with #213/#250; no current failing case establishes benefit. |
+| 236 | Hold; isolated donor-only foreground animation path | Clips the donor foreground new-tab glide when the keyboard raises the bar. The stock host fixture lacks this Bare animation path and no exact #1679 kit patch names that host; not evidence of a fix for switching to/from an existing Home tab. Old support listens on the moving bar's tree and removes using a fresh observer on detach; lifecycle must be redesigned if independently reproduced. |
+| 252 | Hold; same donor path | Uses the inner visible `bottom_container_slot` instead of its outer container in Bare's `pageBottom`; it depends on donor foreground-glide geometry, not Sandium Hub's native Home backing. Do not import prerequisite layout code merely to get this adjustment. |
+| 363 | Exclude | Introduces Bare minimal-layout color overrides in toolbar provider, status and navigation bars on all tabbed web/native screens. Violates webpage status-bar preservation; forced palette competes with Sandium Hub and controls owners. |
+
+## Useful regression checks for future evidence
+
+- For the grey strip, repeat Home→existing tab switcher→same Home, separately from creating a new tab from webpage or Hub. Keep screenshot/video or frame timings for the first mismatch. Compare real `control_container` visibility to the compositor/tab-scene backing, not the Android status bar.
+- #1679 already installs `stage_native_home_hub_scene`, `stage_native_home_hub_flat_owner`, and `stage_native_home_hub_live_owner_1671`; the last deliberately suppresses the stock fake bottom-controls surrogate only for eligible regular Home zoom animations while keeping real controls and excluding top-toolbar, Incognito and EXPAND_NEW_TAB. Preserve their contracts. If a seam is reproducible, inspect that narrower path before adopting donor code.
+- For a reproducible keyboard chin issue, compare actual gesture navigation vs 3-button navigation if available, keyboard show/hide and rotation, regular and Incognito, and unfocused/native Home; observe current inset vs retained inset with real offset tags. No code rework until a failing target makes the benefit measurable.
+- Home wallpaper transparency is a separate Home-only scope; never derive it from 209/219/363.

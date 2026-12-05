@@ -1,0 +1,12 @@
+# Bare78 external app prompts, exact #1679 comparison
+
+| ID | Decision | Why |
+|---|---|---|
+| 105 | Already present | SandiumAppLinkDialog.continueInBrowser marks the current RedirectHandler chain before resuming. Preserve it. |
+| 107 | Partly covered; hold remainder | Sandium already subjects eligible renderer-issued intent wrappers with accepted browser fallback URLs to its tab policy. Do not reclassify wrapped HTTPS without fallback or introduce synthetic browser navigations until captured cases and PWA/CCT/chooser/Incognito regressions are tested. Special schemes and Android trust checks remain as-is. |
+| 122 | Already present | In Ask First candidate path, missing Activity, invalid tab, or empty URL returns NO_OVERRIDE with external-fallback launch disabled. No prompt means no app launch on that path. |
+| 238 | Adapt one narrow behavior; reject wholesale port | Avoid reloading the exact committed HTTP(S) fallback after explicit Stay on a page-issued intent without a fresh gesture. At callback, ChromeTabbedActivity scope, valid tab, exact GURL equality including query/fragment, and current committed WebContents are required. Keep ordinary URL and explicit-tap fallback, launcher sanitization, Ask First dialog, WebAPK/PWA and CCT behaviors. Do not import broad unconfirmed-launch hooks, delayed Open anyway closures, 10s window or Play Store exceptions. |
+
+Apply stage_bare78_external.stage(src) after the exact current stage_app_links(src) call. Three existing Java source paths are strict SHA-256 checked before/after. Input reconstruction from exact upstream Chromium 52bdd21723d5db0c9ab11716d38feac74828cf84 + exact integrated stage_open_links.py at Sandium 88f3c47431548540e45c3ce444988ad9a4af9cb0 (SHA 4ac9390347ac5717185dd104bc90f52872c26fd4c13e9fedaaf34137f5d5dd82), only known #1679 production recipe transform touching these files. Replay tests pass; compile and Android behavior unverified.
+
+Acceptance fixture: use an OEM test app and test HTTPS pages. Cover automatic eligible intent wrapper with identical fallback, then explicit Stay (no reload, no app), a different fallback (normal browser resume), real tap (unchanged), later new tap (still asks), explicit Open (unchanged), and existing Follow Android, Stay mode, PWA/CCT/Incognito/Android chooser (unchanged). Never infer all automatic intents can be detected; platform gesture attribution can carry across a page-issued hop, and this guard intentionally leaves such paths alone.
