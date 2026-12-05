@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '296a487030cf713dbbed11f55d000fa20d1f487c'
+PARENT = 'bebdf1c2acb771e7de42559070cb0e4ff956e03d'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~10^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~11^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~118') != BASE):
+            or git(ROOT,'rev-parse','HEAD~119') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -667,9 +667,9 @@ def compile_apk():
     from stage_repick_label import transform as add_repick_label
     lens_strings = safe_path(src, 'chrome/android/java/res/values/raws_lens_strings.xml')
     lens_strings.write_text(add_repick_label(lens_strings.read_text()))
-    if file_sha(KIT/'sandium_classic_final/classic-final.patch') != 'b9e4aef11df8d423ae977fcc3d062d0ea22668e24252fabba94bbd5462149781':
+    if file_sha(KIT/'sandium_classic_final/classic-final.patch') != '115db649ddc6da0fb30e2d77004c4f53add279fb52c87dcc369ffee11dd61c6d':
         raise ValueError('Wrong reviewed Classic-removal input: classic-final.patch')
-    if file_sha(KIT/'sandium_classic_final/manifest.json') != '85d3e7cc8cffa47b472634403235b162b1c5f6571d1aef8f74abc280ed654769':
+    if file_sha(KIT/'sandium_classic_final/manifest.json') != '4f8b38fc2317f7db550d4094b21c09d7b121a524ad9e5283f45ed5141a96e1ae':
         raise ValueError('Wrong reviewed Classic-removal input: manifest.json')
     if file_sha(KIT/'sandium_classic_final/apply_reviewed_patch.py') != 'cdd18a9a95478e0551101d182f9975a05dec5f071bb6e9712b36fa60041d763b':
         raise ValueError('Wrong reviewed Classic-removal input: apply_reviewed_patch.py')

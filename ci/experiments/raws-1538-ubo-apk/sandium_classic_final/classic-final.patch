@@ -1,3 +1,4 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 @@ -167,10 +167,8 @@
@@ -211,6 +212,7 @@
                  wrappedSelector,
                  mLayoutStateProviderSupplier);
      }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 @@ -70,7 +70,9 @@
@@ -308,6 +310,7 @@
                  })
                  .show();
      }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
 @@ -237,11 +237,26 @@
@@ -337,6 +340,7 @@
              if (TabSwitcherUtils.isGridTabSwitcherDisabled()) {
                  throw new IllegalStateException(
                          "Hub should not be shown when Grid Tab Switcher is disabled.");
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
 @@ -152,7 +152,12 @@
@@ -353,6 +357,7 @@
              } else {
                  super.tabClosed(id, nextId, incognito, tabRemoved);
              }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 @@ -90,6 +90,7 @@

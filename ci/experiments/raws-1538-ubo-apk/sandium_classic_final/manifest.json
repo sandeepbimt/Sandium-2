@@ -4,7 +4,7 @@
   "production_inputs": [
     "TabbedRootUiCoordinator.java"
   ],
-  "sha256": "b9e4aef11df8d423ae977fcc3d062d0ea22668e24252fabba94bbd5462149781",
+  "sha256": "115db649ddc6da0fb30e2d77004c4f53add279fb52c87dcc369ffee11dd61c6d",
   "files": {
     "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
       "before_sha256": "64fe318df4937e73dffbb8dd584f67be47c66d147b2bfe305d5922cbb4cee5e4",
