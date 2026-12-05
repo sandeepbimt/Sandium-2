@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'c0f82cdfd139a0cc726842b28ec5eb52edb426cd'
+PARENT = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
 RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05d5b4'
@@ -63,6 +63,26 @@ def git(cwd, *args):
     return subprocess.check_output(['git', '-C', str(cwd), *args], text=True).strip()
 
 
+def stage_sandium_combined_followup(src):
+    manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
+    if manifest.get('base') != PARENT or manifest.get('tree') != git(ROOT,'rev-parse','HEAD^{tree}'):
+        raise ValueError('Wrong reviewed Sandium combined parent tree')
+    patch = KIT/'sandium-combined-followup.patch'
+    if file_sha(patch) != manifest.get('sha256'):
+        raise ValueError('Wrong reviewed Sandium combined patch')
+    for name,pins in manifest['paths'].items():
+        path = safe_path(src,name)
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError('Unexpected Sandium combined input kind: '+name)
+        if (file_sha(path) if path.is_file() else None) != pins['before']:
+            raise ValueError('Sandium combined preimage drift: '+name)
+    git(src,'apply','--check','--whitespace=error',str(patch))
+    git(src,'apply','--whitespace=error',str(patch))
+    for name,pins in manifest['paths'].items():
+        if file_sha(safe_path(src,name)) != pins['after']:
+            raise ValueError('Sandium combined postimage drift: '+name)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -74,7 +94,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~108') != BASE):
+            or git(ROOT,'rev-parse','HEAD~109') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -586,6 +606,11 @@ def compile_apk():
     home_feed.write_text(home_feed_java.replace(old_dimensions, new_dimensions, 1))
     wallpaper.write_bytes(wallpaper_bytes)
     stage_home_status_wallpaper(src)
+    if file_sha(KIT/'sandium-combined-followup.json') != '4b35b9b45223eaad2dc1b086c7b4452018d203919b7bfd3c790d7b7afd044df5':
+        raise ValueError('Mismatched successor CI file: sandium-combined-followup.json')
+    if file_sha(KIT/'sandium-combined-followup.patch') != 'a08e13f54221663f8a8ad1224712462611b7782dfafd587709fdc024b34fbb3b':
+        raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
+    stage_sandium_combined_followup(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
