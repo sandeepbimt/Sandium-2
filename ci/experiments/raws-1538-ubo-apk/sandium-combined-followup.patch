@@ -5688,14 +5688,14 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.cc b/thi
 -  Invalidate(element);
 -  return true;
 -}
-+  const BatchChoice choice{&element, property, rgb};
++  const BatchChoice choice{WrapPersistent(&element), property, rgb};
 +  return ApplyBatch(base::span_from_ref(choice), /*preview=*/true);
 +}
 +
  bool SandiumElementColors::Commit(Element& element, int property, uint32_t rgb,
                                    bool allow_on_light) {
 -  if (!Valid(property, rgb) || !CanCorrect(element)) return false;
-+  const BatchChoice choice{&element, property, rgb};
++  const BatchChoice choice{WrapPersistent(&element), property, rgb};
 +  if (!CanApplyBatch(base::span_from_ref(choice), /*preview=*/false)) return false;
    Prune();
 -  Entry* entry = nullptr;
@@ -5786,7 +5786,7 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.cc b/thi
 diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.h b/third_party/blink/renderer/core/dom/sandium_element_colors.h
 --- a/third_party/blink/renderer/core/dom/sandium_element_colors.h
 +++ b/third_party/blink/renderer/core/dom/sandium_element_colors.h
-@@ -4,6 +4,7 @@
+@@ -4,10 +4,12 @@
  
  #include <cstdint>
  #include <optional>
@@ -5794,22 +5794,27 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.h b/thir
  #include "base/functional/callback_forward.h"
  #include "third_party/blink/renderer/core/core_export.h"
  #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
-@@ -25,6 +26,14 @@
+ #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/persistent.h"
+ #include "third_party/blink/renderer/platform/supplementable.h"
+ 
+ namespace blink {
+@@ -25,6 +27,14 @@
    static SandiumElementColors& From(Document&);
    static SandiumElementColors* GetIfExists(Document&);
    explicit SandiumElementColors(Document&);
 +  struct BatchChoice {
-+    Member<Element> element;
++    // Root each exact target only for this synchronous batch, including during GC.
++    Persistent<Element> element;
 +    int property;
 +    uint32_t rgb;
-+    void Trace(Visitor* visitor) const { visitor->Trace(element); }
 +  };
 +  bool CanApplyBatch(base::span<const BatchChoice> choices, bool preview) const;
 +  bool ApplyBatch(base::span<const BatchChoice> choices, bool preview);
    bool Preview(Element&, int property, uint32_t rgb);
    bool CanCorrect(const Element&) const;
    bool Commit(Element&, int property, uint32_t rgb, bool allow_on_light = false);
-@@ -57,8 +66,10 @@
+@@ -57,8 +67,10 @@
    static void Invalidate(Element&);
    static bool ApplyEntry(const Entry&, ComputedStyleBuilder&, bool force_dark);
    void Prune();
@@ -5824,7 +5829,15 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.h b/thir
 diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_party/blink/renderer/core/exported/web_element.cc
 --- a/third_party/blink/renderer/core/exported/web_element.cc
 +++ b/third_party/blink/renderer/core/exported/web_element.cc
-@@ -1074,6 +1074,28 @@
+@@ -31,6 +31,7 @@
+ #include "third_party/blink/public/web/web_element.h"
+ #include "third_party/blink/renderer/core/dom/sandium_element_colors.h"
+ 
++#include <array>
+ #include <optional>
+ 
+ #include "base/functional/callback_helpers.h"
+@@ -1074,6 +1075,28 @@
    return SandiumElementColors::From(element->GetDocument()).CanCorrect(*element);
  }
  
@@ -5837,15 +5850,15 @@ diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_par
 +  auto* first = static_cast<Element*>(choices.front().target);
 +  if (!first) return false;
 +  auto& colors = SandiumElementColors::From(first->GetDocument());
-+  HeapVector<SandiumElementColors::BatchChoice> batch;
-+  batch.reserve(choices.size());
-+  for (const auto& choice : choices) {
++  std::array<SandiumElementColors::BatchChoice, 8> batch{};
++  auto batch_span = base::span(batch).first(choices.size());
++  for (size_t index = 0; index < choices.size(); ++index) {
++    const auto& choice = choices[index];
 +    if (choice.target.IsNull()) return false;
-+    batch.push_back(SandiumElementColors::BatchChoice{
-+        static_cast<Element*>(choice.target), choice.property, choice.rgb});
++    batch_span[index] = {
++        WrapPersistent(static_cast<Element*>(choice.target)),
++        choice.property, choice.rgb};
 +  }
-+  const base::span<const SandiumElementColors::BatchChoice> batch_span(batch.data(),
-+                                                                       batch.size());
 +  return validate_only ? colors.CanApplyBatch(batch_span, preview)
 +                       : colors.ApplyBatch(batch_span, preview);
 +}
