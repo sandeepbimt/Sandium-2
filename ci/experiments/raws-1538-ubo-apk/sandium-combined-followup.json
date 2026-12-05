@@ -202,19 +202,19 @@
       "before": "0b3bc5aa02e54a8e5612611f507579f55c8e29bda5bac2f0c085c2b793cf4c21"
     },
     "third_party/blink/renderer/core/dom/sandium_element_colors.cc": {
-      "after": "9b13355a742eb3bb758e7ab6f5090531ce756416fef03c213b11d7f50f94df9a",
+      "after": "13d7bbf77e26db62ed5c37e824a4f8d1eb7533956741d5951e99e41e072070b9",
       "before": "dfc8931611cbf892f6796da8fea6a26161f9d08ee6a5c335d9ff1ba237b400a7"
     },
     "third_party/blink/renderer/core/dom/sandium_element_colors.h": {
-      "after": "c9f6e4dc5a17270b127fec82ac329e59594d6c475d1918a45c4193f3135855f2",
+      "after": "cda139f768bb36eb1d7ae50cb1989953cf1cbacc0aa60a414bf6b6f829df2e2d",
       "before": "2a6247fbcb572693c7533cb1953a7c694bc8fc945c70137746937fd4fe3e2546"
     },
     "third_party/blink/renderer/core/exported/web_element.cc": {
-      "after": "5511c96a6f73389add244e3b03112cd450f660061b66c12c8f12499729606d87",
+      "after": "f8747bd4e3dbc101421051efc8f1236502878f1a0d01ee07386fee05d1960168",
       "before": "c2dd8de11b19c1c4cf142292502b75e67d60947a227f13159a690a1eedabf03e"
     }
   },
-  "sha256": "a52c22221a0ea8cdfc5c86c01c6a746b97b45e091428378f01fced7dc153fa58",
+  "sha256": "11108b81b5577c3dfc32a43b9a9b2a46901af8eaca2038e82f8d0beb5d62a7c3",
   "tree": "fcbc1f5e736b85ddb8adc83f2cc90f2234761e59",
   "welcome": "single"
 }

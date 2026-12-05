@@ -5647,11 +5647,11 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.cc b/thi
 +    if (!choice.element || !Valid(choice.property, choice.rgb) ||
 +        !CanCorrect(*choice.element)) return false;
 +    for (size_t previous = 0; previous < index; ++previous) {
-+      if (choices[previous].element == choice.element) return false;
++      if (choices[previous].element.Get() == choice.element.Get()) return false;
 +    }
 +    bool new_target = true;
 +    for (const auto& entry : saved_) {
-+      if (entry->element == choice.element) { new_target = false; break; }
++      if (entry->element.Get() == choice.element.Get()) { new_target = false; break; }
 +    }
 +    if (new_target) ++existing;
 +  }
@@ -5665,7 +5665,7 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.cc b/thi
 +  CancelPreview();
 +  for (const auto& choice : choices) {
 +    if (preview) {
-+      auto* entry = MakeGarbageCollected<Entry>(choice.element);
++      auto* entry = MakeGarbageCollected<Entry>(choice.element.Get());
 +      SetEntry(*entry, choice.property, choice.rgb, /*allow_on_light=*/true);
 +      preview_.push_back(entry);
 +      Invalidate(*choice.element);
@@ -5794,21 +5794,22 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.h b/thir
  #include "base/functional/callback_forward.h"
  #include "third_party/blink/renderer/core/core_export.h"
  #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
-@@ -25,6 +26,13 @@
+@@ -25,6 +26,14 @@
    static SandiumElementColors& From(Document&);
    static SandiumElementColors* GetIfExists(Document&);
    explicit SandiumElementColors(Document&);
 +  struct BatchChoice {
-+    Element* element;
++    Member<Element> element;
 +    int property;
 +    uint32_t rgb;
++    void Trace(Visitor* visitor) const { visitor->Trace(element); }
 +  };
 +  bool CanApplyBatch(base::span<const BatchChoice> choices, bool preview) const;
 +  bool ApplyBatch(base::span<const BatchChoice> choices, bool preview);
    bool Preview(Element&, int property, uint32_t rgb);
    bool CanCorrect(const Element&) const;
    bool Commit(Element&, int property, uint32_t rgb, bool allow_on_light = false);
-@@ -57,8 +65,10 @@
+@@ -57,8 +66,10 @@
    static void Invalidate(Element&);
    static bool ApplyEntry(const Entry&, ComputedStyleBuilder&, bool force_dark);
    void Prune();
@@ -5823,7 +5824,7 @@ diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.h b/thir
 diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_party/blink/renderer/core/exported/web_element.cc
 --- a/third_party/blink/renderer/core/exported/web_element.cc
 +++ b/third_party/blink/renderer/core/exported/web_element.cc
-@@ -1074,6 +1074,25 @@
+@@ -1074,6 +1074,28 @@
    return SandiumElementColors::From(element->GetDocument()).CanCorrect(*element);
  }
  
@@ -5836,14 +5837,17 @@ diff --git a/third_party/blink/renderer/core/exported/web_element.cc b/third_par
 +  auto* first = static_cast<Element*>(choices.front().target);
 +  if (!first) return false;
 +  auto& colors = SandiumElementColors::From(first->GetDocument());
-+  std::vector<SandiumElementColors::BatchChoice> batch;
++  HeapVector<SandiumElementColors::BatchChoice> batch;
 +  batch.reserve(choices.size());
 +  for (const auto& choice : choices) {
 +    if (choice.target.IsNull()) return false;
-+    batch.push_back({static_cast<Element*>(choice.target), choice.property, choice.rgb});
++    batch.push_back(SandiumElementColors::BatchChoice{
++        static_cast<Element*>(choice.target), choice.property, choice.rgb});
 +  }
-+  return validate_only ? colors.CanApplyBatch(batch, preview)
-+                       : colors.ApplyBatch(batch, preview);
++  const base::span<const SandiumElementColors::BatchChoice> batch_span(batch.data(),
++                                                                       batch.size());
++  return validate_only ? colors.CanApplyBatch(batch_span, preview)
++                       : colors.ApplyBatch(batch_span, preview);
 +}
 +
  bool WebElement::SandiumPreviewColor(int property, unsigned rgb) {
