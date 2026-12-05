@@ -1,0 +1,444 @@
+diff --git a/ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/layout/EdgeToEdgeBaseLayout.java b/ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/layout/EdgeToEdgeBaseLayout.java
+--- a/ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/layout/EdgeToEdgeBaseLayout.java
++++ b/ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/layout/EdgeToEdgeBaseLayout.java
+@@ -12,6 +12,7 @@
+ import android.graphics.PorterDuffXfermode;
+ import android.graphics.Rect;
+ import android.util.AttributeSet;
++import android.view.View;
+ import android.widget.FrameLayout;
+ 
+ import androidx.annotation.ColorInt;
+@@ -36,6 +37,18 @@
+  */
+ @NullMarked
+ public class EdgeToEdgeBaseLayout extends FrameLayout {
++    /** Optional local painter for the status inset after its normal color is set. */
++    public interface StatusInsetBackdrop {
++        void draw(Canvas canvas, View host);
++    }
++
++    private @Nullable StatusInsetBackdrop mStatusInsetBackdrop;
++
++    public void setStatusInsetBackdrop(@Nullable StatusInsetBackdrop backdrop) {
++        mStatusInsetBackdrop = backdrop;
++        invalidate();
++    }
++
+     private static final String TAG = "EdgeToEdgeBaseLayout";
+     private static final int DEFAULT_NAV_BAR_DIVIDER_SIZE = 1;
+     private static final int DISPLAY_CUTOUT_PAINT_COLOR = Color.BLACK;
+@@ -86,6 +99,16 @@
+     public void onDraw(Canvas canvas) {
+         // Draw colors over its padding.
+         colorRectOnDraw(canvas, mStatusBarRect, mStatusBarPaint);
++        var backdrop = mStatusInsetBackdrop;
++        if (backdrop != null && !mStatusBarRect.isEmpty()) {
++            int count = canvas.save();
++            try {
++                canvas.clipRect(mStatusBarRect);
++                backdrop.draw(canvas, this);
++            } finally {
++                canvas.restoreToCount(count);
++            }
++        }
+         // Reuse the status bar color for the caption bar color.
+         colorRectOnDraw(canvas, mCaptionBarRect, mStatusBarPaint);
+         colorRectOnDraw(canvas, mNavBarRect, mNavBarPaint);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java b/chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java
+@@ -8,6 +8,7 @@
+ import android.app.ActivityManager;
+ import android.content.Context;
+ import android.graphics.Bitmap;
++import android.graphics.Canvas;
+ import android.graphics.Color;
+ import android.os.Build;
+ import android.view.View;
+@@ -60,6 +61,7 @@
+ import org.chromium.ui.UiUtils;
+ import org.chromium.ui.base.WindowAndroid;
+ import org.chromium.ui.edge_to_edge.EdgeToEdgeSystemBarColorHelper;
++import org.chromium.ui.edge_to_edge.layout.EdgeToEdgeBaseLayout;
+ import org.chromium.ui.util.ColorUtils;
+ 
+ import java.util.Map;
+@@ -130,6 +132,9 @@
+     private final Callback<TabModel> mCurrentTabModelObserver;
+     private final TopUiThemeColorProvider mTopUiThemeColor;
+     private final EdgeToEdgeSystemBarColorHelper mEdgeToEdgeSystemBarColorHelper;
++    private @Nullable EdgeToEdgeBaseLayout mRawSStatusInsetHost;
++    private final EdgeToEdgeBaseLayout.StatusInsetBackdrop mRawSStatusInsetBackdrop =
++            this::drawRawSHomeStatusInset;
+     private final BrowserControlsStateProvider mBrowserControlsStateProvider;
+     private final @ColorInt int mStandardDefaultThemeColor;
+     private final @ColorInt int mIncognitoDefaultThemeColor;
+@@ -407,6 +412,10 @@
+     @Override
+     @SuppressWarnings("NullAway")
+     public void onDestroy() {
++        if (mRawSStatusInsetHost != null) {
++            mRawSStatusInsetHost.setStatusInsetBackdrop(null);
++            mRawSStatusInsetHost = null;
++        }
+         mStatusBarColorTabObserver.destroy();
+         if (mLayoutStateProvider != null) {
+             mLayoutStateProvider.removeObserver(mLayoutStateObserver);
+@@ -532,8 +541,50 @@
+         }
+     }
+ 
++    // Only paint where the existing edge-to-edge activity already owns this inset.
++    // Never change window flags or the status/nav control geometry to get there.
++    public boolean canDrawRawSHomeStatusInset(NewTabPage page) {
++        Tab tab = mCurrentTab;
++        return mRawSStatusInsetHost != null && tab != null
++                && tab.getNativePage() == page
++                && !mIsTablet && !mIsOmniboxFocused
++                && Color.alpha(mScrimColor) == 0 && Color.alpha(mOverviewColorSupplier.get()) == 0
++                && mStatusIndicatorColor == UNDEFINED_STATUS_BAR_COLOR
++                && mStatusBarColorProvider.getBaseStatusBarColor(tab) == UNDEFINED_STATUS_BAR_COLOR
++                && NewTabPage.isRawSHomeMenu(mActivity, tab)
++                && mLayoutStateProvider != null
++                && mLayoutStateProvider.isLayoutVisible(LayoutType.BROWSING)
++                && !mLayoutStateProvider.isLayoutVisible(LayoutType.HUB);
++    }
++
++    private void drawRawSHomeStatusInset(Canvas canvas, View host) {
++        Tab tab = mCurrentTab;
++        if (tab != null && tab.getNativePage() instanceof NewTabPage page
++                && canDrawRawSHomeStatusInset(page)) {
++            page.drawRawSHomeStatusInset(canvas, host);
++        }
++    }
++
++    private void updateRawSStatusInsetHost() {
++        EdgeToEdgeBaseLayout previous = mRawSStatusInsetHost;
++        mRawSStatusInsetHost = mActivity instanceof ChromeTabbedActivity activity
++                        && mEdgeToEdgeSystemBarColorHelper.canSetStatusBarColor()
++                        && activity.getContentView() instanceof EdgeToEdgeBaseLayout host
++                ? host : null;
++        if (previous != null && previous != mRawSStatusInsetHost) {
++            previous.setStatusInsetBackdrop(null);
++        }
++        if (mRawSStatusInsetHost != null) {
++            Tab tab = mCurrentTab;
++            boolean draw = tab != null && tab.getNativePage() instanceof NewTabPage page
++                    && canDrawRawSHomeStatusInset(page);
++            mRawSStatusInsetHost.setStatusInsetBackdrop(draw ? mRawSStatusInsetBackdrop : null);
++        }
++    }
++
+     /** Calculate and update the status bar's color. */
+     public void updateStatusBarColor() {
++        updateRawSStatusInsetHost();
+         @ColorInt int statusBarColor = calculateFinalStatusBarColor();
+         boolean rawTabbedStatus = mActivity instanceof ChromeTabbedActivity;
+         if (rawTabbedStatus) statusBarColor = rawsOpaqueStatusColor(statusBarColor);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+@@ -712,6 +712,7 @@
+                     /* wallpaperIncludesBrand= */ false,
+                     this::updateRawSHomeStatusBarColor,
+                     work -> RawSFastLane.postOptional(windowAndroid, work));
++            coordinator.setRawSHomeStatusInsetEligible(this::canDrawRawSHomeStatusInset);
+             coordinator.setRawSHomePaddingHooks(
+                     this::isRawSHomePaddingSampleReady, this::updateRawSHomePaddingColor);
+         }
+@@ -1491,6 +1492,22 @@
+         }
+     }
+ 
++    private boolean canDrawRawSHomeStatusInset() {
++        if (!ownsRawSHomePadding() || !(mActivity instanceof ChromeTabbedActivity activity)) {
++            return false;
++        }
++        var toolbar = activity.getToolbarManager();
++        return toolbar != null
++                && toolbar.getStatusBarColorController().canDrawRawSHomeStatusInset(this);
++    }
++
++    public void drawRawSHomeStatusInset(Canvas canvas, View host) {
++        if (canDrawRawSHomeStatusInset()
++                && mFeedSurfaceProvider instanceof FeedSurfaceCoordinator coordinator) {
++            coordinator.drawRawSHomeStatusInset(canvas, host);
++        }
++    }
++
+     /** Provides the paint color of the active regular Home to the existing status bar owner. */
+     public @ColorInt int getRawSHomeStatusBarColor(@ColorInt int nativeColor) {
+         return mFeedSurfaceProvider instanceof FeedSurfaceCoordinator coordinator
+diff --git a/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/theme/NtpBackgroundImageLayout.java b/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/theme/NtpBackgroundImageLayout.java
+--- a/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/theme/NtpBackgroundImageLayout.java
++++ b/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/theme/NtpBackgroundImageLayout.java
+@@ -8,6 +8,7 @@
+ 
+ import android.content.Context;
+ import android.graphics.Bitmap;
++import android.graphics.Canvas;
+ import android.graphics.Matrix;
+ import android.util.AttributeSet;
+ import android.view.View;
+@@ -22,6 +23,7 @@
+ @NullMarked
+ public class NtpBackgroundImageLayout extends FrameLayout {
+     private @Nullable Bitmap mBitmap;
++    private int mRawSHomeExtension;
+     private ImageView mBackgroundImageView;
+     private View mGradientView;
+ 
+@@ -34,6 +36,34 @@
+         super.onFinishInflate();
+         mBackgroundImageView = findViewById(R.id.image_view);
+         mGradientView = findViewById(R.id.gradient_view);
++    }
++
++    /** Extend this decorative layer upward without laying out any foreground views. */
++    public void setRawSHomeWallpaperExtension(int pixels) {
++        if (mRawSHomeExtension == pixels) return;
++        mRawSHomeExtension = pixels;
++        invalidate();
++    }
++
++    @Override
++    protected void dispatchDraw(Canvas canvas) {
++        drawRawSHomeWallpaper(canvas);
++    }
++
++    /** Same drawing transform for Home itself and its status inset. */
++    public void drawRawSHomeWallpaper(Canvas canvas) {
++        if (mRawSHomeExtension == 0 || getHeight() <= 0) {
++            super.dispatchDraw(canvas);
++            return;
++        }
++        int count = canvas.save();
++        try {
++            float cover = 1f + (float) mRawSHomeExtension / getHeight();
++            canvas.scale(cover, cover, getWidth() / 2f, getHeight());
++            super.dispatchDraw(canvas);
++        } finally {
++            canvas.restoreToCount(count);
++        }
+     }
+ 
+     void setBitmap(Bitmap bitmap) {
+diff --git a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+--- a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
++++ b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+@@ -239,6 +239,13 @@
+     private final Paint mRawSHomeWallpaperPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+     private final Rect mRawSHomeWallpaperVisible = new Rect();
+     private final RectF mRawSHomeWallpaperDest = new RectF();
++    private @Nullable BooleanSupplier mRawSHomeStatusInsetEligible;
++    private int mRawSHomeArtworkInset;
++    private int mRawSHomeArtworkTop;
++    private @ColorInt int mRawSHomeStatusTint;
++    private @ColorInt int mRawSHomeStatusInsetColor;
++    private final int[] mRawSHomeInsetOwnerAt = new int[2];
++    private final int[] mRawSHomeInsetArtAt = new int[2];
+     private final RectF mRawSHomeWallpaperCandidate = new RectF();
+     private final int[] mRawSHomeRootLocation = new int[2];
+     private final int[] mRawSHomeSearchLocation = new int[2];
+@@ -1031,7 +1038,78 @@
+         mRootView.invalidate();
+     }
+ 
++    public void setRawSHomeStatusInsetEligible(BooleanSupplier eligible) {
++        mRawSHomeStatusInsetEligible = eligible;
++    }
++
++    private @Nullable NtpBackgroundImageLayout rawSHomeNativeWallpaper() {
++        if (!mRawSHomeNativeImageActive) return null;
++        for (int i = 0; i < mRootView.getChildCount(); i++) {
++            if (mRootView.getChildAt(i) instanceof NtpBackgroundImageLayout layer
++                    && layer.isLaidOut() && layer.isShown()) return layer;
++        }
++        return null;
++    }
++
++    private void updateRawSHomeStatusInsetGeometry() {
++        var eligible = mRawSHomeStatusInsetEligible;
++        var insets = ViewCompat.getRootWindowInsets(mRootView);
++        int inset = 0;
++        int extension = 0;
++        mRootView.getRootView().getLocationInWindow(mRawSHomeStatusDecorLocation);
++        mRootView.getLocationInWindow(mRawSHomeInsetArtAt);
++        if (eligible != null && eligible.getAsBoolean() && insets != null
++                && mRootView.getWidth() > 0 && mRootView.getHeight() > mRootView.getWidth()) {
++            int height = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
++            int rootTop = mRawSHomeInsetArtAt[1] - mRawSHomeStatusDecorLocation[1];
++            // Only use the same artwork where the page is adjacent to or behind the bar.
++            if (height > 0 && rootTop >= 0 && rootTop <= height) {
++                inset = height;
++                extension = rootTop;
++            }
++        }
++        if (mRawSHomeArtworkInset != inset || mRawSHomeArtworkTop != extension) {
++            mRawSHomeArtworkInset = inset;
++            mRawSHomeArtworkTop = extension;
++            mRawSHomeStatusDirty = true;
++            mRootView.invalidate();
++        }
++        NtpBackgroundImageLayout layer = rawSHomeNativeWallpaper();
++        if (layer != null) {
++            layer.getLocationInWindow(mRawSHomeInsetArtAt);
++            int top = mRawSHomeInsetArtAt[1] - mRawSHomeStatusDecorLocation[1];
++            layer.setRawSHomeWallpaperExtension(inset == 0 || top < 0 || top > inset ? 0 : top);
++        }
++    }
++
++    public void drawRawSHomeStatusInset(Canvas canvas, View host) {
++        if (mRawSHomeArtworkInset == 0 || !mRootView.isAttachedToWindow()
++                || mRawSHomeStatusInsetColor == Color.TRANSPARENT) return;
++        NtpBackgroundImageLayout layer = rawSHomeNativeWallpaper();
++        View art = layer != null ? layer : mRootView;
++        art.getLocationInWindow(mRawSHomeInsetArtAt);
++        host.getLocationInWindow(mRawSHomeInsetOwnerAt);
++        int x = mRawSHomeInsetArtAt[0] - mRawSHomeInsetOwnerAt[0];
++        int y = mRawSHomeInsetArtAt[1] - mRawSHomeInsetOwnerAt[1];
++        if (y < 0 || y > mRawSHomeArtworkInset) return;
++        int count = canvas.save();
++        try {
++            canvas.translate(x, y);
++            if (layer != null) {
++                layer.drawRawSHomeWallpaper(canvas);
++            } else {
++                drawRawSHomeWallpaper(canvas);
++            }
++            if (Color.alpha(mRawSHomeStatusTint) != 0) {
++                canvas.drawColor(mRawSHomeStatusTint);
++            }
++        } finally {
++            canvas.restoreToCount(count);
++        }
++    }
++
+     private boolean updateRawSHomeWallpaper() {
++        updateRawSHomeStatusInsetGeometry();
+         updateRawSHomeWallpaperGeometry();
+         updateRawSHomeBrand();
+         updateRawSHomeStatusPaintColor();
+@@ -1048,6 +1126,12 @@
+ 
+     /** Companion paint for the visible top edge of the active Home wallpaper. */
+     public @ColorInt int getRawSHomeStatusBarColor(@ColorInt int nativeColor) {
++        var eligible = mRawSHomeStatusInsetEligible;
++        if (mRootView.isAttachedToWindow() && eligible != null && eligible.getAsBoolean()
++                && mRawSHomeArtworkInset > 0
++                && mRawSHomeStatusInsetColor != Color.TRANSPARENT) {
++            return mRawSHomeStatusInsetColor;
++        }
+         return mRootView.isAttachedToWindow() && mRawSHomeStatusPaintColor != Color.TRANSPARENT
+                 ? mRawSHomeStatusPaintColor
+                 : nativeColor;
+@@ -1059,6 +1143,7 @@
+         boolean bundled = mRawSHomeWallpaperPainting && wallpaper != null;
+         if (!bundled && !mRawSHomeNativeImageActive) {
+             mRawSHomeStatusDirty = true;
++            mRawSHomeStatusInsetColor = Color.TRANSPARENT;
+             setRawSHomeStatusPaintColor(Color.TRANSPARENT);
+             return;
+         }
+@@ -1134,11 +1219,86 @@
+             } catch (IllegalArgumentException e) {
+                 // An unsupported hardware-bitmap upload is unreadable on a software Canvas.
+                 // The normal native status owner is safer than stale paint from another image.
++                mRawSHomeStatusInsetColor = Color.TRANSPARENT;
+                 setRawSHomeStatusPaintColor(Color.TRANSPARENT);
+                 return;
+             }
+         }
+-        setRawSHomeStatusPaintColor(averageRawSHomeStatusStrip(sample));
++        int color = averageRawSHomeStatusStrip(sample);
++        int oldInsetColor = mRawSHomeStatusInsetColor;
++        mRawSHomeStatusInsetColor = Color.TRANSPARENT;
++        mRawSHomeStatusTint = Color.TRANSPARENT;
++        if (mRawSHomeArtworkInset > 0) {
++            sample.eraseColor(mDefaultBackgroundColor | 0xff000000);
++            Canvas insetCanvas = new Canvas(sample);
++            insetCanvas.scale(
++                    (float) RAWS_HOME_STATUS_SAMPLE_WIDTH / mRawSHomeStatusVisible.width(),
++                    (float) RAWS_HOME_STATUS_SAMPLE_HEIGHT / mRawSHomeArtworkInset);
++            insetCanvas.translate(-mRawSHomeStatusVisible.left, mRawSHomeArtworkTop);
++            boolean sampledInset = true;
++            if (bundled && wallpaper != null) {
++                insetCanvas.drawBitmap(wallpaper, null, mRawSHomeWallpaperDest,
++                        mRawSHomeWallpaperPaint);
++            } else if (imageLayer instanceof NtpBackgroundImageLayout layer) {
++                insetCanvas.translate(layer.getLeft() + layer.getTranslationX(),
++                        layer.getTop() + layer.getTranslationY());
++                try {
++                    layer.drawRawSHomeWallpaper(insetCanvas);
++                } catch (IllegalArgumentException e) {
++                    sampledInset = false;
++                }
++            } else {
++                sampledInset = false;
++            }
++            if (sampledInset) {
++                int insetColor = averageRawSHomeStatusStrip(sample);
++                boolean lightIcons =
++                        org.chromium.ui.util.ColorUtils.shouldUseLightForegroundOnBackground(
++                                insetColor);
++                mRawSHomeStatusTint = rawSHomeStatusTint(sample, lightIcons);
++                mRawSHomeStatusInsetColor =
++                        blendRawSStatusColor(insetColor, Color.alpha(mRawSHomeStatusTint), lightIcons);
++            }
++        }
++        if (color == mRawSHomeStatusPaintColor && mRawSHomeStatusBarInvalidator != null
++                && (oldInsetColor != Color.TRANSPARENT || mRawSHomeArtworkInset > 0)) {
++            // Same average can mean a changed image or retired live inset. Repaint the host too.
++            mRawSHomeStatusBarInvalidator.run();
++        }
++        setRawSHomeStatusPaintColor(color);
++    }
++
++    // Use the smallest neutral scrim needed by the sampled band for the current icon color.
++    // Uniform dark/light artwork has no tint. The artwork remains visible on mixed photos.
++    private static @ColorInt int rawSHomeStatusTint(Bitmap sample, boolean lightIcons) {
++        int required = 0;
++        for (int y = 0; y < sample.getHeight(); y++) {
++            for (int x = 0; x < sample.getWidth(); x++) {
++                int color = sample.getPixel(x, y);
++                int low = required;
++                int high = 255;
++                while (low < high) {
++                    int guess = (low + high) / 2;
++                    float luminance = Color.luminance(blendRawSStatusColor(color, guess, lightIcons));
++                    // 4.5:1 with white, or 4.5:1 with black, allowing rounding headroom.
++                    boolean valid = lightIcons ? luminance <= 0.176f : luminance >= 0.178f;
++                    if (valid) high = guess;
++                    else low = guess + 1;
++                }
++                required = low;
++            }
++        }
++        int rgb = lightIcons ? 0 : 255;
++        return Color.argb(required, rgb, rgb, rgb);
++    }
++
++    private static @ColorInt int blendRawSStatusColor(
++            @ColorInt int color, int alpha, boolean towardsBlack) {
++        int bias = towardsBlack ? 0 : alpha * 255;
++        int keep = 255 - alpha;
++        return Color.rgb((Color.red(color) * keep + bias + 127) / 255,
++                (Color.green(color) * keep + bias + 127) / 255,
++                (Color.blue(color) * keep + bias + 127) / 255);
+     }
+ 
+     private static @ColorInt int averageRawSHomeStatusStrip(Bitmap sample) {
+@@ -1306,8 +1466,10 @@
+             // Center-cover unbranded artwork without the old baked-wordmark crop constraints.
+             // A bundled image never changes the native search, tray or inset geometry.
+             centerRawSHomeWallpaper(
+-                    width, height, wallpaper.getWidth(), wallpaper.getHeight(),
+-                    mRawSHomeWallpaperIncludesBrand, mRawSHomeWallpaperCandidate);
++                    width, height + mRawSHomeArtworkTop, wallpaper.getWidth(),
++                    wallpaper.getHeight(), mRawSHomeWallpaperIncludesBrand,
++                    mRawSHomeWallpaperCandidate);
++            mRawSHomeWallpaperCandidate.offset(0, -mRawSHomeArtworkTop);
+         }
+ 
+         if (!mRawSHomeWallpaperCandidate.equals(mRawSHomeWallpaperDest)) {

@@ -1,0 +1,30 @@
+{
+  "chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java": {
+    "before": "451ceb536b9a7f3e1ef7c8fb9b73b8fda4d19b744109d5e925faf610a88d3f8b",
+    "after": "18612b86484e631edc0dd9cfb36c3a712219c2134036f4dc738557f8d3689e0e"
+  },
+  "chrome/android/java/res/xml/main_preferences.xml": {
+    "before": "c2c8653fb59466a24edf4497914905d0a7b3ef7514275c5400b48022c423a6e2",
+    "after": "54f91387be407ce35662b89187ffe5e9a63b7941297bbbfe4636860461ed1c19"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/autofill/settings/AutofillAndPasswordsFragment.java": {
+    "before": "cd2dc2e5a4407eab829335ab0e4511832dc3f540e6ca3674e4db3b4c855c752a",
+    "after": "6043fb9219edf1463d23b7719d23d0c95a85e8dc8aec40ed5a777a8ecb3f7580"
+  },
+  "chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/settings/options/AutofillOptionsFragment.java": {
+    "before": "1a699c18790f1bc85489a8aac3352c5a26424aeaaedd8b85450ef834aa51908f",
+    "after": "f6d3e9102b68b6803a66e97e4d346336da9197bdc187c08b92ca09829f904a35"
+  },
+  "chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/settings/options/AutofillOptionsMediator.java": {
+    "before": "f2108d8a61051c4d21afebdaec45fe2d25cef79dcbbb0a518e94753bfd5826bc",
+    "after": "1bdc4a7a56580a47087d390bb8c885e5e35062d120a46a860385f38428897b8d"
+  },
+  "chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/settings/options/AutofillOptionsViewBinder.java": {
+    "before": "c3cefd94147c89c57590bfc1a3c7a8b7fbb26dc04640fde72dc558507a7199e7",
+    "after": "486a1c916529320135a1589b4c65bce97de0c23f36dc007de62c19e4a2116290"
+  },
+  "chrome/browser/ui/android/strings/android_chrome_strings.grd": {
+    "before": "78969a93713025b9cf9124f51ff864bdf2eebb80544848e64ee11332d04950af",
+    "after": "6a345572276bb7bbac288b3fbde9f6f67946e63a162e42a0154f0fa659613d6a"
+  }
+}

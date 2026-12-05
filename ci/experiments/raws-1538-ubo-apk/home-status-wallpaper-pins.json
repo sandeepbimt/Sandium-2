@@ -1,0 +1,22 @@
+{
+  "ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/layout/EdgeToEdgeBaseLayout.java": {
+    "before": "0da56409e78386ffc38cf8c7cca5f5c79f1110ee7d7d38547748e39151132a37",
+    "after": "0b0211de27f401944a4244c2913d3ac5252fddd502d29ef486fd92d610dcb421"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/ui/system/StatusBarColorController.java": {
+    "before": "2448c556555432fc92aeaad631946a9da1260168271b770bdcd996dddaad0275",
+    "after": "d3e4ebe2cd067cfd45cfff4526055a9f1f1ae3fcfa562efada3db8e75bac2760"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": {
+    "before": "6a4af36217dec80e655f6658c388f2e1d6523dd86973f7d4d81d3711cf94f583",
+    "after": "a2d8afea4af018664f12c5720a95570aa886acaed9078731f08236466dceb422"
+  },
+  "chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/theme/NtpBackgroundImageLayout.java": {
+    "before": "a4e12dc58e6a897f0b28fab39851da66133be6c0fffeed79e47962e495c1b365",
+    "after": "92f94f69855d4db576f7acb5f4c1336ba8c4c14a9ccee7b8220791dd4a84ba3a"
+  },
+  "chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java": {
+    "before": "011a573627a711725df0e38c064b9788aff5edcfdd4418994b7ea7b5fdf7bd4a",
+    "after": "39edca3f8c5aaccf00ce703c8e9ee8394a665fab8165198c866240b3aee17974"
+  }
+}
