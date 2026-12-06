@@ -1,0 +1,142 @@
+diff --git a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+--- a/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
++++ b/chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+@@ -14,9 +14,11 @@
+ import android.content.res.Resources;
+ import android.graphics.Bitmap;
+ import android.graphics.BitmapFactory;
++import android.graphics.BitmapShader;
+ import android.graphics.BlurMaskFilter;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
++import android.graphics.Matrix;
+ import android.graphics.Paint;
+ import android.graphics.RadialGradient;
+ import android.graphics.Rect;
+@@ -237,6 +239,10 @@
+             };
+     private @Nullable ViewTreeObserver mRawSHomeWallpaperObserver;
+     private final Paint mRawSHomeWallpaperPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
++    private final Paint mRawSHomeBundledInsetPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
++    private final Matrix mRawSHomeBundledInsetMatrix = new Matrix();
++    private @Nullable Bitmap mRawSHomeBundledInsetBitmap;
++    private @Nullable BitmapShader mRawSHomeBundledInsetShader;
+     private final Rect mRawSHomeWallpaperVisible = new Rect();
+     private final RectF mRawSHomeWallpaperDest = new RectF();
+     private @Nullable BooleanSupplier mRawSHomeStatusInsetEligible;
+@@ -996,6 +1002,9 @@
+                     mRawSHomeWallpaperPrefListener);
+         }
+         mRawSHomeWallpaperBitmap = null;
++        mRawSHomeBundledInsetBitmap = null;
++        mRawSHomeBundledInsetShader = null;
++        mRawSHomeBundledInsetPaint.setShader(null);
+         mRawSHomeStatusSample = null;
+         mRawSHomeStatusPaintColor = Color.TRANSPARENT;
+         mRawSHomeBrand = null;
+@@ -1084,16 +1093,14 @@
+     }
+ 
+     public void drawRawSHomeStatusInset(Canvas canvas, View host) {
+-        if (mRawSHomeArtworkInset == 0 || !mRootView.isAttachedToWindow()) return;
++        if (!mRootView.isAttachedToWindow()) return;
+         NtpBackgroundImageLayout layer = rawSHomeNativeWallpaper();
+-        boolean bundled = layer == null && mRawSHomeWallpaperPainting
+-                && mRawSHomeWallpaperBitmap != null && !mRawSHomeWallpaperDest.isEmpty()
+-                && mRawSHomeWallpaperAppliedTop == mRawSHomeArtworkTop;
+-        // The default bitmap is already on the GPU-ready Home path. Color sampling
+-        // drives contrast, not whether that bitmap is allowed to cover the status inset.
+-        if (!bundled && (layer == null || mRawSHomeStatusInsetColor == Color.TRANSPARENT)) return;
+-        View art = layer != null ? layer : mRootView;
+-        art.getLocationInWindow(mRawSHomeInsetArtAt);
++        if (layer == null) {
++            drawRawSBundledHomeStatusInset(canvas, host);
++            return;
++        }
++        if (mRawSHomeArtworkInset == 0 || mRawSHomeStatusInsetColor == Color.TRANSPARENT) return;
++        layer.getLocationInWindow(mRawSHomeInsetArtAt);
+         host.getLocationInWindow(mRawSHomeInsetOwnerAt);
+         int x = mRawSHomeInsetArtAt[0] - mRawSHomeInsetOwnerAt[0];
+         int y = mRawSHomeInsetArtAt[1] - mRawSHomeInsetOwnerAt[1];
+@@ -1101,11 +1108,54 @@
+         int count = canvas.save();
+         try {
+             canvas.translate(x, y);
+-            if (layer != null) {
+-                layer.drawRawSHomeWallpaper(canvas);
+-            } else {
+-                drawRawSHomeWallpaper(canvas);
+-            }
++            layer.drawRawSHomeWallpaper(canvas);
++            if (Color.alpha(mRawSHomeStatusTint) != 0) {
++                canvas.drawColor(mRawSHomeStatusTint);
++            }
++        } finally {
++            canvas.restoreToCount(count);
++        }
++    }
++
++    private void drawRawSBundledHomeStatusInset(Canvas canvas, View host) {
++        Bitmap bitmap = mRawSHomeWallpaperBitmap;
++        if (mRawSHomeNativeImageActive || !mRawSHomeWallpaperPainting || bitmap == null
++                || mRawSHomeWallpaperDest.isEmpty() || !canUseRawSDefaultWallpaper()) return;
++        var insets = ViewCompat.getRootWindowInsets(host);
++        if (insets == null) return;
++        int inset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
++        if (inset <= 0 || host.getWidth() <= 0) return;
++        mRootView.getRootView().getLocationInWindow(mRawSHomeStatusDecorLocation);
++        mRootView.getLocationInWindow(mRawSHomeInsetArtAt);
++        host.getLocationInWindow(mRawSHomeInsetOwnerAt);
++        int statusTop = mRawSHomeStatusDecorLocation[1] - mRawSHomeInsetOwnerAt[1];
++        int statusBottom = statusTop + inset;
++        if (statusBottom <= 0 || statusTop >= host.getHeight()) return;
++        int x = mRawSHomeInsetArtAt[0] - mRawSHomeInsetOwnerAt[0];
++        int y = mRawSHomeInsetArtAt[1] - mRawSHomeInsetOwnerAt[1];
++
++        // Replay the actual Home crop on the status host. A child bitmap draw only
++        // covers its destination rectangle; a clamped shader also paints a shortfall
++        // above/along the crop when the Home child is clipped below the window inset.
++        // Keep the bitmap scale and origin identical so no new seam is introduced.
++        BitmapShader shader = mRawSHomeBundledInsetShader;
++        if (shader == null || mRawSHomeBundledInsetBitmap != bitmap) {
++            shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
++            mRawSHomeBundledInsetBitmap = bitmap;
++            mRawSHomeBundledInsetShader = shader;
++            mRawSHomeBundledInsetPaint.setShader(shader);
++        }
++        RectF crop = mRawSHomeWallpaperDest;
++        mRawSHomeBundledInsetMatrix.setScale(
++                crop.width() / bitmap.getWidth(), crop.height() / bitmap.getHeight());
++        mRawSHomeBundledInsetMatrix.postTranslate(x + crop.left, y + crop.top);
++        shader.setLocalMatrix(mRawSHomeBundledInsetMatrix);
++
++        int count = canvas.save();
++        try {
++            canvas.clipRect(0, Math.max(0, statusTop), host.getWidth(),
++                    Math.min(host.getHeight(), statusBottom));
++            canvas.drawPaint(mRawSHomeBundledInsetPaint);
+             if (mRawSHomeStatusInsetColor != Color.TRANSPARENT
+                     && Color.alpha(mRawSHomeStatusTint) != 0) {
+                 canvas.drawColor(mRawSHomeStatusTint);
+@@ -1480,7 +1530,9 @@
+             mRawSHomeWallpaperCandidate.offset(0, -mRawSHomeArtworkTop);
+         }
+ 
+-        if (!mRawSHomeWallpaperCandidate.equals(mRawSHomeWallpaperDest)) {
++        boolean cropChanged = !mRawSHomeWallpaperCandidate.equals(mRawSHomeWallpaperDest);
++        boolean wasPainting = mRawSHomeWallpaperPainting;
++        if (cropChanged) {
+             mRawSHomeWallpaperDest.set(mRawSHomeWallpaperCandidate);
+             mRawSHomePaddingDirty = true;
+             mRawSHomeWallpaperDirty = true;
+@@ -1490,6 +1542,10 @@
+         mRawSHomeWallpaperHeight = height;
+         mRawSHomeWallpaperAppliedTop = mRawSHomeArtworkTop;
+         setPaintingRawSHomeWallpaper(true);
++        Runnable invalidateStatus = mRawSHomeStatusBarInvalidator;
++        if ((cropChanged || !wasPainting) && invalidateStatus != null) {
++            invalidateStatus.run();
++        }
+         return true;
+     }
+ 

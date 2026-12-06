@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'bebdf1c2acb771e7de42559070cb0e4ff956e03d'
+PARENT = 'ae151ed140a4d8ee943fe57fcb3351d4a802818a'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '296a487030cf713dbbed11f55d000fa20d1f487c'
+COMPLETED_PRODUCER = 'ae151ed140a4d8ee943fe57fcb3351d4a802818a'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6483828920
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'f31653e9d5e167ba2e58c7180949a732e803d1ccae82557537d29b8718757f9e'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6499029686
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'bdd5b85f1023c3022265d0f2a303eabb71a5fb358d9af726dc55e855e8d9b2c0'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~11^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~12^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~119') != BASE):
+            or git(ROOT,'rev-parse','HEAD~120') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -683,6 +683,21 @@ def compile_apk():
     subprocess.run([sys.executable, str(KIT/'sandium_settings_icons/stage.py'), str(src)], check=True)
     subprocess.run([sys.executable, str(bundle_kit/'apply_reviewed_patch.py'), str(src),
                     str(bundle_kit/'bundled-ubo.patch'), str(bundle_kit/'manifest.json')], check=True)
+    if file_sha(KIT/'stage_ubo_runtime_after_1692.py') != 'a71b8ed8332b630225193d22ae7e882255094da6bc9ca94a43432760f9daa4db':
+        raise ValueError('Wrong reviewed stage input: stage_ubo_runtime_after_1692.py')
+    subprocess.run([sys.executable, str(KIT/'stage_ubo_runtime_after_1692.py'), str(src)], check=True)
+    if file_sha(KIT/'stage_welcome_adblock_style.py') != '2eebd061a300eff91714473017a723a2c7e084aff8ae0a863ad18247e81a1f34':
+        raise ValueError('Wrong reviewed stage input: stage_welcome_adblock_style.py')
+    subprocess.run([sys.executable, str(KIT/'stage_welcome_adblock_style.py'), str(src)], check=True)
+    home_patch = KIT/'home-bundled-status-replay.patch'
+    home_source = src/'chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java'
+    if file_sha(home_patch) != '934782c78b905673bb1e4d097f77259bfe18c190cdd77f9b3e22c6af74a19956' or file_sha(home_source) != 'a177a14834c8a2a92d65895fc3088f90a97bb61e0169a40944bff3eef1b72e16':
+        raise ValueError('Wrong reviewed bundled Home transparency input')
+    for flags in (['--check'], []):
+        subprocess.run(['git', 'apply', '--whitespace=error', *flags, str(home_patch)],
+                       cwd=src, check=True)
+    if file_sha(home_source) != '1015efbe2fa1484392c90747739cee099577a25015af5886f3f68671ba932602':
+        raise ValueError('Wrong reviewed bundled Home transparency output')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
