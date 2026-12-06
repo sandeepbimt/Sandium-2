@@ -53,7 +53,7 @@
     }
 
     private @Nullable Runnable mRawSExtraHome;
-    private @Nullable org.chromium.base.Callback<String> mRawSExtraMenu;
+    private @Nullable Callback<String> mRawSExtraMenu;
     private @Nullable Drawable mRawSOriginalHomeIcon;
     private @Nullable CharSequence mRawSOriginalHomeDescription;
     private @Nullable CharSequence mRawSOriginalHomeTooltip;
@@ -235,7 +235,7 @@
                 @Override public int getIntrinsicWidth() { return rawSDp(24); }
                 @Override public int getIntrinsicHeight() { return rawSDp(24); }
                 @Override public void setAlpha(int alpha) { mAlpha = alpha; invalidateSelf(); }
-                @Override public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
+                @Override public void setColorFilter(android.graphics.@Nullable ColorFilter filter) {
                     mInk.setColorFilter(filter);
                 }
                 @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
