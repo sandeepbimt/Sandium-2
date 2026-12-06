@@ -154,7 +154,9 @@ def settings_text(text):
             return;
         }
         mPageTitle.set(getTitle(getContext()));''')
-    text = one(text, "        initToolbarShortcutPref();", "        initToolbarShortcutPref();\n        addRawSToolbarPreference();")
+    # Insert after AndroidX loads the screen, not after a Chromium entry Sandium removes.
+    screen = "        SettingsUtils.addPreferencesFromResource(this, R.xml.appearance_preferences);"
+    text = one(text, screen, screen + "\n        addRawSToolbarPreference();")
     text = one(text, "        super.onStart();", "        super.onStart();\n        if (isRawSToolbarPage()) return;")
     return one(text, "        super.onStop();", "        super.onStop();\n        if (isRawSToolbarPage()) return;")
 

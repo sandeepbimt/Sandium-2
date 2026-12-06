@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'e936c74f88a3b6bb3476134c57aba7776b414bac'
+PARENT = '2bef7847c51c1ae5728d6a3f1a99be04b0cc158d'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~16^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~17^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~124') != BASE):
+            or git(ROOT,'rev-parse','HEAD~125') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -712,7 +712,7 @@ def compile_apk():
         ('custom_toolbar/action_catalog.json', '08fd91d17f0b8768e16e7b0afc3f6d7b8fd9a49e39f6df87bfd11e705906ad9c'),
         ('custom_toolbar/glyphs.java.in', 'f8b481161fc89472dcbb601a089f89954150c3a0078af7d271c25a7b1f44c0de'),
         ('custom_toolbar/settings.java.in', '2af1416670fc510500b8744eb93e98561cb2e4175436804b14364a1eb78505f7'),
-        ('custom_toolbar/stage_customize_toolbar.py', 'ea7b85469a35e6ecacd190e363fe11754efcafccca2fab66d147d92e9bd2241b'),
+        ('custom_toolbar/stage_customize_toolbar.py', '8402852c12e1aa13f822d78137194aceb67dcde68db37d0005ddfb919197cecc'),
         ('custom_toolbar/toolbar.java.in', 'f2e437455b58f2f31f499eee8807fa76f4a86ed97fb995ea238b472bdd79feac'),
     ):
         if file_sha(KIT/name) != digest:
