@@ -7,6 +7,10 @@ import runtime
 ANDROID='{http://schemas.android.com/apk/res/android}'
 APP='chrome/android/java/res/'
 RES_GNI='chrome/android/chrome_java_resources.gni'
+SEARCH_MODULE='chrome/browser/search_engines/android/'
+SEARCH_LAYOUT=SEARCH_MODULE+'java/res/layout/search_engine_site_search_link.xml'
+SEARCH_GN=SEARCH_MODULE+'BUILD.gn'
+SEARCH_DRAWABLE='java/res/drawable/sandium_site_search_link_icon.xml'
 # Original 24-unit outline glyphs. Consistent stroke, caps, join, and visual box.
 ART={
     'lens':'M12 2.7 L20 6.3 V11.6 C20 16.4 16.9 19.4 12 21.3 C7.1 19.4 4 16.4 4 11.6 V6.3 Z M9 12 L11 14 L15 9.7',
@@ -17,7 +21,7 @@ ART={
     'download':'M12 3 V15 M7 10 L12 15 L17 10 M4 15 V20 H20 V15',
     'browser':'M4 4 H20 V20 H4 Z M4 8 H20 M8 14 L11 17 L16 12',
     'external':'M11 4 H5 A1 1 0 0 0 4 5 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V13 M14 4 H20 V10 M20 4 L10 14',
-    'autofill':'M4 6 H20 V18 H4 Z M4 10 H20 M7.5 14 H10 M14 14 L16 16 L19 12',
+    'autofill':'M4 5 H20 V19 H4 Z M7 9 H12 M7 13 H10 M7 16 H10 M12.5 14.2 L15 16.5 L18.5 12',
     'widget':'M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z',
     'tabs':'M8 3 H20 V15 M4 7 H16 V21 H4 Z M8 11 H12',
     'play':'M4 5 H20 V19 H4 Z M10 9 L15 12 L10 15 Z',
@@ -32,6 +36,7 @@ ART={
     'code':'M8 5 L3 12 L8 19 M16 5 L21 12 L16 19 M14 4 L10 20',
     'moon':'M19.5 16.8 A8.5 8.5 0 0 1 8 4.4 A8.5 8.5 0 1 0 19.5 16.8 Z',
     'layers':'M3 8 L12 3 L21 8 L12 13 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16',
+    'color_corrections':'M20.5 12 A8.5 8.5 0 1 1 3.5 12 A8.5 8.5 0 1 1 20.5 12 Z M12 3.5 V20.5 M16 9 V15 M13.5 12 H18.5',
     'bookmark':'M6 3.5 H18 V21 L12 17 L6 21 Z',
     'group':'M4 4 H13 V13 H4 Z M14 15 H21 M17.5 11.5 V18.5',
     'undo':'M8 5 L3 10 L8 15 M3 10 H15 A5 5 0 1 1 15 20 H10',
@@ -62,8 +67,8 @@ MAP={
 },
 'appearance_preferences': {
     'ui_theme':'appearance','address_bar':'address','raws_parity_night_mode':'moon',
-    'raws_parity_transition_blur':'layers','raws_saved_color_rules':'appearance',
-    'bookmark_bar_switch':'bookmark','raws_parity_open_group':'group','raws_parity_undo_tabs':'undo',
+    'raws_parity_transition_blur':'layers','raws_saved_color_rules':'color_corrections',
+    'bookmark_bar':'bookmark','bookmark_bar_switch':'bookmark','raws_parity_open_group':'group','raws_parity_undo_tabs':'undo',
     'raws_parity_native_options':'sliders','bottom_bar_switch':'lower_bar',
     'homepage':'home','tab_position':'tabs',
 },
@@ -155,6 +160,33 @@ def stage(root):
         path=root/APP/name
         if path.exists():raise ValueError(f'Unexpected existing resource: {name}')
         result[path]=data
+    # This Search Engine action is a ListFragment row, not an AndroidX Preference.
+    # Supply its icon through the owning module to preserve resource layering.
+    search=root/SEARCH_LAYOUT
+    search_layout=search.read_text()
+    label='        <TextView\n            android:id="@+id/name"'
+    if search_layout.count(label)!=1 or 'manage_search_engines_and_site_search' not in search_layout:
+        raise ValueError('Unexpected site search action layout')
+    search_icon='''        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="10dp"
+            android:src="@drawable/sandium_site_search_link_icon"
+            android:importantForAccessibility="no" />
+
+'''
+    result[search]=search_layout.replace(label,search_icon+label,1)
+    ET.fromstring(result[search])
+    icon=root/SEARCH_MODULE/SEARCH_DRAWABLE
+    if icon.exists():
+        raise ValueError('Unexpected existing site search action icon')
+    result[icon]=vector(ART['site']).replace('@color/sandium_settings_icon_tint','?attr/colorPrimary')
+    gn=root/SEARCH_GN
+    gn_text=gn.read_text()
+    gn_anchor='    "java/res/drawable/search_sogou.xml",'
+    if gn_text.count(gn_anchor)!=1:
+        raise ValueError('Unexpected Search Engine resource owner')
+    result[gn]=gn_text.replace(gn_anchor,gn_anchor+'\n    "'+SEARCH_DRAWABLE+'",',1)
     p=root/RES_GNI
     old=p.read_text()
     anchor='  "java/res/values/raws_main_settings_palette.xml",'

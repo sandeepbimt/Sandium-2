@@ -19,14 +19,30 @@ PAGES = {
         AUTOFILL_KEY: "autofill", "autofill_ai_switch": "sparkle",
         "autofill_ai_authentication_switch": "lock",
     },
+    CHROME+"settings.RawsProtectionSettings": {
+        "raws.fingerprint.enabled": "fingerprint", "raws_cookie_control": "cookie_rules",
+    },
     CHROME+"privacy.settings.PrivacySettings": {
         "clear_browsing_data": "delete", "privacy_guide": "guide", "third_party_cookies": "cookie",
         "do_not_track": "eye_off", "universal_opt_out": "stop", "preload_pages": "amp",
-        "incognito_lock": "lock", "safe_browsing": "lens", "password_leak_detection": "key",
+        "incognito_lock": "lock", "safe_browsing": "safe_browsing", "password_leak_detection": "key",
         "https_first_mode": "lock", "https_first_mode_legacy": "lock", "secure_dns": "network",
-        "javascript_optimizer": "code", "can_make_payment": "autofill",
+        "javascript_optimizer": "code", "can_make_payment": "payment",
     },
-    CHROME+"about_settings.AboutChromeSettings": {"legal_information": "document"},
+    CHROME+"about_settings.AboutChromeSettings": {
+        "application_version": "app_version", "os_version": "phone",
+        "legal_information": "document",
+    },
+    CHROME+"ssl.HttpsFirstModeSettingsFragment": {"https_first_mode_switch": "lock"},
+    CHROME+"image_descriptions.ImageDescriptionsSettings": {
+        "image_descriptions_switch": "image_description",
+    },
+    CHROME+"toolbar.adaptive.settings.AdaptiveToolbarSettingsFragment": {
+        "toolbar_shortcut_switch": "shortcut",
+    },
+    CHROME+"contextualsearch.ContextualSearchSettingsFragment": {
+        "contextual_search_switch": "context_search", "see_better_results_switch": "sparkle",
+    },
     COMP+"site_settings.SiteSettings": {
         "all_sites":"globe", "device_location":"pin", "camera":"camera", "microphone":"mic",
         "notifications":"bell", "storage_access":"folder", "sensors":"trace", "nfc":"network",
@@ -93,6 +109,15 @@ PAGES = {
     },
 }
 ART = {
+    "cookie_rules":"M20.5 12.5 A8.5 8.5 0 1 1 11.5 3.5 Q11 8 15.5 8 L15.5 9 M7 10 H7.1 M7.5 14 H7.6 M12 19 L14.5 21.5 L21 15",
+    "safe_browsing":"M12 2.8 L20 6.3 V11.6 C20 16.3 16.8 19.5 12 21.2 C7.2 19.5 4 16.3 4 11.6 V6.3 Z M15.8 11.5 A3.8 3.8 0 1 1 8.2 11.5 A3.8 3.8 0 1 1 15.8 11.5 Z M8.6 10 H15.4 M9 13 H15 M12 7.8 Q9.5 11.5 12 15.2 Q14.5 11.5 12 7.8",
+    "payment":"M4 5 H20 A1 1 0 0 1 21 6 V18 A1 1 0 0 1 20 19 H4 A1 1 0 0 1 3 18 V6 A1 1 0 0 1 4 5 Z M3 9 H21 M7 14 H11 M15 14 H17",
+    "fingerprint":"M4 10 Q5 3 12 3 Q19 3 20 10 M3 14 Q3 7 12 7 Q20 7 20 14 V17 M7 20 Q8 16 8 12 Q8 10 12 10 Q16 10 16 14 Q16 18 18 20 M11 22 Q13 19 12 14",
+    "app_version":"M5 7 H19 V19 H5 Z M8 7 V4 H16 V7 M9 13 L11.5 15.5 L15.5 11.5",
+    "phone":"M8 3 H16 A2 2 0 0 1 18 5 V19 A2 2 0 0 1 16 21 H8 A2 2 0 0 1 6 19 V5 A2 2 0 0 1 8 3 Z M10 17.5 H14",
+    "image_description":"M3 5 H21 V15 H3 Z M4 13 L8 9 L12 13 L16 10 L20 13 M5 19 H15 M18 19 H21",
+    "shortcut":"M5 5 H19 V19 H5 Z M8 16 L16 8 M11 8 H16 V13",
+    "context_search":"M6 4 H3 V7 M18 4 H21 V7 M3 17 V20 H6 M21 17 V20 H18 M14.2 13.8 L17.5 17 M15.3 10.8 A4.5 4.5 0 1 1 6.3 10.8 A4.5 4.5 0 1 1 15.3 10.8 Z",
     "record":"M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12 Z",
     "cursor":"M9 4 H15 M12 4 V20 M9 20 H15 M4 8 V5 H6 M18 5 H20 V8",
     "caption":"M3 5 H21 V19 H3 Z M10 10 C6 7 5 17 10 14 M17 10 C13 7 12 17 17 14",

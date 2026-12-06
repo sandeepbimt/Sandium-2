@@ -32,13 +32,15 @@ ROW = """            <LinearLayout android:id="@+id/raws_lens_color_corrections"
                 android:paddingStart="8dp" android:paddingEnd="4dp">
                 <TextView android:id="@+id/raws_lens_color_correction_count"
                     android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:paddingVertical="7dp"
+                    android:layout_weight="1" android:paddingVertical="2dp"
                     android:textColor="@color/raws_shields_secondary" android:textSize="11sp"
                     android:accessibilityLiveRegion="polite" />
                 <Button android:id="@+id/raws_lens_reset_color_corrections"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:minHeight="48dp" android:paddingHorizontal="8dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:minHeight="32dp" android:minWidth="72dp"
+                    android:paddingHorizontal="8dp" android:paddingVertical="2dp"
                     android:text="@string/raws_lens_color_reset_action" android:textSize="11sp"
                     android:contentDescription="@string/raws_lens_color_reset_title"
                     android:textAllCaps="false" android:textColor="@color/raws_lens_inline_accent" />
