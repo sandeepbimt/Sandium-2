@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'ac7672768978f3233d283bb3aa3a7b71655e4e30'
+PARENT = '1bbae67a19548443158089d81bf895244399b7b1'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '55e388ea08d96e73dfacdadb90c1dc1079e61eb2'
+COMPLETED_PRODUCER = '1bbae67a19548443158089d81bf895244399b7b1'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6505756592
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '5cf2c021dcc0a78e590b3bcdaad1244b95a82ca7f48dabdfa2576e17580c15cb'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6507034875
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '425a65368e7c6677d6b00262a14b161af555e5d7daf7af7c02ddf20d39931c1d'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~14^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~15^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~122') != BASE):
+            or git(ROOT,'rev-parse','HEAD~123') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -698,9 +698,15 @@ def compile_apk():
                        cwd=src, check=True)
     if file_sha(home_source) != '1015efbe2fa1484392c90747739cee099577a25015af5886f3f68671ba932602':
         raise ValueError('Wrong reviewed bundled Home transparency output')
-    if file_sha(KIT/'stage_icon_colors.py') != 'bc668cce10285a3d28f712116740b70719b67ab5fbcb0387e35a44e159e275b4':
+    if file_sha(KIT/'stage_icon_colors.py') != 'c797d73b77d731f6ada1f2f028267a680b03b64e2d401a420f2f8ae38165bdf8':
         raise ValueError('Wrong reviewed stage input: stage_icon_colors.py')
     subprocess.run([sys.executable, str(KIT/'stage_icon_colors.py'), str(src)], check=True)
+    if file_sha(KIT/'stage_welcome_countdown_hint.py') != '20e25c492e85e1123ab7dad4830c4cad689f0c8a726d5c4f890c203c302a6754':
+        raise ValueError('Wrong reviewed stage input: stage_welcome_countdown_hint.py')
+    subprocess.run([sys.executable, str(KIT/'stage_welcome_countdown_hint.py'), str(src)], check=True)
+    if file_sha(KIT/'stage_flat_menu_edit.py') != '84e9e1dd950de3f51320421ff43be43920318d774b56def9f0b9b4912d47c1dc':
+        raise ValueError('Wrong reviewed stage input: stage_flat_menu_edit.py')
+    subprocess.run([sys.executable, str(KIT/'stage_flat_menu_edit.py'), str(src)], check=True)
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)

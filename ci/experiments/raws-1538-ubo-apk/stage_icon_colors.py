@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 APP = Path('chrome/android/java/res')
 MENU_ROOT = Path('chrome/browser/ui/android/appmenu/internal/java')
 MENU = MENU_ROOT / 'src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java'
+LENS_LAYOUT = APP / 'layout/raws_global_shield_sheet.xml'
+LENS_JAVA = Path('chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java')
 WELCOME = Path('chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java')
 # Ink on light and dark surfaces, respectively. Keep the existing blue on controls.
 PALETTE = {
@@ -27,6 +29,7 @@ LENS = {
     'shield': 'blue', 'lock': 'blue', 'dns': 'blue', 'finger': 'blue', 'wifi': 'blue',
     'moon': 'amber', 'cookie': 'mint', 'brush': 'violet', 'palette': 'violet',
     'history': 'coral', 'trash': 'coral',
+    'ublock': 'violet', 'pick': 'mint', 'restore': 'amber',
 }
 WEL = {'shield': 'blue', 'ubo': 'blue', 'lock': 'blue', 'wifi': 'blue', 'night': 'amber',
        'cookie': 'mint', 'brush': 'violet', 'blur': 'violet', 'bell': 'coral'}
@@ -75,6 +78,32 @@ def welcome(s):
             icon.setImageTintList(android.content.res.ColorStateList.valueOf(ink));
         });""")
 
+def lens_layout(s):
+    row = re.search(r'<Button\b[^<>]*android:id="@\+id/raws_shields_fingerprint"[^<>]*/>', s)
+    if row is None:
+        raise ValueError('Missing Lens Fingerprint guard control')
+    control = exact(row.group(), 'android:drawableStart="@drawable/raws_lens_finger" ', '')
+    # Keep glyph independent of Button styling, and leave room for status and large text.
+    control = exact(control, 'android:singleLine="true"', 'android:singleLine="false"')
+    control = exact(control, 'android:maxLines="1"', 'android:maxLines="2"')
+    icon = '''<ImageView
+                        android:id="@+id/raws_lens_fingerprint_glyph"
+                        android:layout_width="19dp"
+                        android:layout_height="19dp"
+                        android:layout_marginStart="8dp"
+                        android:src="@drawable/raws_lens_finger"
+                        android:importantForAccessibility="no"
+                        android:focusable="false" />
+                    '''
+    return exact(s, row.group(), icon + control)
+
+def lens_java(s):
+    # Mirror the adjacent status label's click forwarding; keep the same action.
+    anchor = '                .setOnClickListener(view -> state.performClick());'
+    block = 'row.findViewById(R.id.raws_lens_fingerprint_status)\n' + anchor
+    return exact(s, block, block + '\n        row.findViewById(R.id.raws_lens_fingerprint_glyph)\n'
+                 + anchor)
+
 def stage(root):
     changes = {}
     for night, directory in enumerate(('values', 'values-night')):
@@ -99,6 +128,10 @@ def stage(root):
         if ET.fromstring(before).tag != 'vector' or 'android:tint=' in before:
             raise ValueError(f'Unexpected Lens icon style for {name}')
         changes[p] = exact(before, '<vector ', f'<vector android:tint="@color/sandium_icon_{color}" ')
+    p = root / LENS_LAYOUT
+    changes[p] = lens_layout(p.read_text())
+    p = root / LENS_JAVA
+    changes[p] = lens_java(p.read_text())
     p = root / MENU
     changes[p] = menu(p.read_text())
     p = root / WELCOME
