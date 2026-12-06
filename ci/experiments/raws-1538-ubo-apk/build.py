@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '55e388ea08d96e73dfacdadb90c1dc1079e61eb2'
+PARENT = 'ac7672768978f3233d283bb3aa3a7b71655e4e30'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -67,8 +67,8 @@ def git(cwd, *args):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~13^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~14^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -103,7 +103,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~121') != BASE):
+            or git(ROOT,'rev-parse','HEAD~122') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -698,7 +698,7 @@ def compile_apk():
                        cwd=src, check=True)
     if file_sha(home_source) != '1015efbe2fa1484392c90747739cee099577a25015af5886f3f68671ba932602':
         raise ValueError('Wrong reviewed bundled Home transparency output')
-    if file_sha(KIT/'stage_icon_colors.py') != 'eb4aa1ac6d57ac33cdf05a3069c85b9d1d5d6124678884c1605f305fccb4f927':
+    if file_sha(KIT/'stage_icon_colors.py') != 'bc668cce10285a3d28f712116740b70719b67ab5fbcb0387e35a44e159e275b4':
         raise ValueError('Wrong reviewed stage input: stage_icon_colors.py')
     subprocess.run([sys.executable, str(KIT/'stage_icon_colors.py'), str(src)], check=True)
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],

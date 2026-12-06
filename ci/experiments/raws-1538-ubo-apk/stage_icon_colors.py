@@ -61,16 +61,19 @@ def menu(s):
             }''')
 
 def welcome(s):
-    cases = '\n'.join(f'                case R.drawable.raws_setup_icon_{key} -> mStagedDarkPages'
-                      f' ? 0xFF{PALETTE[color][1][1:]} : 0xFF{PALETTE[color][0][1:]};'
-                      for key,color in WEL.items())
-    return exact(s, WELCOME_ANCHOR, '''        bindWelcomePalette(() -> {
-            int ink = switch (drawable) {
-''' + cases + '''
-                default -> welcomeColor(TEXT);
-            };
+    # Android's resource symbols are non-final in this target; use comparisons.
+    chain = []
+    for key, color in WEL.items():
+        head = "if" if not chain else "else if"
+        chain.append(f'            {head} (drawable == R.drawable.raws_setup_icon_{key}) {{\n'
+                     f'                ink = mStagedDarkPages ? 0xFF{PALETTE[color][1][1:]}'
+                     f' : 0xFF{PALETTE[color][0][1:]};\n'
+                     '            }')
+    return exact(s, WELCOME_ANCHOR, """        bindWelcomePalette(() -> {
+            int ink = welcomeColor(TEXT);
+""" + '\n'.join(chain) + """
             icon.setImageTintList(android.content.res.ColorStateList.valueOf(ink));
-        });''')
+        });""")
 
 def stage(root):
     changes = {}
