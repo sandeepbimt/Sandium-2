@@ -1,0 +1,71 @@
+    private static void paintRawSShortcut(Canvas canvas, Paint ink, String key,
+            float x, float y, float density, int color, int alpha, String count) {
+        int save = canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(density, density);
+        ink.setColor(color);
+        ink.setAlpha(alpha);
+        ink.setStyle(Paint.Style.STROKE);
+        ink.setStrokeWidth(1.65f);
+        ink.setStrokeJoin(Paint.Join.ROUND);
+        ink.setStrokeCap(Paint.Cap.ROUND);
+        switch (key) {
+            case "back":
+            case "forward": {
+                float direction = key.equals("back") ? -1 : 1;
+                canvas.drawLine(-8 * direction, 0, 8 * direction, 0, ink);
+                canvas.drawLine(2 * direction, -6, 8 * direction, 0, ink);
+                canvas.drawLine(8 * direction, 0, 2 * direction, 6, ink);
+                break;
+            }
+            case "new_tab":
+            case "tabs":
+                canvas.drawRoundRect(-10, -10, 10, 10, 4, 4, ink);
+                if (key.equals("new_tab")) {
+                    canvas.drawLine(-4, 0, 4, 0, ink);
+                    canvas.drawLine(0, -4, 0, 4, ink);
+                } else {
+                    ink.setStyle(Paint.Style.FILL);
+                    ink.setTextAlign(Paint.Align.CENTER);
+                    ink.setTextSize(11);
+                    canvas.drawText(count, 0, -(ink.ascent() + ink.descent()) / 2, ink);
+                }
+                break;
+            case "home":
+                rawSStroke(canvas, ink, -9, -1, 0, -8, 9, -1);
+                rawSStroke(canvas, ink, -6, -2, -6, 8, 6, 8, 6, -2);
+                break;
+            case "stop":
+                canvas.drawLine(-6, -6, 6, 6, ink);
+                canvas.drawLine(-6, 6, 6, -6, ink);
+                break;
+            case "reload":
+                canvas.drawArc(-7, -7, 7, 7, -30, 285, false, ink);
+                rawSStroke(canvas, ink, 1, -4, 7, -3, 7, -9);
+                break;
+            case "bookmark":
+                rawSStroke(canvas, ink, -5, 8, -5, -8, 5, -8, 5, 8, 0, 4, -5, 8);
+                break;
+            case "share":
+                rawSStroke(canvas, ink, -6, 7, 7, -6);
+                rawSStroke(canvas, ink, -1, -6, 7, -6, 7, 2);
+                break;
+            case "copy_link":
+                canvas.drawRoundRect(-3, -8, 8, 4, 2, 2, ink);
+                rawSStroke(canvas, ink, -7, -4, -7, 8, 4, 8);
+                break;
+            case "find":
+                canvas.drawCircle(-2, -2, 5.5f, ink);
+                canvas.drawLine(2, 2, 8, 8, ink);
+                break;
+        }
+        canvas.restoreToCount(save);
+    }
+
+    private static void rawSStroke(Canvas canvas, Paint ink, float... points) {
+        Path shape = new Path();
+        shape.moveTo(points[0], points[1]);
+        for (int i = 2; i < points.length; i += 2) shape.lineTo(points[i], points[i + 1]);
+        canvas.drawPath(shape, ink);
+    }
+

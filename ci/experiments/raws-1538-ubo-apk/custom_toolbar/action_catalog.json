@@ -1,0 +1,16 @@
+{
+  "default": ["home", "forward", "new_tab", "tabs"],
+  "slot_groups": ["Always visible", "Glide Up", "Glide Up", "Glide Up"],
+  "actions": [
+    {"key":"home", "label":"Home", "symbol":"⌂"},
+    {"key":"forward", "label":"Forward", "symbol":"→"},
+    {"key":"new_tab", "label":"New tab", "symbol":"+"},
+    {"key":"tabs", "label":"Tabs", "symbol":"▣"},
+    {"key":"back", "label":"Back", "symbol":"←"},
+    {"key":"reload", "label":"Reload / stop", "symbol":"↻"},
+    {"key":"bookmark", "label":"Bookmark page", "symbol":"☆", "menu":"bookmark_this_page_id"},
+    {"key":"share", "label":"Share page", "symbol":"↗", "menu":"share_menu_id"},
+    {"key":"copy_link", "label":"Copy link", "symbol":"⧉", "menu":"copy_link_menu_id"},
+    {"key":"find", "label":"Find in page", "symbol":"⌕", "menu":"find_in_page_id"}
+  ]
+}

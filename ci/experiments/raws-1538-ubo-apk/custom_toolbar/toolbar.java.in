@@ -1,0 +1,274 @@
+    // One atomic layout: visible, then Glide Up from top to bottom.
+    public static final class RawSShortcuts {
+        private static final String KEY = "sandium.toolbar.shortcuts.v1";
+        private static final String[] DEFAULT = {"home", "forward", "new_tab", "tabs"};
+        @CATALOG@
+
+        private RawSShortcuts() {}
+
+        @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
+        private static android.content.SharedPreferences prefs(android.content.Context context) {
+            return context.getSharedPreferences("sandium-toolbar", android.content.Context.MODE_PRIVATE);
+        }
+
+        public static String[] read(android.content.Context context) {
+            var saved = prefs(context).getString(KEY, "");
+            var layout = saved == null ? DEFAULT : saved.split(",", -1);
+            return valid(layout) ? layout : DEFAULT.clone();
+        }
+
+        private static boolean valid(String[] layout) {
+            if (layout.length != DEFAULT.length) return false;
+            var unique = new java.util.HashSet<String>();
+            for (String key : layout) {
+                if (!java.util.List.of(KEYS).contains(key) || !unique.add(key)) return false;
+            }
+            return true;
+        }
+
+        public static void assign(android.content.Context context, int slot, String action) {
+            var layout = read(context);
+            if (slot < 0 || slot >= layout.length || !java.util.List.of(KEYS).contains(action)) return;
+            for (int i = 0; i < layout.length; ++i) {
+                if (layout[i].equals(action)) {
+                    layout[i] = layout[slot];
+                    break;
+                }
+            }
+            layout[slot] = action;
+            if (valid(layout)) prefs(context).edit().putString(KEY, String.join(",", layout)).apply();
+        }
+
+        public static void reset(android.content.Context context) {
+            prefs(context).edit().remove(KEY).apply();
+        }
+
+        public static String[] actions() { return KEYS.clone(); }
+
+        @androidx.annotation.StringRes
+        public static int title(String key) {
+            return TITLES[java.util.Arrays.asList(KEYS).indexOf(key)];
+        }
+
+    }
+
+    private @Nullable Runnable mRawSExtraHome;
+    private @Nullable org.chromium.base.Callback<String> mRawSExtraMenu;
+    private @Nullable Drawable mRawSOriginalHomeIcon;
+    private @Nullable CharSequence mRawSOriginalHomeDescription;
+    private @Nullable CharSequence mRawSOriginalHomeTooltip;
+    private @Nullable String mRawSVisibleAction;
+    private boolean mRawSOriginalHomeEnabled;
+    private @Nullable String[] mRawSCachedLayout;
+    private final java.util.Map<String, Button> mRawSPopupShortcuts = new java.util.HashMap<>();
+    private final org.chromium.base.Callback<Integer> mRawSSlotCountObserver = count -> {
+        if ("tabs".equals(mRawSVisibleAction)) mHomeButton.invalidate();
+        var tabs = mRawSPopupShortcuts.get("tabs");
+        if (tabs != null && tabs.getParent() instanceof View glyphHost) glyphHost.invalidate();
+    };
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener
+            mRawSShortcutListener = (prefs, key) -> {
+                if (!RawSShortcuts.KEY.equals(key)) return;
+                mRawSCachedLayout = null;
+                dismissRawSQuickActions();
+                updateRawSPageToolbarActions();
+            };
+
+    public void setRawSExtraActions(Runnable home, org.chromium.base.Callback<String> menu) {
+        mRawSExtraHome = home;
+        mRawSExtraMenu = menu;
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if ("io.github.sandeepbimt.raws".equals(getContext().getPackageName())) {
+            mRawSCachedLayout = null;
+            RawSShortcuts.prefs(getContext()).registerOnSharedPreferenceChangeListener(
+                    mRawSShortcutListener);
+            updateRawSPageToolbarActions();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if ("io.github.sandeepbimt.raws".equals(getContext().getPackageName())) {
+            RawSShortcuts.prefs(getContext()).unregisterOnSharedPreferenceChangeListener(
+                    mRawSShortcutListener);
+            restoreRawSHomeShortcut();
+            dismissRawSQuickActions();
+        }
+        super.onDetachedFromWindow();
+    }
+
+    private String[] rawSShortcutLayout() {
+        var cached = mRawSCachedLayout;
+        if (cached != null) return cached;
+        cached = RawSShortcuts.read(getContext());
+        mRawSCachedLayout = cached;
+        return cached;
+    }
+
+    private boolean rawSCanRun(String key) {
+        var tab = mRawSPageObservedTab;
+        if (tab == null || tab.isDestroyed()) return false;
+        switch (key) {
+            case "forward": return canGoRawSForward();
+            case "back": {
+                var contents = tab.getWebContents();
+                if (contents == null) return false;
+                var navigation = contents.getNavigationController();
+                return navigation != null && navigation.canGoBack();
+            }
+            case "find": return tab.getWebContents() != null;
+            case "bookmark":
+            case "share":
+            case "copy_link": {
+                String scheme = tab.getUrl().getScheme();
+                return "https".equals(scheme) || "http".equals(scheme);
+            }
+            default: return true;
+        }
+    }
+
+    private boolean rawSTabLoading() {
+        var tab = mRawSPageObservedTab;
+        return tab != null && !tab.isDestroyed() && tab.isLoading();
+    }
+
+    private String rawSShortcutGlyph(String key) {
+        return key.equals("reload") && rawSTabLoading() ? "stop" : key;
+    }
+
+    private String rawSShortcutDescription(String key) {
+        int label = key.equals("reload")
+                ? rawSTabLoading() ? R.string.raws_toolbar_stop : R.string.raws_toolbar_reload
+                : RawSShortcuts.title(key);
+        return getResources().getString(label);
+    }
+
+    private void runRawSShortcut(String key, ToolbarTabController controller) {
+        if (!canUseRawSPageActions() || urlHasFocus() || isInTabSwitcherMode()
+                || !rawSCanRun(key)) return;
+        switch (key) {
+            case "home": {
+                var action = mRawSExtraHome;
+                if (action != null) action.run();
+                return;
+            }
+            case "forward": controller.forward(); return;
+            case "back": controller.back(); return;
+            case "reload":
+                // Recheck the selected tab at tap time. The reload menu ID sent through
+                // keyboard dispatch cannot stop an in-flight load.
+                controller.stopOrReloadCurrentTab(/* ignoreCache= */ false);
+                return;
+            case "new_tab": {
+                var action = mRawSQuickNewTab;
+                if (action != null) action.run();
+                return;
+            }
+            case "tabs": {
+                var action = mRawSQuickSwitchTabs;
+                if (action != null) action.run();
+                return;
+            }
+            default: {
+                var action = mRawSExtraMenu;
+                if (action != null) action.onResult(key);
+            }
+        }
+    }
+
+    /** Returns true when the leading Home slot is currently assigned a different action. */
+    public boolean runRawSCustomVisible(ToolbarTabController controller) {
+        var key = mRawSVisibleAction;
+        if (key == null || !canUseRawSPageActions()) return false;
+        runRawSShortcut(key, controller);
+        return true;
+    }
+
+    private void restoreRawSHomeShortcut() {
+        if (mRawSVisibleAction == null) return;
+        mRawSVisibleAction = null;
+        mHomeButton.setImageDrawable(mRawSOriginalHomeIcon);
+        mHomeButton.setContentDescription(mRawSOriginalHomeDescription);
+        mHomeButton.setTooltipText(mRawSOriginalHomeTooltip);
+        mHomeButton.setImageAlpha(255);
+        mHomeButton.setEnabled(mRawSOriginalHomeEnabled);
+        mRawSOriginalHomeIcon = null;
+        mRawSOriginalHomeDescription = null;
+        mRawSOriginalHomeTooltip = null;
+    }
+
+    private void updateRawSHomeShortcut(boolean usePageRow) {
+        if (!usePageRow) {
+            restoreRawSHomeShortcut();
+            return;
+        }
+        String key = rawSShortcutLayout()[0];
+        if (key.equals("home")) {
+            restoreRawSHomeShortcut();
+            return;
+        }
+        if (!key.equals(mRawSVisibleAction)) {
+            if (mRawSVisibleAction == null) {
+                mRawSOriginalHomeEnabled = mHomeButton.isEnabled();
+                mRawSOriginalHomeIcon = mHomeButton.getDrawable();
+                mRawSOriginalHomeDescription = mHomeButton.getContentDescription();
+                mRawSOriginalHomeTooltip = mHomeButton.getTooltipText();
+            }
+            mRawSVisibleAction = key;
+            mHomeButton.setImageDrawable(new android.graphics.drawable.Drawable() {
+                private final Paint mInk = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private int mAlpha = 255;
+
+                @Override
+                public void draw(Canvas canvas) {
+                    var b = getBounds();
+                    paintRawSShortcut(canvas, mInk, rawSShortcutGlyph(key),
+                            b.exactCenterX(), b.exactCenterY(),
+                            getResources().getDisplayMetrics().density, Color.WHITE,
+                            mAlpha, key.equals("tabs") ? rawSTabCountMark() : "");
+                }
+
+                @Override public int getIntrinsicWidth() { return rawSDp(24); }
+                @Override public int getIntrinsicHeight() { return rawSDp(24); }
+                @Override public void setAlpha(int alpha) { mAlpha = alpha; invalidateSelf(); }
+                @Override public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
+                    mInk.setColorFilter(filter);
+                }
+                @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+            });
+        }
+        String description = rawSShortcutDescription(key);
+        if (!android.text.TextUtils.equals(description, mHomeButton.getContentDescription())) {
+            mHomeButton.setContentDescription(description);
+            mHomeButton.setTooltipText(description);
+        }
+        boolean enabled = rawSCanRun(key);
+        mHomeButton.setEnabled(enabled);
+        mHomeButton.setImageAlpha(enabled ? 255 : 143);
+        mHomeButton.invalidate();
+    }
+
+    private String rawSTabCountMark() {
+        var supplier = mTabCountSupplier;
+        Integer count = supplier == null ? null : supplier.get();
+        return count == null ? "0" : count > 99 ? "∞" : count.toString();
+    }
+
+    private void updateRawSPopupShortcuts() {
+        mRawSPopupShortcuts.forEach((key, button) -> {
+            boolean enabled = rawSCanRun(key);
+            button.setEnabled(enabled);
+            button.setAlpha(enabled ? 1f : 0.56f);
+            String description = rawSShortcutDescription(key);
+            if (!android.text.TextUtils.equals(description, button.getContentDescription())) {
+                button.setContentDescription(description);
+                button.setTooltipText(description);
+            }
+            if (button.getParent() instanceof View glyphHost) glyphHost.invalidate();
+        });
+    }
+

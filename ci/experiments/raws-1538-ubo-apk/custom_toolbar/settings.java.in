@@ -1,0 +1,113 @@
+    private static final String RAWS_TOOLBAR_PAGE = "sandium.toolbar.edit";
+    private final Preference[] mRawSShortcutRows = new Preference[4];
+
+    private boolean isRawSToolbarPage() {
+        var arguments = getArguments();
+        return arguments != null && arguments.getBoolean(RAWS_TOOLBAR_PAGE);
+    }
+
+    private void addRawSToolbarPreference() {
+        var context = requireContext();
+        if (!"io.github.sandeepbimt.raws".equals(context.getPackageName())
+                || org.chromium.ui.base.DeviceFormFactor.isNonMultiDisplayContextOnTablet(context)
+                || DeviceInfo.isDesktop()) return;
+        var entry = new Preference(context);
+        entry.setKey("sandium_customize_toolbar");
+        entry.setTitle(org.chromium.chrome.browser.toolbar.R.string.raws_customize_toolbar);
+        entry.setFragment(AppearanceSettingsFragment.class.getName());
+        entry.getExtras().putBoolean(RAWS_TOOLBAR_PAGE, true);
+        getPreferenceScreen().addPreference(entry);
+    }
+
+    private void buildRawSToolbarPage() {
+        var context = requireContext();
+        mPageTitle.set(context.getString(org.chromium.chrome.browser.toolbar.R.string.raws_customize_toolbar));
+        var screen = getPreferenceManager().createPreferenceScreen(context);
+        setPreferenceScreen(screen);
+        var visible = new androidx.preference.PreferenceCategory(context);
+        visible.setTitle(org.chromium.chrome.browser.toolbar.R.string.raws_toolbar_always_visible);
+        screen.addPreference(visible);
+        var glide = new androidx.preference.PreferenceCategory(context);
+        glide.setTitle(org.chromium.chrome.browser.toolbar.R.string.raws_toolbar_glide_up);
+        screen.addPreference(glide);
+        for (int slot = 0; slot < mRawSShortcutRows.length; ++slot) {
+            int position = slot;
+            var row = new Preference(context) {
+                @Override
+                public void onBindViewHolder(androidx.preference.PreferenceViewHolder holder) {
+                    super.onBindViewHolder(holder);
+                    var item = holder.itemView;
+                    item.setOnLongClickListener(view -> view.startDragAndDrop(null,
+                            new android.view.View.DragShadowBuilder(view), position, 0));
+                    item.setOnDragListener((view, event) -> {
+                        if (!(event.getLocalState() instanceof Integer from)) return false;
+                        if (event.getAction() == android.view.DragEvent.ACTION_DROP) {
+                            var layout = org.chromium.chrome.browser.toolbar.top.ToolbarPhone
+                                    .RawSShortcuts.read(context);
+                            if (from >= 0 && from < layout.length) assignRawSSlot(position, layout[from]);
+                        }
+                        return true;
+                    });
+                }
+            };
+            row.setKey("sandium_toolbar_slot_" + slot);
+            row.setOnPreferenceClickListener(preference -> {
+                showRawSReplacement(position);
+                return true;
+            });
+            mRawSShortcutRows[slot] = row;
+            (slot == 0 ? visible : glide).addPreference(row);
+        }
+        var reset = new Preference(context);
+        reset.setTitle(org.chromium.chrome.browser.toolbar.R.string.raws_toolbar_reset);
+        reset.setOnPreferenceClickListener(preference -> {
+            org.chromium.chrome.browser.toolbar.top.ToolbarPhone.RawSShortcuts.reset(context);
+            updateRawSShortcutRows();
+            return true;
+        });
+        screen.addPreference(reset);
+        var help = new Preference(context);
+        help.setSummary(org.chromium.chrome.browser.toolbar.R.string.raws_toolbar_edit_help);
+        help.setSelectable(false);
+        screen.addPreference(help);
+        updateRawSShortcutRows();
+    }
+
+    private void updateRawSShortcutRows() {
+        var layout = org.chromium.chrome.browser.toolbar.top.ToolbarPhone.RawSShortcuts
+                .read(requireContext());
+        for (int i = 0; i < layout.length; ++i) {
+            mRawSShortcutRows[i].setTitle(org.chromium.chrome.browser.toolbar.top.ToolbarPhone
+                    .RawSShortcuts.title(layout[i]));
+        }
+    }
+
+    private void assignRawSSlot(int slot, String key) {
+        org.chromium.chrome.browser.toolbar.top.ToolbarPhone.RawSShortcuts
+                .assign(requireContext(), slot, key);
+        updateRawSShortcutRows();
+    }
+
+    private void showRawSReplacement(int slot) {
+        var context = requireContext();
+        var layout = org.chromium.chrome.browser.toolbar.top.ToolbarPhone.RawSShortcuts.read(context);
+        var keys = org.chromium.chrome.browser.toolbar.top.ToolbarPhone.RawSShortcuts.actions();
+        var labels = new CharSequence[keys.length];
+        int checked = -1;
+        for (int i = 0; i < keys.length; ++i) {
+            labels[i] = context.getString(org.chromium.chrome.browser.toolbar.top.ToolbarPhone
+                    .RawSShortcuts.title(keys[i]));
+            if (keys[i].equals(layout[slot])) checked = i;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(context.getString(org.chromium.chrome.browser.toolbar.R.string.raws_toolbar_replace,
+                        context.getString(org.chromium.chrome.browser.toolbar.top.ToolbarPhone
+                                .RawSShortcuts.title(layout[slot]))))
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    assignRawSSlot(slot, keys[which]);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
