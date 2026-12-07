@@ -1,0 +1,13 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAppearanceActions.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAppearanceActions.java
+@@ -41,7 +41,9 @@
+     }
+
+     public static boolean showsUndoOnClose(Context context) {
+-        return read(context, UNDO_ON_CLOSE);
++        if (!isPrivateRawS(context)) return true;
++        var prefs = preferences();
++        return prefs != null && prefs.getBoolean(UNDO_ON_CLOSE, false);
+     }
+
+     public static boolean setSharingHub(Context context, boolean enabled) {

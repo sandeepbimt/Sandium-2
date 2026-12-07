@@ -1,0 +1,180 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/RawSClearOnExit.java
+@@ -30,8 +30,15 @@
+ import org.chromium.chrome.browser.browsing_data.BrowsingDataBridge;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.profiles.ProfileManager;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab_group_sync.TabGroupSyncServiceFactory;
++import org.chromium.chrome.browser.tabmodel.TabClosingSource;
++import org.chromium.chrome.browser.tabmodel.TabClosureParams;
++import org.chromium.chrome.browser.tabmodel.TabModel;
++import org.chromium.components.tab_group_sync.LocalTabGroupId;
+ import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+
++import java.util.ArrayList;
+ import java.util.List;
+
+ /** Explicit-exit deletion, with a durable narrow retry for an observed task removal. */
+@@ -50,9 +57,14 @@
+         R.string.raws_clear_on_exit_cache,
+         R.string.raws_clear_on_exit_passwords,
+         R.string.raws_clear_on_exit_autofill,
+-        R.string.raws_clear_on_exit_site_settings
++        R.string.raws_clear_on_exit_site_settings,
++        R.string.raws_clear_on_exit_open_tabs
+     };
+-    private static final int ALL = (1 << LABELS.length) - 1;
++    // Keep the existing six native bit positions stable. Tabs are live UI state,
++    // never part of the durable deletion journal or Recents service.
++    private static final int OPEN_TABS = 1 << 6;
++    private static final int DATA_MASK = OPEN_TABS - 1;
++    private static final int ALL = DATA_MASK | OPEN_TABS;
+     private static int sArmedTask = -1;
+     private static @Nullable ComponentName sArmedComponent;
+     private static @Nullable String sArmedScope;
+@@ -76,7 +88,7 @@
+     private static int pending(SharedPreferences prefs, String scope) {
+         if (scope.isEmpty() || !scope.equals(prefs.getString(PENDING_PROFILE, ""))) return 0;
+         if (prefs.getLong(PENDING_CUTOFF, 0) <= 0) return 0;
+-        return prefs.getInt(PENDING_MASK, 0) & ALL;
++        return prefs.getInt(PENDING_MASK, 0) & DATA_MASK;
+     }
+
+     private static void clearPending(SharedPreferences.Editor editor) {
+@@ -184,7 +196,7 @@
+                     Toast.LENGTH_SHORT).show();
+             return;
+         }
+-        if (mask == 0) {
++        if ((mask & DATA_MASK) == 0) {
+             disarm(context);
+         } else {
+             armFromSettings(context, scope);
+@@ -195,7 +207,7 @@
+     static void onBrowserResumed(ChromeTabbedActivity activity, Profile profile) {
+         String scope = BrowsingDataBridge.getForProfile(profile).getRawSExitScope();
+         SharedPreferences state = prefs(activity);
+-        if (selected(state, scope) == 0) return;
++        if ((selected(state, scope) & DATA_MASK) == 0) return;
+         // A normal start/resume is never an exit. Some Chromium deletion
+         // backends have no timestamp and could affect this new live session.
+         // A journal left by Android is replayed only on a later verified exit.
+@@ -217,10 +229,40 @@
+             activity.finishAndRemoveTask();
+             return;
+         }
++        final boolean closeTabs = (mask & OPEN_TABS) != 0;
++        final int data = mask & DATA_MASK;
++        var selector = activity.getTabModelSelectorSupplier().get();
++        @Nullable TabModel regularModel = selector != null && selector.isTabStateInitialized()
++                ? selector.getModel(/* incognito= */ false) : null;
++        if (closeTabs && (regularModel == null || regularModel.getProfile() != profile)) {
++            reportFailure(activity);
++            return;
++        }
++        // Capture only what was open at the explicit Exit, not tabs opened
++        // while asynchronous browsing-data cleanup is running.
++        List<Tab> snapshot = new ArrayList<>();
++        if (closeTabs && regularModel != null) {
++            for (Tab tab : regularModel) {
++                if (isLocalExitTab(profile, tab)) snapshot.add(tab);
++            }
++        }
+         long cutoff = System.currentTimeMillis();
+         disarm(activity);
+         Toast.makeText(activity, R.string.raws_clear_on_exit_progress, Toast.LENGTH_SHORT).show();
+         Runnable finish = () -> {
++            if (activity.isDestroyed() || activity.isFinishing()) return;
++            if (closeTabs) {
++                var current = activity.getTabModelSelectorSupplier().get();
++                if (!onlyThisTask(activity, activity.getTaskId()) || current != selector
++                        || regularModel == null || regularModel.getProfile() != profile) {
++                    reportFailure(activity);
++                    return;
++                }
++                if (!closeSnapshot(activity, profile, regularModel, snapshot)) {
++                    reportFailure(activity);
++                    return;
++                }
++            }
+             if (!activity.isDestroyed() && !activity.isFinishing()) {
+                 activity.finishAndRemoveTask();
+             }
+@@ -233,7 +275,11 @@
+                 reportFailure(activity);
+                 return;
+             }
+-            if (!journal(state, scope, mask, cutoff)) {
++            if (data == 0) {
++                finish.run();
++                return;
++            }
++            if (!journal(state, scope, data, cutoff)) {
+                 reportFailure(activity);
+                 return;
+             }
+@@ -246,11 +292,45 @@
+         }
+     }
+
++    private static boolean isLocalExitTab(Profile profile, Tab tab) {
++        if (tab.isCustomTab() || tab.isClosing()) return false;
++        var groupId = tab.getTabGroupId();
++        if (groupId == null) return true;
++        var sync = TabGroupSyncServiceFactory.getForProfile(profile);
++        // Do not turn closing this local session into an edit to a saved
++        // or shared group. Chromium's native tab remover still owns closure.
++        return sync == null || sync.getGroup(new LocalTabGroupId(groupId)) == null;
++    }
++
++    private static boolean closeSnapshot(
++            ChromeTabbedActivity activity, Profile profile, TabModel model, List<Tab> snapshot) {
++        List<Tab> remaining = new ArrayList<>();
++        for (Tab tab : snapshot) {
++            if (model.getTabById(tab.getId()) == tab && isLocalExitTab(profile, tab)) {
++                remaining.add(tab);
++            }
++        }
++        if (remaining.isEmpty()) return true;
++        model.getTabRemover().closeTabs(
++                TabClosureParams.closeTabs(remaining)
++                        .allowUndo(false)
++                        .saveToTabRestoreService(false)
++                        .tabClosingSource(TabClosingSource.CLEAR_BROWSING_DATA)
++                        .build(),
++                /* allowDialog= */ false);
++        for (Tab tab : remaining) {
++            if (model.getTabById(tab.getId()) == tab) return false;
++        }
++        if (!activity.isDestroyed() && !activity.isFinishing()) activity.saveState();
++        return true;
++    }
++
+     private static boolean journal(
+             SharedPreferences state, String scope, int categories, long cutoff) {
+         String oldScope = state.getString(PENDING_PROFILE, "");
+         if (!scope.equals(oldScope) && !oldScope.isEmpty()) return false;
+-        if (pending(state, scope) != 0 || categories == 0 || cutoff <= 0) return false;
++        if (pending(state, scope) != 0 || categories == 0
++                || (categories & ~DATA_MASK) != 0 || cutoff <= 0) return false;
+         return state.edit().putString(PENDING_PROFILE, scope)
+                 .putInt(PENDING_MASK, categories)
+                 .putLong(PENDING_CUTOFF, cutoff)
+@@ -418,7 +498,7 @@
+             if (!scope.equals(currentScope)) return;
+             Context app = getApplicationContext();
+             SharedPreferences state = prefs(app);
+-            int categories = selected(state, scope);
++            int categories = selected(state, scope) & DATA_MASK;
+             clearArmed();
+             stopSelf();
+             if (categories == 0) return;
+--- a/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
++++ b/chrome/android/java/res/values/raws_clear_on_exit_strings.xml
+@@ -12,4 +12,5 @@
+     <string name="raws_clear_on_exit_other_window">Data was not cleared because Sandium is open in another window.</string>
+     <string name="raws_clear_on_exit_save_failed">Couldn’t save the Clear data on exit setting.</string>
+     <string name="raws_clear_protected_site_data_failed">Some selected data could not be cleared. Review protected sites and try again.</string>
++    <string name="raws_clear_on_exit_open_tabs">Open tabs (Menu Exit only)</string>
+ </resources>
