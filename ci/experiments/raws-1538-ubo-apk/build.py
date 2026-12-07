@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '53cf23c41cac93fa9e4bf6d2ee0dc09ff2fa9f22'
+PARENT = 'c9cdfb68f8937b936b49fac21ebd87cf9b0117b2'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '72f2c4d422faaffde3c522a73804067e1a7e4e34'
+COMPLETED_PRODUCER = 'c9cdfb68f8937b936b49fac21ebd87cf9b0117b2'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6490023195
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '7f8dc23415303ba2925327448479061c3b57333a5a974ab72a7415dc342cd021'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6506155928
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'bdd9dae057a8f92d460553bc4ab9b633b10ffb1da94e73a2defa0bca9214e3ae'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~24^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~25^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~132') != BASE):
+            or git(ROOT,'rev-parse','HEAD~133') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -577,6 +577,7 @@ def compile_apk():
     stage_fullscreen_sound(src)
     stage_fullscreen_live_levels(src)
     stage_video_seek_sensitivity(src)
+    apply_no_pause_candidate(src, 'stage_video_center_tap.py', '59be973a757436458aa0c2c919f1a7ed047070d49e8909b46decbb063ddb2a01')
     stage_bare_phone_fling_default(src)
     stage_interactive_android_deadline(src)
     stage_app_links(src)
@@ -663,6 +664,7 @@ def compile_apk():
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
     stage_sandium_combined_followup(src)
     apply_no_pause_candidate(src, 'stage_pill_fullscreen_play.py', 'e08bd4addfee6b2d6682f326d231eb941f09f41c56ddb08e041bed77d8b6dcf5')
+    apply_no_pause_candidate(src, 'stage_pill_inline_preview_orientation.py', 'db017b2a1b9ed84675e92bb0da5a3ae31e97876e94f01562c8e98cba33b68749')
     apply_no_pause_candidate(src, 'stage_lens_mode_scope.py', '3f98bd27768e12be7204614c3097be1323ad0177d711db015e3d2ed644666cd4')
     manifest_path = KIT/'sandium-next-visual-layers.json'
     if file_sha(manifest_path) != 'b0b58193f38ae93986a67335b90a7213aef7225f4f63133a045022fa7985f982':
@@ -741,6 +743,7 @@ def compile_apk():
     print('SANDIUM_CUSTOM_TOOLBAR_AND_DNS_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_remove_lens_global_ubo.py', '6b5528bbf74dc2d14c9689922a2ad10490e258a241a4dc8c6fdb51c5d792411e')
     apply_no_pause_candidate(src, 'stage_lens_tile_typography.py', '6ab4e1693dff912b656d230f383b75e39dfb54714e978612001c28a5d91a8515')
+    apply_no_pause_candidate(src, 'stage_lens_scrim_motion.py', 'e2d923741f1bff4d8826c5132f298f70ba4603c98c94e906b01f314fb8a9fb49')
     apply_no_pause_candidate(src, 'stage_save_page_pdf.py', '7eaa406d5b42d02f4594f36aa3ba07c7739fc24e81853e83477d9e34607be0c3')
     apply_no_pause_candidate(src, 'stage_pdf_flat_menu.py', '83c7267b8982ed5c8a4fd94e9dcbdc132075e239e083c9e60afe94ba27e6ad64')
     apply_no_pause_candidate(src, 'clear-open-tabs-on-exit.patch', 'cc9668bebe897fabe511974e5376598dcebbb912b871890b276d8188368c12a5')
@@ -764,6 +767,7 @@ def compile_apk():
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_startup_frame_trace.py', '2d2aee6ff3d486862cf744b788618d6af77b67a6259001855747b94b7f1322c4')
+    apply_no_pause_candidate(src, 'stage_first_frame_demand_trace.py', '4d4cd15b23a2a2764c576ece4da886f4e62a2819bf040ac7f12d46fae5dac476')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -786,7 +790,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1705 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1709 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
