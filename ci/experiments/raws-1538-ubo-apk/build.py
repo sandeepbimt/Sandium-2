@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '43a7d0c460c93f6ac98b2ec40f31c4838f46079c'
+PARENT = '942063fe947875e57da3a398639d6c3086dad5af'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~19^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~20^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~127') != BASE):
+            or git(ROOT,'rev-parse','HEAD~128') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -663,7 +663,7 @@ def compile_apk():
         raise ValueError('Mismatched successor CI file: sandium-combined-followup.patch')
     stage_sandium_combined_followup(src)
     apply_no_pause_candidate(src, 'stage_pill_fullscreen_play.py', 'e08bd4addfee6b2d6682f326d231eb941f09f41c56ddb08e041bed77d8b6dcf5')
-    apply_no_pause_candidate(src, 'stage_lens_mode_scope.py', 'bd19b83c2a12ba55bd0224ac35dcf48d4c28f9b6b1718a1e386d9901caaee01e')
+    apply_no_pause_candidate(src, 'stage_lens_mode_scope.py', '3f98bd27768e12be7204614c3097be1323ad0177d711db015e3d2ed644666cd4')
     manifest_path = KIT/'sandium-next-visual-layers.json'
     if file_sha(manifest_path) != 'b0b58193f38ae93986a67335b90a7213aef7225f4f63133a045022fa7985f982':
         raise ValueError('Visual follow-up manifest hash mismatch')
@@ -800,6 +800,7 @@ def compile_apk():
             'obj/chrome/browser/extensions/extensions/developer_private_functions.o',
             # Compile both production implementers of the media skip interface.
             'obj/third_party/blink/renderer/core/core/html_media_element.o',
+            'obj/third_party/blink/renderer/core/core/sandium_element_colors.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
         preflight_budget=min(1020,compile_budget())

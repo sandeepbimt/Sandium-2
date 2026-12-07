@@ -16,9 +16,13 @@ PALETTE = """bool LensPaletteMatchesPage(uint32_t rgb, bool dark_page) {
 """
 CANVAS = """template <typename Style>
 std::optional<bool> LensSolidCanvasDark(const Style& style) {
-  const auto& background = style.BackgroundColor();
-  if (!background.IsAbsoluteColor()) return std::nullopt;
-  const Color color = background.GetColor();
+  // The generated style accessors are protected. Blink's existing helper
+  // reads the unvisited property from a computed style or its builder.
+  const auto background = ColorPropertyFunctions::GetUnvisitedColor(
+      GetCSSPropertyBackgroundColor(), style);
+  if (!background.has_value() || !background.value().IsAbsoluteColor())
+    return std::nullopt;
+  const Color color = background.value().GetColor();
   if (color.Alpha() < 0.85f) return std::nullopt;
   auto linear = [](int channel) {
     const double srgb = channel / 255.0;
@@ -56,6 +60,10 @@ def one(s,a,b):
 
 def transform(s):
     s=one(s,"#include <utility>","#include <cmath>\n#include <utility>")
+    anchor = '#include "base/functional/callback.h"'
+    s=one(s, anchor, anchor + '\n'
+        '#include "third_party/blink/renderer/core/animation/color_property_functions.h"\n'
+        '#include "third_party/blink/renderer/core/css/properties/longhands.h"')
     s=one(s,'#include "third_party/blink/renderer/core/html_names.h"',
             '#include "third_party/blink/renderer/core/html/html_element.h"\n'
             '#include "third_party/blink/renderer/core/html_names.h"')
