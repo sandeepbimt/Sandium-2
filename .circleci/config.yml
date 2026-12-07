@@ -2,7 +2,7 @@ version: 2.1
 parameters:
   raws_ubo_completed_seed:
     type: string
-    default: "43a7d0c460c93f6ac98b2ec40f31c4838f46079c"
+    default: "2d750b3842216344466817427b0305737374d18d"
 jobs:
   raws-1538-ubo-apk:
     parameters:
@@ -26,7 +26,7 @@ jobs:
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
             test "$CIRCLE_BRANCH" = "experiment/raws-1538-ubo-apk"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_COMPLETED_SEED" = "43a7d0c460c93f6ac98b2ec40f31c4838f46079c" || { echo "Required verified Sandium completed seed #1701 was not selected"; exit 1; }
+            test "$RAWS_UBO_COMPLETED_SEED" = "2d750b3842216344466817427b0305737374d18d" || { echo "Required verified Sandium completed seed #1705 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml

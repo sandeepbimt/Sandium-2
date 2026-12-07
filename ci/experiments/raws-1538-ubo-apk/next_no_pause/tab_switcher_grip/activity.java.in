@@ -1,0 +1,307 @@
+    // Sandium's tab-grip hit box belongs to browser chrome, not to the webpage.
+    private @Nullable RawSTabGripView mRawSTabGrip;
+
+    private void installRawSTabGrip() {
+        if (mRawSTabGrip != null || isTablet()
+                || org.chromium.base.DeviceInfo.isDesktop()
+                || !"io.github.sandeepbimt.raws".equals(getPackageName())
+                || TabSwitcherUtils.isGridTabSwitcherDisabled()) return;
+        View content = findViewById(android.R.id.content);
+        if (!(content instanceof android.widget.FrameLayout host)) return;
+        var grip = new RawSTabGripView(host);
+        mRawSTabGrip = grip;
+        host.addView(grip, new android.widget.FrameLayout.LayoutParams(
+                grip.dp(48), grip.dp(44), android.view.Gravity.TOP | android.view.Gravity.LEFT));
+        // Leave horizontal tab switching and the opposite controls-hide gesture alone.
+        if (mLayoutManager != null) mLayoutManager.setSandiumTabGripInstalled();
+    }
+
+    private boolean canUseRawSTabGrip() {
+        if (isFinishing() || isDestroyed() || !didFinishNativeInitialization()
+                || !hasWindowFocus() || isInOverviewMode() || getFullscreenManager() == null
+                || getFullscreenManager().getPersistentFullscreenMode()
+                || mLayoutManager == null || getTabModelSelector() == null
+                || getCurrentTabModel() == null || getCurrentTabModel().isIncognito()) {
+            return false;
+        }
+        var toolbar = getToolbarManager();
+        if (toolbar == null || toolbar.isUrlBarFocused()) return false;
+        var root = mRootUiCoordinator;
+        if (root == null) return false;
+        var sheet = root.getBottomSheetController();
+        if (sheet != null && (sheet.isSheetOpen() || sheet.getCurrentSheetContent() != null)) {
+            return false;
+        }
+        var appMenu = root.getAppMenuHandler();
+        if (appMenu != null && appMenu.isAppMenuShowing()) return false;
+        Tab tab = getActivityTab();
+        return tab != null && !ChromeTabModalPresenter.isDialogShowing(tab);
+    }
+
+    public record RawSTabGripStyle(int position, int thickness, int color, int transparency) {
+        public static final RawSTabGripStyle DEFAULT = new RawSTabGripStyle(3, 3, 0xFFA8C7FA, 20);
+        private static final String KEY = "sandium_tabs_grip_";
+
+        public RawSTabGripStyle {
+            position = Math.max(1, Math.min(5, position));
+            thickness = Math.max(2, Math.min(8, thickness));
+            color = 0xFF000000 | color;
+            transparency = Math.max(0, Math.min(85, transparency));
+        }
+
+        public static RawSTabGripStyle read(android.content.Context context) {
+            var p = context.getSharedPreferences(KEY, android.content.Context.MODE_PRIVATE);
+            return new RawSTabGripStyle(p.getInt("position", DEFAULT.position),
+                    p.getInt("thickness", DEFAULT.thickness), p.getInt("color", DEFAULT.color),
+                    p.getInt("transparency", DEFAULT.transparency));
+        }
+
+        public void save(android.content.Context context) {
+            context.getSharedPreferences(KEY, android.content.Context.MODE_PRIVATE).edit()
+                    .putInt("position", position).putInt("thickness", thickness)
+                    .putInt("color", color).putInt("transparency", transparency).apply();
+        }
+
+        public int renderedColor() {
+            return (color & 0x00FFFFFF) | (Math.round(255 * (100 - transparency) / 100f) << 24);
+        }
+    }
+
+    static final class RawSTabGripPolicy {
+        private static final float DISTANCE_DP = 112f;
+
+        static float progress(float travelDp) {
+            return Math.max(0f, Math.min(1f, travelDp / DISTANCE_DP));
+        }
+
+        static boolean begins(float travelDp, float crossDp, float minDp) {
+            return travelDp >= minDp && travelDp >= 1.25f * Math.abs(crossDp);
+        }
+
+        static boolean opens(float travelDp, float upVelocityDp, float crossVelocityDp) {
+            return progress(travelDp) >= 0.45f
+                    || (travelDp >= 16f && upVelocityDp >= 720f
+                            && upVelocityDp >= 1.25f * Math.abs(crossVelocityDp));
+        }
+
+        static float center(float width, float left, float right, int position) {
+            if (right <= left) return width / 2f;
+            float middle = Math.max(left, Math.min(right, width / 2f));
+            return position <= 3 ? left + (middle - left) * (position - 1) / 2f
+                    : middle + (right - middle) * (position - 3) / 2f;
+        }
+    }
+
+    private final class RawSTabGripView extends View
+            implements android.view.ViewTreeObserver.OnPreDrawListener {
+        private final android.widget.FrameLayout mHost;
+        private final android.graphics.Paint mInk =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Rect mToolbarBounds = new android.graphics.Rect();
+        private final int[] mOrigin = new int[2];
+        private final int[] mToolbarOrigin = new int[2];
+        private @Nullable View mToolbar;
+        private android.view.@Nullable WindowInsets mLastWindowInsets;
+        private androidx.core.graphics.Insets mSafeInsets = androidx.core.graphics.Insets.NONE;
+        private @Nullable Tab mStartTab;
+        private org.chromium.url.@Nullable GURL mStartUrl;
+        private final float mDensity = getResources().getDisplayMetrics().density;
+        private final float mSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        private RawSTabGripStyle mStyle = RawSTabGripStyle.read(getContext());
+        private android.view.@Nullable VelocityTracker mVelocity;
+        private float mDownX;
+        private float mDownY;
+        private float mProgress;
+        private boolean mTop;
+        private boolean mStartTop;
+        private boolean mTracking;
+        private boolean mDragging;
+        private boolean mPreview;
+
+        RawSTabGripView(android.widget.FrameLayout host) {
+            super(ChromeTabbedActivity.this);
+            mHost = host;
+            setVisibility(INVISIBLE);
+            setContentDescription(getString(R.string.raws_tab_grip_title));
+            setFocusable(true);
+            setOnClickListener(v -> {
+                if (canUseRawSTabGrip()) showSandiumFrostedTabs();
+            });
+        }
+
+        int dp(float v) { return Math.round(v * mDensity); }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            getViewTreeObserver().addOnPreDrawListener(this);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (getViewTreeObserver().isAlive()) getViewTreeObserver().removeOnPreDrawListener(this);
+            cancelNow();
+            super.onDetachedFromWindow();
+        }
+
+        void reloadStyle() {
+            mStyle = RawSTabGripStyle.read(getContext());
+            invalidate();
+        }
+
+        private boolean samePage() {
+            Tab tab = getActivityTab();
+            var startUrl = mStartUrl;
+            return tab != null && tab == mStartTab && startUrl != null && startUrl.equals(tab.getUrl());
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            var drawer = mSandiumFrostedTabs;
+            boolean eligible = canUseRawSTabGrip() && (drawer == null || !drawer.isOpen() || mPreview);
+            if (!eligible) {
+                if (mTracking || mPreview) cancelNow();
+                if (getVisibility() != INVISIBLE) setVisibility(INVISIBLE);
+                return true;
+            }
+            View toolbar = mToolbar;
+            if (toolbar == null || !toolbar.isAttachedToWindow()) {
+                toolbar = ChromeTabbedActivity.this.findViewById(R.id.toolbar);
+                mToolbar = toolbar;
+            }
+            if (toolbar == null || !toolbar.isShown()
+                    || !toolbar.getGlobalVisibleRect(mToolbarBounds) || mHost.getWidth() == 0
+                    || mToolbarBounds.height() < dp(24)) {
+                if (mTracking || mPreview) cancelNow();
+                if (getVisibility() != INVISIBLE) setVisibility(INVISIBLE);
+                return true;
+            }
+            boolean top = org.chromium.chrome.browser.toolbar.ToolbarPositionController
+                    .shouldShowToolbarOnTop(getActivityTab());
+            if (mTracking && (mStartTop != top || !samePage())) cancelNow();
+            if (mTop != top) {
+                mTop = top;
+                invalidate();
+            }
+            var rawInsets = mHost.getRootWindowInsets();
+            if (rawInsets != null && !rawInsets.equals(mLastWindowInsets)) {
+                mLastWindowInsets = rawInsets;
+                var insets = androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(
+                        rawInsets, mHost);
+                mSafeInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemGestures()
+                        | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            }
+            var edge = mSafeInsets;
+            mHost.getLocationOnScreen(mOrigin);
+            float center = RawSTabGripPolicy.center(mHost.getWidth(), edge.left + dp(28),
+                    mHost.getWidth() - edge.right - dp(28), mStyle.position());
+            float x = Math.round(center) - dp(24);
+            toolbar.getLocationOnScreen(mToolbarOrigin);
+            float y = mToolbarOrigin[1]
+                    + (mTop ? toolbar.getHeight() : -dp(44)) - mOrigin[1];
+            if (y < edge.top || y + dp(44) > mHost.getHeight() - edge.bottom) {
+                if (mTracking || mPreview) cancelNow();
+                if (getVisibility() != INVISIBLE) setVisibility(INVISIBLE);
+                return true;
+            }
+            if (getTranslationX() != x) setTranslationX(x);
+            if (getTranslationY() != y) setTranslationY(y);
+            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+            return true;
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float half = dp(15);
+            float h = dp(mStyle.thickness()) / 2f;
+            float lift = dp(5) * mProgress;
+            float cy = mTop ? dp(8) + lift : getHeight() - dp(8) - lift;
+            float cx = getWidth() / 2f;
+            mInk.setColor(mStyle.renderedColor());
+            canvas.drawRoundRect(cx - half, cy - h, cx + half, cy + h, h, h, mInk);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                if (!canUseRawSTabGrip() || e.getToolType(0)
+                        == android.view.MotionEvent.TOOL_TYPE_MOUSE) return false;
+                Tab tab = getActivityTab();
+                if (tab == null) return false;
+                mStartTab = tab;
+                mStartUrl = tab.getUrl();
+                mTracking = true;
+                mStartTop = mTop;
+                mDownX = e.getRawX();
+                mDownY = e.getRawY();
+                mVelocity = android.view.VelocityTracker.obtain();
+                mVelocity.addMovement(e);
+                return true;
+            }
+            if (!mTracking) return false;
+            if (action == android.view.MotionEvent.ACTION_CANCEL || e.getPointerCount() != 1
+                    || !canUseRawSTabGrip() || !samePage()) {
+                cancelNow();
+                return true;
+            }
+            var tracker = mVelocity;
+            if (tracker == null) {
+                cancelNow();
+                return true;
+            }
+            tracker.addMovement(e);
+            float travel = (mStartTop ? 1f : -1f) * (e.getRawY() - mDownY) / mDensity;
+            float cross = (e.getRawX() - mDownX) / mDensity;
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (!mDragging) {
+                    float min = Math.max(4f, mSlop / mDensity);
+                    if (!RawSTabGripPolicy.begins(travel, cross, min)) {
+                        if (Math.abs(cross) > 2f * min || travel < -2f * min) cancelNow();
+                        return true;
+                    }
+                    mDragging = true;
+                    if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                        var drawer = getOrCreateSandiumFrostedTabs();
+                        mPreview = drawer != null && drawer.beginGripPreview();
+                    }
+                }
+                mProgress = RawSTabGripPolicy.progress(travel);
+                var drawer = mSandiumFrostedTabs;
+                if (mPreview && drawer != null) drawer.setGripProgress(mProgress);
+                invalidate();
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                tracker.computeCurrentVelocity(1000);
+                boolean open = RawSTabGripPolicy.begins(travel, cross, Math.max(4f, mSlop / mDensity))
+                        && RawSTabGripPolicy.opens(travel,
+                        (mStartTop ? 1f : -1f) * tracker.getYVelocity() / mDensity,
+                        tracker.getXVelocity() / mDensity);
+                boolean preview = mPreview;
+                resetGrip();
+                var drawer = mSandiumFrostedTabs;
+                if (preview && drawer != null) drawer.finishGripPreview(open);
+                else if (open) showSandiumFrostedTabs();
+            }
+            return true;
+        }
+
+        void cancelNow() {
+            resetGrip();
+            var drawer = mSandiumFrostedTabs;
+            if (drawer != null) drawer.abortGripPreview();
+        }
+
+        private void resetGrip() {
+            mPreview = false;
+            mStartTab = null;
+            mStartUrl = null;
+            mTracking = false;
+            mDragging = false;
+            mProgress = 0f;
+            var tracker = mVelocity;
+            if (tracker != null) tracker.recycle();
+            mVelocity = null;
+            invalidate();
+        }
+    }

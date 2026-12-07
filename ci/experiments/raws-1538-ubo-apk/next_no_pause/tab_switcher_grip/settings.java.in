@@ -1,0 +1,190 @@
+    private void addRawSTabGripPreference(androidx.preference.PreferenceScreen screen) {
+        var context = requireContext();
+        var row = new org.chromium.components.browser_ui.settings.ChromeBasePreference(context);
+        row.setKey("sandium_toolbar_tab_grip");
+        row.setTitle(R.string.raws_tab_grip_title);
+        row.setIcon(R.drawable.sandium_setting_tabs);
+        row.setOrder(1);
+        row.setOnPreferenceClickListener(v -> {
+            showRawSTabGripSettings();
+            return true;
+        });
+        screen.addPreference(row);
+    }
+
+    private void showRawSTabGripSettings() {
+        var context = requireContext();
+        var draft = new RawSTabGripDraft(context);
+        new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.raws_tab_grip_title)
+                .setView(draft.content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.raws_tab_grip_apply,
+                        (dialog, which) -> draft.style.save(context))
+                .show();
+    }
+
+    private final class RawSTabGripDraft {
+        private static final int[] COLORS = {
+            0xFFA8C7FA, 0xFFF1F3F4, 0xFF363942, 0xFF80CBC4, 0xFFFFCB75, 0xFFD0BCFF
+        };
+        private static final int[] COLOR_LABELS = {
+            R.string.raws_tab_grip_blue, R.string.raws_tab_grip_white,
+            R.string.raws_tab_grip_charcoal, R.string.raws_tab_grip_mint,
+            R.string.raws_tab_grip_amber, R.string.raws_tab_grip_lilac
+        };
+        private final Context context;
+        private final android.widget.ScrollView content;
+        private final android.widget.LinearLayout rows;
+        private final android.view.View preview;
+        private final android.widget.Button[] positions = new android.widget.Button[5];
+        private final android.widget.SeekBar thickness;
+        private final android.widget.SeekBar transparency;
+        private final android.widget.Button color;
+        private final android.graphics.Paint paint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle style;
+
+        RawSTabGripDraft(Context context) {
+            this.context = context;
+            style = org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle.read(context);
+            content = new android.widget.ScrollView(context);
+            content.setFillViewport(true);
+            rows = new android.widget.LinearLayout(context);
+            rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+            rows.setPadding(dp(16), dp(10), dp(16), dp(6));
+            content.addView(rows);
+            boolean top = AddressBarPreference.isToolbarConfiguredToShowOnTop();
+            preview = new android.view.View(context) {
+                @Override
+                protected void onDraw(android.graphics.Canvas canvas) {
+                    float width = getWidth();
+                    float height = getHeight();
+                    paint.setColor(0xFF303136);
+                    canvas.drawRoundRect(0, 0, width, height, dp(12), dp(12), paint);
+                    paint.setColor(0xFF1B1B1E);
+                    float barY = top ? dp(6) : height - dp(19);
+                    canvas.drawRoundRect(dp(8), barY, width - dp(8), barY + dp(13),
+                            dp(5), dp(5), paint);
+                    float cx = dp(22) + (width - dp(44)) * (style.position() - 1) / 4f;
+                    float h = dp(style.thickness()) / 2f;
+                    float cy = top ? dp(26) : height - dp(26);
+                    paint.setColor(style.renderedColor());
+                    canvas.drawRoundRect(cx - dp(15), cy - h, cx + dp(15), cy + h, h, h, paint);
+                }
+            };
+            preview.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            rows.addView(preview, new android.widget.LinearLayout.LayoutParams(-1, dp(66)));
+            label(R.string.raws_tab_grip_position);
+            var positionRow = new android.widget.LinearLayout(context);
+            for (int i = 0; i < positions.length; ++i) {
+                int value = i + 1;
+                var button = new android.widget.Button(context);
+                button.setText(java.text.NumberFormat.getIntegerInstance().format(value));
+                button.setContentDescription(getString(R.string.raws_tab_grip_position_number, value));
+                button.setMinWidth(0);
+                button.setMinimumWidth(0);
+                button.setPadding(0, 0, 0, 0);
+                button.setOnClickListener(v -> {
+                    style = new org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle(
+                            value, style.thickness(), style.color(), style.transparency());
+                    render();
+                });
+                positionRow.addView(button, new android.widget.LinearLayout.LayoutParams(0, dp(48), 1f));
+                positions[i] = button;
+            }
+            rows.addView(positionRow);
+            thickness = slider(R.string.raws_tab_grip_thickness, 6, value -> {
+                style = new org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle(
+                        style.position(), value + 2, style.color(), style.transparency());
+                render();
+            });
+            transparency = slider(R.string.raws_tab_grip_transparency, 85, value -> {
+                style = new org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle(
+                        style.position(), style.thickness(), style.color(), value);
+                render();
+            });
+            color = new android.widget.Button(context);
+            color.setOnClickListener(v -> chooseColor());
+            rows.addView(color);
+            var reset = new android.widget.Button(context);
+            reset.setText(R.string.raws_tab_grip_reset);
+            reset.setOnClickListener(v -> {
+                style = org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle.DEFAULT;
+                render();
+            });
+            rows.addView(reset);
+            render();
+        }
+
+        private int dp(float v) {
+            return Math.round(v * context.getResources().getDisplayMetrics().density);
+        }
+
+        private void label(int title) {
+            var v = new android.widget.TextView(context);
+            v.setText(title);
+            v.setPadding(0, dp(8), 0, 0);
+            rows.addView(v);
+        }
+
+        private android.widget.SeekBar slider(int title, int max, java.util.function.IntConsumer set) {
+            label(title);
+            var bar = new android.widget.SeekBar(context);
+            bar.setContentDescription(getString(title));
+            bar.setMax(max);
+            bar.setMinimumHeight(dp(48));
+            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar seek, int value, boolean fromUser) {
+                    if (fromUser) set.accept(value);
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar seek) {}
+                @Override public void onStopTrackingTouch(android.widget.SeekBar seek) {}
+            });
+            rows.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, dp(48)));
+            return bar;
+        }
+
+        private int currentColorIndex() {
+            for (int i = 0; i < COLORS.length; ++i) if (COLORS[i] == style.color()) return i;
+            return 0;
+        }
+
+        private void chooseColor() {
+            var labels = new CharSequence[COLOR_LABELS.length];
+            for (int i = 0; i < labels.length; ++i) labels[i] = getString(COLOR_LABELS[i]);
+            new androidx.appcompat.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.raws_tab_grip_color)
+                    .setSingleChoiceItems(labels, currentColorIndex(), (dialog, which) -> {
+                        style = new org.chromium.chrome.browser.ChromeTabbedActivity.RawSTabGripStyle(
+                                style.position(), style.thickness(), COLORS[which], style.transparency());
+                        dialog.dismiss();
+                        render();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+
+        private void render() {
+            for (int i = 0; i < positions.length; ++i) {
+                boolean selected = style.position() == i + 1;
+                var button = positions[i];
+                button.setSelected(selected);
+                button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        selected ? 0xFFA8C7FA : 0xFF303136));
+                button.setTextColor(selected ? 0xFF17243A : 0xFFF1F3F4);
+            }
+            thickness.setProgress(style.thickness() - 2);
+            transparency.setProgress(style.transparency());
+            color.setText(getString(R.string.raws_tab_grip_color_value,
+                    getString(COLOR_LABELS[currentColorIndex()])));
+            var swatch = new android.graphics.drawable.GradientDrawable();
+            swatch.setColor(style.color());
+            swatch.setCornerRadius(dp(4));
+            swatch.setBounds(0, 0, dp(18), dp(18));
+            color.setCompoundDrawablePadding(dp(8));
+            color.setCompoundDrawablesRelative(swatch, null, null, null);
+            preview.invalidate();
+        }
+    }

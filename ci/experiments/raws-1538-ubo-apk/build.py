@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '942063fe947875e57da3a398639d6c3086dad5af'
+PARENT = '2d750b3842216344466817427b0305737374d18d'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '43a7d0c460c93f6ac98b2ec40f31c4838f46079c'
+COMPLETED_PRODUCER = '2d750b3842216344466817427b0305737374d18d'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6463305571
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '6f28f3d4e342c21172e67773a4282b9f0ede4c269d6c54be1a3f6f6a47a7697e'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6472310985
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '89935391ea49ee09d73a9c6d92c37abbf5c28cc812208ba657424777deece944'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~20^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~21^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~128') != BASE):
+            or git(ROOT,'rev-parse','HEAD~129') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -692,6 +692,7 @@ def compile_apk():
                     str(KIT/'sandium_classic_final/classic-final.patch'),
                     str(KIT/'sandium_classic_final/manifest.json')], check=True)
     apply_no_pause_candidate(src, 'stage_close_all_home.py', '66576bc4640185aad42d6b14868ea728f16ffd27ccb6f6d1d2cb45b87ba0b274')
+    apply_no_pause_candidate(src, 'stage_close_all_one_tap.py', '5fd5e6af37ed9426a870397b4bbc87dda97da8d819af8399fd10f8c85566596b')
     if file_sha(KIT/'sandium_settings_icons/stage.py') != '5b5cba2098762160ee124802a0e11ea315a99bd26e947be640c94da2811134f0':
         raise ValueError('Wrong reviewed stage input: sandium_settings_icons/stage.py')
     if file_sha(KIT/'sandium_settings_icons/runtime.py') != 'a74c5a73671f00b86bbe95bf69b0098b0ba9fc8a3556994ed1a9beb855431bbb':
@@ -720,6 +721,7 @@ def compile_apk():
     if file_sha(KIT/'stage_welcome_countdown_hint.py') != '20e25c492e85e1123ab7dad4830c4cad689f0c8a726d5c4f890c203c302a6754':
         raise ValueError('Wrong reviewed stage input: stage_welcome_countdown_hint.py')
     subprocess.run([sys.executable, str(KIT/'stage_welcome_countdown_hint.py'), str(src)], check=True)
+    apply_no_pause_candidate(src, 'stage_welcome_restart_timing.py', 'fb422710c62ae191bd8efe654158616bf8715d1e3f13661fadab56f16b3ec316')
     if file_sha(KIT/'stage_flat_menu_edit.py') != '84e9e1dd950de3f51320421ff43be43920318d774b56def9f0b9b4912d47c1dc':
         raise ValueError('Wrong reviewed stage input: stage_flat_menu_edit.py')
     subprocess.run([sys.executable, str(KIT/'stage_flat_menu_edit.py'), str(src)], check=True)
@@ -735,11 +737,19 @@ def compile_apk():
             raise ValueError('Wrong reviewed toolbar and DNS input: '+name)
     for stage in ('stage_dns_row_icons.py', 'custom_toolbar/stage_customize_toolbar.py'):
         subprocess.run([sys.executable, str(KIT/stage), str(src)], check=True)
+    apply_no_pause_candidate(src, 'stage_toolbar_navigation_settings.py', '01335a7a2df6e3272981a55e323a06a12fe90893032ca04c82a9127b929b42e9')
     print('SANDIUM_CUSTOM_TOOLBAR_AND_DNS_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_remove_lens_global_ubo.py', '6b5528bbf74dc2d14c9689922a2ad10490e258a241a4dc8c6fdb51c5d792411e')
+    apply_no_pause_candidate(src, 'stage_lens_tile_typography.py', '6ab4e1693dff912b656d230f383b75e39dfb54714e978612001c28a5d91a8515')
     apply_no_pause_candidate(src, 'stage_save_page_pdf.py', '7eaa406d5b42d02f4594f36aa3ba07c7739fc24e81853e83477d9e34607be0c3')
+    apply_no_pause_candidate(src, 'stage_pdf_flat_menu.py', '83c7267b8982ed5c8a4fd94e9dcbdc132075e239e083c9e60afe94ba27e6ad64')
     apply_no_pause_candidate(src, 'clear-open-tabs-on-exit.patch', 'cc9668bebe897fabe511974e5376598dcebbb912b871890b276d8188368c12a5')
     apply_no_pause_candidate(src, 'tab-close-undo-default-off.patch', '444c5c0a51a770f63f4d2f04141e548d26112b61b17100bcc7566692924b24b4')
+    if file_sha(KIT/'next_no_pause/tab_switcher_grip/activity.java.in') != '165ffc0d2849ed4f36022e6cf5c03925bff2bca5406a5bb40fe575989f5d03e1':
+        raise ValueError('Wrong reviewed Tabs grip template: activity.java.in')
+    if file_sha(KIT/'next_no_pause/tab_switcher_grip/settings.java.in') != 'b1e38abe785861774be3dd41979d23851e940d38721c033fc08c0c22cbaafe08':
+        raise ValueError('Wrong reviewed Tabs grip template: settings.java.in')
+    apply_no_pause_candidate(src, 'tab_switcher_grip/stage_tab_switcher_grip.py', 'f426c9fd4f70c63cccf40f844132d3a11f38645a99f1b1f44b51c78a309f3191')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
@@ -765,7 +775,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1701 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1705 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
