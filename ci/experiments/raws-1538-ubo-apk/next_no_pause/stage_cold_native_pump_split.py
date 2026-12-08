@@ -6,7 +6,7 @@ import argparse
 import textwrap
 
 REL = Path("base/message_loop/message_pump_android.cc")
-PREIMAGE = "d8f29e0778ea759c4ec2be50835f09958b8d00f04876d540379467a585ba8849"
+PREIMAGE = "0577fc60255abe486677db5b20e749a0758393ccdbd6e15e7b08c3a75d48c8f6"
 ROOT = '  const ScopedSandiumColdPumpTrace trace("SandiumColdPump.NonDelayed");\n'
 HELPER = """
 class ScopedSandiumPumpPhase {
@@ -60,7 +60,7 @@ def main():
         raise ValueError("Unexpected Chromium input")
     before = p.read_bytes()
     if sha256(before).hexdigest() != PREIMAGE:
-        raise ValueError("Unexpected Chromium post-trace preimage")
+        raise ValueError("Unexpected Chromium post-trace preimage: " + sha256(before).hexdigest())
     after = transform(before.decode()).encode()
     p.write_bytes(after)
     print("SANDIUM_COLD_NATIVE_PUMP_SPLIT_READY=1", sha256(after).hexdigest(), flush=True)

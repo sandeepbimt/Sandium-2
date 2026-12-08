@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'c606846beed120435f94912ab0e8d3e7906785f6'
+PARENT = 'efa5b6dc5f5a7b1997a4cd2b85cad48c902a117b'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~47') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~47^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~48') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~48^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~155') != BASE):
+            or git(ROOT,'rev-parse','HEAD~156') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -780,7 +780,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_startup_java_boundaries.py', '8e3cd8b69a9fc4b9b7f51696fca71b0d7eb05de211814cdf5ed63c67d086ac25')
     apply_no_pause_candidate(src, 'stage_cold_main_tasks.py', '0048958eb28acc3038a326a441fd810f15a7624da8bcbe3864f791fce831e04a')
     apply_no_pause_candidate(src, 'stage_cold_native_pump_split.py',
-                             '912ffd3a66c25aacf9c357d5f2bf0406742e64dadd6aab61a6f88b25376af39f')
+                             'e31eaa25ba1b12026655c9fbef1e0a78165de463ee1034d22239c41cee7695ff')
     apply_no_pause_candidate(src, 'stage_cold_annotated_tasks.py', 'f3d4535562a153158e5eef3a3479d7949c9b45074827c6954144cb22f6000c9a')
     apply_no_pause_candidate(src, 'stage_startup_owner_trace.py', '9871231610ad4240f5e5f36551ed0eb834b4a772dd6f14ef1ea28c19a8d484e8')
     apply_no_pause_candidate(src, 'stage_ubo_readiness_trace.py', '4366e390f966f9368e709804fa8ad08000aac736a7dabbcdc82eb83c8cf92b63')
