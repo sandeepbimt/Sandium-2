@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '8c02d344393739b21efd30cef06fb8ad985eef08'
+PARENT = '7314352e195fca74e97f158664925ab64bffcd0f'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -30,10 +30,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = '13ed66150f045023602a4165f6285c36e87a039c'
+COMPLETED_PRODUCER = '7314352e195fca74e97f158664925ab64bffcd0f'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6496170942
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'fd5c2b5a0a73df87914a7b505c529d262a637b2aa8a241a10bcca908b0646e47'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6505215634
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = '4f9e7d005fe0cecba4ee0fe3babcbf6f745b91072f1b9bf89e8a0e9cd59ecd8d'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~40') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~40^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~41') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~41^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~148') != BASE):
+            or git(ROOT,'rev-parse','HEAD~149') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -766,6 +766,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_url_swipe_no_edit.py', 'e093bddf155d005c2936acfccb41b4b4ce3cc5aea7b183a12086655bc8e74e49')
     apply_no_pause_candidate(src, 'stage_wider_grip_touch.py', 'ff8dc048b28b0b2cb9443d97095bcfac766059794b320271fc7e426218de43bc')
     apply_no_pause_candidate(src, 'stage_frosted_blur_steps.py', '6e9840d1881c34514352ba5c759b9276fa54789f0125d5b1d5f7e24bfcbb4c28')
+    apply_no_pause_candidate(src, 'stage_frosted_compact_settle.py', 'c38bf7b81e82434837926a94b1c3c3d39818c90d648a2ddaa633dbe998a9aee8')
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
