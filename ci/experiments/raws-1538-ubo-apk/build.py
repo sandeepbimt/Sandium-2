@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '002337b3448ba74d37c78617b29d699ffa0dbddd'
+PARENT = '10cc5d92abf46d4851f6b757f775a86d4b9eeff1'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~32^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~33') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~33^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~140') != BASE):
+            or git(ROOT,'rev-parse','HEAD~141') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -777,6 +777,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_android_root_frame_handoff_trace.py', 'e13261a5865722fafcc194f14814525895b8edcb9285f3075a0a1be78c3ed3d9')
     apply_no_pause_candidate(src, 'stage_defer_stub_autofill.py', 'a94e8fdeecbf658f31440434ee73d55938c4979f622459018ca8845bf917d6e3')
     apply_no_pause_candidate(src, 'stage_startup_java_boundaries.py', '8e3cd8b69a9fc4b9b7f51696fca71b0d7eb05de211814cdf5ed63c67d086ac25')
+    apply_no_pause_candidate(src, 'stage_cold_main_tasks.py', '0048958eb28acc3038a326a441fd810f15a7624da8bcbe3864f791fce831e04a')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
