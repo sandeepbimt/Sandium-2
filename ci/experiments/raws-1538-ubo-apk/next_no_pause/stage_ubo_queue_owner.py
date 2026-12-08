@@ -13,8 +13,10 @@ SHA = {
 GUARD = '#if BUILDFLAG(IS_ANDROID) && __ANDROID_API__ >= 29'
 INCL = GUARD + '''
 #include <android/trace.h>
-#include <cstdio>
-#include <cstring>
+#include <string_view>
+
+#include "base/strings/strcat.h"
+#include "base/strings/string_number_conversions.h"
 #endif
 
 '''
@@ -41,8 +43,9 @@ BODY = '''class SandiumStartupPoolTrace {
     token_ = token.ToInternalValue();
     line_ = task.posted_from.line_number();
     if (const char* path = task.posted_from.file_name()) {
-      const char* slash = std::strrchr(path, '/');
-      file_ = slash ? slash + 1 : path;
+      const std::string_view path_view(path);
+      const auto slash = path_view.find_last_of('/');
+      file_ = path_view.substr(slash == std::string_view::npos ? 0 : slash + 1);
     }
   }
 
@@ -63,11 +66,11 @@ BODY = '''class SandiumStartupPoolTrace {
         remaining, remaining - 1, std::memory_order_relaxed));
     // Compiled source basename, source line and process-local sequence ID;
     // never capture an extension key, page, argument or task payload.
-    char name[126];
-    std::snprintf(name, sizeof(name), "SandiumPoolDone:%d:%lld:%.56s:%d",
-                  token_, static_cast<long long>(elapsed.InMicroseconds()), file_,
-                  line_);
-    ATrace_beginSection(name);
+    const std::string name = StrCat(
+        {"SandiumPoolDone:", NumberToString(token_), ":",
+         NumberToString(elapsed.InMicroseconds()), ":", file_.substr(0, 56), ":",
+         NumberToString(line_)});
+    ATrace_beginSection(name.c_str());
     ATrace_endSection();
   }
 
@@ -76,7 +79,7 @@ BODY = '''class SandiumStartupPoolTrace {
   TimeTicks started_;
   int token_ = -1;
   int line_ = 0;
-  const char* file_ = "unknown";
+  std::string_view file_ = "unknown";
 };
 '''
 RUN = '''void TaskTracker::RunTaskImpl(Task& task,
