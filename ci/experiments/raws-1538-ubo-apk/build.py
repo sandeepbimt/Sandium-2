@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'bdc5ac2b4c271d6a53b795e615b5b9051b84ec05'
+PARENT = 'c6d564125ed8a7a2ee68e16e53c46156804d0bdc'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~56') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~56^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~57') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~57^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~164') != BASE):
+            or git(ROOT,'rev-parse','HEAD~165') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -890,6 +890,9 @@ def compile_apk():
                              '6943da72372babfa1e2956dbd21a829533ee5b8db68cd64dabb7c70a1cbff9e6')
     apply_no_pause_candidate(src, 'chevron-swipe-settings/stage_chevron_swipe_settings.py',
                              '29749b555fabb19601bcc5f7cd47dd7d8cff56590b2c02374b228a2173946701')
+    # QA-only runtime A/B; leave the Chromium feature disabled by default.
+    apply_no_pause_candidate(src, 'stage_android_gpu_invitation_ab.py',
+                             'ffb71cc07a3ad1d204d464d6d5071741752c582eff8be252ffe027dbbad9c98d')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
