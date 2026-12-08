@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 KIT = Path(__file__).resolve().parent
@@ -47,6 +48,31 @@ HANDOFF = ROOT/'.ubo-slices'
 COMPLETED = ROOT/'.ubo-completed'
 APK_NAME = 'RawS-Extensions-MV2-test.apk'
 LAST = 4
+
+def install_experiment_host_and_hooks(env):
+    # Scope transport tuning to this experiment's disposable CircleCI VM.
+    # Require the full pinned install and runhooks; never continue after failure.
+    file = Path('/etc/apt/apt.conf.d/98sandium-experiment-transport')
+    if file.exists() or file.is_symlink():
+        raise ValueError('Unexpected pre-existing Sandium runner APT configuration')
+    settings = (
+        'Acquire::http::Timeout "25";\n'
+        'Acquire::https::Timeout "25";\n'
+        'Acquire::http::Pipeline-Depth "0";\n'
+        'Acquire::Retries "2";\n'
+        'Dpkg::Use-Pty "0";\n'
+    )
+    with tempfile.TemporaryDirectory(prefix='sandium-apt-') as tmp:
+        config = Path(tmp) / file.name
+        config.write_text(settings, encoding='ascii')
+        subprocess.run(['sudo', '-n', 'install', '-m', '0644', str(config), str(file)],
+                       check=True, timeout=15)
+        try:
+            print('SANDIUM_BOUNDED_APT_TRANSPORT=25s,retries=2,http-pipeline=0', flush=True)
+            install_host_and_hooks(1, env, ART)
+        finally:
+            subprocess.run(['sudo', '-n', 'rm', '--', str(file)], check=True, timeout=15)
+
 
 def slice_index():
     n=int(os.environ['RAWS_UBO_SLICE'])
@@ -813,7 +839,7 @@ def compile_apk():
     if (src/OUTPUT).read_bytes() != args:
         raise ValueError('Unexpected experimental build args')
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
-    install_host_and_hooks(1,env,ART)
+    install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
