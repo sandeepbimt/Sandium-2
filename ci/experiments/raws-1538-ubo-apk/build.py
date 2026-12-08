@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '38d33b3f26453ab3813a1b222c50d2ced70e676d'
+PARENT = '6089f50c666fabca5556e92765f6dfe099ded005'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~53') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~53^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~54') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~54^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~161') != BASE):
+            or git(ROOT,'rev-parse','HEAD~162') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -881,6 +881,17 @@ def compile_apk():
                              '6943da72372babfa1e2956dbd21a829533ee5b8db68cd64dabb7c70a1cbff9e6')
     apply_no_pause_candidate(src, 'chevron-swipe-settings/stage_chevron_swipe_settings.py',
                              '29749b555fabb19601bcc5f7cd47dd7d8cff56590b2c02374b228a2173946701')
+    # This checkout is the explicitly authorized internal diagnostic variant only.
+    # Never merge these lines into the normal/performance ranking build.
+    profiler = KIT/'next_no_pause'/'stage_qa_shell_profileable.py'
+    if (profiler.is_symlink()
+            or file_sha(profiler) != '8e733f5b2b955713d63b3786bed36a2fd013cfb8f396cdbe44e73aeca7bf3826'):
+        raise ValueError('Invalid reviewed diagnostic-only shell profileable transform')
+    subprocess.run([sys.executable, str(profiler), '--internal-qa-only', str(src)],
+                   check=True, timeout=45)
+    apply_no_pause_candidate(src, 'stage_cold_native_pump_split.py',
+                             'e31eaa25ba1b12026655c9fbef1e0a78165de463ee1034d22239c41cee7695ff')
+    print('SANDIUM_INTERNAL_STARTUP_PROFILING_ONLY=1', flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
