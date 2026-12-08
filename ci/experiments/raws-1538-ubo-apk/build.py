@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '2de8235b5ff7afe96154fc9164e382c5c9798de6'
+PARENT = '38d33b3f26453ab3813a1b222c50d2ced70e676d'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -49,6 +49,26 @@ COMPLETED = ROOT/'.ubo-completed'
 APK_NAME = 'RawS-Extensions-MV2-test.apk'
 LAST = 4
 
+def experiment_https_ubuntu_sources(raw):
+    # Only replace the two observed Ubuntu package endpoints. Preserve suites,
+    # components, architecture, Signed-By, file layout, and all other sources.
+    swaps = (
+        (b'http://us-east-1.ec2.archive.ubuntu.com/ubuntu',
+         b'https://archive.ubuntu.com/ubuntu'),
+        (b'http://security.ubuntu.com/ubuntu', b'https://security.ubuntu.com/ubuntu'),
+    )
+    lines = []
+    for line in raw.splitlines(keepends=True):
+        if not line.lstrip().startswith((b'URIs:', b'deb ', b'deb-src ')):
+            lines.append(line)
+            continue
+        for before, after in swaps:
+            line = re.sub(rb'(?<!\S)' + re.escape(before) + rb'(?=/?(?:\s|$))',
+                          after, line)
+        lines.append(line)
+    return b''.join(lines)
+
+
 def install_experiment_host_and_hooks(env):
     # Scope transport tuning to this experiment's disposable CircleCI VM.
     # Require the full pinned install and runhooks; never continue after failure.
@@ -67,11 +87,39 @@ def install_experiment_host_and_hooks(env):
         config.write_text(settings, encoding='ascii')
         subprocess.run(['sudo', '-n', 'install', '-m', '0644', str(config), str(file)],
                        check=True, timeout=15)
+        restored_sources = []
         try:
+            sources_dir = Path('/etc/apt/sources.list.d')
+            sources = [Path('/etc/apt/sources.list'),
+                       *sorted(sources_dir.glob('*.sources')),
+                       *sorted(sources_dir.glob('*.list'))]
+            for index, source in enumerate(sources):
+                if source.is_symlink() or not source.is_file():
+                    continue
+                raw = source.read_bytes()
+                revised = experiment_https_ubuntu_sources(raw)
+                if revised == raw:
+                    continue
+                mode = oct(source.stat().st_mode & 0o777)[2:].zfill(4)
+                original = Path(tmp) / f'{index}.original'
+                replacement = Path(tmp) / f'{index}.https'
+                original.write_bytes(raw)
+                replacement.write_bytes(revised)
+                restored_sources.append((source, original, mode))
+                subprocess.run(['sudo', '-n', 'install', '-m', mode,
+                                str(replacement), str(source)], check=True, timeout=15)
+            print('SANDIUM_HTTPS_UBUNTU_SOURCES=' + str(len(restored_sources)), flush=True)
+            if not restored_sources:
+                raise ValueError('No expected Ubuntu HTTP endpoints were present to replace')
             print('SANDIUM_BOUNDED_APT_TRANSPORT=25s,retries=2,http-pipeline=0', flush=True)
             install_host_and_hooks(1, env, ART)
         finally:
-            subprocess.run(['sudo', '-n', 'rm', '--', str(file)], check=True, timeout=15)
+            try:
+                for source, original, mode in reversed(restored_sources):
+                    subprocess.run(['sudo', '-n', 'install', '-m', mode,
+                                    str(original), str(source)], check=True, timeout=15)
+            finally:
+                subprocess.run(['sudo', '-n', 'rm', '--', str(file)], check=True, timeout=15)
 
 
 def slice_index():
@@ -106,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~52') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~52^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~53') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~53^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -142,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~160') != BASE):
+            or git(ROOT,'rev-parse','HEAD~161') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
