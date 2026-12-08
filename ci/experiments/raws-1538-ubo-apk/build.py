@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '541c82949d0aa5309ad0121bd4b02dc65a1e42b6'
+PARENT = 'c1f1b36c3052970bc1ebe89215a9f824e417e6cc'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~49') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~49^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~50') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~50^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~157') != BASE):
+            or git(ROOT,'rev-parse','HEAD~158') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -779,8 +779,6 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_defer_stub_autofill.py', 'a94e8fdeecbf658f31440434ee73d55938c4979f622459018ca8845bf917d6e3')
     apply_no_pause_candidate(src, 'stage_startup_java_boundaries.py', '8e3cd8b69a9fc4b9b7f51696fca71b0d7eb05de211814cdf5ed63c67d086ac25')
     apply_no_pause_candidate(src, 'stage_cold_main_tasks.py', '0048958eb28acc3038a326a441fd810f15a7624da8bcbe3864f791fce831e04a')
-    apply_no_pause_candidate(src, 'stage_cold_native_pump_split.py',
-                             'e31eaa25ba1b12026655c9fbef1e0a78165de463ee1034d22239c41cee7695ff')
     apply_no_pause_candidate(src, 'stage_cold_annotated_tasks.py', 'f3d4535562a153158e5eef3a3479d7949c9b45074827c6954144cb22f6000c9a')
     apply_no_pause_candidate(src, 'stage_startup_owner_trace.py', '9871231610ad4240f5e5f36551ed0eb834b4a772dd6f14ef1ea28c19a8d484e8')
     apply_no_pause_candidate(src, 'stage_ubo_readiness_trace.py', '4366e390f966f9368e709804fa8ad08000aac736a7dabbcdc82eb83c8cf92b63')
@@ -796,6 +794,19 @@ def compile_apk():
                              '4f620dd6334e173d664be6edc3e39534c294b64c306cc6f3a3c3964ee6de2bd8')
     apply_no_pause_candidate(src, 'stage_ubo_defer_unused_quota_accounting.py',
                              '03e17f34cbfc3313f3a16c8c28c42f2e3da39ca664d8415f9c96ab9777ef8b18')
+    for rel, sha in (
+        ('chevron-tabs-gesture/chevron.java.in',
+         '80576e10d8331d44766fd18f943fd51d1f1085afe03f72b06746d79eba021339'),
+        ('chevron-swipe-settings/demo.java.in',
+         '0af837710e54eb3329c0c9917b4c18922c7221907ae9dfe42547b404cc33f10b'),
+    ):
+        template = KIT/'next_no_pause'/rel
+        if template.is_symlink() or file_sha(template) != sha:
+            raise ValueError('Wrong reviewed Chevron template: '+rel)
+    apply_no_pause_candidate(src, 'chevron-tabs-gesture/stage_chevron_tabs.py',
+                             '6943da72372babfa1e2956dbd21a829533ee5b8db68cd64dabb7c70a1cbff9e6')
+    apply_no_pause_candidate(src, 'chevron-swipe-settings/stage_chevron_swipe_settings.py',
+                             '29749b555fabb19601bcc5f7cd47dd7d8cff56590b2c02374b228a2173946701')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')

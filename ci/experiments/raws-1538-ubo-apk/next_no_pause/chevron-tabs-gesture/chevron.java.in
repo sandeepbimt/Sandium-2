@@ -1,0 +1,220 @@
+    // Observe only the real Glide Up column. Its tap listener remains untouched.
+    private @Nullable RawSChevronTabsGesture mRawSChevronTabs;
+
+    private void installRawSChevronTabsGesture() {
+        if (mRawSChevronTabs != null || isTablet()
+                || org.chromium.base.DeviceInfo.isDesktop()
+                || !"io.github.sandeepbimt.raws".equals(getPackageName())
+                || TabSwitcherUtils.isGridTabSwitcherDisabled()) return;
+        mRawSChevronTabs = new RawSChevronTabsGesture();
+        if (mLayoutManager != null) mLayoutManager.setSandiumChevronSwipeInstalled();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        var swipe = mRawSChevronTabs;
+        if (swipe == null) return super.dispatchTouchEvent(event);
+        int action = event.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            swipe.cancel();
+            swipe.arm(event);
+        } else if (swipe.ownsStream()) {
+            swipe.advance(event);
+            return true;
+        } else if (swipe.qualifies(event)) {
+            // Only a deliberate inward swipe takes over. CANCEL the real original
+            // child once (including its pending long press); do not synthesize DOWN.
+            var cancel = android.view.MotionEvent.obtain(event);
+            try {
+                cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);
+            } finally {
+                cancel.recycle();
+            }
+            swipe.begin(event);
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    static final class RawSChevronSwipePolicy {
+        static boolean inColumn(float x, float y, int left, int right, int top, int bottom) {
+            return x >= left && x < right && y >= top && y < bottom;
+        }
+
+        static float progress(float travel) { return Math.max(0f, Math.min(1f, travel / 112f)); }
+
+        static boolean begins(float travel, float cross, float slop) {
+            return travel >= slop && travel >= 1.25f * Math.abs(cross);
+        }
+
+        static boolean opens(float travel, float cross, float forwardVelocity,
+                float crossVelocity, float slop) {
+            return begins(travel, cross, slop)
+                    && (progress(travel) >= 0.45f
+                        || (travel >= 16f && forwardVelocity >= 720f
+                            && forwardVelocity >= 1.25f * Math.abs(crossVelocity)));
+        }
+    }
+
+    private final class RawSChevronTabsGesture {
+        private final android.graphics.Rect mChevron = new android.graphics.Rect();
+        private final android.graphics.Rect mBar = new android.graphics.Rect();
+        private final int[] mBarRoot = new int[2];
+        private final float mDensity = getResources().getDisplayMetrics().density;
+        private final float mSlop = Math.max(4f,
+                android.view.ViewConfiguration.get(ChromeTabbedActivity.this).getScaledTouchSlop()
+                        / mDensity);
+        private android.view.@Nullable VelocityTracker mTracker;
+        private @Nullable Tab mTab;
+        private org.chromium.url.@Nullable GURL mUrl;
+        private float mX, mY;
+        private boolean mTop, mOwned, mPreview;
+
+        boolean ownsStream() { return mOwned; }
+
+        private boolean onTop() {
+            var controls = getBrowserControlsManager();
+            return controls != null
+                    && controls.getControlsPosition() == BrowserControlsStateProvider.ControlsPosition.TOP;
+        }
+
+        private boolean available() {
+            var controls = getBrowserControlsManager();
+            return controls != null && canUseRawSChevronTabs();
+        }
+
+        private boolean samePage() {
+            var tab = getActivityTab();
+            return tab != null && tab == mTab && mUrl != null && mUrl.equals(tab.getUrl())
+                    && onTop() == mTop && available();
+        }
+
+        void arm(android.view.MotionEvent e) {
+            if (e.getToolType(0) != android.view.MotionEvent.TOOL_TYPE_FINGER || !available()) return;
+            var drawer = mSandiumFrostedTabs;
+            if (drawer != null && drawer.blocksGrip()) return;
+            View bar = findViewById(R.id.toolbar);
+            if (bar == null || !bar.isShown() || !bar.getGlobalVisibleRect(mBar)) return;
+            View button = bar.findViewById(
+                    org.chromium.chrome.browser.toolbar.R.id.raws_page_toolbar_quick_actions);
+            if (button == null || !button.isShown() || !button.isEnabled()
+                    || !button.getGlobalVisibleRect(mChevron)) return;
+
+            // Global visible rects include transformed (top-bar rotated) controls.
+            // Take only the chevron's horizontal span, and the toolbar's full height.
+            bar.getRootView().getLocationOnScreen(mBarRoot);
+            float x = e.getRawX() - mBarRoot[0], y = e.getRawY() - mBarRoot[1];
+            if (!RawSChevronSwipePolicy.inColumn(x, y,
+                    Math.max(mChevron.left, mBar.left), Math.min(mChevron.right, mBar.right),
+                    mBar.top, mBar.bottom)) return;
+            var tab = getActivityTab();
+            if (tab == null) return;
+            mTab = tab;
+            mUrl = tab.getUrl();
+            mTop = onTop();
+            mX = e.getRawX();
+            mY = e.getRawY();
+            mTracker = android.view.VelocityTracker.obtain();
+            mTracker.addMovement(e);
+        }
+
+        private float travel(android.view.MotionEvent e) {
+            return (mTop ? 1f : -1f) * (e.getRawY() - mY) / mDensity;
+        }
+
+        private float cross(android.view.MotionEvent e) {
+            return (e.getRawX() - mX) / mDensity;
+        }
+
+        boolean qualifies(android.view.MotionEvent e) {
+            var tracker = mTracker;
+            if (tracker == null) return false;
+            int action = e.getActionMasked();
+            if (e.getPointerCount() != 1 || !samePage()
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                reset();
+                return false;
+            }
+            tracker.addMovement(e);
+            float travel = travel(e), cross = cross(e);
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (RawSChevronSwipePolicy.begins(travel, cross, mSlop)) return true;
+                if (Math.abs(cross) > mSlop || travel < -mSlop) reset();
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                if (opens(e, tracker)) return true;
+                reset();
+            }
+            return false;
+        }
+
+        private boolean opens(android.view.MotionEvent e, android.view.VelocityTracker tracker) {
+            tracker.computeCurrentVelocity(1000);
+            return RawSChevronSwipePolicy.opens(travel(e), cross(e),
+                    (mTop ? 1f : -1f) * tracker.getYVelocity() / mDensity,
+                    tracker.getXVelocity() / mDensity, mSlop);
+        }
+
+        void begin(android.view.MotionEvent e) {
+            if (mTracker == null || !samePage()) {
+                reset();
+                mOwned = e.getActionMasked() != android.view.MotionEvent.ACTION_UP;
+                return;
+            }
+            mOwned = true;
+            if (e.getActionMasked() != android.view.MotionEvent.ACTION_UP
+                    && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                var drawer = getOrCreateSandiumFrostedTabs();
+                mPreview = drawer != null && drawer.beginGripPreview();
+            }
+            advance(e, false);
+        }
+
+        void advance(android.view.MotionEvent e) {
+            advance(e, true);
+        }
+
+        private void advance(android.view.MotionEvent e, boolean addSample) {
+            var tracker = mTracker;
+            int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                cancel();
+                return;
+            }
+            if (tracker == null || e.getPointerCount() != 1 || !samePage()) {
+                cancel();
+                mOwned = action != android.view.MotionEvent.ACTION_UP;
+                return;
+            }
+            if (addSample) tracker.addMovement(e);
+            var drawer = mSandiumFrostedTabs;
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (mPreview && drawer != null) {
+                    drawer.setGripProgress(RawSChevronSwipePolicy.progress(travel(e)));
+                }
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                boolean open = opens(e, tracker);
+                boolean preview = mPreview;
+                reset();
+                if (preview && drawer != null) drawer.finishGripPreview(open);
+                else if (open) showSandiumFrostedTabs();
+            }
+        }
+
+        void cancel() {
+            boolean preview = mPreview;
+            reset();
+            if (preview && mSandiumFrostedTabs != null) mSandiumFrostedTabs.abortGripPreview();
+        }
+
+        private void reset() {
+            var tracker = mTracker;
+            mTracker = null;
+            if (tracker != null) tracker.recycle();
+            mTab = null;
+            mUrl = null;
+            mOwned = false;
+            mPreview = false;
+        }
+    }
+

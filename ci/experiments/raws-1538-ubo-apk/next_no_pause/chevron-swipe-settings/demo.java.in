@@ -1,0 +1,217 @@
+    private void showRawSChevronSwipeSettings() {
+        var context = requireContext();
+        var body = new android.widget.LinearLayout(context);
+        body.setOrientation(android.widget.LinearLayout.VERTICAL);
+        body.setPaddingRelative(rawsSwipeDp(24), rawsSwipeDp(14), rawsSwipeDp(24), rawsSwipeDp(4));
+        var toggle = new androidx.appcompat.widget.SwitchCompat(context);
+        toggle.setText(R.string.raws_chevron_swipe_toggle);
+        toggle.setChecked(org.chromium.chrome.browser.ChromeTabbedActivity.isRawSChevronSwipeEnabled(context));
+        toggle.setMinHeight(rawsSwipeDp(48));
+        toggle.setThumbTintList(context.getColorStateList(R.color.raws_sandium_switch_thumb));
+        toggle.setTrackTintList(context.getColorStateList(R.color.raws_sandium_switch_track));
+        body.addView(toggle, new android.widget.LinearLayout.LayoutParams(-1, -2));
+
+        var snapshot = captureRawSChevronToolbar();
+        boolean top = snapshot != null ? snapshot.top()
+                : AddressBarPreference.isToolbarConfiguredToShowOnTop();
+        var explanation = new android.widget.TextView(context);
+        explanation.setText(top ? R.string.raws_chevron_swipe_top : R.string.raws_chevron_swipe_bottom);
+        explanation.setTextSize(14);
+        explanation.setPadding(0, rawsSwipeDp(4), 0, rawsSwipeDp(10));
+        body.addView(explanation);
+        RawSChevronSwipeDemo demo = snapshot == null ? null : new RawSChevronSwipeDemo(context, snapshot);
+        if (demo != null) {
+            body.addView(demo, new android.widget.LinearLayout.LayoutParams(-1, rawsSwipeDp(100)));
+        }
+        toggle.setOnCheckedChangeListener((button, enabled) -> {
+            org.chromium.chrome.browser.ChromeTabbedActivity.setRawSChevronSwipeEnabled(context, enabled);
+            if (demo != null) {
+                if (enabled) demo.play();
+                else demo.showStatic();
+            }
+        });
+        var scroller = new android.widget.ScrollView(context);
+        scroller.addView(body);
+        var dialog = new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.raws_chevron_swipe_title)
+                .setView(scroller)
+                .setPositiveButton(R.string.raws_chevron_swipe_done, null)
+                .create();
+        if (demo != null) {
+            dialog.setOnShowListener(ignored -> { if (toggle.isChecked()) demo.play(); });
+            dialog.setOnDismissListener(ignored -> demo.showStatic());
+        }
+        dialog.show();
+    }
+
+    private int rawsSwipeDp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private record RawSChevronToolbar(android.graphics.Bitmap image, boolean top, float xFraction) {}
+
+    private final class RawSChevronSwipeDemo extends android.view.View {
+        private final RawSChevronToolbar mSnapshot;
+        private final android.graphics.Paint mPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG
+                        | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        private android.animation.@org.chromium.build.annotations.Nullable ValueAnimator mAnimation;
+        private float mProgress = 0.65f;
+
+        RawSChevronSwipeDemo(Context context, RawSChevronToolbar snapshot) {
+            super(context);
+            mSnapshot = snapshot;
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void play() {
+            showStatic();
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+            var animation = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            mAnimation = animation;
+            animation.setStartDelay(180);
+            animation.setDuration(850);
+            animation.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animation.addUpdateListener(frame -> {
+                mProgress = (float) frame.getAnimatedValue();
+                invalidate();
+            });
+            animation.start();
+        }
+
+        void showStatic() {
+            if (mAnimation != null) {
+                mAnimation.cancel();
+                mAnimation = null;
+            }
+            mProgress = 0.65f;
+            invalidate();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            showStatic();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            var bitmap = mSnapshot.image();
+            float inset = rawsSwipeDp(6);
+            float w = getWidth(), h = getHeight();
+            float width = Math.min(w - 2 * inset,
+                    (h - rawsSwipeDp(44)) * bitmap.getWidth() / bitmap.getHeight());
+            if (width <= 0f) return;
+            float height = width * bitmap.getHeight() / bitmap.getWidth();
+            float x = (w - width) / 2f;
+            float y = mSnapshot.top() ? inset : h - inset - height;
+            float cx = x + width * mSnapshot.xFraction();
+            float start = y + height / 2f;
+            float dy = (mSnapshot.top() ? 1f : -1f) * (height / 2f + rawsSwipeDp(26));
+            mPaint.setColor(0xFF303136);
+            mPaint.setStyle(android.graphics.Paint.Style.FILL);
+            canvas.drawRoundRect(0, 0, w, h, rawsSwipeDp(12), rawsSwipeDp(12), mPaint);
+            mPaint.setColor(0xFFFFFFFF);
+            canvas.drawBitmap(bitmap, null, new android.graphics.RectF(x, y, x + width, y + height), mPaint);
+            mPaint.setColor(0xFFA8C7FA);
+            mPaint.setStrokeWidth(rawsSwipeDp(2));
+            mPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            float end = start + dy;
+            canvas.drawLine(cx, start, cx, end, mPaint);
+            float head = mSnapshot.top() ? -rawsSwipeDp(4) : rawsSwipeDp(4);
+            canvas.drawLine(cx, end, cx - rawsSwipeDp(4), end + head, mPaint);
+            canvas.drawLine(cx, end, cx + rawsSwipeDp(4), end + head, mPaint);
+            mPaint.setColor(0xFFA8C7FA);
+            canvas.drawCircle(cx, start + dy * mProgress, rawsSwipeDp(5), mPaint);
+        }
+    }
+
+    private @org.chromium.build.annotations.Nullable RawSChevronToolbar captureRawSChevronToolbar() {
+        var parent = getActivity();
+        if (parent == null) return null;
+        org.chromium.chrome.browser.ChromeTabbedActivity owner = null;
+        for (var activity : org.chromium.base.ApplicationStatus.getRunningActivities()) {
+            if (!(activity instanceof org.chromium.chrome.browser.ChromeTabbedActivity browser)
+                    || activity.getTaskId() != parent.getTaskId()
+                    || browser.isFinishing() || browser.isDestroyed()) continue;
+            if (owner != null) return null;
+            owner = browser;
+        }
+        if (owner == null) return null;
+        var tab = owner.getActivityTab();
+        var manager = owner.getToolbarManager();
+        if (tab == null || tab.isDestroyed() || tab.isIncognito()
+                || manager == null || manager.isUrlBarFocused()
+                || (owner.getWindow().getAttributes().flags
+                        & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) return null;
+
+        var position = owner.getBrowserControlsManager();
+        if (position == null) return null;
+        boolean top = position.getControlsPosition() ==
+                org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider
+                        .ControlsPosition.TOP;
+        if (!(owner.findViewById(R.id.toolbar) instanceof android.view.ViewGroup toolbar)
+                || !toolbar.isAttachedToWindow() || toolbar.getWidth() <= 0
+                || toolbar.getHeight() < rawsSwipeDp(24) || toolbar.getHeight() > rawsSwipeDp(112)
+                || toolbar.getWidth() > 8192
+                || !(toolbar.findViewById(R.id.url_bar) instanceof android.widget.TextView url)
+                || url.getWidth() <= 0 || url.getHeight() <= 0) return null;
+
+        android.view.View marker = toolbar.findViewById(
+                org.chromium.chrome.browser.toolbar.R.id.raws_page_toolbar_quick_actions);
+        var barBounds = new android.graphics.Rect();
+        var markerBounds = new android.graphics.Rect();
+        if (marker == null || !marker.getGlobalVisibleRect(markerBounds)
+                || !toolbar.getGlobalVisibleRect(barBounds)) return null;
+        float xFraction = (markerBounds.exactCenterX() - barBounds.left) / barBounds.width();
+        if (xFraction <= 0f || xFraction >= 1f) return null;
+        var field = new android.graphics.Rect();
+        url.getDrawingRect(field);
+        toolbar.offsetDescendantRectToMyCoords(url, field);
+        if (field.left < 0 || field.top < 0 || field.right > toolbar.getWidth()
+                || field.bottom > toolbar.getHeight()) return null;
+        int normalWidth = toolbar.getWidth();
+        int normalHeight = toolbar.getHeight();
+        // Only the scaled toolbar view is drawn. Redact the URL before any pixels
+        // are rendered, and retain no host, tab, or URL reference in Settings.
+        float scale = Math.min(1f, 1024f / normalWidth);
+        var bitmap = android.graphics.Bitmap.createBitmap(Math.max(1, Math.round(normalWidth * scale)),
+                Math.max(1, Math.round(normalHeight * scale)), android.graphics.Bitmap.Config.ARGB_8888);
+        var out = new android.graphics.Canvas(bitmap);
+        out.scale(scale, scale);
+        out.save();
+        var background = toolbar.getBackground();
+        if (background != null) background.draw(out);
+        var mask = new android.graphics.Rect(field);
+        mask.inset(-rawsSwipeDp(2), 0);
+        out.clipOutRect(mask);
+        try {
+            toolbar.draw(out);
+        } catch (IllegalArgumentException | IllegalStateException unsupportedSoftwareDraw) {
+            // A hardware-only child cannot be rendered into a software bitmap.
+            bitmap.recycle();
+            return null;
+        } finally {
+            out.restore();
+        }
+
+        // Put a neutral hint back into the redacted field; use the live hint tint.
+        out.save();
+        out.clipRect(field);
+        var hintPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        hintPaint.setTextSize(url.getTextSize());
+        hintPaint.setColor(url.getCurrentHintTextColor());
+        hintPaint.setTypeface(url.getTypeface());
+        boolean rtl = url.getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL;
+        hintPaint.setTextAlign(rtl ? android.graphics.Paint.Align.RIGHT : android.graphics.Paint.Align.LEFT);
+        var textPaint = new android.text.TextPaint(hintPaint);
+        var hint = android.text.TextUtils.ellipsize(
+                getString(R.string.raws_chevron_swipe_preview_hint), textPaint,
+                Math.max(0, field.width() - url.getCompoundPaddingLeft() - url.getCompoundPaddingRight()),
+                android.text.TextUtils.TruncateAt.END);
+        out.drawText(hint.toString(), rtl ? field.right - url.getCompoundPaddingRight()
+                        : field.left + url.getCompoundPaddingLeft(),
+                field.exactCenterY() - (hintPaint.ascent() + hintPaint.descent()) / 2f, hintPaint);
+        out.restore();
+        return new RawSChevronToolbar(bitmap, top, xFraction);
+    }
+
+
