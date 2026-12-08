@@ -36,14 +36,11 @@ class ScopedSandiumColdAnnotatedTask {
       return;
     }
     started_ = now;
-    const char* file = posted_from.file_name();
     // Keep only a static source basename, not a build path or any task payload.
-    file_ = file ? file : "unknown";
-    if (file) {
-      for (const char* p = file; *p; ++p) {
-        if (*p == '/' || *p == 92)
-          file_ = p + 1;
-      }
+    if (const char* file = posted_from.file_name()) {
+      const std::string_view path(file);
+      const auto slash = path.find_last_of("/\\\\");
+      file_ = slash == std::string_view::npos ? path : path.substr(slash + 1);
     }
     line_ = posted_from.line_number();
   }
@@ -64,7 +61,7 @@ class ScopedSandiumColdAnnotatedTask {
  private:
   inline static thread_local unsigned logs_remaining_ = 48;
   base::TimeTicks started_;
-  const char* file_ = nullptr;
+  std::string_view file_ = "unknown";
   int line_ = 0;
 };
 }  // namespace
