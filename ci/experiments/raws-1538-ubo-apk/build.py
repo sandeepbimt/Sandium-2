@@ -22,7 +22,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'd8935b4296fdd68b35912db0c9b5987f13feee06'
+PARENT = '002337b3448ba74d37c78617b29d699ffa0dbddd'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -80,8 +80,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~31^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~32^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -116,7 +116,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~139') != BASE):
+            or git(ROOT,'rev-parse','HEAD~140') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -775,7 +775,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_first_frame_demand_trace.py', '4d4cd15b23a2a2764c576ece4da886f4e62a2819bf040ac7f12d46fae5dac476')
     apply_no_pause_candidate(src, 'stage_find_toolbar_touch_inset.py', '08a537d6e4607f20b5a6366d8d1c756d330cdb61257a84597d2d38b53ab86ffa')
     apply_no_pause_candidate(src, 'stage_android_root_frame_handoff_trace.py', 'e13261a5865722fafcc194f14814525895b8edcb9285f3075a0a1be78c3ed3d9')
-    apply_no_pause_candidate(src, 'stage_defer_stub_autofill.py', '9c4314d65ec4663fd4f1a66f36655af175cae1076598a5ceeec61cceb3a9c371')
+    apply_no_pause_candidate(src, 'stage_defer_stub_autofill.py', 'a94e8fdeecbf658f31440434ee73d55938c4979f622459018ca8845bf917d6e3')
     apply_no_pause_candidate(src, 'stage_startup_java_boundaries.py', '8e3cd8b69a9fc4b9b7f51696fca71b0d7eb05de211814cdf5ed63c67d086ac25')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil

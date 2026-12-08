@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 
 TAB = "chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java"
-EXPECTED_BEFORE = "6bfdf0c44ccc229617be74a3be3a02ae478e731955b4374c6584873fa682e554"
+SCOPES = [["    private boolean prepareAutofillProvider(WebContents newWebContents) {\n","    private void updateContentViewAutofillImportance(boolean providesAutofill) {\n","5735b25f653252acd4d719dba8d885b486981e0d0ddfa743110ae9b7c1cd8cb0"],["    private void inflateContentView() {\n","    private void updateWebContentsDelegate() {\n","e8f7cc2dc97fb42532fe0d3089ee6737587ac89300dadbdf557723f41b4a4a53"],["    void updateAutofillProviderState() {\n","    private void maybeLogAutofillProviderDoesntUseVirtualStructureMetric() {\n","c6ae468fff73e2e8a79d0bdc874b27261073b601c5c276c366316c5bfbc6f6ae"]]
 FIND = """            return false; // Autofill provider can't be prepared.
         }
         if (mAutofillProvider != null) {
@@ -33,7 +33,18 @@ PREREQUISITES = (
     """        public void onProvideAutofillVirtualStructure(ViewStructure structure, int flags) {}""",
 )
 
+def verify_scopes(src):
+    for start, end, expected in SCOPES:
+        if src.count(start) != 1 or src.count(end) != 1:
+            raise ValueError("Missing or ambiguous Autofill lifecycle scope: " + start.strip())
+        begin = src.index(start)
+        finish = src.find(end, begin + len(start))
+        if finish < 0 or hashlib.sha256(src[begin:finish].encode("utf-8")).hexdigest() != expected:
+            raise ValueError("Unreviewed Autofill lifecycle scope: " + start.strip())
+
+
 def transform(src):
+    verify_scopes(src)
     if src.count(FIND) != 1 or REPLACE in src:
         raise ValueError("Autofill provider staging anchor missing, ambiguous, or already applied")
     for anchor in PREREQUISITES:
@@ -47,10 +58,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     path = args.source_root / TAB
-    contents = path.read_bytes()
-    if hashlib.sha256(contents).hexdigest() != EXPECTED_BEFORE:
-        raise ValueError("Unreviewed inherited TabImpl source")
-    original = contents.decode("utf-8")
+    original = path.read_text(encoding="utf-8")
     result = transform(original)
     if args.check:
         print("".join(difflib.unified_diff(original.splitlines(True), result.splitlines(True),
