@@ -160,16 +160,17 @@ def native(s):
     return once(s,a,CPP+a)
 
 EDITS = {ACT: activity, VIEW: view, CHROME: chrome, HEADER: header, NATIVE: native}
-# Exact pin for untouched native glue/header. Existing reviewed overlay stages
-# touch ACT, VIEW, NATIVE; preserve and assert their predecessor markers.
+# Pin the effective restored compositor sources before this stage. Other
+# reviewed layers touch ACT, VIEW and NATIVE; assert their markers as well.
 PINS = {
-    VIEW: "b5d5390ec4701bd09bb3505ac4718616b61ca4382e7e0733ca3cb3fa247b9f6d",
+    VIEW: "0c338078a505dcd2c78b2158b347b3d0632fab630b8efd6550e007213ec7df3b",
     NATIVE: "b8d40cec59a20d6f8c5721f6f3f3249567eab3ebbeb6422dabd24e78ef3f4121",
-    CHROME: "5969d8a71af4f86556973c345dea01d0d550684d5f38701c8853a33b07bec1f0",
+    CHROME: "876cd43fec7c3a4b57b481de168a83a1d28f6b1aa323cd5bf2fcc41c1846f77a",
     HEADER: "0cd63b6d999e62eb0048d1707805bf61c4d4603a60ad5c56111387bd86e801df",
 }
 UPSTREAM_PINS = {
     **PINS,
+    CHROME: "5969d8a71af4f86556973c345dea01d0d550684d5f38701c8853a33b07bec1f0",
     ACT: "c13888336f01167eb33eb439a77f0c24be2a1672e3bbc2b7aa41af941c520157",
     VIEW: "eca530507d4447a6e5578324e54b113c9bb3ded0b1c7064785c514b410bf5e32",
     NATIVE: "e27e6ebebf718dc35474538cf49e66113d8268afc1ce019b338fd11cfda4dcd2",
