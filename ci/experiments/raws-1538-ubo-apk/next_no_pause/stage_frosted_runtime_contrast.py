@@ -5,7 +5,7 @@ import sys
 
 TARGET = Path("chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java")
 BEFORE = "4baa58ae8526e38663ce52a17967168173ae6ddc479601425c2e9be6b4747711"
-AFTER = "2313f24bb35dad14a59f53586667a71f2eadea2bdf80466b1da117e98ca23507"
+AFTER = "325e38ade0ab0525548c88f49efae561ff4fab746a42c6af9d54e56ecbfc6631"
 
 
 def once(s, old, new):
@@ -18,7 +18,7 @@ def transform(s):
     s = once(s, "    private boolean mGlass;\n", """    private boolean mGlass;
     private boolean mGlassEnabled;
     private int mGlassSupportGeneration;
-    private @Nullable java.util.function.Consumer<Boolean> mGlassSupportListener;
+    private java.util.function.@Nullable Consumer<Boolean> mGlassSupportListener;
 """)
     s = once(s, "    private void releaseObservers() {\n",
              "    private void releaseObservers() {\n        stopGlassSupportObservation();\n")

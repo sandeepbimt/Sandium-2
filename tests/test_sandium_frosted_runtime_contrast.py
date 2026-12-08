@@ -56,10 +56,15 @@ class FrostedRuntimeContrastTest(unittest.TestCase):
                 STAGE.stage(root)
             methods = updated[updated.index("    private void startGlassSupportObservation()"):
                               updated.index("    private void hostRoot(")]
+            field = next(line.strip() for line in updated.splitlines()
+                         if line.strip().endswith(" mGlassSupportListener;")
+                         and line.strip().startswith("private "))
             probe = root / "Probe.java"
             probe.write_text("""import java.util.function.Consumer;
 import java.util.concurrent.Executor;
 class Probe {
+    @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+    @interface Nullable {}
     static class Build {
         static class VERSION { static int SDK_INT = 31; }
         static class VERSION_CODES { static final int S = 31; }
@@ -84,7 +89,7 @@ class Probe {
     boolean mGlass = true, mGlassEnabled = true, secure;
     int mGlassSupportGeneration, draw, blur, dismissed;
     float mProgress = 1f;
-    Consumer<Boolean> mGlassSupportListener;
+""" + field + """
     TabModel currentModel() { return model; }
     boolean isSecure() { return secure; }
     void updateGlassAppearance() { draw++; }

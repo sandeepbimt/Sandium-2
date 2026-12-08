@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '7365b24dc7315e9773d1019fd9b90959b380f193'
+PARENT = 'bdc5ac2b4c271d6a53b795e615b5b9051b84ec05'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~55') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~55^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~56') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~56^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~163') != BASE):
+            or git(ROOT,'rev-parse','HEAD~164') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -847,7 +847,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_frosted_blur_steps.py', '6e9840d1881c34514352ba5c759b9276fa54789f0125d5b1d5f7e24bfcbb4c28')
     apply_no_pause_candidate(src, 'stage_frosted_compact_settle.py', 'c38bf7b81e82434837926a94b1c3c3d39818c90d648a2ddaa633dbe998a9aee8')
     apply_no_pause_candidate(src, 'stage_frosted_runtime_contrast.py',
-                             '70d52f9fb3f5fe5ae7264b3c3c88e8dcf935f7d5154ff5ac86d54647fbdc6606')
+                             'f64dd7d37ac2111e32b117396097887ef6dc706718dc8b8b420b6ba0eabfb42e')
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
