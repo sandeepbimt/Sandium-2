@@ -1,0 +1,69 @@
+"""Apply only the evaluated primary-canvas Dark Pages experiment."""
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+PATH = Path("third_party/blink/renderer/core/paint/view_painter.cc")
+BEFORE = "ef647e9b6cf23c8fa002fa9b97312f5037e0b07f1741b9cb874717eee5ba7d41"
+ANCHOR = """  if (combined_background_color != frame_view.BaseBackgroundColor())
+    context.GetPaintController().SetFirstPainted();"""
+GUARD = """#if BUILDFLAG(IS_ANDROID)
+  // Only normalize a simple, near-neutral authored canvas darker than or
+  // equal to the original in every channel. Leave converted pages to the
+  // existing dark filter and leave foreground, layered backgrounds and
+  // authored accent surfaces alone.
+  const auto* settings = document.GetSettings();
+  if (settings && settings->GetForceDarkModeEnabled() &&
+      document.IsInOutermostMainFrame() && !document.IsInitialEmptyDocument() &&
+      (document.IsHTMLDocument() || document.IsXHTMLDocument()) &&
+      !document.IsMediaDocument() && !document.IsImageDocument() &&
+      !document.IsPluginDocument() && !document.Printing() &&
+      !document.InForcedColorsMode() &&
+      (document.Url().ProtocolIs("https") || document.Url().ProtocolIs("http")) &&
+      !style.ForceDark() && !painted_separate_backdrop &&
+      !painted_separate_effect && !should_draw_background_in_separate_buffer &&
+      !background_layers.AnyLayerHasImage() &&
+      root_element_background_color.IsOpaque() &&
+      (root_element_background_color.GetColorSpace() ==
+           Color::ColorSpace::kSRGBLegacy ||
+       root_element_background_color.GetColorSpace() == Color::ColorSpace::kSRGB)) {
+    const int red = root_element_background_color.Red();
+    const int green = root_element_background_color.Green();
+    const int blue = root_element_background_color.Blue();
+    const int min_channel = std::min({red, green, blue});
+    const int max_channel = std::max({red, green, blue});
+    if (min_channel >= 18 && max_channel <= 48 &&
+        max_channel - min_channel <= 10) {
+      combined_background_color = Color::FromRGB(18, 18, 18);
+    }
+  }
+#endif
+
+"""
+
+def once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError("Unexpected exact Blink canvas anchor: " + repr(old))
+    return text.replace(old, new, 1)
+
+
+def transform(text):
+    if sha256(text.encode()).hexdigest() != BEFORE:
+        raise ValueError("Wrong pinned Blink view_painter.cc preimage")
+    first_include = '#include "third_party/blink/renderer/core/paint/view_painter.h"'
+    text = once(text, first_include, first_include + "\n\n#include <algorithm>")
+    header = '#include "base/containers/adapters.h"'
+    text = once(text, header, header + '\n#include "build/build_config.h"')
+    return once(text, ANCHOR, GUARD + ANCHOR)
+
+
+def stage(root):
+    target = Path(root) / PATH
+    if target.is_symlink() or not target.is_file():
+        raise ValueError("Unexpected Blink canvas source path")
+    target.write_text(transform(target.read_text()))
+    print("SANDIUM_ANDROID_DARK_CANVAS_EXPERIMENT_STAGED", flush=True)
+
+
+if __name__ == "__main__":
+    stage(Path(sys.argv[1]))

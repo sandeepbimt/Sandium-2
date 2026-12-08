@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '6089f50c666fabca5556e92765f6dfe099ded005'
+PARENT = '7365b24dc7315e9773d1019fd9b90959b380f193'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~54') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~54^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~55') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~55^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~162') != BASE):
+            or git(ROOT,'rev-parse','HEAD~163') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -666,6 +666,9 @@ def compile_apk():
     stage_movable_picker(src)
     stage_menu_boxes(src)
     stage_compact_dismiss(src)
+    apply_no_pause_candidate(src, 'stage_menu_skip_overwritten_geometry.py',
+                             'aeecd27b3dbf99d2480c06428b7f641be45f7fd9d7137c65947d399b2881b63b')
+    print('SANDIUM_MENU_REDUNDANT_GEOMETRY_SKIPPED', flush=True)
     stage_ubo_preset(src, KIT/'sandium-ubo-filter-preset.json')
     stage_ubo_toggle_bridge(src)
     stage_pinned_ubo_1774(src)
@@ -824,6 +827,8 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_lens_tile_typography.py', '6ab4e1693dff912b656d230f383b75e39dfb54714e978612001c28a5d91a8515')
     apply_no_pause_candidate(src, 'stage_lens_scrim_motion.py', 'e2d923741f1bff4d8826c5132f298f70ba4603c98c94e906b01f314fb8a9fb49')
     apply_no_pause_candidate(src, 'stage_save_page_pdf.py', '7eaa406d5b42d02f4594f36aa3ba07c7739fc24e81853e83477d9e34607be0c3')
+    apply_no_pause_candidate(src, 'stage_menu_glide_compact_motion.py',
+                             '9af39ef2955ff770dff1cab414851ebed5ac1902e33e725c50c67ce8d72780d4')
     apply_no_pause_candidate(src, 'stage_pdf_flat_menu.py', '83c7267b8982ed5c8a4fd94e9dcbdc132075e239e083c9e60afe94ba27e6ad64')
     apply_no_pause_candidate(src, 'clear-open-tabs-on-exit.patch', 'cc9668bebe897fabe511974e5376598dcebbb912b871890b276d8188368c12a5')
     apply_no_pause_candidate(src, 'tab-close-undo-default-off.patch', '444c5c0a51a770f63f4d2f04141e548d26112b61b17100bcc7566692924b24b4')
@@ -841,11 +846,15 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_wider_grip_touch.py', 'ff8dc048b28b0b2cb9443d97095bcfac766059794b320271fc7e426218de43bc')
     apply_no_pause_candidate(src, 'stage_frosted_blur_steps.py', '6e9840d1881c34514352ba5c759b9276fa54789f0125d5b1d5f7e24bfcbb4c28')
     apply_no_pause_candidate(src, 'stage_frosted_compact_settle.py', 'c38bf7b81e82434837926a94b1c3c3d39818c90d648a2ddaa633dbe998a9aee8')
+    apply_no_pause_candidate(src, 'stage_frosted_runtime_contrast.py',
+                             '70d52f9fb3f5fe5ae7264b3c3c88e8dcf935f7d5154ff5ac86d54647fbdc6606')
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
+    apply_no_pause_candidate(src, 'stage_dark_canvas_experiment.py',
+                             '3f2ffcd1ba4febeeae94116c977542e36584b4369c57f1a6b99b73ab409266d0')
     apply_no_pause_candidate(src, 'stage_startup_frame_trace.py', '2d2aee6ff3d486862cf744b788618d6af77b67a6259001855747b94b7f1322c4')
     apply_no_pause_candidate(src, 'stage_first_frame_demand_trace.py', '4d4cd15b23a2a2764c576ece4da886f4e62a2819bf040ac7f12d46fae5dac476')
     apply_no_pause_candidate(src, 'stage_find_toolbar_touch_inset.py', '08a537d6e4607f20b5a6366d8d1c756d330cdb61257a84597d2d38b53ab86ffa')
@@ -881,17 +890,6 @@ def compile_apk():
                              '6943da72372babfa1e2956dbd21a829533ee5b8db68cd64dabb7c70a1cbff9e6')
     apply_no_pause_candidate(src, 'chevron-swipe-settings/stage_chevron_swipe_settings.py',
                              '29749b555fabb19601bcc5f7cd47dd7d8cff56590b2c02374b228a2173946701')
-    # This checkout is the explicitly authorized internal diagnostic variant only.
-    # Never merge these lines into the normal/performance ranking build.
-    profiler = KIT/'next_no_pause'/'stage_qa_shell_profileable.py'
-    if (profiler.is_symlink()
-            or file_sha(profiler) != '8e733f5b2b955713d63b3786bed36a2fd013cfb8f396cdbe44e73aeca7bf3826'):
-        raise ValueError('Invalid reviewed diagnostic-only shell profileable transform')
-    subprocess.run([sys.executable, str(profiler), '--internal-qa-only', str(src)],
-                   check=True, timeout=45)
-    apply_no_pause_candidate(src, 'stage_cold_native_pump_split.py',
-                             'e31eaa25ba1b12026655c9fbef1e0a78165de463ee1034d22239c41cee7695ff')
-    print('SANDIUM_INTERNAL_STARTUP_PROFILING_ONLY=1', flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
