@@ -1,0 +1,84 @@
+    // Experiments only; do not wire this stage into a release build.
+    private @Nullable SandiumWaitSkipQA mSandiumWaitSkipQA;
+
+    private void runSandiumWaitSkipProbe(@Nullable Intent intent, String leg) {
+        if (mSandiumWaitSkipQA != null) mSandiumWaitSkipQA.close();
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        if (IncognitoTabLauncher.didCreateIntent(intent)
+                || (mTabModelSelector != null && mTabModelSelector.isIncognitoSelected())) {
+            return;
+        }
+
+        android.net.Uri uri = intent.getData();
+        if (uri == null
+                || !"http".equals(uri.getScheme())
+                || !"127.0.0.1:19049".equals(uri.getEncodedAuthority())
+                || !"/sandium-wait-qa".equals(uri.getEncodedPath())) {
+            return;
+        }
+        String query = uri.getEncodedQuery();
+        if (query == null || !query.matches("^arm=(skip|control)&id=qq-[A-Za-z0-9-]{8,64}$")) {
+            return;
+        }
+        if ((getWindow().getAttributes().flags
+                    & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+            return;
+        }
+        View root = findViewById(android.R.id.content);
+        if (root == null || !root.getViewTreeObserver().isAlive()) return;
+        mSandiumWaitSkipQA = new SandiumWaitSkipQA(root, query.startsWith("arm=skip&"), leg);
+        mSandiumWaitSkipQA.arm();
+    }
+
+    private final class SandiumWaitSkipQA implements android.view.ViewTreeObserver.OnPreDrawListener {
+        private static final long MAX_AGE_MS = 120;
+        private final View mRoot;
+        private final android.view.ViewTreeObserver mObserver;
+        private final boolean mSkip;
+        private final String mLeg;
+        private final long mDeadline;
+        private final android.os.Handler mHandler =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        private final Runnable mExpire = this::close;
+        private boolean mClosed;
+
+        SandiumWaitSkipQA(View root, boolean skip, String leg) {
+            mRoot = root;
+            mObserver = root.getViewTreeObserver();
+            mSkip = skip;
+            mLeg = leg;
+            mDeadline = android.os.SystemClock.uptimeMillis() + MAX_AGE_MS;
+        }
+
+        void arm() {
+            mObserver.addOnPreDrawListener(this);
+            mHandler.postDelayed(mExpire, MAX_AGE_MS);
+            android.util.Log.i("SandiumWaitSkipQA", mLeg + (mSkip ? ":arm_skip" : ":arm_control"));
+        }
+
+        void close() {
+            if (mClosed) return;
+            mClosed = true;
+            if (mObserver.isAlive()) mObserver.removeOnPreDrawListener(this);
+            android.view.ViewTreeObserver current = mRoot.getViewTreeObserver();
+            if (current != mObserver && current.isAlive()) current.removeOnPreDrawListener(this);
+            mHandler.removeCallbacks(mExpire);
+            if (mSandiumWaitSkipQA == this) mSandiumWaitSkipQA = null;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            if (mClosed) return true;
+            boolean suppressOnce =
+                    mSkip
+                            && android.os.SystemClock.uptimeMillis() <= mDeadline
+                            && mRoot.isAttachedToWindow()
+                            && mRoot.getWindowVisibility() == View.VISIBLE
+                            && (mTabModelSelector == null || !mTabModelSelector.isIncognitoSelected())
+                            && (getWindow().getAttributes().flags
+                                        & android.view.WindowManager.LayoutParams.FLAG_SECURE) == 0;
+            close();
+            android.util.Log.i("SandiumWaitSkipQA", mLeg + (suppressOnce ? ":skip" : ":draw"));
+            return !suppressOnce;
+        }
+    }

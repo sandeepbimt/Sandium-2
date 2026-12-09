@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'c6d564125ed8a7a2ee68e16e53c46156804d0bdc'
+PARENT = 'd46a3be073a7fed37da1f751fe908c2475fff460'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~57') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~57^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~58') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~58^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~165') != BASE):
+            or git(ROOT,'rev-parse','HEAD~166') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -893,6 +893,12 @@ def compile_apk():
     # QA-only runtime A/B; leave the Chromium feature disabled by default.
     apply_no_pause_candidate(src, 'stage_android_gpu_invitation_ab.py',
                              'ffb71cc07a3ad1d204d464d6d5071741752c582eff8be252ffe027dbbad9c98d')
+    # Only the exact local benchmark URL activates this one-draw A/B.
+    waitskip = KIT/'next_no_pause'/'waitskip.java.in'
+    if waitskip.is_symlink() or file_sha(waitskip) != '46bc2f4e38d9b36ff005fadb4a234fe9ce455396eb63fb3e0e877cc50ff8f0b4':
+        raise ValueError('Wrong reviewed startup wait-skip QA snippet')
+    apply_no_pause_candidate(src, 'stage_waitskip_qa.py',
+                             '9432f885ca01ed77b77b903e9f80995cdf03a524f7172953c6709b731b44aae7')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
