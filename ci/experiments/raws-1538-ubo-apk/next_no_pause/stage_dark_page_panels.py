@@ -7,8 +7,12 @@ DIR = Path("third_party/blink/renderer/core/paint")
 SOURCE = DIR / "box_painter_base.cc"
 HEADER = DIR / "box_painter_base.h"
 PINS = {
-    SOURCE: "9299114d8de1cbe732fe84e833d68891bc444554dd706e3d9bc262dc69dcccb2",
+    SOURCE: "37771279508cc472387c63146c08af3ea1261c3f6177d4ca7a421a54ff37eeca",
     HEADER: "1f68d709eb3222de6a9cd520acc64e5e5b089de18c3c29eaee7b219bae8e7980",
+}
+POST_PINS = {
+    SOURCE: "9e37362f99f99a71807d3c12bcb57205efeee54d1bf10e2149c72796136b5088",
+    HEADER: "c26b91254b9f2ad3fca3f8ccc270298deab73c2d070aa7a7d4c8fa51ca53949a",
 }
 HELPER = """#if BUILDFLAG(IS_ANDROID)
 constexpr bool IsSandiumDarkPanelColor(int red, int green, int blue) {
@@ -127,9 +131,13 @@ def stage(root):
         actual = hashlib.sha256(data).hexdigest()
         if actual != digest:
             raise ValueError(f"Wrong pinned Blink paint source: {rel}: expected {digest}, got {actual}")
-        staged[f] = (patch_source if rel == SOURCE else patch_header)(data.decode("utf-8"))
+        patched = (patch_source if rel == SOURCE else patch_header)(
+            data.decode("utf-8")).encode("utf-8")
+        if hashlib.sha256(patched).hexdigest() != POST_PINS[rel]:
+            raise ValueError(f"Unexpected pinned Blink paint postimage: {rel}")
+        staged[f] = patched
     for f, data in staged.items():
-        f.write_text(data)
+        f.write_bytes(data)
     print("SANDIUM_DARK_PAGE_PANELS_STAGED", flush=True)
 
 if __name__ == "__main__":

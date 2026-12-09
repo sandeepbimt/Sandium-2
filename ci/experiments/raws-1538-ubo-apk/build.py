@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '90f33a1e407eb4a27f82d01e6d74930bfc811766'
+PARENT = 'a9b6616d3bbc2b936da1a850110a0b4c0faf9b6f'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~61') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~61^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~62') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~62^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~169') != BASE):
+            or git(ROOT,'rev-parse','HEAD~170') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -457,6 +457,9 @@ def compile_apk():
             raise ValueError('Wrong Afterbird postimage: '+name)
     apply_next_ui(src)
     apply_phone_ui_followups(src)
+    # Match the reviewed phone UI preimage before the full-row extension tap patch.
+    apply_no_pause_candidate(src, 'stage_lazy_extension_permissions_page.py',
+                             'b37ab381d0e785668e5200cdd3ac11daa578f458e16fb837166eefa28a81b494')
     # Exact, ordered successor patch set; fail before compile if anything is missing.
     for name, digest in (
         ('raws-welcome-ublock-one-row.patch', 'deac9e5ef2095e308a1682f31441f661b17f6f233f76c9dd7ec8f023c8b9bf74'),
@@ -687,13 +690,13 @@ def compile_apk():
     stage_back_1662_followup(src)
     stage_back_swap_outgoing_recovery(src)
     stage_background_logo_artwork(src)
-    # Consume the exact logo-stage paint postimage at its producing boundary.
-    apply_no_pause_candidate(src, 'stage_dark_page_panels.py',
-                             '2bd41b5a5debba4c4aeada5490a9f546e6a2a64e26dadb9dc8588adb9de2094b')
     stage_css_logo_1662_followup(src)
     stage_publisher_masthead_artwork(src)
     stage_color_picker_artwork_handoff(src)
     stage_css_logo_zoom_bounds(src)
+    # Use the final Blink logo-paint postimage, after both follow-up stages.
+    apply_no_pause_candidate(src, 'stage_dark_page_panels.py',
+                             '388e6c1ef7deefbde788f8ed0a4b228d864bdb91cbfcc158462d6cd473f86608')
     stage_compact_lens_color_native_1671(src)
     stage_compact_lens_color_picker(src)
     stage_bundled_ubo_toggle_ui(src)
@@ -902,6 +905,10 @@ def compile_apk():
         raise ValueError('Wrong reviewed startup wait-skip QA snippet')
     apply_no_pause_candidate(src, 'stage_waitskip_qa.py',
                              '9432f885ca01ed77b77b903e9f80995cdf03a524f7172953c6709b731b44aae7')
+    apply_no_pause_candidate(src, 'stage_network_error_toolbar.py',
+                             'd0097f0176d1516c8e84a4d9e095424b34c850ffd3578af568c6d8345e10f2c0')
+    apply_no_pause_candidate(src, 'stage_chevron_hitbox_and_release.py',
+                             'c136b7a26a5e028565caf8bcb46918930f0d1314e2f4214afded4114a4eb733e')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
