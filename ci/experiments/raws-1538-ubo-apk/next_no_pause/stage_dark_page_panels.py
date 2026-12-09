@@ -121,9 +121,13 @@ def stage(root):
     staged = {}
     for rel, digest in PINS.items():
         f = root / rel
-        if f.is_symlink() or not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != digest:
-            raise ValueError("Wrong pinned Blink paint source: " + str(rel))
-        staged[f] = (patch_source if rel == SOURCE else patch_header)(f.read_text())
+        if f.is_symlink() or not f.is_file():
+            raise ValueError(f"Expected regular pinned Blink paint source: {rel}")
+        data = f.read_bytes()
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != digest:
+            raise ValueError(f"Wrong pinned Blink paint source: {rel}: expected {digest}, got {actual}")
+        staged[f] = (patch_source if rel == SOURCE else patch_header)(data.decode("utf-8"))
     for f, data in staged.items():
         f.write_text(data)
     print("SANDIUM_DARK_PAGE_PANELS_STAGED", flush=True)
