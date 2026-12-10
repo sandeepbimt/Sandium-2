@@ -21,19 +21,41 @@ EXCLUDE = ("nav,header,footer,aside,form,button,textarea,input,select,figure,"
            "[role=dialog],[contenteditable]:not([contenteditable=false]),"
            "[aria-hidden=true],[hidden],[inert],.comments,#comments,.paywall,"
            ".ie-premium-content-block")
-RULE = (ARTICLE + ":not(:where(" + EXCLUDE + "))"
-        ":not(:where(" + EXCLUDE + ") *){font-size:16px !important;}")
-
-# Match a primary article headline, not every H1. The structural fallback needs
-# article metadata and a single, direct top-level heading. Explicit headline
-# semantics and the known infinite-scroll article layout are separate paths.
+# Stable first-article selection never loses qualification just because a
+# later infinite-scroll sibling is inserted. No generic standalone H1 fallback.
+STRUCTURED = (":where(main,[role=main]) > article:is([itemtype$='/NewsArticle'],"
+              "[itemtype$='/Article']):has(> [itemprop~=articleBody])"
+              ":nth-child(1 of article:is([itemtype$='/NewsArticle'],[itemtype$='/Article'])"
+              ":has(> [itemprop~=articleBody]))")
+OG_ARTICLE = "head:has(> meta[property='og:type'][content='article' i]) + body "
+TOP_ARTICLE = (":where(main,[role=main]) > :is(article,[role=article])"
+               ":nth-child(1 of :is(article,[role=article]))")
+SEMANTIC_HEADLINE = ":is(h1,[role=heading][aria-level='1'])[itemprop~=headline]"
+LIVELAW = (OG_ARTICLE + "main.content-main > article.details-page"
+            ":nth-child(1 of article.details-page) > header.article-header")
+MONEYCONTROL = (".article_wrapper > .article_consum_wrapper.article_page"
+                ":nth-child(1 of .article_consum_wrapper.article_page) > .page_left_wrapper")
 HEADLINE_CANDIDATES = (
-    ":is(:where(main,[role=main]):not(:has(> :not(:where(article,[role=article])) :where(article,[role=article]))) > :where(article,[role=article]), :where(main,[role=main]) > :only-child > :where(article,[role=article])):nth-child(1 of :where(article,[role=article])):not(:has(~ :where(article,[role=article]))) > header:not(header ~ header):not(:has(~ header)) > :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']:not(:is(h1,[role=heading][aria-level='1'])[itemprop~='headline'] ~ :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']):not(:has(~ :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']))",
-    ":is(:where(main,[role=main]):not(:has(> :not(:where(article,[role=article])) :where(article,[role=article]))) > :where(article,[role=article]), :where(main,[role=main]) > :only-child > :where(article,[role=article])):nth-child(1 of :where(article,[role=article])):not(:has(~ :where(article,[role=article]))) > header:not(header ~ header):not(:has(~ header)):not(:has(> :is(h1,[role=heading][aria-level='1'])[itemprop~='headline'])) > :nth-child(1 of :has(> :is(h1,[role=heading][aria-level='1'])[itemprop~='headline'])):nth-last-child(1 of :has(> :is(h1,[role=heading][aria-level='1'])[itemprop~='headline'])) > :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']:not(:is(h1,[role=heading][aria-level='1'])[itemprop~='headline'] ~ :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']):not(:has(~ :is(h1,[role=heading][aria-level='1'])[itemprop~='headline']))",
-    "head:has(> meta[property='og:type'][content='article' i]) + body :is(:where(main,[role=main]):not(:has(> :not(:where(article,[role=article])) :where(article,[role=article]))) > :where(article,[role=article]), :where(main,[role=main]) > :only-child > :where(article,[role=article])):nth-child(1 of :where(article,[role=article])):not(:has(~ :where(article,[role=article]))) > header:not(header ~ header):not(:has(~ header)):not(:has(:is(h1,[role=heading][aria-level='1'])[itemprop~='headline'])) > :is(h1,[role=heading][aria-level='1']):not(:is(h1,[role=heading][aria-level='1']) ~ :is(h1,[role=heading][aria-level='1'])):not(:has(~ :is(h1,[role=heading][aria-level='1'])))",
-    "head:has(> meta[property='og:type'][content='article' i]) + body :is(:where(main,[role=main]):not(:has(> :not(:where(article,[role=article])) :where(article,[role=article]))) > :where(article,[role=article]), :where(main,[role=main]) > :only-child > :where(article,[role=article])):nth-child(1 of :where(article,[role=article])):not(:has(~ :where(article,[role=article]))):not(:has(> header :is(h1,[role=heading][aria-level='1']), :is(h1,[role=heading][aria-level='1'])[itemprop~='headline'])) > :is(h1,[role=heading][aria-level='1']):not(:is(h1,[role=heading][aria-level='1']) ~ :is(h1,[role=heading][aria-level='1'])):not(:has(~ :is(h1,[role=heading][aria-level='1'])))",
-    ".article_wrapper > .article_consum_wrapper:nth-child(1 of .article_consum_wrapper) > .page_left_wrapper > h1.article_title:not(h1.article_title ~ h1.article_title):not(:has(~ h1.article_title))",
+    TOP_ARTICLE + " > header:nth-child(1 of header) > " + SEMANTIC_HEADLINE
+      + ":nth-child(1 of " + SEMANTIC_HEADLINE + ")",
+    OG_ARTICLE + TOP_ARTICLE + ":not(:has(> h1)) > header:nth-child(1 of header)"
+      + ":not(:has(> " + SEMANTIC_HEADLINE + ")) > h1:nth-child(1 of h1)",
+    STRUCTURED + " > :is(h1,h2)[itemprop~=headline]:nth-child(1 of :is(h1,h2)[itemprop~=headline])",
+    STRUCTURED + " > header > :is(h1,h2)[itemprop~=headline]:nth-child(1 of :is(h1,h2)[itemprop~=headline])",
+    STRUCTURED + " > h1:nth-child(1 of h1)",
+    LIVELAW + " > h1.heading_for_first:nth-child(1 of h1.heading_for_first)",
+    MONEYCONTROL + " > h1.article_title:nth-child(1 of h1.article_title)",
 )
+def prose(candidate, exclusions):
+    return (candidate + ":not(:where(" + exclusions + "))"
+            ":not(:where(" + exclusions + ") *){font-size:16px !important;}")
+
+# LiveLaw nests its certified articleBody inside the story header. The path
+# stays within that exact content section and retains all other exclusions.
+RULE = (prose(ARTICLE, EXCLUDE)
+        + prose(LIVELAW + " > section.article-body-content[itemprop~=articleBody] p",
+                EXCLUDE.replace("nav,header,footer", "nav,footer"))
+        + prose(MONEYCONTROL + " .content_wrapper.arti-flow p", EXCLUDE))
 HEADLINE_EXCLUSIONS = ":not(:where(nav,aside,footer,form,button,figure,table,[role=navigation],[role=dialog],[itemprop~=author],[itemprop~=name],[contenteditable]:not([contenteditable=false]),[aria-hidden=true],[hidden],[inert],.related-posts-container,.related-articles,.comments,.paywall,.ad)):not(:where(nav,aside,footer,form,button,figure,table,[role=navigation],[role=dialog],[itemprop~=author],[itemprop~=name],[contenteditable]:not([contenteditable=false]),[aria-hidden=true],[hidden],[inert],.related-posts-container,.related-articles,.comments,.paywall,.ad) *)"
 HEADLINE_RULE = (":is(" + ",".join(HEADLINE_CANDIDATES) + ")" + HEADLINE_EXCLUSIONS
                  + "{font-size:20px !important;line-height:1.25 !important;}")
