@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '1892c481b5cab4be3bb6941bdf74ad60fd339608'
+PARENT = 'aa1564d91211c490f3e0f10cf7e3382786515c9d'
+REVIEWED_1762_PARENT = '1892c481b5cab4be3bb6941bdf74ad60fd339608'
 REVIEWED_1761_PARENT = '677ad4e2132edf69c4836a144979bf29f44a094f'
 REVIEWED_STARTUP_TRACE_PARENT = '283d5534823409a0a0985e30a5e22f3dd9f576a8'
 REVIEWED_GOOGLE_RENDERER_PARENT = '33d5a4c775b4bb957871cb60a3861ddf247f593e'
@@ -162,8 +163,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~71') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~71^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~73') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~73^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -198,15 +199,16 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~180') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~181') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
