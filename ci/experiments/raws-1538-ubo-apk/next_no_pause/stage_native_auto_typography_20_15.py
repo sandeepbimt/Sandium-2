@@ -26,6 +26,7 @@ String SandiumReadingText(const Element& element, unsigned& budget) {
 struct SandiumReadingPath {
   STACK_ALLOCATED();
 
+ public:
   Element* article = nullptr;
   Element* body = nullptr;
   bool blocked = false;
@@ -117,6 +118,7 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
   struct Cluster {
     STACK_ALLOCATED();
 
+   public:
     Element* owner = nullptr;
     Element* common_root = nullptr;
     unsigned chars = 0;
