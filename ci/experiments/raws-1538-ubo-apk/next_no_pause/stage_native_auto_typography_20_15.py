@@ -43,11 +43,11 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
     const auto& cls = e->FastGetAttribute(html_names::kClassAttr);
     const auto& id = e->FastGetAttribute(html_names::kIdAttr);
     if (prop == "author" || cls.length() > 256 || id.length() > 256 ||
-        cls.Contains("caption") || cls.Contains("byline") ||
-        cls.Contains("author") || cls.Contains("related") || cls.Contains("comment") ||
-        cls.Contains("paywall") || cls.Contains("teaser") ||
-        cls.Contains("recommend") || cls.Contains("consent") || cls.Contains("subscription") ||
-        id.Contains("paywall") || id.Contains("teaser") ||
+        cls.GetString().contains("caption") || cls.GetString().contains("byline") ||
+        cls.GetString().contains("author") || cls.GetString().contains("related") || cls.GetString().contains("comment") ||
+        cls.GetString().contains("paywall") || cls.GetString().contains("teaser") ||
+        cls.GetString().contains("recommend") || cls.GetString().contains("consent") || cls.GetString().contains("subscription") ||
+        id.GetString().contains("paywall") || id.GetString().contains("teaser") ||
         role == "navigation" || role == "banner" || role == "complementary" ||
         role == "dialog" || role == "search" ||
         e->FastHasAttribute(html_names::kHiddenAttr) ||
@@ -111,15 +111,19 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
 
   constexpr unsigned kMaxParagraphs = 96;
   constexpr unsigned kMaxRootSpan = 720;
+  using ReadingElements = HeapVector<Member<Element>>;
   struct Cluster {
-    Element* owner;
-    Element* common_root;
+    Element* owner = nullptr;
+    Element* common_root = nullptr;
     unsigned chars = 0;
-    Vector<Element*> paragraphs;
+    ReadingElements paragraphs;
   };
-  Vector<Cluster, 12> clusters;
-  Vector<Element*, 7> roots;
-  Vector<Element*> marked, plain;
+  // Fixed stack storage: never put Oilpan references in an off-heap vector.
+  constexpr unsigned kMaxClusters = 12;
+  Cluster clusters[kMaxClusters];
+  unsigned cluster_count = 0;
+  HeapVector<Member<Element>, 7> roots;
+  ReadingElements marked, plain;
   unsigned budget = 4096, post_title = 0, checks = 128;
   Element* title = nullptr;
   Element* article = nullptr;
@@ -199,17 +203,18 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
     if (!inside)
       continue;
     Cluster* found = nullptr;
-    for (auto& c : clusters) {
-      if (c.owner == owner) {
-        found = &c;
+    for (unsigned i = 0; i < cluster_count; ++i) {
+      if (clusters[i].owner == owner) {
+        found = &clusters[i];
         break;
       }
     }
     if (!found) {
-      if (clusters.size() >= 12)
+      if (cluster_count == kMaxClusters)
         return;
-      clusters.push_back(Cluster{owner, shared, 0, {}});
-      found = &clusters.back();
+      found = &clusters[cluster_count++];
+      found->owner = owner;
+      found->common_root = shared;
     }
     if (found->paragraphs.size() >= kMaxParagraphs)
       return;
@@ -219,7 +224,7 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
     found->paragraphs.push_back(e);
   }
 
-  const Vector<Element*>* selected = nullptr;
+  const ReadingElements* selected = nullptr;
   if (article) {
     selected_root = article;
     if (!marked.empty())
@@ -227,7 +232,8 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
     else if (plain.size() >= 3)
       selected = &plain;
   } else {
-    for (const auto& c : clusters) {
+    for (unsigned i = 0; i < cluster_count; ++i) {
+      const auto& c = clusters[i];
       if (c.paragraphs.size() < 3 || c.chars < 240)
         continue;
       if (selected)
