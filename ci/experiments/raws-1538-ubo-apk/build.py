@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '9bcdf22143dcbb7c6c609a10d4a3cc1fad0580a4'
+PARENT = 'b1af4e1efcc813fa28138a32a8c70f29410d848c'
+REVIEWED_BLINK_UTF8_FIX_PARENT = '9bcdf22143dcbb7c6c609a10d4a3cc1fad0580a4'
 REVIEWED_APPEARANCE_RETRY_PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
 REVIEWED_COMBINED_RETRY = 'a7dafb2c63fa4d1da9d34599419580c95c197e16'
 REVIEWED_SIGNED_1752 = '360c092f23508eb65c1fdb78f5aae5758a6ed140'
@@ -157,8 +158,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~67') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~67^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~68') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~68^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -193,10 +194,11 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~175') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~176') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -704,7 +706,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_dark_page_panels.py',
                              '388e6c1ef7deefbde788f8ed0a4b228d864bdb91cbfcc158462d6cd473f86608')
     apply_no_pause_candidate(src, 'stage_bounded_non_google_dark_palette.py',
-                             '30984f2075c4990023cc67a85cab39fb6dfbbfad3e0d1bf33b02327df093d3b6')
+                             '640aaf3aef8f6b64ca913fa2031fbcba3422e1d098bee8893acb108c17c80c33')
     stage_compact_lens_color_native_1671(src)
     stage_compact_lens_color_picker(src)
     stage_bundled_ubo_toggle_ui(src)
@@ -979,6 +981,9 @@ def compile_apk():
             'obj/third_party/blink/renderer/core/core/html_media_element.o',
             'obj/third_party/blink/renderer/core/core/sandium_element_colors.o',
             'obj/third_party/blink/renderer/core/core/style_engine.o',
+            'obj/third_party/blink/renderer/core/core/box_painter_base.o',
+            'obj/third_party/blink/renderer/core/core/text_fragment_painter.o',
+            'obj/third_party/blink/renderer/core/core/text_painter.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
         preflight_budget=min(1020,compile_budget())
