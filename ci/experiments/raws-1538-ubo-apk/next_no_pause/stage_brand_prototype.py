@@ -11,7 +11,7 @@ PRE = {
     BOX: "4947aa560255b7ccad5acc5a151de8718ea7d66b6310c029d1f6847ffe8ffe55",
     IMAGE: "8af22886571da865a70298f51ba4f00702080caedd07749013bd0320fdf1833b",
 }
-POST = {'third_party/blink/renderer/core/paint/box_painter_base.cc': '1095e716b70518f0510be47afe18a6b963cef9522c6e88afe302b9f080f342f1', 'third_party/blink/renderer/core/paint/image_painter.cc': '3dba6ae4eb24cc7cea41dbe6c5a3c0442300ef9f4d3e453283d23a34735166fa'}
+POST = {'third_party/blink/renderer/core/paint/box_painter_base.cc': '1095e716b70518f0510be47afe18a6b963cef9522c6e88afe302b9f080f342f1', 'third_party/blink/renderer/core/paint/image_painter.cc': '8b61c3fb57fc357ef5b9007ce0f04a36c0f58bb990b2041caa025ebaa0cbec22'}
 HEADER_SHA = '2db4b33286dbbed30fc66c94903a0a31287053b2940483677aa2e5b41f18856a'
 
 def include(s):
@@ -24,6 +24,9 @@ def include(s):
 def image(s):
     anchor = '#include "cc/paint/color_filter.h"\n'
     s = include(once(s, anchor, '#include "build/build_config.h"\n' + anchor))
+    graphics = '#include "third_party/blink/renderer/platform/graphics/graphics_context.h"\n'
+    s = once(s, graphics, graphics +
+             '#include "third_party/blink/renderer/platform/graphics/graphics_context_state_saver.h"\n')
     anchor = "  context.DrawImage(\n      *image, decode_mode, image_auto_dark_mode,"
     s = once(s, anchor, '''#if BUILDFLAG(IS_ANDROID)
   sk_sp<cc::ColorFilter> automatic_filter;

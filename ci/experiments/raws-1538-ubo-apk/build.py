@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '6d523cf9a236b2f20473b8ed0c89a23d844e56ca'
+PARENT = '9b2414d80acca2d0ab1d00ef89fd00cd313dc9ee'
+REVIEWED_1764_PARENT = '6d523cf9a236b2f20473b8ed0c89a23d844e56ca'
 REVIEWED_1763_PARENT = 'aa1564d91211c490f3e0f10cf7e3382786515c9d'
 REVIEWED_1762_PARENT = '1892c481b5cab4be3bb6941bdf74ad60fd339608'
 REVIEWED_1761_PARENT = '677ad4e2132edf69c4836a144979bf29f44a094f'
@@ -164,8 +165,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~74') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~74^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~75') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~75^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -200,17 +201,18 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~182') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~183') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -722,7 +724,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_fixed_logo_color_filter.py',
                              '7426b8068d802d5123e09ba946253ce87d0b60686aa7305da58cfc4a61eae75e')
     apply_no_pause_candidate(src, 'stage_brand_prototype.py',
-                             '973167a961bb42faf7c02ea4a4990201fc6ff9df03079886e43e340c614e2ca8')
+                             '18e31359713c9744828b759a70957ef295cd6769303143c214945b4a137ab4b3')
     apply_no_pause_candidate(src, 'stage_forced_text_softening.py',
                              '93fd83f45745f7cdc8ec9242315a981f00d214b701f9314bfc9a6f426796b117')
     stage_compact_lens_color_native_1671(src)
