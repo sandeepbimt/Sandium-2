@@ -24,6 +24,8 @@ String SandiumReadingText(const Element& element, unsigned& budget) {
 }
 
 struct SandiumReadingPath {
+  STACK_ALLOCATED();
+
   Element* article = nullptr;
   Element* body = nullptr;
   bool blocked = false;
@@ -113,6 +115,8 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
   constexpr unsigned kMaxRootSpan = 720;
   using ReadingElements = HeapVector<Member<Element>>;
   struct Cluster {
+    STACK_ALLOCATED();
+
     Element* owner = nullptr;
     Element* common_root = nullptr;
     unsigned chars = 0;
@@ -120,7 +124,7 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
   };
   // Fixed stack storage: never put Oilpan references in an off-heap vector.
   constexpr unsigned kMaxClusters = 12;
-  Cluster clusters[kMaxClusters];
+  std::array<Cluster, kMaxClusters> clusters;
   unsigned cluster_count = 0;
   HeapVector<Member<Element>, 7> roots;
   ReadingElements marked, plain;
@@ -303,6 +307,7 @@ static CSSPropertyValueSet* SandiumTypographyDeclaration(unsigned pixels) {
 """
 PLAN={
  D:[
+ ('#include <algorithm>', '#include <algorithm>\n#include <array>'),
  ('#include "third_party/blink/renderer/core/dom/node_traversal.h"',
   '#include "third_party/blink/renderer/core/dom/node_traversal.h"\n#include "third_party/blink/renderer/core/dom/text.h"'),
  ('void Document::FinishedParsing() {', SCAN+'\nvoid Document::FinishedParsing() {'),
