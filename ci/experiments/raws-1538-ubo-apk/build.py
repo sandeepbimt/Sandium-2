@@ -23,7 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '9347a6e872fec02bc2628524adec442dde377f30'
+PARENT = '360c092f23508eb65c1fdb78f5aae5758a6ed140'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
 RECOVERY_SOURCE = '215a53d98ab1d3bbc83890a24930c52d5d094301'
 RECOVERY_WORKFLOW = '0933d986-4f21-4289-b978-10181171a974'
@@ -154,8 +154,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~63') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~63^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~64') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~64^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -190,7 +190,7 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~171') != BASE):
+            or git(ROOT,'rev-parse','HEAD~172') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -697,6 +697,8 @@ def compile_apk():
     # Use the final Blink logo-paint postimage, after both follow-up stages.
     apply_no_pause_candidate(src, 'stage_dark_page_panels.py',
                              '388e6c1ef7deefbde788f8ed0a4b228d864bdb91cbfcc158462d6cd473f86608')
+    apply_no_pause_candidate(src, 'stage_bounded_non_google_dark_palette.py',
+                             '30984f2075c4990023cc67a85cab39fb6dfbbfad3e0d1bf33b02327df093d3b6')
     stage_compact_lens_color_native_1671(src)
     stage_compact_lens_color_picker(src)
     stage_bundled_ubo_toggle_ui(src)
@@ -855,6 +857,9 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_frosted_runtime_contrast.py',
                              'f64dd7d37ac2111e32b117396097887ef6dc706718dc8b8b420b6ba0eabfb42e')
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
+    apply_no_pause_candidate(src, 'stage_sandium_auto_typography.py', '1c9fcc14040d5a3a8d32f4301cd8c5d72fc18a41c1a1b6cfcc88f060fa8ce97c')
+    apply_no_pause_candidate(src, 'stage_google_search_dark_palette.py',
+                             '33e9840894aca996fe73f0bc860bf2b2408bf721eb4a3cf20614b63b357b2726')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
