@@ -1,0 +1,10 @@
+{
+  "base/task/common/task_annotator.cc": {
+    "before": "a9e3ec321f292636a1677fa794b03963ab757bbdaae23488b0df0ca50115fda7",
+    "after": "3c7da7a51c0c2b693167c11665a5fc914e0c268163ce6f1d7b5f97756a4168ec"
+  },
+  "base/android/java/src/org/chromium/base/task/TaskRunnerImpl.java": {
+    "before": "ac35d10b33908d304c2416fe9dd17b9eac1ddd8543a7165920aa3d7ac15f1ef7",
+    "after": "4c01cdfc420b47b352a3f552b71782446c88ef558a4e18fd45fd957b9984fc2a"
+  }
+}

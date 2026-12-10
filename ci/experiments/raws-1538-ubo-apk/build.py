@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '33d5a4c775b4bb957871cb60a3861ddf247f593e'
+PARENT = '283d5534823409a0a0985e30a5e22f3dd9f576a8'
+REVIEWED_GOOGLE_RENDERER_PARENT = '33d5a4c775b4bb957871cb60a3861ddf247f593e'
 REVIEWED_DARK_TEXT_FIX_PARENT = 'b1af4e1efcc813fa28138a32a8c70f29410d848c'
 REVIEWED_BLINK_UTF8_FIX_PARENT = '9bcdf22143dcbb7c6c609a10d4a3cc1fad0580a4'
 REVIEWED_APPEARANCE_RETRY_PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
@@ -159,8 +160,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~69') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~69^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~70') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~70^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -195,12 +196,13 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~177') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~178') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -924,6 +926,22 @@ def compile_apk():
                              'd0097f0176d1516c8e84a4d9e095424b34c850ffd3578af568c6d8345e10f2c0')
     apply_no_pause_candidate(src, 'stage_chevron_hitbox_and_release.py',
                              '6ae2ac01452ce323c9e71470c5e59a83e2ea408cdf8a8969f8f363881e7076e1')
+    # Internal startup attribution only; never changes scheduling or signing.
+    trace_kit = KIT/'next_no_pause'
+    for name, digest in (
+        ('stage_cold_owner_trace_1752.py', 'ec1a5726723899766947aa26c5317e2e02a5cbc41fc2f9ca8b357800068f1db6'),
+        ('exact-core-pins.json', '66c980b512ca763f167d06998e1fa1965d8edb4a31cfff0472411940353a65e4'),
+        ('stage_cold_ui_trace_1752.py', '2ec9c81652c76d0b37f4590cb139d0c37a29d8c79bee9b6692fcc08981fc6c71'),
+    ):
+        stage_file = trace_kit/name
+        if stage_file.is_symlink() or file_sha(stage_file) != digest:
+            raise ValueError('Wrong reviewed Sandium startup trace input: '+name)
+    subprocess.run([sys.executable, str(trace_kit/'stage_cold_owner_trace_1752.py'),
+                    str(src), '--apply'], check=True)
+    subprocess.run([sys.executable, str(trace_kit/'stage_cold_ui_trace_1752.py'),
+                    str(src), 'extension', '--apply'], check=True)
+    apply_no_pause_candidate(src, 'sandium-warm-trace-retained-native.patch',
+                             '1c1fc42c2db6a68541cbeb14008e5e4a342eeda5c86212ad4ee07bca255519e1')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -987,6 +1005,11 @@ def compile_apk():
             'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
             'obj/third_party/blink/renderer/core/core_hot/document.o',
             'obj/third_party/blink/renderer/core/exported/exported/web_document.o',
+            # Check the Android-native startup trace surface before packaging.
+            'base:base_java',
+            'obj/base/base/task_annotator.o',
+            'obj/components/viz/service/service/display_scheduler.o',
+            'obj/content/browser/browser/web_contents_impl.o',
             'obj/third_party/blink/renderer/core/core/style_engine.o',
             'obj/third_party/blink/renderer/core/core/box_painter_base.o',
             'obj/third_party/blink/renderer/core/core/text_fragment_painter.o',

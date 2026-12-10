@@ -1,0 +1,127 @@
+diff --git a/components/viz/service/display/display_scheduler.cc b/components/viz/service/display/display_scheduler.cc
+--- a/components/viz/service/display/display_scheduler.cc
++++ b/components/viz/service/display/display_scheduler.cc
+@@ -307,6 +307,18 @@
+   if (selected_deadline.has_value() && !feedback.failed()) {
+     base::TimeTicks target_latch_time =
+-        frame_time + selected_deadline->latch_delta;
+-    // The `feedback.latch_timestamp` can be later than the `target_latch_time
++        frame_time + selected_deadline->latch_delta;
++    if (!feedback.ready_timestamp.is_null()) {
++      TRACE_EVENT_INSTANT(
++          "viz", "SandiumWarm.PresentationReady", "vsync_id",
++          choreographer_vsync_id, "ready_minus_target_us",
++          (feedback.ready_timestamp - target_latch_time).InMicroseconds());
++    }
++    if (!feedback.latch_timestamp.is_null()) {
++      TRACE_EVENT_INSTANT(
++          "viz", "SandiumWarm.PresentationLatch", "vsync_id",
++          choreographer_vsync_id, "latch_minus_target_us",
++          (feedback.latch_timestamp - target_latch_time).InMicroseconds());
++    }
++    // The `feedback.latch_timestamp` can be later than the `target_latch_time
+     // = it->frame_time + it->deadline.latch_delta`. This could be because we
+     // missed the latch, measured by `feedback.ready_timestamp`. If we did not
+@@ -349,5 +361,9 @@
+         damage_tracker_ ? damage_tracker_->HasDamageDueToInteraction() : false;
+     int max_allowed_buffers = GetMaxAllowedBuffers(begin_frame_args.interval);
+-    const auto* selected_deadline =
++    const auto& os_deadline = deadlines.GetOSPreferredDeadline();
++    TRACE_EVENT_INSTANT("viz", "SandiumWarm.PlatformPreferredCandidate",
++                        "vsync_id", os_deadline.vsync_id, "latch_delta_us",
++                        os_deadline.latch_delta.InMicroseconds());
++    const auto* selected_deadline =
+         &deadlines.deadlines[decider_.SelectDeadline(
+             deadlines, begin_frame_args.interval, max_allowed_buffers,
+@@ -387,5 +403,8 @@
+         begin_frame_args.frame_time + selected_deadline->latch_delta;
+     params.choreographer_vsync_id = selected_deadline->vsync_id;
+-    params.selected_deadline = *selected_deadline;
++    params.selected_deadline = *selected_deadline;
++    TRACE_EVENT_INSTANT("viz", "SandiumWarm.FinalSelectedCandidate", "vsync_id",
++                        selected_deadline->vsync_id, "latch_delta_us",
++                        selected_deadline->latch_delta.InMicroseconds());
+     if (!use_platform_preferred_deadlines_) {
+       int max_pending_swaps_for_refresh_rate =
+@@ -402,5 +421,10 @@
+   }
+ 
+-  bool success = client_ && client_->DrawAndSwap(params);
++  if (params.selected_deadline.has_value()) {
++    TRACE_EVENT_INSTANT("viz", "SandiumWarm.FinalSwapBudget", "vsync_id",
++                        params.selected_deadline->vsync_id, "max_pending_swaps",
++                        params.max_pending_swaps);
++  }
++  bool success = client_ && client_->DrawAndSwap(params);
+   if (!success)
+     return false;
+diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
+--- a/content/browser/web_contents/web_contents_impl.cc
++++ b/content/browser/web_contents/web_contents_impl.cc
+@@ -109,5 +109,6 @@
+ #include "content/browser/renderer_host/input/touch_emulator_impl.h"
+ #include "content/browser/renderer_host/media/media_stream_manager.h"
+-#include "content/browser/renderer_host/navigation_entry_impl.h"
++#include "content/browser/renderer_host/frame_navigation_entry.h"
++#include "content/browser/renderer_host/navigation_entry_impl.h"
+ #include "content/browser/renderer_host/navigation_request.h"
+ #include "content/browser/renderer_host/page_impl.h"
+@@ -3178,5 +3179,43 @@
+ }
+ 
+-void WebContentsImpl::WasShown() {
++#if BUILDFLAG(IS_ANDROID)
++namespace {
++
++void TraceSandiumWarmDocument(WebContentsImpl& contents, bool hiding) {
++  const auto* category = TRACE_EVENT_API_GET_CATEGORY_GROUP_ENABLED("content");
++  if (!*category ||
++      contents.GetBrowserContext()->IsOffTheRecord()) {
++    return;
++  }
++
++  const auto* entry = contents.GetController().GetLastCommittedEntry();
++  auto* view = static_cast<RenderWidgetHostViewBase*>(
++      contents.GetRenderWidgetHostView());
++  if (!entry || !entry->root_node() || !entry->root_node()->frame_entry ||
++      !view) {
++    return;
++  }
++
++  const int64_t document_sequence =
++      entry->root_node()->frame_entry->document_sequence_number();
++  if (document_sequence <= 0) {
++    return;
++  }
++  const auto viewport = view->GetCompositorViewportPixelSize();
++  if (hiding) {
++    TRACE_EVENT_INSTANT("content", "SandiumWarm.DocumentHidden",
++                        "document_sequence", document_sequence, "viewport",
++                        viewport.ToString());
++  } else {
++    TRACE_EVENT_INSTANT("content", "SandiumWarm.DocumentShown",
++                        "document_sequence", document_sequence, "viewport",
++                        viewport.ToString());
++  }
++}
++
++}  // namespace
++#endif  // BUILDFLAG(IS_ANDROID)
++
++void WebContentsImpl::WasShown() {
+   TRACE_EVENT0("content", "WebContentsImpl::WasShown");
+   UpdateVisibilityAndNotifyPageAndView(Visibility::VISIBLE);
+@@ -5333,6 +5372,11 @@
+ 
+   // True if the instance is being hidden or revealed.
+-  const bool hide_or_reveal = (visibility_ == Visibility::HIDDEN) !=
+-                              (new_visibility == Visibility::HIDDEN);
++  const bool hide_or_reveal = (visibility_ == Visibility::HIDDEN) !=
++                              (new_visibility == Visibility::HIDDEN);
++#if BUILDFLAG(IS_ANDROID)
++  if (hide_or_reveal && !GetOuterWebContents()) {
++    TraceSandiumWarmDocument(*this, new_visibility == Visibility::HIDDEN);
++  }
++#endif
+ 
+   if (new_visibility != visibility_ ||
