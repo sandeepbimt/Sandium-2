@@ -10,7 +10,6 @@
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
-#include "third_party/blink/renderer/core/dom/sandium_element_colors.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/layout/adjust_for_absolute_zoom.h"
@@ -22,16 +21,20 @@ namespace blink::sandium_brand {
 
 inline bool EligibleDocument(const Document& document) {
   const auto* settings = document.GetSettings();
+  if (!settings || !settings->GetForceDarkModeEnabled() ||
+      !document.IsInOutermostMainFrame() || document.IsInitialEmptyDocument() ||
+      !document.IsHTMLDocument() || document.IsImageDocument() ||
+      document.IsMediaDocument() || document.IsPluginDocument() ||
+      document.BeforePrintingOrPrinting() || document.InForcedColorsMode()) {
+    return false;
+  }
   const auto& url = document.Url();
+  if (!(url.ProtocolIs("https") || url.ProtocolIs("http")))
+    return false;
   const auto host = url.Host();
-  return settings && settings->GetForceDarkModeEnabled() &&
-         document.IsInOutermostMainFrame() && !document.IsInitialEmptyDocument() &&
-         document.IsHTMLDocument() && !document.IsImageDocument() &&
-         !document.IsMediaDocument() && !document.IsPluginDocument() &&
-         !document.BeforePrintingOrPrinting() && !document.InForcedColorsMode() &&
-         (url.ProtocolIs("https") || url.ProtocolIs("http")) &&
-         !host.starts_with("google.") && !host.contains(".google.") &&
-         !SandiumElementColors::GetIfExists(const_cast<Document&>(document));
+  // Local manual correction is handled by the existing draw guard and
+  // HasSafeBackdrop. Unrelated or cancelled preview state is not a veto.
+  return !host.starts_with("google.") && !host.contains(".google.");
 }
 
 inline bool EligibleCssSize(LayoutUnit width,
@@ -53,8 +56,14 @@ inline bool IsHomeLink(const Element& owner) {
   const auto target = doc.CompleteURL(href);
   if (!target.IsValid() ||
       (!target.ProtocolIs("https") && !target.ProtocolIs("http")) ||
-      target.GetPath() != "/" || !target.User().empty() ||
+      !target.User().empty() ||
       !target.Pass().empty()) {
+    return false;
+  }
+  const auto path = target.GetPath();
+  if (path != "/" && path != "/index.html" && path != "/index.htm" &&
+      path != "/home" && path != "/home/" && path != "/wiki/Main_Page" &&
+      owner.FastGetAttribute(html_names::kRelAttr) != AtomicString("home")) {
     return false;
   }
   return SecurityOrigin::Create(target)->IsSameOriginWith(
@@ -66,14 +75,93 @@ inline bool IsHeader(const Element& e) {
          e.FastGetAttribute(html_names::kRoleAttr) == AtomicString("banner");
 }
 
+inline bool IsLogoMarker(const AtomicString& value) {
+  return value.length() <= 256 &&
+         (value == AtomicString("logo") || value == AtomicString("wordmark") ||
+          value.ContainsIgnoringAsciiCase("logo-") ||
+          value.ContainsIgnoringAsciiCase("-logo") ||
+          value.ContainsIgnoringAsciiCase("logo_") ||
+          value.ContainsIgnoringAsciiCase("_logo") ||
+          value.ContainsIgnoringAsciiCase("wordmark"));
+}
+
 inline bool IsLogoClass(const Element& element) {
-  if (!element.HasClass())
+  if (element.HasClass() &&
+      element.ClassNames().Contains(AtomicString("logo"))) {
+    return true;
+  }
+  return IsLogoMarker(element.FastGetAttribute(html_names::kClassAttr)) ||
+         IsLogoMarker(element.FastGetAttribute(html_names::kIdAttr));
+}
+
+inline bool IsMastheadMarker(const AtomicString& value) {
+  return value.length() <= 256 &&
+         (value == AtomicString("header") ||
+          value.ContainsIgnoringAsciiCase("masthead") ||
+          value.ContainsIgnoringAsciiCase("header-") ||
+          value.ContainsIgnoringAsciiCase("-header") ||
+          value.ContainsIgnoringAsciiCase("header_") ||
+          value.ContainsIgnoringAsciiCase("_header"));
+}
+
+inline bool IsMastheadContainer(const Element& e) {
+  if (IsHeader(e))
+    return true;
+  return (e.HasTagName(html_names::kDivTag) ||
+          e.HasTagName(html_names::kNavTag)) &&
+         ((e.HasClass() && e.ClassNames().Contains(AtomicString("header"))) ||
+          IsMastheadMarker(e.FastGetAttribute(html_names::kClassAttr)) ||
+          IsMastheadMarker(e.FastGetAttribute(html_names::kIdAttr)));
+}
+
+inline bool IsReadingOrFooterBoundary(const Element& e) {
+  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
+  return e.HasTagName(html_names::kArticleTag) ||
+         e.HasTagName(html_names::kMainTag) ||
+         e.HasTagName(html_names::kAsideTag) ||
+         e.HasTagName(html_names::kFooterTag) ||
+         role == AtomicString("main") || role == AtomicString("contentinfo") ||
+         role == AtomicString("complementary");
+}
+
+inline bool NamesDarkArtwork(const AtomicString& value) {
+  return value.length() <= 512 &&
+         (value.ContainsIgnoringAsciiCase("dark-mode") ||
+          value.ContainsIgnoringAsciiCase("darkmode") ||
+          value.ContainsIgnoringAsciiCase("dark-logo") ||
+          value.ContainsIgnoringAsciiCase("logo-dark") ||
+          value.ContainsIgnoringAsciiCase("on-dark") ||
+          value.ContainsIgnoringAsciiCase("dark-theme") ||
+          value.ContainsIgnoringAsciiCase("theme-dark"));
+}
+
+// The site already supplies an explicit dark-mode alternative. Leave its
+// selection and artwork unmodified, even when the fallback file itself is
+// named neutrally. This is independent of which source the loader selected.
+inline bool HasAuthoredDarkPicture(const Element& subject) {
+  const Element* picture = subject.parentElement();
+  if (!picture || !picture->HasTagName(html_names::kPictureTag))
     return false;
-  const auto& classes = element.ClassNames();
-  return classes.Contains(AtomicString("logo")) ||
-         classes.Contains(AtomicString("site-logo")) ||
-         classes.Contains(AtomicString("site-wordmark")) ||
-         classes.Contains(AtomicString("brand-logo"));
+  unsigned inspected = 0;
+  for (const auto& child : ElementTraversal::ChildrenOf(*picture)) {
+    if (&child == &subject)
+      return false;
+    // Unusual/large picture source trees fail closed with a fixed bound.
+    if (++inspected > 8)
+      return true;
+    if (!child.HasTagName(html_names::kSourceTag))
+      continue;
+    const auto& media = child.FastGetAttribute(html_names::kMediaAttr);
+    const auto& srcset = child.FastGetAttribute(html_names::kSrcsetAttr);
+    if (media.length() > 256 || srcset.length() > 512 ||
+        (media.ContainsIgnoringAsciiCase("prefers-color-scheme") &&
+         media.ContainsIgnoringAsciiCase("dark")) ||
+        NamesDarkArtwork(srcset) ||
+        NamesDarkArtwork(child.FastGetAttribute(html_names::kClassAttr))) {
+      return true;
+    }
+  }
+  return true;
 }
 
 inline bool HasSafeBackdrop(const Element& subject,
@@ -104,10 +192,17 @@ inline bool HasSafeBackdrop(const Element& subject,
   return false;
 }
 
-inline bool EligibleImageAsset(Image& image) {
+inline bool EligibleImageAsset(Image& image, Image* cached_source = nullptr) {
   if (image.width() <= 0 || image.height() <= 0 ||
-      image.width() > 1800 || image.height() > 360 ||
-      image.MaybeAnimated() || (!image.IsSVGImage() && !image.IsBitmapImage())) {
+      image.width() > 1800 || image.height() > 360 || image.MaybeAnimated()) {
+    return false;
+  }
+  // External SVGs can be painted through an SVGImageForContainer, which
+  // reports neither image type. Prove its loaded resource instead, while
+  // retaining the wrapper's sized geometry, animation and opacity guards.
+  if (!image.IsSVGImage() && !image.IsBitmapImage() &&
+      (!cached_source || !cached_source->IsSVGImage() ||
+       cached_source->MaybeAnimated())) {
     return false;
   }
   return !image.IsOpaque();
@@ -116,34 +211,48 @@ inline bool EligibleImageAsset(Image& image) {
 inline bool IsImageMasthead(const Element& e) {
   if (e.IsInShadowTree())
     return false;
-  bool home = false;
-  bool logo = e.FastGetAttribute(html_names::kItempropAttr) == AtomicString("logo") ||
-              e.FastGetAttribute(html_names::kSrcAttr).ContainsIgnoringAsciiCase("logo");
+  const auto& src = e.FastGetAttribute(html_names::kSrcAttr);
+  if (NamesDarkArtwork(src) ||
+      NamesDarkArtwork(e.FastGetAttribute(html_names::kClassAttr))) {
+    return false;
+  }
+  bool logo =
+      e.FastGetAttribute(html_names::kItempropAttr) == AtomicString("logo") ||
+      (src.length() <= 512 &&
+       (src.ContainsIgnoringAsciiCase("logo") ||
+        src.ContainsIgnoringAsciiCase("wordmark")));
+  const Element* link = nullptr;
+  bool masthead = false;
   unsigned depth = 0;
   for (const Element* p = &e; p && depth < 8; p = p->parentElement(), ++depth) {
-    if (IsHeader(*p))
-      return home && logo;
+    if (IsReadingOrFooterBoundary(*p))
+      return false;
+    if (p->HasTagName(html_names::kBodyTag))
+      break;
     if (p->HasTagName(html_names::kATag)) {
-      if (!IsHomeLink(*p))
+      if (link)
         return false;
-      home = true;
+      link = p;
     }
-    logo |= IsLogoClass(*p);
+    // A "header-logo" wrapper is artwork evidence, not independent
+    // placement evidence. Article/hero photos must not qualify from that
+    // one token on its own.
+    if (!masthead) {
+      const bool logo_marker = IsLogoClass(*p);
+      logo |= logo_marker;
+      masthead = IsHeader(*p) ||
+                 (!logo_marker && IsMastheadContainer(*p));
+    }
   }
-  return false;
+  return link && logo && masthead && IsHomeLink(*link) &&
+         !HasAuthoredDarkPicture(e);
 }
 
 inline bool IsCssMasthead(const Element& e) {
   if (e.IsInShadowTree() || e.GetShadowRoot())
     return false;
-  if (IsLogoClass(e) && IsHomeLink(e) && !e.hasChildren()) {
-    unsigned depth = 0;
-    for (const Element* p = e.parentElement(); p && depth < 7;
-         p = p->parentElement(), ++depth) {
-      if (IsHeader(*p))
-        return true;
-    }
-  }
+  if (IsLogoClass(e) && !e.hasChildren() && IsImageMasthead(e))
+    return true;
   const Element* header = e.parentElement();
   if (!e.HasTagName(html_names::kDivTag) || !header || !IsHeader(*header))
     return false;

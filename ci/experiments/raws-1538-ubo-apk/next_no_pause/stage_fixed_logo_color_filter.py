@@ -9,7 +9,7 @@ PRE = {
     HEADER: "9f700fe8207e2b911614fb66f336742595fb57549288ea63c3264ec959089c8a",
     SOURCE: "d871742101235ae297caaacaf9517250657f0ae77397002c113b5536cc593fc8",
 }
-POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': 'd646bdd92b09a370bc37002d4b9b7ffb500b365f8065cfb1cc3b4139c9f40174'}
+POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': '4cd6cc2f385faaee6235569f93f58200a35c9432111ecbeb72daa795dce5921b'}
 SHADER = r'''half4 main(half4 inColor) {
   if (inColor.a <= 0.0) return inColor;
   half3 rgb = inColor.rgb / inColor.a;
@@ -44,16 +44,20 @@ def transform(path, source):
         source = once(source, anchor, f'''sk_sp<ColorFilter> ColorFilter::MakeSandiumLogoContrast() {{
   // The serialized form is only this fixed type tag. Do not accept code,
   // child effects, uniforms or parameters from a paint-op stream.
-  static const base::NoDestructor<sk_sp<SkColorFilter>> fixed_filter([] {{
+  // One thread-safe, immutable wrapper; no PaintOp-path allocation per draw.
+  static const base::NoDestructor<sk_sp<ColorFilter>> fixed_filter([] {{
     auto result = SkRuntimeEffect::MakeForColorFilter(SkString(R"SandiumSkSL(
 {SHADER}
 )SandiumSkSL"));
-    return result.effect ? result.effect->makeColorFilter(nullptr) : nullptr;
+    if (!result.effect)
+      return sk_sp<ColorFilter>();
+    auto skia_filter = result.effect->makeColorFilter(nullptr);
+    if (!skia_filter)
+      return sk_sp<ColorFilter>();
+    return sk_sp<ColorFilter>(
+        new ColorFilter(Type::kSandiumLogoContrast, std::move(skia_filter)));
   }}());
-  if (!*fixed_filter)
-    return nullptr;
-  return sk_sp<ColorFilter>(
-      new ColorFilter(Type::kSandiumLogoContrast, *fixed_filter));
+  return *fixed_filter;
 }}
 
 ''' + anchor)

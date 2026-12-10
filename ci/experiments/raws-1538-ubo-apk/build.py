@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '9b2414d80acca2d0ab1d00ef89fd00cd313dc9ee'
+PARENT = '12fc7226db16e59074a1a30ee78f624bcc128394'
+REVIEWED_1765_PARENT = '9b2414d80acca2d0ab1d00ef89fd00cd313dc9ee'
 REVIEWED_1764_PARENT = '6d523cf9a236b2f20473b8ed0c89a23d844e56ca'
 REVIEWED_1763_PARENT = 'aa1564d91211c490f3e0f10cf7e3382786515c9d'
 REVIEWED_1762_PARENT = '1892c481b5cab4be3bb6941bdf74ad60fd339608'
@@ -165,8 +166,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~75') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~75^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~76') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~76^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -201,18 +202,19 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~183') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~184') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -722,9 +724,9 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_bounded_non_google_dark_palette.py',
                              '640aaf3aef8f6b64ca913fa2031fbcba3422e1d098bee8893acb108c17c80c33')
     apply_no_pause_candidate(src, 'stage_fixed_logo_color_filter.py',
-                             '7426b8068d802d5123e09ba946253ce87d0b60686aa7305da58cfc4a61eae75e')
+                             'f8cf68352c1c7e207cb6eed4965903f4a3ff29522fe9fd1f0099187cc8676b88')
     apply_no_pause_candidate(src, 'stage_brand_prototype.py',
-                             '18e31359713c9744828b759a70957ef295cd6769303143c214945b4a137ab4b3')
+                             'dfbf889fee7115030828bddb41eb506b12b999d7bcd27323a1fe445d62befe46')
     apply_no_pause_candidate(src, 'stage_forced_text_softening.py',
                              '93fd83f45745f7cdc8ec9242315a981f00d214b701f9314bfc9a6f426796b117')
     stage_compact_lens_color_native_1671(src)
@@ -887,7 +889,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_sandium_auto_typography.py', '0bd8d16305264eb108df39ac27d1ef33f77cec770827c8bb78b1774b85d562f0')
     apply_no_pause_candidate(src, 'stage_google_search_dark_palette.py',
-                             'e070372c630d4ee11b5011239ca5796848f7f013fc88812649534a99ce9ea82b')
+                             '18d2164b4e38a7e86375d5a07e81f82adf987e0b8a69d98a6ba781e8d8288866')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
@@ -960,6 +962,14 @@ def compile_apk():
                     str(src), 'extension', '--apply'], check=True)
     apply_no_pause_candidate(src, 'sandium-warm-trace-retained-native.patch',
                              '1c1fc42c2db6a68541cbeb14008e5e4a342eeda5c86212ad4ee07bca255519e1')
+    typography_stage = trace_kit/'stage_native_auto_typography_20_15.py'
+    if (typography_stage.is_symlink() or file_sha(typography_stage) !=
+            'c85226fce6fe6ac8b9a4bc786ddc8bf00d1b870c012821097c8f90c4b8dd2e65'):
+        raise ValueError('Wrong reviewed native typography stage')
+    subprocess.run([sys.executable, str(typography_stage), str(src),
+                    '--legacy-1766', str(trace_kit/'stage_sandium_auto_typography.py')],
+                   check=True, timeout=60)
+    print('SANDIUM_NATIVE_AUTO_TYPOGRAPHY_20_15_STAGED', flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1022,6 +1032,8 @@ def compile_apk():
             'obj/chrome/browser/core/chrome_content_browser_client.o',
             'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
             'obj/third_party/blink/renderer/core/core_hot/document.o',
+            'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
+            'obj/third_party/blink/renderer/core/core/image_painter.o',
             'obj/third_party/blink/renderer/core/exported/exported/web_document.o',
             # Check the Android-native startup trace surface before packaging.
             'base:base_java',

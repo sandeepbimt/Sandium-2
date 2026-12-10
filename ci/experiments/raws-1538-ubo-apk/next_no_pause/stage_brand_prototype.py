@@ -11,8 +11,8 @@ PRE = {
     BOX: "4947aa560255b7ccad5acc5a151de8718ea7d66b6310c029d1f6847ffe8ffe55",
     IMAGE: "8af22886571da865a70298f51ba4f00702080caedd07749013bd0320fdf1833b",
 }
-POST = {'third_party/blink/renderer/core/paint/box_painter_base.cc': '1095e716b70518f0510be47afe18a6b963cef9522c6e88afe302b9f080f342f1', 'third_party/blink/renderer/core/paint/image_painter.cc': '8b61c3fb57fc357ef5b9007ce0f04a36c0f58bb990b2041caa025ebaa0cbec22'}
-HEADER_SHA = '2db4b33286dbbed30fc66c94903a0a31287053b2940483677aa2e5b41f18856a'
+POST = {'third_party/blink/renderer/core/paint/box_painter_base.cc': '408bab464d4242258c93cc2072464f11d34e2927bf38589de45e8f5a4f9ff31d', 'third_party/blink/renderer/core/paint/image_painter.cc': 'aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035'}
+HEADER_SHA = '07434c242ae9a6370726eae0bd841b7ec120aa5b3fe1e48c4a885aea8c2f282c'
 
 def include(s):
     anchor = '#include "third_party/blink/renderer/core/paint/paint_auto_dark_mode.h"\n'
@@ -39,7 +39,7 @@ def image(s):
       sandium_brand::EligibleDocument(layout_image_.GetDocument()) &&
       sandium_brand::IsImageMasthead(*image_element) &&
       sandium_brand::HasSafeBackdrop(*image_element, style, false) &&
-      sandium_brand::EligibleImageAsset(*image)) {
+      sandium_brand::EligibleImageAsset(*image, image_content->GetImage())) {
     automatic_filter = cc::ColorFilter::MakeSandiumLogoContrast();
     if (automatic_filter) {
       image_auto_dark_mode = ImageAutoDarkMode::Disabled();
@@ -59,6 +59,17 @@ def image(s):
 
 def box(s):
     s = include(s)
+    resource_anchor = '#include "third_party/blink/renderer/core/layout/layout_progress.h"\n'
+    s = once(s, resource_anchor, resource_anchor +
+             '#include "third_party/blink/renderer/core/loader/resource/image_resource_content.h"\n')
+    cache_anchor = """    ImageNodeAnimationInfo image_animation =
+        CSSImageAnimations::CreateImageNodeAnimationInfo(
+            node, info.image ? info.image->CachedImage() : nullptr,
+            style.ImageAnimation());"""
+    s = once(s, cache_anchor, """    auto* image_content = info.image ? info.image->CachedImage() : nullptr;
+    ImageNodeAnimationInfo image_animation =
+        CSSImageAnimations::CreateImageNodeAnimationInfo(
+            node, image_content, style.ImageAnimation());""")
     anchor = "                              unsigned sandium_logo_tint = 0) {"
     s = once(s, anchor, "                              unsigned sandium_logo_tint = 0,\n"
                         "                              bool sandium_auto_logo = false) {")
@@ -69,7 +80,10 @@ def box(s):
     const auto dest = ToPixelSnappedRect(geometry.SnappedDestRect());
     if (sandium_auto_logo && !context.IsAutoDarkModePaused() && !tint &&
         !dest.IsEmpty() && dest.width() <= 1600 &&
-        dest.height() <= 320 && sandium_brand::EligibleImageAsset(*image)) {
+        dest.height() <= 320 &&
+        sandium_brand::EligibleImageAsset(
+            *image, image_content && image_content->IsLoaded()
+                        ? image_content->GetImage() : nullptr)) {
       automatic_filter = cc::ColorFilter::MakeSandiumLogoContrast();
     }
 #endif''')
