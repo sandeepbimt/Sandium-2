@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
+PARENT = '9bcdf22143dcbb7c6c609a10d4a3cc1fad0580a4'
+REVIEWED_APPEARANCE_RETRY_PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
 REVIEWED_COMBINED_RETRY = 'a7dafb2c63fa4d1da9d34599419580c95c197e16'
 REVIEWED_SIGNED_1752 = '360c092f23508eb65c1fdb78f5aae5758a6ed140'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
@@ -156,8 +157,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~66') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~66^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~67') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~67^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -192,9 +193,10 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~174') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~175') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -863,7 +865,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_sandium_auto_typography.py', '1c9fcc14040d5a3a8d32f4301cd8c5d72fc18a41c1a1b6cfcc88f060fa8ce97c')
     apply_no_pause_candidate(src, 'stage_google_search_dark_palette.py',
-                             '33e9840894aca996fe73f0bc860bf2b2408bf721eb4a3cf20614b63b357b2726')
+                             '6153e1aff4c9bbe8df202162feecdf217bb088ac49f4461a3f50a14744e2acfb')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
@@ -976,6 +978,7 @@ def compile_apk():
             # Compile both production implementers of the media skip interface.
             'obj/third_party/blink/renderer/core/core/html_media_element.o',
             'obj/third_party/blink/renderer/core/core/sandium_element_colors.o',
+            'obj/third_party/blink/renderer/core/core/style_engine.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
         preflight_budget=min(1020,compile_budget())
