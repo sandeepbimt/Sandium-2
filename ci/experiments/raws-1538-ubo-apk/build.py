@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '620195765bd8489f2ac37f2ed672c5c25f2d7d65'
+PARENT = '4f0d81f61abcd16b3818b7f38143ebb7badcc39c'
+REVIEWED_1770_PARENT = '620195765bd8489f2ac37f2ed672c5c25f2d7d65'
 REVIEWED_1769_PARENT = '537dd4598dd1741b4fd170fdd86a108398fd929d'
 REVIEWED_1768_PARENT = '83bebcd053b2990042c1e12ff707697cb58d8420'
 REVIEWED_1767_PARENT = '00891981bb9f771ecc83a1f32ee626b02150a839'
@@ -170,8 +171,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~80') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~80^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~81') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~81^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -206,23 +207,24 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~188') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~189') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -409,6 +411,22 @@ def apply_phone_ui_followups(src):
     for name, pins in manifest['paths'].items():
         if 'after' in pins and file_sha(safe_path(src, name)) not in pins['after']:
             raise ValueError('Phone UI follow-up result mismatch: '+name)
+
+
+def is_single_remote_stream_loss(returncode, log):
+    """Qualify only the isolated transport error observed in #1770 and #1771."""
+    if returncode != 1 or len(re.findall(r'^FAILED: ', log, re.M)) != 1:
+        return False
+    if re.search(r'^.*(?:fatal error:|(?<!rpc )error:|^stderr:)', log, re.M):
+        return False
+    signature = (
+        r'(?P<action>[a-f0-9]{64}/[0-9]+) no-fallback: rpc error: code = NotFound '
+        r'desc = receive execution update: rpc error: code = Unavailable desc = '
+        r'PubSub channel "monitoredPubSub/taskStatusStream/[^"\n]+" disappeared$'
+    )
+    action = re.findall(r'^err: remote-exec ' + signature, log, re.M)
+    summary = re.findall(r'^\S+ Infra failure: ' + signature, log, re.M)
+    return len(action) == 1 and action == summary
 
 
 def checkpoint_compile_slice(out, target, n, log_name):
@@ -1075,10 +1093,22 @@ def compile_apk():
             slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
         print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
         return
+    compile_log = 'compile.log'
     result=run_logged(remote_command(out,str(ART/'metrics.json'),'chrome_public_apk',budget),
-                      ART/'compile.log',phase='ubo-apk',cwd=src,env=env)
+                      ART/compile_log,phase='ubo-apk',cwd=src,env=env)
+    if result.returncode == 1 and is_single_remote_stream_loss(
+            result.returncode, (ART/compile_log).read_text()):
+        # Reuse this slice's output directory and remaining deadline once.
+        # Retain strict remote execution and both full logs.
+        retry_budget = min(1380, compile_budget())
+        if retry_budget >= 120:
+            print('RAWS_REMOTE_STREAM_LOSS_RETRY=1', flush=True)
+            compile_log = 'compile-stream-retry.log'
+            result=run_logged(remote_command(out,str(ART/'metrics-stream-retry.json'),
+                                             'chrome_public_apk',retry_budget),
+                              ART/compile_log,phase='ubo-apk-stream-retry',cwd=src,env=env)
     if result.returncode == 124:
-        checkpoint_compile_slice(out,target,n,'compile.log')
+        checkpoint_compile_slice(out,target,n,compile_log)
         return
     result.check_returncode()
     apk=out/'apks/ChromePublic.apk'
