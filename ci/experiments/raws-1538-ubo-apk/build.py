@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'fa15fd47dad6b8e24d78b18fa55988cc7e0732ed'
+PARENT = '9e5ba90c14554e0da4593e36e6136176af92985f'
+REVIEWED_1774_PARENT = 'fa15fd47dad6b8e24d78b18fa55988cc7e0732ed'
 REVIEWED_1771_PARENT = '4f0d81f61abcd16b3818b7f38143ebb7badcc39c'
 REVIEWED_1770_PARENT = '620195765bd8489f2ac37f2ed672c5c25f2d7d65'
 REVIEWED_1769_PARENT = '537dd4598dd1741b4fd170fdd86a108398fd929d'
@@ -172,8 +173,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~82') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~82^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~83') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~83^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -208,25 +209,26 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~190') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~191') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -1050,6 +1052,32 @@ def compile_apk():
     started=d.c.read(d.STATE/'job-start.json')['epoch']
     def compile_budget():
         return int(3300-(time.time()-started)-850)
+
+    remote_retry_used = False
+
+    def run_remote_slice(targets, log_stem, phase, cap):
+        nonlocal remote_retry_used
+        budget = min(cap, compile_budget())
+        if budget < 120:
+            raise ValueError('Insufficient remote compile budget')
+        log_name = log_stem + '.log'
+        metrics_name = ('toolbar-preflight-metrics.json'
+                        if log_stem == 'toolbar-preflight' else 'metrics.json')
+        result = run_logged(
+            remote_command(out, str(ART/metrics_name), targets[0], budget) + targets[1:],
+            ART/log_name, phase=phase, cwd=src, env=env)
+        if not remote_retry_used and result.returncode == 1 and is_single_remote_compile_interruption(
+                result.returncode, (ART/log_name).read_text()):
+            retry_budget = min(cap, compile_budget())
+            if retry_budget >= 120:
+                remote_retry_used = True
+                print('RAWS_REMOTE_COMPILE_RETRY=1 phase='+phase, flush=True)
+                log_name = log_stem + '-remote-retry.log'
+                retry_metrics = metrics_name.removesuffix('.json') + '-remote-retry.json'
+                result = run_logged(
+                    remote_command(out,str(ART/retry_metrics),targets[0],retry_budget) + targets[1:],
+                    ART/log_name, phase=phase+'-remote-retry', cwd=src, env=env)
+        return result, log_name
     if not preflight_done.is_file():
         # A clean time slice can resume the same targets without starting the
         # full APK link. Actual compiler failures still stop the workflow.
@@ -1083,15 +1111,10 @@ def compile_apk():
             'obj/third_party/blink/renderer/core/core/text_painter.o',
             'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
         ]
-        preflight_budget=min(1020,compile_budget())
-        if preflight_budget < 120:
-            raise ValueError('Insufficient focused compile budget after setup')
-        cmd = remote_command(out, str(ART/'toolbar-preflight-metrics.json'),
-                             toolbar_targets[0], preflight_budget) + toolbar_targets[1:]
-        preflight = run_logged(cmd, ART/'toolbar-preflight.log',
-                               phase='raws-toolbar-preflight', cwd=src, env=env)
+        preflight, preflight_log = run_remote_slice(
+            toolbar_targets, 'toolbar-preflight', 'raws-toolbar-preflight', 1020)
         if preflight.returncode == 124:
-            checkpoint_compile_slice(out,target,n,'toolbar-preflight.log')
+            checkpoint_compile_slice(out,target,n,preflight_log)
             return
         preflight.check_returncode()
         preflight_done.write_text(checkout+'\n')
@@ -1104,20 +1127,8 @@ def compile_apk():
             slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
         print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
         return
-    compile_log = 'compile.log'
-    result=run_logged(remote_command(out,str(ART/'metrics.json'),'chrome_public_apk',budget),
-                      ART/compile_log,phase='ubo-apk',cwd=src,env=env)
-    if result.returncode == 1 and is_single_remote_compile_interruption(
-            result.returncode, (ART/compile_log).read_text()):
-        # Reuse this slice's output directory and remaining deadline once.
-        # Retain strict remote execution and both full logs.
-        retry_budget = min(1380, compile_budget())
-        if retry_budget >= 120:
-            print('RAWS_REMOTE_COMPILE_RETRY=1', flush=True)
-            compile_log = 'compile-remote-retry.log'
-            result=run_logged(remote_command(out,str(ART/'metrics-remote-retry.json'),
-                                             'chrome_public_apk',retry_budget),
-                              ART/compile_log,phase='ubo-apk-remote-retry',cwd=src,env=env)
+    result, compile_log = run_remote_slice(
+        ['chrome_public_apk'], 'compile', 'ubo-apk', 1380)
     if result.returncode == 124:
         checkpoint_compile_slice(out,target,n,compile_log)
         return
