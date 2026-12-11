@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '94a09c9a099be00b196a3fa01dc3c9ce6b45b5ef'
+PARENT = '507c0bc49b0a4dbfc5f3bf515eb154b3599a7207'
+REVIEWED_1786_PARENT = '94a09c9a099be00b196a3fa01dc3c9ce6b45b5ef'
 REVIEWED_1785_PARENT = 'bf4d80ef6a09d3422f3285a4b44764c2450b9ce4'
 REVIEWED_1784_PARENT = 'dd6932a67e8c80d5d90e6f89c6194f912cf424ee'
 REVIEWED_1783_PARENT = '310062941697c4461c7e60e872ce72aab0ebf46e'
@@ -210,8 +211,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~94') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~94^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~95') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~95^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -246,37 +247,38 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1785_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1784_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1783_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1782_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1781_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1780_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1779_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1778_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1777_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1776_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_PREVIOUS_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1774_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~202') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1786_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1785_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1784_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1783_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1782_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1781_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1780_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1779_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1778_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1777_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1776_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_PREVIOUS_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~203') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -1135,43 +1137,42 @@ def compile_apk():
                                    fast_test_apk=fast_test_apk) + targets[1:],
                     ART/log_name, phase=phase+'-remote-retry', cwd=src, env=env)
         return result, log_name
-    if not preflight_done.is_file():
-        # A clean time slice can resume the same targets without starting the
-        # full APK link. Actual compiler failures still stop the workflow.
-        toolbar_targets = [
-            'chrome/browser/ui/android/toolbar:core_java__compile_java',
-            'chrome/android:chrome_java__compile_java',
-            'chrome/browser/ui/android/extensions:extensions',
-            'chrome/browser/resources/extensions:lint_ts',
-            'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions:java__compile_java',
-            'obj/chrome/browser/core/chrome_content_browser_client_navigation_throttles.o',
-            'obj/chrome/browser/android/android/web_contents_factory.o',
-            'obj/chrome/browser/extensions/extensions/developer_private_functions.o',
-            # Compile both production implementers of the media skip interface.
-            'obj/third_party/blink/renderer/core/core/html_media_element.o',
-            'obj/third_party/blink/renderer/core/core/sandium_element_colors.o',
-            # Cover the native appearance edits on the actual Android graph.
-            'obj/chrome/browser/core/chrome_content_browser_client.o',
-            'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
-            'obj/third_party/blink/renderer/core/core_hot/document.o',
-            'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
-            'obj/third_party/blink/renderer/core/core/image_painter.o',
-            'obj/third_party/blink/renderer/core/exported/exported/web_document.o',
-            # Check the Android-native startup trace surface before packaging.
-            'base:base_java',
-            'obj/base/base/task_annotator.o',
-            'obj/components/viz/service/service/display_scheduler.o',
-            'obj/content/browser/browser/web_contents_impl.o',
-            'obj/third_party/blink/renderer/core/core/style_engine.o',
-            'obj/third_party/blink/renderer/core/core/box_painter_base.o',
-            'obj/third_party/blink/renderer/core/core/view_painter.o',
-            'obj/third_party/blink/renderer/core/core/svg_root_painter.o',
-            'obj/third_party/blink/renderer/core/core/svg_shape_painter.o',
-            'obj/third_party/blink/renderer/core/core/svg_image_painter.o',
-            'obj/third_party/blink/renderer/core/core/text_fragment_painter.o',
-            'obj/third_party/blink/renderer/core/core/text_painter.o',
-            'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
-        ]
+    toolbar_targets = [
+        'chrome/browser/ui/android/toolbar:core_java__compile_java',
+        'chrome/android:chrome_java__compile_java',
+        'chrome/browser/ui/android/extensions:extensions',
+        'chrome/browser/resources/extensions:lint_ts',
+        'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions:java__compile_java',
+        'obj/chrome/browser/core/chrome_content_browser_client_navigation_throttles.o',
+        'obj/chrome/browser/android/android/web_contents_factory.o',
+        'obj/chrome/browser/extensions/extensions/developer_private_functions.o',
+        # Compile both production implementers of the media skip interface.
+        'obj/third_party/blink/renderer/core/core/html_media_element.o',
+        'obj/third_party/blink/renderer/core/core/sandium_element_colors.o',
+        # Cover the native appearance edits on the actual Android graph.
+        'obj/chrome/browser/core/chrome_content_browser_client.o',
+        'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
+        'obj/third_party/blink/renderer/core/core_hot/document.o',
+        'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
+        'obj/third_party/blink/renderer/core/core/image_painter.o',
+        'obj/third_party/blink/renderer/core/exported/exported/web_document.o',
+        # Check the Android-native startup trace surface before packaging.
+        'base:base_java',
+        'obj/base/base/task_annotator.o',
+        'obj/components/viz/service/service/display_scheduler.o',
+        'obj/content/browser/browser/web_contents_impl.o',
+        'obj/third_party/blink/renderer/core/core/style_engine.o',
+        'obj/third_party/blink/renderer/core/core/box_painter_base.o',
+        'obj/third_party/blink/renderer/core/core/view_painter.o',
+        'obj/third_party/blink/renderer/core/core/svg_root_painter.o',
+        'obj/third_party/blink/renderer/core/core/svg_shape_painter.o',
+        'obj/third_party/blink/renderer/core/core/svg_image_painter.o',
+        'obj/third_party/blink/renderer/core/core/text_fragment_painter.o',
+        'obj/third_party/blink/renderer/core/core/text_painter.o',
+        'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
+    ]
+    if not short_candidate and not preflight_done.is_file():
+        # Full mode can checkpoint the focused gate separately.
         preflight, preflight_log = run_remote_slice(
             toolbar_targets, 'toolbar-preflight', 'raws-toolbar-preflight', 1020)
         if preflight.returncode == 124:
@@ -1191,13 +1192,22 @@ def compile_apk():
             slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
         print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
         return
+    # Fast runs build the same explicit Android checks and the APK in one
+    # strict-remote graph, so Siso need not scan and schedule twice. Do not
+    # treat a partial graph or an output file as proof of a successful build.
+    apk_targets = ['chrome_public_apk']
+    if short_candidate:
+        apk_targets.extend(toolbar_targets)
+        print('RAWS_FAST_COMBINED_COMPILE_BUDGET_SECONDS='+str(budget),flush=True)
     result, compile_log = run_remote_slice(
-        ['chrome_public_apk'], 'compile', 'ubo-apk', full_compile_cap,
+        apk_targets, 'compile', 'ubo-apk', full_compile_cap,
         fast_test_apk=short_candidate)
     if result.returncode == 124:
         checkpoint_compile_slice(out,target,n,compile_log)
         return
     result.check_returncode()
+    if short_candidate:
+        print('RAWS_FAST_COMBINED_COMPILE_VERIFIED='+checkout,flush=True)
     apk=out/'apks/ChromePublic.apk'
     import zipfile
     with zipfile.ZipFile(apk) as z:
