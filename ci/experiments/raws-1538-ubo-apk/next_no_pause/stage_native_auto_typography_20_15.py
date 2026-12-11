@@ -133,6 +133,113 @@ bool SandiumReadingTitleMatches(const String& visible, const String& metadata) {
   }
   return true;
 }
+String SandiumFoldHeadlineTypography(const String& input) {
+  if (input.length() > 512)
+    return String();
+  StringBuilder out;
+  bool pending_space = false;
+  bool last_punctuation = false;
+  for (unsigned i = 0; i < input.length(); ++i) {
+    const auto c = input[i];
+    if (c == 0x27 || c == 0x22 || c == 0x2018 || c == 0x2019 ||
+        c == 0x201c || c == 0x201d) {
+      continue;
+    }
+    if (c == 0x20 || c == 0xa0) {
+      pending_space = true;
+      continue;
+    }
+    const bool punctuation = c == ':' || c == ',' || c == ';';
+    if (pending_space && !out.empty() && !last_punctuation && !punctuation)
+      out.Append(' ');
+    out.Append(c);
+    pending_space = false;
+    last_punctuation = punctuation;
+  }
+  return out.ToString();
+}
+
+bool SandiumFormattedHeadlineMatches(const String& visible,
+                                     const String& metadata,
+                                     const String& publisher,
+                                     bool in_an_article) {
+  if (visible.length() < 24 || metadata.empty())
+    return false;
+  const String folded = SandiumFoldHeadlineTypography(visible);
+  if (folded.length() < 24)
+    return false;
+  const String other = SandiumFoldHeadlineTypography(metadata);
+  if (folded == other)
+    return true;
+  // Allow a bounded display suffix only for the exact publisher name or
+  // for a heading independently inside a semantic article.
+  for (const char* separator : {" | ", " - "}) {
+    const auto at = metadata.rfind(separator);
+    if (at != String::npos && at >= 24 && metadata.length() - at <= 80 &&
+        (in_an_article || (!publisher.empty() &&
+                           metadata.substr(at + 3) == publisher)) &&
+        SandiumFoldHeadlineTypography(metadata.substr(0, at)) == folded) {
+      return true;
+    }
+  }
+  if (other.length() >= 42 && other.ends_with(StringView(u"…"))) {
+    return folded.starts_with(other.substr(0, other.length() - 1));
+  }
+  // A short category kicker can appear only on the page or only in
+  // metadata. The rest of the title must match exactly after type folding.
+  const auto without_kicker = [](const String& text) {
+    const auto i = text.find(": ");
+    if (i == String::npos || i < 2 || i > 28 || text.length() - i < 28)
+      return String();
+    return SandiumFoldHeadlineTypography(text.substr(i + 2));
+  };
+  return other == without_kicker(visible) || folded == without_kicker(metadata);
+}
+
+bool SandiumHasSpecificArticlePath(const KURL& url) {
+  const auto path = url.GetPath();
+  unsigned end = path.length();
+  if (end < 40 || end > 512)
+    return false;
+  if (path[end - 1] == '/')
+    --end;
+  unsigned start = end;
+  while (start && path[start - 1] != '/')
+    --start;
+  if (end - start < 28)
+    return false;
+  unsigned separators = 0, digits = 0;
+  for (unsigned i = start; i < end; ++i) {
+    const auto c = path[i];
+    separators += c == '-' || c == '_';
+    if (c >= '0' && c <= '9') {
+      if (++digits >= 6)
+        return true;
+    } else {
+      digits = 0;
+    }
+  }
+  return separators >= 5;
+}
+
+bool SandiumIsDeclaredArticleHeading(const Element& element) {
+  if (element.FastGetAttribute(html_names::kItempropAttr) == "headline")
+    return true;
+  if (!element.HasClass() ||
+      element.FastGetAttribute(html_names::kClassAttr).length() > 256)
+    return false;
+  const auto& classes = element.ClassNames();
+  return classes.Contains(AtomicString("article-title")) ||
+         classes.Contains(AtomicString("article-headline")) ||
+         classes.Contains(AtomicString("story-title")) ||
+         classes.Contains(AtomicString("post-title")) ||
+         classes.Contains(AtomicString("entry-title")) ||
+         classes.Contains(AtomicString("articleTitle")) ||
+         classes.Contains(AtomicString("article_title")) ||
+         classes.Contains(AtomicString("post_title")) ||
+         classes.Contains(AtomicString("storyTitle"));
+}
+
 bool SandiumIsNamedProseBody(const Element& element) {
   if (!element.HasTagName(html_names::kDivTag) &&
       !element.HasTagName(html_names::kSectionTag))
@@ -147,7 +254,93 @@ bool SandiumIsNamedProseBody(const Element& element) {
          classes.Contains(AtomicString("article-body")) ||
          classes.Contains(AtomicString("article-content")) ||
          classes.Contains(AtomicString("story-body")) ||
-         classes.Contains(AtomicString("story-content"));
+         classes.Contains(AtomicString("story-content")) ||
+         classes.Contains(AtomicString("post-content")) ||
+         classes.Contains(AtomicString("wp-block-post-content")) ||
+         classes.Contains(AtomicString("gutenberg-content")) ||
+         classes.Contains(AtomicString("article__body")) ||
+         classes.Contains(AtomicString("post__content")) ||
+         classes.Contains(AtomicString("storyContent"));
+}
+
+bool SandiumIsMain(const Element& element) {
+  return element.HasTagName(html_names::kMainTag) ||
+         element.FastGetAttribute(html_names::kRoleAttr) == "main";
+}
+
+// JSON-LD is only a corroborating title/intent source. Never use it to
+// choose a body or execute anything. Treat conflicting articles as unknown.
+struct SandiumSchemaTitle {
+  String headline;
+  bool conflicting = false;
+};
+
+void ReadSandiumSchemaValue(const base::Value& value,
+                            SandiumSchemaTitle& out,
+                            unsigned& budget,
+                            unsigned depth) {
+  if (!budget || !depth || out.conflicting)
+    return;
+  --budget;
+  if (const auto* list = value.GetIfList()) {
+    for (const auto& child : *list) {
+      if (!budget || out.conflicting)
+        break;
+      ReadSandiumSchemaValue(child, out, budget, depth - 1);
+    }
+    return;
+  }
+  const auto* object = value.GetIfDict();
+  if (!object)
+    return;
+  const auto* type = object->FindString("@type");
+  if (type && (*type == "Article" || *type == "NewsArticle" ||
+               *type == "BlogPosting" || *type == "AnalysisNewsArticle" ||
+               *type == "ReportageNewsArticle" || *type == "OpinionNewsArticle" ||
+               *type == "ReviewNewsArticle" || *type == "LiveBlogPosting" ||
+               *type == "TechArticle" || *type == "BackgroundNewsArticle")) {
+    const auto* title = object->FindString("headline");
+    if (title && title->size() >= 12 && title->size() <= 1536) {
+      const String normalized = String::FromUtf8(*title).SimplifyWhiteSpace();
+      if (normalized.length() >= 12 && normalized.length() <= 512) {
+        if (!out.headline.empty() && normalized != out.headline)
+          out.conflicting = true;
+        else
+          out.headline = normalized;
+      }
+    }
+  }
+  for (const char* key : {"@graph", "mainEntity"}) {
+    if (const auto* child = object->Find(key))
+      ReadSandiumSchemaValue(*child, out, budget, depth - 1);
+  }
+}
+
+String SandiumArticleSchemaHeadline(const Element& head) {
+  constexpr unsigned kMaxSchemaCodeUnits = 4096;
+  unsigned head_budget = 192, scripts = 2, schema_values = 24;
+  SandiumSchemaTitle result;
+  for (auto* entry = ElementTraversal::FirstChild(head); entry;
+       entry = ElementTraversal::NextSibling(*entry)) {
+    if (!head_budget-- || !scripts || !schema_values || result.conflicting)
+      break;
+    if (!entry->HasTagName(html_names::kScriptTag) ||
+        entry->FastGetAttribute(html_names::kTypeAttr) != "application/ld+json")
+      continue;
+    --scripts;
+    const Node* child = entry->firstChild();
+    const auto* text = DynamicTo<Text>(child);
+    if (!text || child->nextSibling() ||
+        text->data().length() > kMaxSchemaCodeUnits) {
+      continue;
+    }
+    const auto raw = text->data().Utf8();
+    if (raw.length() > 8192)
+      continue;
+    if (auto value = base::JSONReader::Read(raw, base::JSON_PARSE_RFC, 12))
+      ReadSandiumSchemaValue(*value, result, schema_values, 5);
+  }
+  return result.conflicting ? String() : result.headline;
 }
 
 struct SandiumReadingPath {
@@ -160,6 +353,7 @@ struct SandiumReadingPath {
   bool in_auxiliary_prose = false;
   bool blocked = false;
   bool in_header = false;
+  bool in_main = false;
 };
 
 SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
@@ -201,6 +395,7 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
       return p;
     }
     p.in_header |= e->HasTagName(html_names::kHeaderTag);
+    p.in_main |= SandiumIsMain(*e);
     p.in_auxiliary_prose |= e->HasTagName(html_names::kLiTag) ||
                             e->HasTagName(html_names::kBlockquoteTag);
     if (named_body && !p.named_body)
@@ -239,25 +434,66 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
 
   bool intent = false;
   String headline;
+  String alternate_headline;
+  String publisher;
+  bool alternate_conflict = false;
+  bool has_schema_script = false;
   unsigned head_budget = 192;
   for (Element* e = ElementTraversal::FirstChild(*head_element); e;
        e = ElementTraversal::NextSibling(*e)) {
     if (!head_budget--)
       return;
     auto* meta = DynamicTo<HTMLMetaElement>(e);
-    if (!meta)
+    if (!meta) {
+      if (!has_schema_script && e->HasTagName(html_names::kScriptTag) &&
+          e->FastGetAttribute(html_names::kTypeAttr) == "application/ld+json") {
+        const auto* text = DynamicTo<Text>(e->firstChild());
+        has_schema_script = text && text->data().length() <= 4096;
+      }
       continue;
+    }
     const auto& prop = meta->FastGetAttribute(html_names::kPropertyAttr);
     const auto& value = meta->Content();
     intent |= (prop == "og:type" && (value == "article" || value == "Article")) ||
               (prop == "article:published_time" && !value.empty());
+    if (prop == "og:site_name" && value.length() <= 80)
+      publisher = value.GetString().SimplifyWhiteSpace();
     if (prop == "og:title" && value.length() >= 12 && value.length() <= 512) {
       if (!headline.empty())
         return;
       headline = value.GetString().SimplifyWhiteSpace();
     }
+    if ((meta->FastGetAttribute(html_names::kItempropAttr) == "headline" ||
+         prop == "headline") &&
+        value.length() >= 12 && value.length() <= 512) {
+      const String alternate = value.GetString().SimplifyWhiteSpace();
+      if (!alternate_headline.empty() && alternate_headline != alternate)
+        alternate_conflict = true;
+      alternate_headline = alternate;
+    }
   }
-  if (!intent || headline.empty()) {
+  if (alternate_conflict)
+    alternate_headline = String();
+  // Do not parse or allocate JSON metadata until a real, eligible heading
+  // fails both regular exact comparisons. A bare homepage without a bounded
+  // schema candidate keeps the existing early return.
+  String schema_headline;
+  bool schema_examined = !has_schema_script;
+  // The extra route is never active for a home page or ordinary short
+  // URL. Article-shaped URLs still need a corroborated document headline
+  // and an editorial element; the URL is not itself authority to resize.
+  const bool can_try_document_title =
+      !intent && SandiumHasSpecificArticlePath(Url());
+  const String raw_title = this->title();
+  const String page_title =
+      (intent || has_schema_script || can_try_document_title) &&
+              raw_title.length() <= 512
+          ? raw_title.SimplifyWhiteSpace()
+          : String();
+  const bool has_document_title =
+      can_try_document_title && page_title.length() >= 24;
+  if ((!intent || (headline.empty() && alternate_headline.empty())) &&
+      !has_schema_script && !has_document_title) {
     if (!Parsing())
       sandium_typography_decided_ = true;
     return;
@@ -272,6 +508,7 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
    public:
     Element* owner = nullptr;
     Element* common_root = nullptr;
+    Element* prose_branch = nullptr;
     unsigned chars = 0;
     ReadingElements paragraphs;
   };
@@ -283,12 +520,18 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   ReadingElements marked, named, plain;
   unsigned budget = 4096, post_title = 0, checks = 128;
   Element* title = nullptr;
+  unsigned title_strength = 0;
+  bool title_tied = false;
   Element* article = nullptr;
   Element* marked_body = nullptr;
+  Element* marked_outer_body = nullptr;
   Element* named_body = nullptr;
+  bool marked_multiple_sections = false;
+  bool named_multiple_siblings = false;
   bool marked_has_substantial_prose = false;
   bool named_has_substantial_prose = false;
   bool named_is_ambiguous = false;
+  unsigned plain_chars = 0;
   Element* selected_root = nullptr;
   const bool reuters = Url().Host() == "www.reuters.com" ||
                        Url().Host() == "reuters.com";
@@ -300,8 +543,13 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     auto* e = DynamicTo<Element>(n);
     if (!e)
       continue;
-    bool heading = e->HasTagName(html_names::kH1Tag);
-    if (!heading && !title)
+    const bool heading =
+        e->HasTagName(html_names::kH1Tag) ||
+        ((e->HasTagName(html_names::kDivTag) ||
+          e->HasTagName(html_names::kSpanTag)) &&
+         e->FastGetAttribute(html_names::kRoleAttr) == "heading" &&
+         e->FastGetAttribute(html_names::kAriaLevelAttr) == "1");
+    if (!heading && (!title || title_tied))
       continue;
     const bool div_prose = reuters && !heading && SandiumIsReutersProseDiv(*e);
     if (reuters && !heading && SandiumIsReutersPromo(*e))
@@ -312,24 +560,92 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     if (p.blocked)
       continue;
     if (heading) {
-      if (!SandiumReadingTitleMatches(SandiumReadingText(*e, budget), headline))
+      const String candidate = SandiumReadingText(*e, budget);
+      if (candidate.empty())
         continue;
-      if (title)
-        return;
+      const bool primary_match = intent && !headline.empty() &&
+          SandiumReadingTitleMatches(candidate, headline);
+      const bool alternate_match = intent && !alternate_headline.empty() &&
+          SandiumReadingTitleMatches(candidate, alternate_headline);
+      unsigned strength = primary_match ? 4u : (alternate_match ? 3u : 0u);
+      if (!strength) {
+        if (!schema_examined) {
+          schema_examined = true;
+          schema_headline = SandiumArticleSchemaHeadline(*head_element);
+        }
+        if (!schema_headline.empty() &&
+            SandiumReadingTitleMatches(candidate, schema_headline)) {
+          strength = 3;
+        } else if (intent || !schema_headline.empty()) {
+          const bool semantic_title_scope = p.article || p.in_main;
+          if (SandiumFormattedHeadlineMatches(candidate, headline, publisher,
+                                              semantic_title_scope) ||
+              SandiumFormattedHeadlineMatches(candidate, alternate_headline,
+                                              publisher, semantic_title_scope) ||
+              SandiumFormattedHeadlineMatches(candidate, schema_headline,
+                                              publisher, semantic_title_scope) ||
+              SandiumFormattedHeadlineMatches(candidate, page_title, publisher,
+                                              semantic_title_scope)) {
+            strength = 2;
+          } else if (candidate.length() >= 24 &&
+                     (p.article || SandiumIsDeclaredArticleHeading(*e))) {
+            // Only a unique H1 inside a real article may carry a different
+            // wording (e.g. localized or editorial title vs SEO title).
+            strength = 1;
+          }
+        } else if (has_document_title &&
+                   (p.article || SandiumIsDeclaredArticleHeading(*e)) &&
+                   SandiumReadingTitleMatches(candidate, page_title)) {
+          strength = 1;
+        }
+      }
+      if (!strength)
+        continue;
+      // Keep match quality dominant; use real article ownership and an
+      // explicit headline attribute only as tie-breakers. Equal candidates
+      // still cause a refusal to guess.
+      strength = strength * 4 + (p.article ? 2 : 0) +
+          (e->FastGetAttribute(html_names::kItempropAttr) == "headline" ? 1 : 0);
+      if (strength < title_strength)
+        continue;
+      if (title && strength == title_strength) {
+        title_tied = true;
+        continue;
+      }
+      if (title) {
+        roots.clear();
+        for (unsigned i = 0; i < cluster_count; ++i)
+          clusters[i].paragraphs.clear();
+        cluster_count = 0;
+        post_title = 0;
+        marked.clear();
+        named.clear();
+        plain.clear();
+        marked_body = nullptr;
+        marked_outer_body = nullptr;
+        named_body = nullptr;
+        marked_multiple_sections = false;
+        named_multiple_siblings = false;
+        marked_has_substantial_prose = false;
+        named_has_substantial_prose = false;
+        named_is_ambiguous = false;
+        plain_chars = 0;
+      }
       title = e;
+      title_strength = strength;
+      title_tied = false;
       article = p.article;
       if (!article) {
         for (auto* a = e->parentElement(); a && a != body_element && roots.size() < 7;
              a = a->parentElement()) {
-          if (a->HasTagName(html_names::kMainTag) ||
-              a->FastGetAttribute(html_names::kRoleAttr) == "main")
-            break;
           roots.push_back(a);
+          if (SandiumIsMain(*a))
+            break;
         }
       }
       continue;
     }
-    if (p.article != article || (p.in_header && !p.body) ||
+    if ((article && p.article != article) || (p.in_header && !p.body) ||
         (!article && (roots.empty() || post_title > kMaxRootSpan)))
       continue;
     // Keep the broad inference route strict. A declared or consistently
@@ -338,25 +654,42 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     const bool within_marked_article_body = article && p.body;
     const bool within_named_article_body =
         article && !p.body && p.named_body && !div_prose && !p.in_header;
-    if (article && p.in_auxiliary_prose && !within_marked_article_body)
+    if (p.in_auxiliary_prose && !within_marked_article_body)
       continue;
     const unsigned chars =
-        SandiumReadingText(*e, budget, article && !div_prose,
-                           div_prose || within_named_article_body).length();
+        SandiumReadingText(*e, budget, !div_prose,
+                           div_prose || within_named_article_body || !article)
+            .length();
     if (!chars || (!within_marked_article_body && !within_named_article_body &&
                    chars < (article ? 55u : 65u)))
       continue;
     if (article) {
       if (p.body) {
-        if (marked_body && marked_body != p.body)
-          return;
-        marked_body = p.body;
+        if (!marked_body) {
+          marked_body = p.body;
+          marked_outer_body = p.named_body;
+        } else if (marked_body != p.body) {
+          // Repeated ArticleBody sections may be siblings in one positively
+          // identified editorial wrapper. Keep unrelated bodies ambiguous.
+          if (!marked_outer_body || p.named_body != marked_outer_body ||
+              marked_body->parentElement() != marked_outer_body ||
+              p.body->parentElement() != marked_outer_body) {
+            return;
+          }
+          marked_multiple_sections = true;
+        }
         marked_has_substantial_prose |= chars >= 55;
       }
       if (within_named_article_body) {
-        if (named_body && named_body != p.named_body)
-          named_is_ambiguous = true;
-        named_body = p.named_body;
+        if (!named_body) {
+          named_body = p.named_body;
+        } else if (named_body != p.named_body) {
+          if (named_body->parentElement() == article &&
+              p.named_body->parentElement() == article)
+            named_multiple_siblings = true;
+          else
+            named_is_ambiguous = true;
+        }
         named_has_substantial_prose |= chars >= 160;
         if (named.size() >= kMaxParagraphs)
           return;
@@ -364,6 +697,8 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
         continue;
       }
       auto& out = p.body ? marked : plain;
+      if (!p.body)
+        plain_chars += chars;
       if (out.size() >= kMaxParagraphs)
         return;
       out.push_back(e);
@@ -379,10 +714,12 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
         break;
       }
     }
-    Element* owner = p.body ? p.body : e->parentElement();
-    if (!shared || !owner || owner == shared)
+    Element* owner = p.body ? p.body :
+                              (p.article ? p.article : e->parentElement());
+    if (!shared || !owner ||
+        (owner == shared && !SandiumIsMain(*shared)))
       continue;
-    bool inside = false;
+    bool inside = owner == shared;
     depth = 24;
     for (Element* a = owner->parentElement(); a && depth--; a = a->parentElement()) {
       if (a == shared) {
@@ -391,6 +728,17 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
       }
     }
     if (!inside)
+      continue;
+    // Retain the original conservative same-parent decision. An editorial
+    // branch spanning several wrapper parents is considered only as a
+    // fallback when none of the original groups can prove a body.
+    Element* branch = owner;
+    depth = 24;
+    while (branch && branch != shared && depth-- &&
+           branch->parentElement() != shared) {
+      branch = branch->parentElement();
+    }
+    if (!branch || (branch != shared && branch->parentElement() != shared))
       continue;
     Cluster* found = nullptr;
     for (unsigned i = 0; i < cluster_count; ++i) {
@@ -405,6 +753,8 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
       found = &clusters[cluster_count++];
       found->owner = owner;
       found->common_root = shared;
+      found->prose_branch = branch;
+      found->chars = 0;
     }
     if (found->paragraphs.size() >= kMaxParagraphs)
       return;
@@ -415,6 +765,7 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   }
 
   const ReadingElements* selected = nullptr;
+  ReadingElements merged;
   if (article) {
     selected_root = article;
     if (marked_has_substantial_prose)
@@ -422,20 +773,66 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     else if (!marked_body && !named_is_ambiguous &&
              named_has_substantial_prose)
       selected = &named;
-    else if (!named_is_ambiguous && plain.size() >= 3)
+    else if (!named_is_ambiguous &&
+             (plain.size() >= 3 || (plain.size() == 2 && plain_chars >= 320)))
       selected = &plain;
   } else {
     for (unsigned i = 0; i < cluster_count; ++i) {
       const auto& c = clusters[i];
       if (c.paragraphs.size() < 3 || c.chars < 240)
         continue;
-      if (selected)
-        return;
+      if (selected) {
+        // The same editor can emit several substantial subgroups. Try the
+        // broader route only if all qualifying groups fall into its one
+        // common editorial branch; genuinely competing branches still fail.
+        selected = nullptr;
+        selected_root = nullptr;
+        break;
+      }
       selected = &c.paragraphs;
       selected_root = c.common_root;
     }
+    if (!selected) {
+      for (unsigned i = 0; i < cluster_count; ++i) {
+        const auto& first = clusters[i];
+        bool earlier_branch = false;
+        for (unsigned j = 0; j < i; ++j) {
+          earlier_branch |= clusters[j].prose_branch == first.prose_branch &&
+                            clusters[j].common_root == first.common_root;
+        }
+        if (!earlier_branch) {
+          unsigned count = 0, chars = 0;
+          for (unsigned j = i; j < cluster_count; ++j) {
+            const auto& c = clusters[j];
+            if (c.prose_branch != first.prose_branch ||
+                c.common_root != first.common_root)
+              continue;
+            count += c.paragraphs.size();
+            chars += c.chars;
+          }
+          const bool substantial_short_body =
+              first.prose_branch && SandiumIsNamedProseBody(*first.prose_branch) &&
+              count == 2 && chars >= 320;
+          if (((count >= 3 && count <= kMaxParagraphs && chars >= 240) ||
+               substantial_short_body)) {
+            if (selected)
+              return;  // Two plausible editorial branches.
+            for (unsigned j = i; j < cluster_count; ++j) {
+              const auto& c = clusters[j];
+              if (c.prose_branch != first.prose_branch ||
+                  c.common_root != first.common_root)
+                continue;
+              for (const auto& e : c.paragraphs)
+                merged.push_back(e);
+            }
+            selected = &merged;
+            selected_root = first.common_root;
+          }
+        }
+      }
+    }
   }
-  if (!title || !selected || !selected_root)
+  if (!title || title_tied || !selected || !selected_root)
     return;
   // A masthead may have painted without article content. Still decline any
   // article if even one target already has style or layout.
@@ -456,14 +853,36 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   sandium_typography_root_ = selected_root;
   sandium_typography_root_parent_ = selected_root->parentElement();
   sandium_typography_selected_div_prose_ = selected_div_count >= 3;
+  // Only a positively identified body may accept never-styled late prose,
+  // and only under the same immediate parent as the original paragraphs.
+  Element* late_body = nullptr;
+  if (selected == &marked && !marked_multiple_sections)
+    late_body = marked_body;
+  else if (selected == &named && !named_multiple_siblings)
+    late_body = named_body;
+  if (late_body && !selected->empty() && !selected_div_count) {
+    Element* parent = selected->front()->parentElement();
+    bool same_parent = parent != nullptr;
+    for (const Element* e : *selected)
+      same_parent &= e->parentElement() == parent;
+    if (same_parent) {
+      sandium_typography_late_body_ = late_body;
+      sandium_typography_late_body_parent_ = late_body->parentElement();
+      sandium_typography_late_prose_parent_ = parent;
+      sandium_typography_late_budget_ = 32;
+    }
+  }
   for (Element* e : *selected)
     sandium_typography_prose_parents_.insert(e, e->parentElement());
 }
 
-unsigned Document::SandiumTypographyPixels(Element& element) const {
+unsigned Document::SandiumTypographyPixels(Element& element) {
   if (!sandium_typography_title_ || &element.GetDocument() != this ||
       !GetSettings() || !GetSettings()->SandiumAutoTypography() ||
       InForcedColorsMode() || Printing())
+    return 0;
+  Element* root = sandium_typography_root_.Get();
+  if (!root || root->parentElement() != sandium_typography_root_parent_.Get())
     return 0;
   const bool title = sandium_typography_title_.Get() == &element;
   Element* expected_parent = sandium_typography_title_parent_.Get();
@@ -473,16 +892,38 @@ unsigned Document::SandiumTypographyPixels(Element& element) const {
          !element.HasTagName(html_names::kDivTag)))
       return 0;
     auto match = sandium_typography_prose_parents_.find(&element);
-    if (match == sandium_typography_prose_parents_.end())
-      return 0;
+    if (match == sandium_typography_prose_parents_.end()) {
+      Element* late_body = sandium_typography_late_body_.Get();
+      Element* late_parent = sandium_typography_late_prose_parent_.Get();
+      if (!sandium_typography_late_budget_ ||
+          !element.HasTagName(html_names::kPTag) || !late_body || !late_parent ||
+          element.GetComputedStyle() || element.GetLayoutObject() ||
+          element.parentElement() != late_parent ||
+          late_body->parentElement() != sandium_typography_late_body_parent_.Get() ||
+          sandium_typography_title_->parentElement() !=
+              sandium_typography_title_parent_.Get()) {
+        return 0;
+      }
+      Element* document_body = body();
+      if (!document_body)
+        return 0;
+      --sandium_typography_late_budget_;
+      const auto p = SandiumReadPath(element, *document_body);
+      if (p.blocked || p.in_header || p.in_auxiliary_prose || p.article != root ||
+          (p.body ? p.body : p.named_body) != late_body)
+        return 0;
+      unsigned budget = 64;
+      if (SandiumReadingText(element, budget, true, true).empty())
+        return 0;
+      sandium_typography_prose_parents_.insert(&element, late_parent);
+      return 15;
+    }
     if (element.HasTagName(html_names::kDivTag) &&
         !SandiumIsReutersProseDiv(element))
       return 0;
     expected_parent = match->value.Get();
   }
-  Element* root = sandium_typography_root_.Get();
-  if (!root || !expected_parent || expected_parent != element.parentElement() ||
-      root->parentElement() != sandium_typography_root_parent_.Get())
+  if (!expected_parent || expected_parent != element.parentElement())
     return 0;
   unsigned depth = 24;
   for (Element* a = expected_parent; a && depth--; a = a->parentElement()) {
@@ -512,18 +953,18 @@ static CSSPropertyValueSet* SandiumTypographyDeclaration(unsigned pixels) {
 PLAN={
  D:[
  ('  CHECK(Lifecycle().StateAllowsTreeMutations());\n\n  // No SVG resources should be scheduled for invalidation outside of', '  CHECK(Lifecycle().StateAllowsTreeMutations());\n\n  if (!sandium_typography_decided_)\n    MaybeSetSandiumTypographyBeforeFirstStyle();\n\n  // No SVG resources should be scheduled for invalidation outside of'),
- ('#include <algorithm>', '#include <algorithm>\n#include <array>'),
+ ('#include <algorithm>', '#include <algorithm>\n#include <array>\n\n#include "base/json/json_reader.h"\n#include "base/values.h"'),
  ('#include "third_party/blink/renderer/core/dom/node_traversal.h"',
   '#include "third_party/blink/renderer/core/dom/node_traversal.h"\n#include "third_party/blink/renderer/core/dom/text.h"'),
  ('void Document::FinishedParsing() {', SCAN+'\nvoid Document::FinishedParsing() {'),
  ('  DocumentParserTiming::From(*this).MarkParserStop();',
   '  DocumentParserTiming::From(*this).MarkParserStop();\n  MaybeSetSandiumTypographyBeforeFirstStyle();'),
  ('void Document::Trace(Visitor* visitor) const {',
-  'void Document::Trace(Visitor* visitor) const {\n  visitor->Trace(sandium_typography_title_);\n  visitor->Trace(sandium_typography_title_parent_);\n  visitor->Trace(sandium_typography_root_);\n  visitor->Trace(sandium_typography_root_parent_);\n  visitor->Trace(sandium_typography_prose_parents_);'),
+  'void Document::Trace(Visitor* visitor) const {\n  visitor->Trace(sandium_typography_title_);\n  visitor->Trace(sandium_typography_title_parent_);\n  visitor->Trace(sandium_typography_root_);\n  visitor->Trace(sandium_typography_root_parent_);\n  visitor->Trace(sandium_typography_late_body_);\n  visitor->Trace(sandium_typography_late_body_parent_);\n  visitor->Trace(sandium_typography_late_prose_parent_);\n  visitor->Trace(sandium_typography_prose_parents_);'),
  ],
  H:[
- ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&) const;'),
- ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
+ ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&);'),
+ ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  WeakMember<Element> sandium_typography_late_body_;\n  WeakMember<Element> sandium_typography_late_body_parent_;\n  WeakMember<Element> sandium_typography_late_prose_parent_;\n  unsigned sandium_typography_late_budget_ = 0;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
  ],
  S:[
  ('DISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,', DECL+'\nDISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,'),

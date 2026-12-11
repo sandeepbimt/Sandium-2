@@ -12,6 +12,20 @@ EDITS = {
              "const auto off_white = Color::FromRGB(0xc2, 0xc2, 0xc2);"),
             ("graphics_context_.SetFillColor(Color::FromRGB(0xde, 0xde, 0xde));",
              "graphics_context_.SetFillColor(Color::FromRGB(0xc2, 0xc2, 0xc2));"),
+            ("    if (IsSandiumPrimaryNeutralText(Color::FromSkColor4f(result))) {",
+             "    const Color rendered_text = Color::FromSkColor4f(result);\n"
+             "    const auto neutral_in_range = [](const Color& c, int min_value, int max_value) {\n"
+             "      if (!IsSandiumSrgbColor(c))\n"
+             "        return false;\n"
+             "      const int lo = std::min({c.Red(), c.Green(), c.Blue()});\n"
+             "      const int hi = std::max({c.Red(), c.Green(), c.Blue()});\n"
+             "      return lo >= min_value && hi <= max_value && hi - lo <= 3;\n"
+             "    };\n"
+             "    // The outer block already required a confident dark backdrop,\n"
+             "    // ordinary foreground fill, and no link, manual rule or effect.\n"
+             "    if (IsSandiumPrimaryNeutralText(rendered_text) ||\n"
+             "        (neutral_in_range(text_style.fill_color, 0, 48) &&\n"
+             "         neutral_in_range(rendered_text, 208, 255))) {"),
         ],
     ),
     PREFIX / "box_painter_base.cc": (
@@ -51,7 +65,6 @@ bool IsSandiumReadingPaper(const Document& document,
                           const FillLayer& layer,
                           const PhysicalRect& rect) {
   if (!style.ForceDark() || !node || !IsA<HTMLElement>(node) ||
-      !To<HTMLElement>(*node).HasTagName(html_names::kMainTag) ||
       rect.Height() < LayoutUnit(320) || !color.IsOpaque() ||
       (color.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
        color.GetColorSpace() != Color::ColorSpace::kSRGB) ||
@@ -60,8 +73,17 @@ bool IsSandiumReadingPaper(const Document& document,
     return false;
   }
   const auto& element = To<HTMLElement>(*node);
-  if (element.IsInShadowTree() ||
-      element.FastHasAttribute(html_names::kRoleAttr) ||
+  const auto& role = element.FastGetAttribute(html_names::kRoleAttr);
+  const bool semantic_main =
+      element.HasTagName(html_names::kMainTag) && (role.IsNull() || role == "main");
+  const bool explicit_main = role == "main" &&
+      (element.HasTagName(html_names::kDivTag) ||
+       element.HasTagName(html_names::kSectionTag));
+  const bool semantic_article =
+      element.HasTagName(html_names::kArticleTag) &&
+      (role.IsNull() || role == "article");
+  if ((!semantic_main && !explicit_main && !semantic_article) ||
+      element.IsInShadowTree() ||
       element.FastHasAttribute(html_names::kContenteditableAttr) ||
       style.SandiumManualColorOverride() ||
       layer.GetType() != EFillLayerType::kBackground || layer.Next() ||
@@ -82,11 +104,21 @@ bool IsSandiumReadingPaper(const Document& document,
     return false;
   // The main surface can sit inside a transparent layout wrapper. A second
   // colored, layered or manually overridden panel is not document paper.
+  // A full-width editorial article is paper only inside a unique semantic
+  // main owner; do not treat summary cards or nested articles as the canvas.
   const Element* parent = element.parentElement();
+  bool main_owner = false;
   for (unsigned i = 0; i < 6 && parent && parent != body;
        ++i, parent = parent->parentElement()) {
     const auto* s = parent->GetComputedStyle();
-    if (!s || sandium_brand::IsReadingOrFooterBoundary(*parent) ||
+    const bool semantic_main_owner =
+        parent->HasTagName(html_names::kMainTag) ||
+        ((parent->HasTagName(html_names::kDivTag) ||
+          parent->HasTagName(html_names::kSectionTag)) &&
+         parent->FastGetAttribute(html_names::kRoleAttr) == "main");
+    const bool cross_main = semantic_article && semantic_main_owner && !main_owner;
+    main_owner |= cross_main;
+    if (!s || (sandium_brand::IsReadingOrFooterBoundary(*parent) && !cross_main) ||
         s->SandiumManualColorOverride() || s->HasBackgroundImage() ||
         s->HasNonInitialOpacity() || s->HasTransform() || s->HasBlendMode() ||
         s->HasFilter() || s->HasBackdropFilter() || s->HasMask() ||
@@ -96,15 +128,34 @@ bool IsSandiumReadingPaper(const Document& document,
       return false;
     }
   }
-  const auto* body_style = parent == body ? body->GetComputedStyle() : nullptr;
+  const auto* body_style =
+      parent == body && (!semantic_article || main_owner)
+          ? body->GetComputedStyle()
+          : nullptr;
   if (!body_style || body_style->HasBackgroundImage() ||
       body_style->SandiumManualColorOverride() || body_style->HasNonInitialOpacity() ||
       body_style->HasBlendMode() || body_style->HasFilter() ||
       body_style->HasBackdropFilter() || body_style->HasTransform() ||
       body_style->HasMask() || body_style->HasClipPath())
     return false;
-  const Color base = body_style->VisitedDependentColorFast(
+  Color base = body_style->VisitedDependentColorFast(
       GetCSSPropertyBackgroundColor());
+  if (base.IsFullyTransparent()) {
+    // CSS can propagate a solid root background instead of the transparent
+    // body. Require an unmodified, flat root rather than guessing at paper.
+    const auto* root = document.documentElement();
+    const auto* root_style = root ? root->GetComputedStyle() : nullptr;
+    if (!root_style || root_style->HasBackgroundImage() ||
+        root_style->SandiumManualColorOverride() ||
+        root_style->HasCurrentBackgroundColorAnimation() ||
+        root_style->HasNonInitialOpacity() || root_style->HasBlendMode() ||
+        root_style->HasFilter() || root_style->HasBackdropFilter() ||
+        root_style->HasTransform() || root_style->HasMask() ||
+        root_style->HasClipPath()) {
+      return false;
+    }
+    base = root_style->VisitedDependentColorFast(GetCSSPropertyBackgroundColor());
+  }
   if (!base.IsOpaque() ||
       (base.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
        base.GetColorSpace() != Color::ColorSpace::kSRGB) ||

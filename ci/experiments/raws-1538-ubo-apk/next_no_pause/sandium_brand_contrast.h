@@ -19,6 +19,11 @@
 
 namespace blink::sandium_brand {
 
+// Borrowed during synchronous SVG root painting only. The root's
+// classifier can pause ordinary inversion; do not confuse that with
+// an outer/manual pause. Nested roots replace and restore this scope.
+inline thread_local const Element* svg_size_pause_scope = nullptr;
+
 inline bool EligibleDocument(const Document& document) {
   const auto* settings = document.GetSettings();
   if (!settings || !settings->GetForceDarkModeEnabled() ||
@@ -220,6 +225,14 @@ inline bool EligibleImageAsset(Image& image, Image* cached_source = nullptr) {
   return !image.IsOpaque();
 }
 
+inline bool ArtworkLabelNamesLogo(const AtomicString& name) {
+  return name.length() >= 3 && name.length() <= 96 &&
+         (name == "logo" || name == "wordmark" ||
+          name.ContainsIgnoringAsciiCase(" logo") ||
+          name.ContainsIgnoringAsciiCase(" wordmark") ||
+          name.ContainsIgnoringAsciiCase("logo "));
+}
+
 inline bool IsImageMasthead(const Element& e) {
   if (e.IsInShadowTree())
     return false;
@@ -230,6 +243,9 @@ inline bool IsImageMasthead(const Element& e) {
   }
   bool logo =
       e.FastGetAttribute(html_names::kItempropAttr) == AtomicString("logo") ||
+      ArtworkLabelNamesLogo(e.FastGetAttribute(html_names::kAriaLabelAttr)) ||
+      (e.HasTagName(html_names::kImgTag) &&
+       ArtworkLabelNamesLogo(e.FastGetAttribute(html_names::kAltAttr))) ||
       (src.length() <= 512 &&
        (src.ContainsIgnoringAsciiCase("logo") ||
         src.ContainsIgnoringAsciiCase("wordmark")));

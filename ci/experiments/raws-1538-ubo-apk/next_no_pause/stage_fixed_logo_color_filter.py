@@ -9,14 +9,14 @@ PRE = {
     HEADER: "9f700fe8207e2b911614fb66f336742595fb57549288ea63c3264ec959089c8a",
     SOURCE: "d871742101235ae297caaacaf9517250657f0ae77397002c113b5536cc593fc8",
 }
-POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': '4cd6cc2f385faaee6235569f93f58200a35c9432111ecbeb72daa795dce5921b'}
+POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': '9ccd2dd379e7fc734a5780b7bf7e4b467d6ec90cd01dd866637aee009e2a6996'}
 SHADER = r'''half4 main(half4 inColor) {
   if (inColor.a <= 0.0) return inColor;
   half3 rgb = inColor.rgb / inColor.a;
   half bright = max(max(rgb.r, rgb.g), rgb.b);
   half dark = min(min(rgb.r, rgb.g), rgb.b);
   half y = dot(rgb, half3(0.2126, 0.7152, 0.0722));
-  if ((bright - dark) * (255.0 / 12.0) > 0.5 || y > 35.0 / 255.0)
+  if ((bright - dark) * (255.0 / 12.0) > 0.5 || y > 56.0 / 255.0)
     return inColor;
   return half4(half3(222.0 / 255.0) * inColor.a, inColor.a);
 }'''
