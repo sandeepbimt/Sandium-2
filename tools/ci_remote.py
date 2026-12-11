@@ -163,9 +163,13 @@ def bootstrap_depot(depot, revision, env, artifacts, stage):
     return env
 
 
-def remote_command(out, metrics, target, budget, *, smoke=False):
-    if not 1 <= budget <= 1500:
-        raise ValueError('Remote slice must fit the 25-minute cap')
+def remote_command(out, metrics, target, budget, *, smoke=False,
+                   fast_test_apk=False):
+    if fast_test_apk and (smoke or target != 'chrome_public_apk'):
+        raise ValueError('Extended budget is only for the Fast test APK')
+    cap = 2700 if fast_test_apk else 1500
+    if not 1 <= budget <= cap:
+        raise ValueError('Remote slice must fit the selected time cap')
     cmd = ['timeout', '--signal=INT', '--kill-after=60s', f'{budget}s',
            'autoninja', '-strict_remote', '-metrics_json', metrics,
            '-C', str(out), '-j80']

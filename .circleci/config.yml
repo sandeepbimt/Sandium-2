@@ -1,8 +1,11 @@
 version: 2.1
 parameters:
+  raws_ubo_single_stage:
+    type: boolean
+    default: true
   raws_ubo_completed_seed:
     type: string
-    default: "c606846beed120435f94912ab0e8d3e7906785f6"
+    default: "cee5ab1795d7f90886cad4ce947947566dc9fced"
 jobs:
   raws-1538-ubo-apk:
     parameters:
@@ -13,6 +16,7 @@ jobs:
     resource_class: large
     environment:
       RAWS_STAGE: '1'
+      RAWS_UBO_SINGLE_STAGE: '<< pipeline.parameters.raws_ubo_single_stage >>'
       RAWS_UBO_SLICE: '<< parameters.slice >>'
       RAWS_UBO_COMPLETED_SEED: '<< pipeline.parameters.raws_ubo_completed_seed >>'
       RAWS_PIPELINE_NUMBER: << pipeline.number >>
@@ -26,7 +30,7 @@ jobs:
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
             test "$CIRCLE_BRANCH" = "experiment/raws-1538-ubo-apk"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_COMPLETED_SEED" = "c606846beed120435f94912ab0e8d3e7906785f6" || { echo "Required verified Sandium completed seed #1733 was not selected"; exit 1; }
+            test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml
@@ -88,32 +92,36 @@ jobs:
       - store_artifacts:
           path: .ubo-ci-logs/build.log
           destination: raws-1538-ubo-experiment/full-build.log
-      - when:
-          condition:
-            not:
-              equal: [4, << parameters.slice >>]
+      - unless:
+          condition: << pipeline.parameters.raws_ubo_single_stage >>
           steps:
-            - persist_to_workspace:
-                root: .ubo-slices
+            - when:
+                condition:
+                  not:
+                    equal: [4, << parameters.slice >>]
+                steps:
+                  - persist_to_workspace:
+                      root: .ubo-slices
+                      paths:
+                        - stage-<< parameters.slice >>
+            - run:
+                name: Archive completed compile after publishing the verified APK
+                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py save-completed python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
+                no_output_timeout: 15m
+            - store_artifacts:
+                path: .ubo-ci-logs/checkpoint.log
+                destination: raws-1538-ubo-experiment/checkpoint.log
+            - save_cache:
+                name: Save completed experiment checkpoint across workflows
+                key: raws-ubo-completed-v1-{{ .Revision }}
                 paths:
-                  - stage-<< parameters.slice >>
-      - run:
-          name: Archive completed compile after publishing the verified APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py save-completed python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
-          no_output_timeout: 15m
-      - store_artifacts:
-          path: .ubo-ci-logs/checkpoint.log
-          destination: raws-1538-ubo-experiment/checkpoint.log
-      - save_cache:
-          name: Save completed experiment checkpoint across workflows
-          key: raws-ubo-completed-v1-{{ .Revision }}
-          paths:
-            - .ubo-completed
-      - store_artifacts:
-          path: .ubo-completed/receipt.json
-          destination: raws-1538-ubo-experiment/completed-checkpoint.json
+                  - .ubo-completed
+            - store_artifacts:
+                path: .ubo-completed/receipt.json
+                destination: raws-1538-ubo-experiment/completed-checkpoint.json
 workflows:
   RawS 1538 uBO experiment:
+    unless: << pipeline.parameters.raws_ubo_single_stage >>
     jobs:
       - raws-1538-ubo-apk:
           name: raws-1538-ubo-apk-1
@@ -145,3 +153,12 @@ workflows:
               only: experiment/raws-1538-ubo-apk
           requires:
             - raws-1538-ubo-apk-3
+  RawS 1538 uBO candidate single stage:
+    when: << pipeline.parameters.raws_ubo_single_stage >>
+    jobs:
+      - raws-1538-ubo-apk:
+          name: raws-1538-ubo-apk-1
+          slice: 1
+          filters:
+            branches:
+              only: experiment/raws-1538-ubo-apk

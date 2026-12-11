@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = '9e5ba90c14554e0da4593e36e6136176af92985f'
+PARENT = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
+REVIEWED_PREVIOUS_PARENT = '9e5ba90c14554e0da4593e36e6136176af92985f'
 REVIEWED_1774_PARENT = 'fa15fd47dad6b8e24d78b18fa55988cc7e0732ed'
 REVIEWED_1771_PARENT = '4f0d81f61abcd16b3818b7f38143ebb7badcc39c'
 REVIEWED_1770_PARENT = '620195765bd8489f2ac37f2ed672c5c25f2d7d65'
@@ -50,10 +51,10 @@ RECOVERY_RECEIPT = '60413053dee4ae884c7d7cac9f4997fa1dc1b021b4e239163e2bc12d7f05
 RECOVERY_RECEIPT_SHA = '633f400a4c913340b9718bb40aaf4050bc5b3dea1767941f244e61014d6023a4'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
-COMPLETED_PRODUCER = 'c606846beed120435f94912ab0e8d3e7906785f6'
+COMPLETED_PRODUCER = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
 COMPLETED_PRODUCER_ARGS_SHA256 = 'a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
-COMPLETED_PRODUCER_ARCHIVE_BYTES = 6486665061
-COMPLETED_PRODUCER_ARCHIVE_SHA256 = '081fa032554954f986a572d0ac55e035e8c4518e6bc69062a69cb02f8035e8c2'
+COMPLETED_PRODUCER_ARCHIVE_BYTES = 6476609719
+COMPLETED_PRODUCER_ARCHIVE_SHA256 = 'bf7d1633333d8c43bd6358ee99622f7b181cc510ab77c35f03f55938815b3880'
 SOURCE_OVERLAY_PRODUCER = 'd98f0dda5f43ea7cb6cf8ab2d8e76c58bc75c9e3'
 UI_MANIFEST = '652083df3897d1cb948bbf0032599ea72379d9431d111da063451d4cf8d0147a'
 FOLLOWUPS = 'd833730a4c418a14c04cfa5d1c01f7699fa721629162c9889dc66ca66c26af88'
@@ -147,6 +148,15 @@ def slice_index():
         raise ValueError('Invalid experiment slice')
     return n
 
+def single_stage():
+    value = os.environ.get('RAWS_UBO_SINGLE_STAGE','false')
+    if value not in ('true','false'):
+        raise ValueError('Invalid single-stage mode')
+    if value == 'true' and slice_index() != 1:
+        raise ValueError('Single-stage mode requires stage 1')
+    return value == 'true'
+
+
 def slice_identity(n):
     return dict(schema=3, stage=n, workflow=os.environ['CIRCLE_WORKFLOW_ID'],
                 checkout=os.environ['CIRCLE_SHA1'], base=BASE, recipe=RECIPE, patch=PATCH,
@@ -173,8 +183,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~83') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~83^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~84') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~84^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -209,26 +219,27 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1774_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~191') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_PREVIOUS_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~192') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -443,6 +454,8 @@ def is_single_remote_compile_interruption(returncode, log):
 
 
 def checkpoint_compile_slice(out, target, n, log_name):
+    if single_stage():
+        raise ValueError('Single-stage budget expired before a verified APK: '+log_name)
     if n == LAST:
         raise ValueError('Final isolated slice expired before a verified APK')
     log = (ART/log_name).read_text()
@@ -765,7 +778,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_fixed_logo_color_filter.py',
                              'f8cf68352c1c7e207cb6eed4965903f4a3ff29522fe9fd1f0099187cc8676b88')
     apply_no_pause_candidate(src, 'stage_brand_prototype.py',
-                             'dfbf889fee7115030828bddb41eb506b12b999d7bcd27323a1fe445d62befe46')
+                             '72cd421142515dcb9eeb96e7b124699862e8f29a4163d960581c3c3b339f8a4d')
     apply_no_pause_candidate(src, 'stage_forced_text_softening.py',
                              '93fd83f45745f7cdc8ec9242315a981f00d214b701f9314bfc9a6f426796b117')
     stage_compact_lens_color_native_1671(src)
@@ -928,13 +941,13 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_sandium_auto_typography.py', '0bd8d16305264eb108df39ac27d1ef33f77cec770827c8bb78b1774b85d562f0')
     apply_no_pause_candidate(src, 'stage_google_search_dark_palette.py',
-                             '18d2164b4e38a7e86375d5a07e81f82adf987e0b8a69d98a6ba781e8d8288866')
+                             '63b8dae27eebd18ea5d9f97d9b79ae99789c506ca802b73c2a2b8fc66678433c')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
     print('SANDIUM_VISUAL_LAYERS_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_dark_canvas_experiment.py',
-                             '3f2ffcd1ba4febeeae94116c977542e36584b4369c57f1a6b99b73ab409266d0')
+                             '08e0ce28b410056f82867357724e0c511418ca4f91869cb7f3bff263735551fe')
     apply_no_pause_candidate(src, 'stage_startup_frame_trace.py', '2d2aee6ff3d486862cf744b788618d6af77b67a6259001855747b94b7f1322c4')
     apply_no_pause_candidate(src, 'stage_first_frame_demand_trace.py', '4d4cd15b23a2a2764c576ece4da886f4e62a2819bf040ac7f12d46fae5dac476')
     apply_no_pause_candidate(src, 'stage_find_toolbar_touch_inset.py', '08a537d6e4607f20b5a6366d8d1c756d330cdb61257a84597d2d38b53ab86ffa')
@@ -1003,12 +1016,14 @@ def compile_apk():
                              '1c1fc42c2db6a68541cbeb14008e5e4a342eeda5c86212ad4ee07bca255519e1')
     typography_stage = trace_kit/'stage_native_auto_typography_20_15.py'
     if (typography_stage.is_symlink() or file_sha(typography_stage) !=
-            '4145c7da1bb64919ac2ba1e9426d0032fd06052aad212b21df14f88a67ba14d8'):
+            'acaffe604c4364fdcadc84e4eee378ab7c87525d07419848e40cbedb26127197'):
         raise ValueError('Wrong reviewed native typography stage')
     subprocess.run([sys.executable, str(typography_stage), str(src),
                     '--legacy-1766', str(trace_kit/'stage_sandium_auto_typography.py')],
                    check=True, timeout=60)
     print('SANDIUM_NATIVE_AUTO_TYPOGRAPHY_20_15_STAGED', flush=True)
+    apply_no_pause_candidate(src, 'stage_muted_silver.py',
+                             '2918b1614d2dd4f5aa502407f64028112cb17d85ed09330219360af02bb97e0f')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1020,6 +1035,7 @@ def compile_apk():
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
+    short_candidate=single_stage()
     if n>1:
         previous=HANDOFF/f'stage-{n-1}'
         proof=slice_state.receipt_at(previous,slice_identity(n-1))
@@ -1031,7 +1047,7 @@ def compile_apk():
         if (proof['status'] != 'compiled_apk'
                 or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
                 or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1733 completed archive')
+            raise ValueError('Requested seed is not the verified Sandium #1776 completed archive')
         slice_state.restore(out,COMPLETED,proof,args,WORK)
         # Clear the input archive once restored; it should never be re-saved
         # as an output of the current commit.
@@ -1051,11 +1067,11 @@ def compile_apk():
         raise ValueError('Unexpected focused compile proof')
     started=d.c.read(d.STATE/'job-start.json')['epoch']
     def compile_budget():
-        return int(3300-(time.time()-started)-850)
+        return int(3300-(time.time()-started)-(250 if short_candidate else 850))
 
     remote_retry_used = False
 
-    def run_remote_slice(targets, log_stem, phase, cap):
+    def run_remote_slice(targets, log_stem, phase, cap, *, fast_test_apk=False):
         nonlocal remote_retry_used
         budget = min(cap, compile_budget())
         if budget < 120:
@@ -1064,7 +1080,8 @@ def compile_apk():
         metrics_name = ('toolbar-preflight-metrics.json'
                         if log_stem == 'toolbar-preflight' else 'metrics.json')
         result = run_logged(
-            remote_command(out, str(ART/metrics_name), targets[0], budget) + targets[1:],
+            remote_command(out, str(ART/metrics_name), targets[0], budget,
+                           fast_test_apk=fast_test_apk) + targets[1:],
             ART/log_name, phase=phase, cwd=src, env=env)
         if not remote_retry_used and result.returncode == 1 and is_single_remote_compile_interruption(
                 result.returncode, (ART/log_name).read_text()):
@@ -1075,7 +1092,8 @@ def compile_apk():
                 log_name = log_stem + '-remote-retry.log'
                 retry_metrics = metrics_name.removesuffix('.json') + '-remote-retry.json'
                 result = run_logged(
-                    remote_command(out,str(ART/retry_metrics),targets[0],retry_budget) + targets[1:],
+                    remote_command(out, str(ART/retry_metrics), targets[0], retry_budget,
+                                   fast_test_apk=fast_test_apk) + targets[1:],
                     ART/log_name, phase=phase+'-remote-retry', cwd=src, env=env)
         return result, log_name
     if not preflight_done.is_file():
@@ -1119,8 +1137,11 @@ def compile_apk():
         preflight.check_returncode()
         preflight_done.write_text(checkout+'\n')
         print('RAWS_FOCUSED_COMPILE_VERIFIED='+checkout,flush=True)
-    budget=min(1380,compile_budget())
+    full_compile_cap = 2700 if short_candidate else 1380
+    budget=min(full_compile_cap,compile_budget())
     if budget < 120:
+        if short_candidate:
+            raise ValueError('Single-stage budget after focused compile cannot produce a verified APK')
         if n == LAST:
             raise ValueError('Insufficient compile budget after verified focused compile')
         with checkpoint('Not enough time for APK packaging; the next job will resume. No APK yet.'):
@@ -1128,7 +1149,8 @@ def compile_apk():
         print(f'SAVED_EXPERIMENT_SLICE={n} phase=after-focused-compile',flush=True)
         return
     result, compile_log = run_remote_slice(
-        ['chrome_public_apk'], 'compile', 'ubo-apk', 1380)
+        ['chrome_public_apk'], 'compile', 'ubo-apk', full_compile_cap,
+        fast_test_apk=short_candidate)
     if result.returncode == 124:
         checkpoint_compile_slice(out,target,n,compile_log)
         return

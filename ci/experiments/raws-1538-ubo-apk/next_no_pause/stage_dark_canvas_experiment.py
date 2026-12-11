@@ -34,7 +34,10 @@ GUARD = """#if BUILDFLAG(IS_ANDROID)
     const int max_channel = std::max({red, green, blue});
     if (min_channel >= 18 && max_channel <= 48 &&
         max_channel - min_channel <= 10) {
-      combined_background_color = Color::FromRGB(18, 18, 18);
+      const auto host = document.Url().Host();
+      const int level =
+          host.starts_with("google.") || host.contains(".google.") ? 18 : 16;
+      combined_background_color = Color::FromRGB(level, level, level);
     }
   }
 #endif

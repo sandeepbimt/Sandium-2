@@ -6,7 +6,61 @@ H='third_party/blink/renderer/core/dom/document.h'
 S='third_party/blink/renderer/core/css/resolver/style_resolver.cc'
 SCAN=r"""
 namespace {
-String SandiumReadingText(const Element& element, unsigned& budget) {
+bool SandiumReutersParagraphMarker(const AtomicString& marker) {
+  constexpr char kPrefix[] = "paragraph-";
+  constexpr unsigned kPrefixLength = sizeof(kPrefix) - 1;
+  if (marker.length() <= kPrefixLength ||
+      marker.length() > kPrefixLength + 6)
+    return false;
+  for (unsigned i = 0; i < kPrefixLength; ++i) {
+    if (marker[i] != kPrefix[i])
+      return false;
+  }
+  for (unsigned i = kPrefixLength; i < marker.length(); ++i) {
+    if (marker[i] < '0' || marker[i] > '9')
+      return false;
+  }
+  return true;
+}
+
+bool SandiumIsReutersProseDiv(const Element& element) {
+  if (!element.HasTagName(html_names::kDivTag))
+    return false;
+  DEFINE_STATIC_LOCAL(const AtomicString, testid, ("data-testid"));
+  return SandiumReutersParagraphMarker(element.getAttribute(testid)) &&
+         !element.FastHasAttribute(html_names::kRoleAttr) &&
+         !element.FastHasAttribute(html_names::kTabindexAttr);
+}
+
+bool SandiumReutersProseInline(const Element& element) {
+  if (element.FastHasAttribute(html_names::kRoleAttr) ||
+      element.FastHasAttribute(html_names::kTabindexAttr) ||
+      element.FastHasAttribute(html_names::kHiddenAttr) ||
+      element.FastHasAttribute(html_names::kInertAttr) ||
+      element.FastHasAttribute(html_names::kContenteditableAttr) ||
+      element.FastGetAttribute(html_names::kAriaHiddenAttr) == "true")
+    return false;
+  return element.HasTagName(html_names::kATag) ||
+         element.HasTagName(html_names::kSpanTag) ||
+         element.HasTagName(html_names::kEmTag) ||
+         element.HasTagName(html_names::kStrongTag) ||
+         element.HasTagName(html_names::kBTag) ||
+         element.HasTagName(html_names::kITag) ||
+         element.HasTagName(html_names::kBrTag) ||
+         element.HasTagName(html_names::kSupTag) ||
+         element.HasTagName(html_names::kSubTag);
+}
+
+bool SandiumIsReutersPromo(const Element& element) {
+  DEFINE_STATIC_LOCAL(const AtomicString, testid, ("data-testid"));
+  return element.HasTagName(html_names::kPTag) &&
+         element.getAttribute(testid) == "promo-box";
+}
+
+String SandiumReadingText(const Element& element,
+                          unsigned& budget,
+                          bool allow_bounded_prose_prefix = false,
+                          bool strict_inline = false) {
   StringBuilder text;
   unsigned local = 64;
   for (Node* n = element.firstChild(); n; n = NodeTraversal::Next(*n, &element)) {
@@ -15,14 +69,66 @@ String SandiumReadingText(const Element& element, unsigned& budget) {
     --budget;
     --local;
     if (auto* child = DynamicTo<Text>(n)) {
-      if (child->data().length() > 512 - text.length())
+      const auto& data = child->data();
+      const unsigned remaining = 512 - text.length();
+      if (data.length() > remaining) {
+        if (!allow_bounded_prose_prefix)
+          return String();
+        for (unsigned i = 0; i < remaining; ++i)
+          text.Append(data[i]);
+        break;
+      }
+      text.Append(data);
+    } else if (strict_inline) {
+      if (auto* element_child = DynamicTo<Element>(n);
+          element_child && !SandiumReutersProseInline(*element_child))
         return String();
-      text.Append(child->data());
     }
   }
   return text.ToString().SimplifyWhiteSpace();
 }
 
+
+// Recognize only U+00A0 or two explicit encodings; do not decode metadata.
+unsigned SandiumMetadataNbspWidthAt(const String& text, unsigned offset) {
+  const auto ch = text[offset];
+  if (ch == 0x00A0)
+    return 1;
+  if (ch != '&' || text.length() - offset < 6 || text[offset + 1] != '#' ||
+      text[offset + 5] != ';')
+    return 0;
+  const auto first = text[offset + 2];
+  const auto second = text[offset + 3];
+  const auto third = text[offset + 4];
+  if ((first == '1' && second == '6' && third == '0') ||
+      ((first == 'x' || first == 'X') && (second == 'a' || second == 'A') &&
+       third == '0'))
+    return 6;
+  return 0;
+}
+
+// Preserve the normal exact match. A fallback may drop only one metadata-tail
+// NBSP after the exact visible title, never embedded/repeated NBSP markers.
+bool SandiumReadingTitleMatches(const String& visible, const String& metadata) {
+  if (visible == metadata)
+    return true;
+  const unsigned visible_length = visible.length();
+  const unsigned metadata_length = metadata.length();
+  if (visible_length < 12 || metadata_length > 512 ||
+      metadata_length <= visible_length)
+    return false;
+  const unsigned tail_length = metadata_length - visible_length;
+  if ((tail_length != 1 && tail_length != 6) ||
+      SandiumMetadataNbspWidthAt(metadata, visible_length) != tail_length)
+    return false;
+  for (unsigned i = 0; i < visible_length; ++i) {
+    const auto ch = visible[i];
+    if (ch != metadata[i] ||
+        ((ch == '&' || ch == 0x00A0) && SandiumMetadataNbspWidthAt(visible, i)))
+      return false;
+  }
+  return true;
+}
 struct SandiumReadingPath {
   STACK_ALLOCATED();
 
@@ -76,18 +182,28 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
 }
 }  // namespace
 
-void Document::MaybeSetSandiumTypographyAtParseEnd() {
+void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   if (sandium_typography_decided_ || !IsActive() || !IsHTMLDocument() ||
       !IsInOutermostMainFrame() || !Url().ProtocolIsInHttpFamily() ||
       !GetSettings() || !GetSettings()->SandiumAutoTypography())
     return;
-  sandium_typography_decided_ = true;
-  const auto* timing = PaintTiming::From(static_cast<const Document&>(*this));
   Element* head_element = head();
   Element* body_element = body();
-  if ((timing && !timing->FirstPaintRendered().is_null()) ||
-      InForcedColorsMode() || Printing() || !head_element || !body_element)
+  if (InForcedColorsMode() || Printing() || !head_element || !body_element)
     return;
+
+  // Never repeat the scan without a structural change. Bound document work
+  // even when a publisher streams content across several frames.
+  const uint64_t version = DomTreeVersion();
+  if (sandium_typography_attempts_ &&
+      sandium_typography_last_dom_version_ == version)
+    return;
+  if (sandium_typography_attempts_ == 4) {
+    sandium_typography_decided_ = true;
+    return;
+  }
+  ++sandium_typography_attempts_;
+  sandium_typography_last_dom_version_ = version;
 
   bool intent = false;
   String headline;
@@ -109,8 +225,11 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
       headline = value.GetString().SimplifyWhiteSpace();
     }
   }
-  if (!intent || headline.empty())
+  if (!intent || headline.empty()) {
+    if (!Parsing())
+      sandium_typography_decided_ = true;
     return;
+  }
 
   constexpr unsigned kMaxParagraphs = 96;
   constexpr unsigned kMaxRootSpan = 720;
@@ -134,7 +253,10 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
   Element* title = nullptr;
   Element* article = nullptr;
   Element* marked_body = nullptr;
+  bool marked_has_substantial_prose = false;
   Element* selected_root = nullptr;
+  const bool reuters = Url().Host() == "www.reuters.com" ||
+                       Url().Host() == "reuters.com";
   for (Node* n = body_element->firstChild(); n; n = NodeTraversal::Next(*n, body_element)) {
     if (!budget--)
       return;
@@ -144,13 +266,18 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
     if (!e)
       continue;
     bool heading = e->HasTagName(html_names::kH1Tag);
-    if (!heading && (!title || !e->HasTagName(html_names::kPTag)))
+    if (!heading && !title)
+      continue;
+    const bool div_prose = reuters && !heading && SandiumIsReutersProseDiv(*e);
+    if (reuters && !heading && SandiumIsReutersPromo(*e))
+      continue;
+    if (!heading && !e->HasTagName(html_names::kPTag) && !div_prose)
       continue;
     const auto p = SandiumReadPath(*e, *body_element);
     if (p.blocked)
       continue;
     if (heading) {
-      if (SandiumReadingText(*e, budget) != headline)
+      if (!SandiumReadingTitleMatches(SandiumReadingText(*e, budget), headline))
         continue;
       if (title)
         return;
@@ -170,14 +297,21 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
     if (p.article != article || (p.in_header && !p.body) ||
         (!article && (roots.empty() || post_title > kMaxRootSpan)))
       continue;
-    const unsigned chars = SandiumReadingText(*e, budget).length();
-    if (chars < (article ? 55u : 65u))
+    // Allow short or overlong paragraphs only in one explicitly marked
+    // articleBody, never on inferred prose clusters or on the title path.
+    const bool within_marked_article_body = article && p.body;
+    const unsigned chars =
+        SandiumReadingText(*e, budget, within_marked_article_body && !div_prose,
+                           div_prose).length();
+    if (!chars || (!within_marked_article_body &&
+                   chars < (article ? 55u : 65u)))
       continue;
     if (article) {
       if (p.body) {
         if (marked_body && marked_body != p.body)
           return;
         marked_body = p.body;
+        marked_has_substantial_prose |= chars >= 55;
       }
       auto& out = p.body ? marked : plain;
       if (out.size() >= kMaxParagraphs)
@@ -233,7 +367,7 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
   const ReadingElements* selected = nullptr;
   if (article) {
     selected_root = article;
-    if (!marked.empty())
+    if (marked_has_substantial_prose)
       selected = &marked;
     else if (plain.size() >= 3)
       selected = &plain;
@@ -248,17 +382,27 @@ void Document::MaybeSetSandiumTypographyAtParseEnd() {
       selected_root = c.common_root;
     }
   }
-  if (!title || !selected || !selected_root || title->GetComputedStyle() ||
-      title->GetLayoutObject())
+  if (!title || !selected || !selected_root)
     return;
+  // A masthead may have painted without article content. Still decline any
+  // article if even one target already has style or layout.
+  sandium_typography_decided_ = true;
+  if (title->GetComputedStyle() || title->GetLayoutObject())
+    return;
+  unsigned selected_div_count = 0;
   for (const Element* e : *selected) {
     if (e->GetComputedStyle() || e->GetLayoutObject())
       return;
+    if (reuters && e->HasTagName(html_names::kDivTag))
+      ++selected_div_count;
   }
+  if (selected_div_count && selected_div_count < 3)
+    return;
   sandium_typography_title_ = title;
   sandium_typography_title_parent_ = title->parentElement();
   sandium_typography_root_ = selected_root;
   sandium_typography_root_parent_ = selected_root->parentElement();
+  sandium_typography_selected_div_prose_ = selected_div_count >= 3;
   for (Element* e : *selected)
     sandium_typography_prose_parents_.insert(e, e->parentElement());
 }
@@ -271,10 +415,15 @@ unsigned Document::SandiumTypographyPixels(Element& element) const {
   const bool title = sandium_typography_title_.Get() == &element;
   Element* expected_parent = sandium_typography_title_parent_.Get();
   if (!title) {
-    if (!element.HasTagName(html_names::kPTag))
+    if (!element.HasTagName(html_names::kPTag) &&
+        (!sandium_typography_selected_div_prose_ ||
+         !element.HasTagName(html_names::kDivTag)))
       return 0;
     auto match = sandium_typography_prose_parents_.find(&element);
     if (match == sandium_typography_prose_parents_.end())
+      return 0;
+    if (element.HasTagName(html_names::kDivTag) &&
+        !SandiumIsReutersProseDiv(element))
       return 0;
     expected_parent = match->value.Get();
   }
@@ -309,18 +458,19 @@ static CSSPropertyValueSet* SandiumTypographyDeclaration(unsigned pixels) {
 """
 PLAN={
  D:[
+ ('  CHECK(Lifecycle().StateAllowsTreeMutations());\n\n  // No SVG resources should be scheduled for invalidation outside of', '  CHECK(Lifecycle().StateAllowsTreeMutations());\n\n  if (!sandium_typography_decided_)\n    MaybeSetSandiumTypographyBeforeFirstStyle();\n\n  // No SVG resources should be scheduled for invalidation outside of'),
  ('#include <algorithm>', '#include <algorithm>\n#include <array>'),
  ('#include "third_party/blink/renderer/core/dom/node_traversal.h"',
   '#include "third_party/blink/renderer/core/dom/node_traversal.h"\n#include "third_party/blink/renderer/core/dom/text.h"'),
  ('void Document::FinishedParsing() {', SCAN+'\nvoid Document::FinishedParsing() {'),
  ('  DocumentParserTiming::From(*this).MarkParserStop();',
-  '  DocumentParserTiming::From(*this).MarkParserStop();\n  MaybeSetSandiumTypographyAtParseEnd();'),
+  '  DocumentParserTiming::From(*this).MarkParserStop();\n  MaybeSetSandiumTypographyBeforeFirstStyle();'),
  ('void Document::Trace(Visitor* visitor) const {',
   'void Document::Trace(Visitor* visitor) const {\n  visitor->Trace(sandium_typography_title_);\n  visitor->Trace(sandium_typography_title_parent_);\n  visitor->Trace(sandium_typography_root_);\n  visitor->Trace(sandium_typography_root_parent_);\n  visitor->Trace(sandium_typography_prose_parents_);'),
  ],
  H:[
  ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&) const;'),
- ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyAtParseEnd();\n  bool sandium_typography_decided_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
+ ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
  ],
  S:[
  ('DISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,', DECL+'\nDISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,'),

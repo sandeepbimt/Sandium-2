@@ -104,12 +104,21 @@ inline bool IsMastheadMarker(const AtomicString& value) {
           value.ContainsIgnoringAsciiCase("_header"));
 }
 
+inline bool IsResponsiveMastheadId(const Element& e) {
+  const auto& id = e.FastGetAttribute(html_names::kIdAttr);
+  return id == AtomicString("mobileHeader") ||
+         id == AtomicString("desktopHeader") ||
+         id == AtomicString("siteHeader") ||
+         id == AtomicString("globalHeader");
+}
+
 inline bool IsMastheadContainer(const Element& e) {
   if (IsHeader(e))
     return true;
   return (e.HasTagName(html_names::kDivTag) ||
           e.HasTagName(html_names::kNavTag)) &&
          ((e.HasClass() && e.ClassNames().Contains(AtomicString("header"))) ||
+          IsResponsiveMastheadId(e) ||
           IsMastheadMarker(e.FastGetAttribute(html_names::kClassAttr)) ||
           IsMastheadMarker(e.FastGetAttribute(html_names::kIdAttr)));
 }
