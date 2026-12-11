@@ -7,13 +7,13 @@ S='third_party/blink/renderer/core/css/resolver/style_resolver.cc'
 SCAN=r"""
 namespace {
 bool SandiumReutersParagraphMarker(const AtomicString& marker) {
-  constexpr char kPrefix[] = "paragraph-";
-  constexpr unsigned kPrefixLength = sizeof(kPrefix) - 1;
+  constexpr auto kPrefix = std::to_array("paragraph-");
+  constexpr unsigned kPrefixLength = kPrefix.size() - 1;
   if (marker.length() <= kPrefixLength ||
       marker.length() > kPrefixLength + 6)
     return false;
   for (unsigned i = 0; i < kPrefixLength; ++i) {
-    if (marker[i] != kPrefix[i])
+    if (marker[i] != kPrefix.at(i))
       return false;
   }
   for (unsigned i = kPrefixLength; i < marker.length(); ++i) {
