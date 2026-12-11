@@ -20,7 +20,9 @@ GUARD = """#if BUILDFLAG(IS_ANDROID)
       !document.IsPluginDocument() && !document.Printing() &&
       !document.InForcedColorsMode() &&
       (document.Url().ProtocolIs("https") || document.Url().ProtocolIs("http")) &&
-      !style.ForceDark() && !painted_separate_backdrop &&
+      !context.IsAutoDarkModePaused() &&
+      !style.SandiumManualColorOverride() &&
+      !painted_separate_backdrop &&
       !painted_separate_effect && !should_draw_background_in_separate_buffer &&
       !background_layers.AnyLayerHasImage() &&
       root_element_background_color.IsOpaque() &&
@@ -32,12 +34,18 @@ GUARD = """#if BUILDFLAG(IS_ANDROID)
     const int blue = root_element_background_color.Blue();
     const int min_channel = std::min({red, green, blue});
     const int max_channel = std::max({red, green, blue});
-    if (min_channel >= 18 && max_channel <= 48 &&
-        max_channel - min_channel <= 10) {
-      const auto host = document.Url().Host();
-      const int level =
-          host.starts_with("google.") || host.contains(".google.") ? 18 : 16;
+    const auto host = document.Url().Host();
+    const bool google =
+        host.starts_with("google.") || host.contains(".google.");
+    const bool authored_dark = !style.ForceDark() &&
+        min_channel >= 18 && max_channel <= 48 &&
+        max_channel - min_channel <= 10;
+    const bool converted_paper = style.ForceDark() && !google &&
+        min_channel >= 224 && max_channel - min_channel <= 32;
+    if (authored_dark || converted_paper) {
+      const int level = google ? 18 : 16;
       combined_background_color = Color::FromRGB(level, level, level);
+      auto_dark_mode = AutoDarkMode::Disabled();
     }
   }
 #endif

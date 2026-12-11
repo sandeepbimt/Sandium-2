@@ -76,7 +76,11 @@ String SandiumReadingText(const Element& element,
           return String();
         for (unsigned i = 0; i < remaining; ++i)
           text.Append(data[i]);
-        break;
+        // Keep checking inline descendants after filling the bounded sample.
+        // Never interpret text after the sampled prefix as a size threshold.
+        if (!strict_inline)
+          break;
+        continue;
       }
       text.Append(data);
     } else if (strict_inline) {
@@ -129,12 +133,31 @@ bool SandiumReadingTitleMatches(const String& visible, const String& metadata) {
   }
   return true;
 }
+bool SandiumIsNamedProseBody(const Element& element) {
+  if (!element.HasTagName(html_names::kDivTag) &&
+      !element.HasTagName(html_names::kSectionTag))
+    return false;
+  const auto& id = element.FastGetAttribute(html_names::kIdAttr);
+  if (id == "articleBody" || id == "article-body" || id == "story-body")
+    return true;
+  if (!element.HasClass())
+    return false;
+  const auto& classes = element.ClassNames();
+  return classes.Contains(AtomicString("article-desc")) ||
+         classes.Contains(AtomicString("article-body")) ||
+         classes.Contains(AtomicString("article-content")) ||
+         classes.Contains(AtomicString("story-body")) ||
+         classes.Contains(AtomicString("story-content"));
+}
+
 struct SandiumReadingPath {
   STACK_ALLOCATED();
 
  public:
   Element* article = nullptr;
   Element* body = nullptr;
+  Element* named_body = nullptr;
+  bool in_auxiliary_prose = false;
   bool blocked = false;
   bool in_header = false;
 };
@@ -151,7 +174,12 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
     const auto& role = e->FastGetAttribute(html_names::kRoleAttr);
     const auto& cls = e->FastGetAttribute(html_names::kClassAttr);
     const auto& id = e->FastGetAttribute(html_names::kIdAttr);
-    if (prop == "author" || cls.length() > 256 || id.length() > 256 ||
+    // A positively identified content wrapper may carry utility CSS. Keep a
+    // hard upper bound and run the same exclusion checks on the entire string.
+    const bool named_body =
+        cls.length() <= 384 && !p.article && SandiumIsNamedProseBody(*e);
+    if (prop == "author" || cls.length() > (named_body ? 384u : 256u) ||
+        id.length() > 256 ||
         cls.GetString().contains("caption") || cls.GetString().contains("byline") ||
         cls.GetString().contains("author") || cls.GetString().contains("related") || cls.GetString().contains("comment") ||
         cls.GetString().contains("paywall") || cls.GetString().contains("teaser") ||
@@ -173,6 +201,10 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
       return p;
     }
     p.in_header |= e->HasTagName(html_names::kHeaderTag);
+    p.in_auxiliary_prose |= e->HasTagName(html_names::kLiTag) ||
+                            e->HasTagName(html_names::kBlockquoteTag);
+    if (named_body && !p.named_body)
+      p.named_body = e;
     if (!p.article && (e->HasTagName(html_names::kArticleTag) || role == "article"))
       p.article = e;
     if (!p.body && prop == "articleBody")
@@ -248,12 +280,15 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   std::array<Cluster, kMaxClusters> clusters;
   unsigned cluster_count = 0;
   HeapVector<Member<Element>, 7> roots;
-  ReadingElements marked, plain;
+  ReadingElements marked, named, plain;
   unsigned budget = 4096, post_title = 0, checks = 128;
   Element* title = nullptr;
   Element* article = nullptr;
   Element* marked_body = nullptr;
+  Element* named_body = nullptr;
   bool marked_has_substantial_prose = false;
+  bool named_has_substantial_prose = false;
+  bool named_is_ambiguous = false;
   Element* selected_root = nullptr;
   const bool reuters = Url().Host() == "www.reuters.com" ||
                        Url().Host() == "reuters.com";
@@ -297,13 +332,18 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     if (p.article != article || (p.in_header && !p.body) ||
         (!article && (roots.empty() || post_title > kMaxRootSpan)))
       continue;
-    // Allow short or overlong paragraphs only in one explicitly marked
-    // articleBody, never on inferred prose clusters or on the title path.
+    // Keep the broad inference route strict. A declared or consistently
+    // named body inside the matching semantic article has stronger evidence.
+    // List summaries and embedded quotations are not that article's prose.
     const bool within_marked_article_body = article && p.body;
+    const bool within_named_article_body =
+        article && !p.body && p.named_body && !div_prose && !p.in_header;
+    if (article && p.in_auxiliary_prose && !within_marked_article_body)
+      continue;
     const unsigned chars =
-        SandiumReadingText(*e, budget, within_marked_article_body && !div_prose,
-                           div_prose).length();
-    if (!chars || (!within_marked_article_body &&
+        SandiumReadingText(*e, budget, article && !div_prose,
+                           div_prose || within_named_article_body).length();
+    if (!chars || (!within_marked_article_body && !within_named_article_body &&
                    chars < (article ? 55u : 65u)))
       continue;
     if (article) {
@@ -312,6 +352,16 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
           return;
         marked_body = p.body;
         marked_has_substantial_prose |= chars >= 55;
+      }
+      if (within_named_article_body) {
+        if (named_body && named_body != p.named_body)
+          named_is_ambiguous = true;
+        named_body = p.named_body;
+        named_has_substantial_prose |= chars >= 160;
+        if (named.size() >= kMaxParagraphs)
+          return;
+        named.push_back(e);
+        continue;
       }
       auto& out = p.body ? marked : plain;
       if (out.size() >= kMaxParagraphs)
@@ -369,7 +419,10 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     selected_root = article;
     if (marked_has_substantial_prose)
       selected = &marked;
-    else if (plain.size() >= 3)
+    else if (!marked_body && !named_is_ambiguous &&
+             named_has_substantial_prose)
+      selected = &named;
+    else if (!named_is_ambiguous && plain.size() >= 3)
       selected = &plain;
   } else {
     for (unsigned i = 0; i < cluster_count; ++i) {

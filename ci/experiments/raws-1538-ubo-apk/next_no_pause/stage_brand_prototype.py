@@ -12,7 +12,7 @@ PRE = {
     IMAGE: "8af22886571da865a70298f51ba4f00702080caedd07749013bd0320fdf1833b",
 }
 POST = {'third_party/blink/renderer/core/paint/box_painter_base.cc': '408bab464d4242258c93cc2072464f11d34e2927bf38589de45e8f5a4f9ff31d', 'third_party/blink/renderer/core/paint/image_painter.cc': 'aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035'}
-HEADER_SHA = 'cc3a9d1eb18f5045256f1a4d225169254bcca079de6113f6a7e9039db770c5f6'
+HEADER_SHA = '2b849757097a7f5ffd0f04261e7f861a5aded33800ce206184e6a3cc3bd81f4d'
 
 def include(s):
     anchor = '#include "third_party/blink/renderer/core/paint/paint_auto_dark_mode.h"\n'

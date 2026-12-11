@@ -196,7 +196,10 @@ inline bool HasSafeBackdrop(const Element& subject,
     }
     const int lo = std::min({bg.Red(), bg.Green(), bg.Blue()});
     const int hi = std::max({bg.Red(), bg.Green(), bg.Blue()});
-    return hi - lo <= 10 && (hi <= 44 || (lo >= 235 && s->ForceDark()));
+    // Opaque paper can be slightly warm before Blink darkens it.
+    // Keep medium, saturated, layered and manually corrected surfaces excluded.
+    return (hi <= 44 && hi - lo <= 10) ||
+           (s->ForceDark() && lo >= 224 && hi - lo <= 32);
   }
   return false;
 }
@@ -242,6 +245,19 @@ inline bool IsImageMasthead(const Element& e) {
       if (link)
         return false;
       link = p;
+    }
+    // Utility-class mobile headers can have no semantic banner. Require
+    // independent sticky-top placement and a named, verified home link in
+    // addition to the existing logo evidence and safe backdrop checks.
+    if (!masthead && logo && link && p != link &&
+        p->HasTagName(html_names::kDivTag)) {
+      const auto& name = link->FastGetAttribute(html_names::kAriaLabelAttr);
+      if (name.length() >= 6 && name.length() <= 80 &&
+          name.ContainsIgnoringAsciiCase(" home")) {
+        const auto* s = p->GetComputedStyle();
+        masthead = s && s->GetPosition() == EPosition::kSticky &&
+                   !s->Top().IsAuto();
+      }
     }
     // A "header-logo" wrapper is artwork evidence, not independent
     // placement evidence. Article/hero photos must not qualify from that
