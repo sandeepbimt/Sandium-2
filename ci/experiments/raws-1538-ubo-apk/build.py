@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
+PARENT = '6f0d5f1f9d5e42b9c06ed2cf2c6852697c146c51'
+REVIEWED_1776_PARENT = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
 REVIEWED_PREVIOUS_PARENT = '9e5ba90c14554e0da4593e36e6136176af92985f'
 REVIEWED_1774_PARENT = 'fa15fd47dad6b8e24d78b18fa55988cc7e0732ed'
 REVIEWED_1771_PARENT = '4f0d81f61abcd16b3818b7f38143ebb7badcc39c'
@@ -148,6 +149,23 @@ def slice_index():
         raise ValueError('Invalid experiment slice')
     return n
 
+def candidate_remote_command(out, metrics, target, budget, *, fast_test_apk=False):
+    if not fast_test_apk:
+        return remote_command(out, metrics, target, budget)
+    if target != 'chrome_public_apk' or not 1 <= budget <= 2700:
+        raise ValueError('Unexpected Fast test APK target or budget')
+    cmd = remote_command(out, metrics, target, min(budget, 1500))
+    if budget > 1500:
+        # Match the existing restore-only approach: only change the outer
+        # wall-clock limit, not the fingerprinted strict-remote invocation.
+        prefix = ['timeout', '--signal=INT', '--kill-after=60s', '1500s',
+                  'autoninja', '-strict_remote']
+        if cmd[:len(prefix)] != prefix:
+            raise ValueError('Unexpected Fast strict-remote timeout prefix')
+        cmd[3] = f'{budget}s'
+    return cmd
+
+
 def single_stage():
     value = os.environ.get('RAWS_UBO_SINGLE_STAGE','false')
     if value not in ('true','false'):
@@ -183,8 +201,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~84') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~84^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~85') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~85^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -219,27 +237,28 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_PREVIOUS_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1774_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~192') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1776_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_PREVIOUS_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~193') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -1080,7 +1099,7 @@ def compile_apk():
         metrics_name = ('toolbar-preflight-metrics.json'
                         if log_stem == 'toolbar-preflight' else 'metrics.json')
         result = run_logged(
-            remote_command(out, str(ART/metrics_name), targets[0], budget,
+            candidate_remote_command(out, str(ART/metrics_name), targets[0], budget,
                            fast_test_apk=fast_test_apk) + targets[1:],
             ART/log_name, phase=phase, cwd=src, env=env)
         if not remote_retry_used and result.returncode == 1 and is_single_remote_compile_interruption(
@@ -1092,7 +1111,7 @@ def compile_apk():
                 log_name = log_stem + '-remote-retry.log'
                 retry_metrics = metrics_name.removesuffix('.json') + '-remote-retry.json'
                 result = run_logged(
-                    remote_command(out, str(ART/retry_metrics), targets[0], retry_budget,
+                    candidate_remote_command(out, str(ART/retry_metrics), targets[0], retry_budget,
                                    fast_test_apk=fast_test_apk) + targets[1:],
                     ART/log_name, phase=phase+'-remote-retry', cwd=src, env=env)
         return result, log_name
