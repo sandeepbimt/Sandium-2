@@ -421,29 +421,39 @@ bool IsSandiumLiveUpdate(const Element& entry) {
           cls.GetString().contains("-live-event"));
 }
 
+// Scan bounded code-unit spans instead of StringView's unsafe index API.
+template <typename Span>
+bool SandiumLiveStampUnits(Span units) {
+  unsigned digits = 0;
+  unsigned number = 0;
+  bool year = false;
+  bool clock = false;
+  bool after_hour = false;
+  const auto finish = [&] {
+    year |= digits == 4 && number >= 1900 && number <= 2099;
+    clock |= after_hour && digits == 2 && number <= 59;
+  };
+  for (const auto unit : units) {
+    if (unit >= '0' && unit <= '9') {
+      if (digits < 5)
+        number = number * 10 + (unit - '0');
+      ++digits;
+      continue;
+    }
+    finish();
+    after_hour = unit == ':' && digits >= 1 && digits <= 2 && number < 24;
+    number = 0;
+    digits = 0;
+  }
+  finish();
+  return year && clock;
+}
+
 bool IsSandiumLiveStamp(StringView value) {
   if (value.length() < 12 || value.length() > 80)
     return false;
-  auto digit = [](UChar c) { return c >= '0' && c <= '9'; };
-  bool year = false;
-  bool clock = false;
-  for (unsigned i = 0; i < value.length(); ++i) {
-    if (i + 3 < value.length() &&
-        ((value[i] == '2' && value[i + 1] == '0') ||
-         (value[i] == '1' && value[i + 1] == '9')) &&
-        digit(value[i + 2]) && digit(value[i + 3]))
-      year = true;
-    if (i && i + 2 < value.length() && value[i] == ':' &&
-        digit(value[i - 1]) && value[i + 1] >= '0' && value[i + 1] <= '5' &&
-        digit(value[i + 2]) &&
-        (i + 3 == value.length() || !digit(value[i + 3]))) {
-      const bool two = i > 1 && digit(value[i - 2]);
-      const int hour = (two ? 10 * (value[i - 2] - '0') : 0) +
-                       value[i - 1] - '0';
-      clock |= hour < 24 && (!two || i < 3 || !digit(value[i - 3]));
-    }
-  }
-  return year && clock;
+  return value.Is8Bit() ? SandiumLiveStampUnits(value.Span8())
+                        : SandiumLiveStampUnits(value.Span16());
 }
 
 String SandiumLiveTime(const Element& entry) {
@@ -457,8 +467,8 @@ String SandiumLiveTime(const Element& entry) {
         e->HasTagName(html_names::kBlockquoteTag))
       return String();
     if (e->HasTagName(html_names::kTimeTag)) {
-      DEFINE_STATIC_LOCAL(const AtomicString, datetime, ("datetime"));
-      const String value = e->FastGetAttribute(datetime).GetString();
+      const String value =
+          e->FastGetAttribute(html_names::kDatetimeAttr).GetString();
       if (IsSandiumLiveStamp(value))
         return value;
     }
