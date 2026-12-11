@@ -197,29 +197,29 @@ bool SandiumFormattedHeadlineMatches(const String& visible,
 }
 
 bool SandiumHasSpecificArticlePath(const KURL& url) {
-  const auto path = url.GetPath();
-  unsigned end = path.length();
-  if (end < 40 || end > 512)
+  StringView path = url.GetPath();
+  if (path.length() < 40 || path.length() > 512)
     return false;
-  if (path[end - 1] == '/')
-    --end;
-  unsigned start = end;
-  while (start && path[start - 1] != '/')
-    --start;
-  if (end - start < 28)
+  if (path.ends_with(static_cast<UChar>('/')))
+    path = path.substr(0, path.length() - 1);
+  const auto slash = path.rfind(static_cast<UChar>('/'));
+  const auto tail = slash == StringView::npos ? path : path.substr(slash + 1);
+  if (tail.length() < 28)
     return false;
-  unsigned separators = 0, digits = 0;
-  for (unsigned i = start; i < end; ++i) {
-    const auto c = path[i];
-    separators += c == '-' || c == '_';
-    if (c >= '0' && c <= '9') {
-      if (++digits >= 6)
-        return true;
-    } else {
-      digits = 0;
+  const auto matches = [](auto chars) {
+    unsigned separators = 0, digits = 0;
+    for (const auto c : chars) {
+      separators += c == '-' || c == '_';
+      if (c >= '0' && c <= '9') {
+        if (++digits >= 6)
+          return true;
+      } else {
+        digits = 0;
+      }
     }
-  }
-  return separators >= 5;
+    return separators >= 5;
+  };
+  return tail.Is8Bit() ? matches(tail.Span8()) : matches(tail.Span16());
 }
 
 bool SandiumIsDeclaredArticleHeading(const Element& element) {
