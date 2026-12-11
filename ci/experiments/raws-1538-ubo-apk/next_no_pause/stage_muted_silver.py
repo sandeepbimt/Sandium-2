@@ -58,17 +58,30 @@ constexpr bool SandiumIsPaperRgb(int r, int g, int b) {
   return lo >= 224 && hi - lo <= 32;
 }
 
+// Low-luminance, cool authored paper. Brighter or saturated controls
+// never qualify; the caller still requires full-width semantic ownership
+// and a flat, similarly colored document canvas.
+constexpr bool SandiumIsCoolDarkPaperRgb(int r, int g, int b) {
+  return r <= 28 && g <= 38 && b <= 64 && b >= g + 10 && b >= r + 14;
+}
+
 bool IsSandiumReadingPaper(const Document& document,
                           const ComputedStyle& style,
                           const Node* node,
                           const Color& color,
                           const FillLayer& layer,
                           const PhysicalRect& rect) {
-  if (!style.ForceDark() || !node || !IsA<HTMLElement>(node) ||
+  if (!node || !IsA<HTMLElement>(node) ||
       rect.Height() < LayoutUnit(320) || !color.IsOpaque() ||
       (color.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
-       color.GetColorSpace() != Color::ColorSpace::kSRGB) ||
-      !SandiumIsPaperRgb(color.Red(), color.Green(), color.Blue()) ||
+       color.GetColorSpace() != Color::ColorSpace::kSRGB)) {
+    return false;
+  }
+  const bool authored_dark =
+      SandiumIsCoolDarkPaperRgb(color.Red(), color.Green(), color.Blue());
+  if ((!authored_dark &&
+       (!style.ForceDark() ||
+        !SandiumIsPaperRgb(color.Red(), color.Green(), color.Blue()))) ||
       !sandium_brand::EligibleDocument(document)) {
     return false;
   }
@@ -159,12 +172,15 @@ bool IsSandiumReadingPaper(const Document& document,
   if (!base.IsOpaque() ||
       (base.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
        base.GetColorSpace() != Color::ColorSpace::kSRGB) ||
-      !SandiumIsPaperRgb(base.Red(), base.Green(), base.Blue())) {
+      !(authored_dark
+            ? SandiumIsCoolDarkPaperRgb(base.Red(), base.Green(), base.Blue())
+            : SandiumIsPaperRgb(base.Red(), base.Green(), base.Blue()))) {
     return false;
   }
   return std::max({std::abs(color.Red() - base.Red()),
                    std::abs(color.Green() - base.Green()),
-                   std::abs(color.Blue() - base.Blue())}) <= 8;
+                   std::abs(color.Blue() - base.Blue())}) <=
+         (authored_dark ? 24 : 8);
 }
 #endif
 

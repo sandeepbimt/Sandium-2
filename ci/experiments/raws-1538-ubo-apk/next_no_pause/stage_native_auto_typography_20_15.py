@@ -407,6 +407,124 @@ SandiumReadingPath SandiumReadPath(Element& element, const Element& body) {
   }
   return p;
 }
+
+// This lane is additive: it styles timestamped live prose only inside
+// the exact story root selected by the existing first-style classifier.
+bool IsSandiumLiveUpdate(const Element& entry) {
+  const auto& prop = entry.FastGetAttribute(html_names::kItempropAttr);
+  if (prop == "liveBlogUpdate")
+    return true;
+  const auto& cls = entry.FastGetAttribute(html_names::kClassAttr);
+  return entry.HasClass() && cls.length() <= 160 &&
+         (entry.ClassNames().Contains(AtomicString("live-update")) ||
+          entry.ClassNames().Contains(AtomicString("live-event")) ||
+          cls.GetString().contains("-live-event"));
+}
+
+bool IsSandiumLiveStamp(StringView value) {
+  if (value.length() < 12 || value.length() > 80)
+    return false;
+  auto digit = [](UChar c) { return c >= '0' && c <= '9'; };
+  bool year = false;
+  bool clock = false;
+  for (unsigned i = 0; i < value.length(); ++i) {
+    if (i + 3 < value.length() &&
+        ((value[i] == '2' && value[i + 1] == '0') ||
+         (value[i] == '1' && value[i + 1] == '9')) &&
+        digit(value[i + 2]) && digit(value[i + 3]))
+      year = true;
+    if (i && i + 2 < value.length() && value[i] == ':' &&
+        digit(value[i - 1]) && value[i + 1] >= '0' && value[i + 1] <= '5' &&
+        digit(value[i + 2]) &&
+        (i + 3 == value.length() || !digit(value[i + 3]))) {
+      const bool two = i > 1 && digit(value[i - 2]);
+      const int hour = (two ? 10 * (value[i - 2] - '0') : 0) +
+                       value[i - 1] - '0';
+      clock |= hour < 24 && (!two || i < 3 || !digit(value[i - 3]));
+    }
+  }
+  return year && clock;
+}
+
+String SandiumLiveTime(const Element& entry) {
+  unsigned left = 18;
+  for (Node* n = entry.firstChild(); n && left--;
+       n = NodeTraversal::Next(*n, &entry)) {
+    auto* e = DynamicTo<Element>(n);
+    if (!e)
+      continue;
+    if (e->HasTagName(html_names::kPTag) ||
+        e->HasTagName(html_names::kBlockquoteTag))
+      return String();
+    if (e->HasTagName(html_names::kTimeTag)) {
+      DEFINE_STATIC_LOCAL(const AtomicString, datetime, ("datetime"));
+      const String value = e->FastGetAttribute(datetime).GetString();
+      if (IsSandiumLiveStamp(value))
+        return value;
+    }
+    if (e->HasTagName(html_names::kTimeTag) ||
+        (e->HasClass() &&
+         (e->ClassNames().Contains(AtomicString("time")) ||
+          e->ClassNames().Contains(AtomicString("timestamp"))))) {
+      unsigned budget = 12;
+      const String value = SandiumReadingText(*e, budget);
+      return IsSandiumLiveStamp(value) ? value : String();
+    }
+  }
+  return String();
+}
+
+const Element* SandiumLiveOwner(const Element& prose, const Element& root) {
+  unsigned depth = 12;
+  const Element* entry = nullptr;
+  for (const Element* a = prose.parentElement(); a && depth--;
+       a = a->parentElement()) {
+    if (a == &root)
+      return entry;
+    if (a->HasTagName(html_names::kBlockquoteTag))
+      return nullptr;
+    if (!a->HasTagName(html_names::kLiTag))
+      continue;
+    if (entry || !IsSandiumLiveUpdate(*a))
+      return nullptr;
+    const Element* list = a->parentElement();
+    if (!list || (!list->HasTagName(html_names::kUlTag) &&
+                  !list->HasTagName(html_names::kOlTag)))
+      return nullptr;
+    const auto& cls = list->FastGetAttribute(html_names::kClassAttr);
+    if (a->FastGetAttribute(html_names::kItempropAttr) != "liveBlogUpdate" &&
+        (!list->HasClass() || cls.length() > 180 ||
+         (!list->ClassNames().Contains(AtomicString("timeline")) &&
+          !cls.GetString().contains("live-update") &&
+          !cls.GetString().contains("liveblog"))))
+      return nullptr;
+    entry = a;
+  }
+  return nullptr;
+}
+
+bool SandiumLivePeer(const Element& entry) {
+  const String time = SandiumLiveTime(entry);
+  if (time.empty())
+    return false;
+  const Element* list = entry.parentElement();
+  if (!list)
+    return false;
+  unsigned left = 12;
+  for (Node* n = list->firstChild(); n && left--; n = n->nextSibling()) {
+    const auto* peer = DynamicTo<Element>(n);
+    if (!peer || peer == &entry || !peer->HasTagName(html_names::kLiTag) ||
+        !IsSandiumLiveUpdate(*peer) ||
+        peer->FastHasAttribute(html_names::kHiddenAttr) ||
+        peer->FastGetAttribute(html_names::kAriaHiddenAttr) == "true")
+      continue;
+    const String other = SandiumLiveTime(*peer);
+    if (!other.empty() && other != time)
+      return true;
+  }
+  return false;
+}
+
 }  // namespace
 
 void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
@@ -893,6 +1011,26 @@ unsigned Document::SandiumTypographyPixels(Element& element) {
       return 0;
     auto match = sandium_typography_prose_parents_.find(&element);
     if (match == sandium_typography_prose_parents_.end()) {
+      if (sandium_typography_live_probes_ &&
+          element.HasTagName(html_names::kPTag) &&
+          !element.GetComputedStyle() && !element.GetLayoutObject() &&
+          sandium_typography_title_->parentElement() ==
+              sandium_typography_title_parent_.Get()) {
+        --sandium_typography_live_probes_;
+        if (const auto* entry = SandiumLiveOwner(element, *root)) {
+          if (Element* document_body = body()) {
+            const auto path = SandiumReadPath(element, *document_body);
+            unsigned budget = 64;
+            if (!path.blocked && !path.in_header &&
+                SandiumReadingText(element, budget, true, true).length() >= 65 &&
+                SandiumLivePeer(*entry)) {
+              sandium_typography_prose_parents_.insert(
+                  &element, element.parentElement());
+              return 15;
+            }
+          }
+        }
+      }
       Element* late_body = sandium_typography_late_body_.Get();
       Element* late_parent = sandium_typography_late_prose_parent_.Get();
       if (!sandium_typography_late_budget_ ||
@@ -964,7 +1102,7 @@ PLAN={
  ],
  H:[
  ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&);'),
- ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  WeakMember<Element> sandium_typography_late_body_;\n  WeakMember<Element> sandium_typography_late_body_parent_;\n  WeakMember<Element> sandium_typography_late_prose_parent_;\n  unsigned sandium_typography_late_budget_ = 0;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
+ ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  WeakMember<Element> sandium_typography_late_body_;\n  WeakMember<Element> sandium_typography_late_body_parent_;\n  WeakMember<Element> sandium_typography_late_prose_parent_;\n  unsigned sandium_typography_late_budget_ = 0;\n  unsigned sandium_typography_live_probes_ = 128;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
  ],
  S:[
  ('DISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,', DECL+'\nDISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,'),
