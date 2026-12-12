@@ -8,10 +8,8 @@ BEFORE = "ef647e9b6cf23c8fa002fa9b97312f5037e0b07f1741b9cb874717eee5ba7d41"
 ANCHOR = """  if (combined_background_color != frame_view.BaseBackgroundColor())
     context.GetPaintController().SetFirstPainted();"""
 GUARD = """#if BUILDFLAG(IS_ANDROID)
-  // Only normalize a simple, near-neutral authored canvas darker than or
-  // equal to the original in every channel. Leave converted pages to the
-  // existing dark filter and leave foreground, layered backgrounds and
-  // authored accent surfaces alone.
+  // Normalize only a flat document canvas; no dependence on late DOM
+  // classification. Leave foreground, layers and accent surfaces alone.
   const auto* settings = document.GetSettings();
   if (settings && settings->GetForceDarkModeEnabled() &&
       document.IsInOutermostMainFrame() && !document.IsInitialEmptyDocument() &&
@@ -40,9 +38,12 @@ GUARD = """#if BUILDFLAG(IS_ANDROID)
     const bool authored_dark = !style.ForceDark() &&
         min_channel >= 18 && max_channel <= 48 &&
         max_channel - min_channel <= 10;
+    const bool cool_authored_paper = !style.ForceDark() && !google &&
+        red <= 28 && green <= 38 && blue <= 64 &&
+        blue >= green + 10 && blue >= red + 14;
     const bool converted_paper = style.ForceDark() && !google &&
         min_channel >= 224 && max_channel - min_channel <= 32;
-    if (authored_dark || converted_paper) {
+    if (authored_dark || cool_authored_paper || converted_paper) {
       const int level = google ? 18 : 16;
       combined_background_color = Color::FromRGB(level, level, level);
       auto_dark_mode = AutoDarkMode::Disabled();

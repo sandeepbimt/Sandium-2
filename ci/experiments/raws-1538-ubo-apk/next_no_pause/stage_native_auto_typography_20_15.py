@@ -1245,6 +1245,10 @@ static CSSPropertyValueSet* SandiumTypographyDeclaration(unsigned pixels) {
     const auto* value = CSSNumericLiteralValue::Create(
         pixels, CSSPrimitiveValue::UnitType::kPixels);
     set->SetProperty(CSSPropertyID::kFontSize, *value, true /* important */);
+    const auto* adjust = CSSNumericLiteralValue::Create(
+        100, CSSPrimitiveValue::UnitType::kPercentage);
+    set->SetProperty(CSSPropertyID::kTextSizeAdjust, *adjust,
+                     true /* important */);
   }
   return set;
 }
@@ -1292,7 +1296,15 @@ def stage(root, legacy=None, flat=False):
                  '      css.Append(R"sandium('+m.RULE+')sandium");\n'
                  '      css.Append(R"sandium('+m.HEADLINE_RULE+')sandium");\n'
                  '    }\n')
-            source=once(source,old,'')
+            fallback = (
+                '    if (settings->SandiumAutoTypography() && GetFrame()->IsMainFrame() &&\n'
+                '        settings->GetTextSizeAdjustEnabled()) {\n'
+                '      css.Append(R"sandium(@media screen and (forced-colors: none){'
+                'html{ -webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}'
+                ':where(body,body *){-webkit-text-size-adjust:inherit !important;'
+                'text-size-adjust:inherit !important;}})sandium");\n'
+                '    }\n')
+            source=once(source,old,fallback)
         for a,b in edits:
             source=once(source,a,b)
         out[path]=source.encode()

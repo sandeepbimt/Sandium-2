@@ -112,7 +112,7 @@ def stage(root):
     edit(DIALOG, '            size.setText(percent == RawSPageText.DEFAULT',
                  '            size.setText(auto || percent == RawSPageText.DEFAULT')
     edit(DIALOG, '            sample.setTextSize(16f * percent / RawSPageText.DEFAULT);',
-                 '            sample.setTextSize(auto ? 16f : 16f * percent / RawSPageText.DEFAULT);')
+                 '            sample.setTextSize(auto ? 15f : 16f * percent / RawSPageText.DEFAULT);')
     edit(DIALOG, '            sample.setJustificationMode(justify.isChecked()',
                  '            sample.setJustificationMode(!auto && justify.isChecked()')
     edit(DIALOG, '        justify.setOnCheckedChangeListener((view, checked) -> preview.run());',
@@ -125,7 +125,7 @@ def stage(root):
     row = '    <string name="raws_page_text_title">Webpage text</string>'
     edit(STRINGS, row, row + '\n'
          '    <string name="sandium_auto_typography_title">Sandium Auto Typography</string>\n'
-         '    <string name="sandium_auto_typography_summary">Use 20 px for recognized article headlines and 16 px for article text without changing its alignment. Manual text controls apply when this is off.</string>')
+         '    <string name="sandium_auto_typography_summary">Uses 20 px for recognized article headlines and 15 px for article text, with 90% sizing elsewhere. Turn off to use your chosen font size.</string>')
     key = 'constexpr char kRawSPageTextPolicy[] = "sandium.page_text.policy_v2";'
     edit(CLIENT, key, key + '\nconstexpr char kSandiumAutoTypography[] = "sandium.page_text.auto_typography";\n'
                            'constexpr int kSandiumAutoTypographyPolicy = 100 | (1 << 9);')

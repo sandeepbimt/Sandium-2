@@ -102,9 +102,15 @@ inline bool IsSectionHomeMastheadLink(const Element& link) {
   if (section.ends_with(static_cast<UChar>('/')))
     section = section.substr(0, section.length() - 1);
   const auto slash = path.find(static_cast<UChar>('/'));
+  const bool section_landing =
+      path == section ||
+      (slash == section.length() && path.length() == slash + 1 &&
+       path.substr(0, slash) == section);
+  const bool section_descendant =
+      slash == section.length() && path.substr(0, slash) == section &&
+      path.length() > slash + 1;
   if (section.length() < 2 || section.length() > 20 ||
-      slash != section.length() || path.substr(0, slash) != section ||
-      path.length() <= slash + 1) {
+      (!section_landing && !section_descendant)) {
     return false;
   }
   const auto is_safe_segment = [](auto chars) {

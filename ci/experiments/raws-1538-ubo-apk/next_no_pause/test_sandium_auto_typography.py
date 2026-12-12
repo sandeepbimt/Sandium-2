@@ -27,8 +27,8 @@ with tempfile.TemporaryDirectory(prefix='sandium-typography-') as tmp:
     headline=stage['HEADLINE_RULE']
     assert headline in get('DOCUMENT') and 'font-size:20px !important' in headline
     assert 'text-align' not in headline and 'line-height:1.25' in headline
-    assert "itemprop~='headline'" in headline and "content='article'" in headline
-    assert 'article_consum_wrapper:nth-child(1 of .article_consum_wrapper)' in headline
+    assert "itemprop~=headline" in headline and "content='article'" in headline
+    assert 'article_consum_wrapper.article_page:nth-child(1 of .article_consum_wrapper.article_page)' in headline
     assert '.related-posts-container' in headline and '[itemprop~=author]' in headline
     assert get('DOCUMENT').index(headline)<get('DOCUMENT').index('InjectSheet(AtomicString("raws-page-text-v1")')
     assert 'text-align' not in rule
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='sandium-typography-') as tmp:
         assert '(policy & ~511)' in get(key)
     assert 'autoTypography.setChecked(RawSPageText.auto(profile))' in get('DIALOG')
     assert 'scale.setVisibility(auto ? View.GONE : View.VISIBLE)' in get('DIALOG')
-    assert 'sample.setTextSize(auto ? 16f :' in get('DIALOG')
+    assert 'sample.setTextSize(auto ? 15f :' in get('DIALOG')
     assert 'setBoolean(AUTO_PREF, auto)' in get('PREF')
     assert ET.fromstring(get('STRINGS')).find("./string[@name='sandium_auto_typography_title']").text=='Sandium Auto Typography'
     snapshot=get('DOCUMENT')
