@@ -23,7 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1538-ubo-apk'
-PARENT = 'a1696291b225900729cf509b3aff388fc3cbf46a'
+PARENT = '23a0e6844661167e446b1b67962a53ff05abd385'
+REVIEWED_1792_PARENT = 'a1696291b225900729cf509b3aff388fc3cbf46a'
 REVIEWED_1791_PARENT = '6ab2d27fc16d6ae60ddd3bda540fb7e8f33f860f'
 REVIEWED_1788_PARENT = 'e30366321f52b1c88bbe2937c4ca3c67b3151a29'
 REVIEWED_1787_PARENT = '507c0bc49b0a4dbfc5f3bf515eb154b3599a7207'
@@ -214,8 +215,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~98') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~98^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~99') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~99^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -250,41 +251,42 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1791_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1788_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1787_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1786_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1785_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1784_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1783_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1782_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1781_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1780_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1779_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1778_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1777_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1776_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_PREVIOUS_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_1774_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~33') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~34') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~35') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~206') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1792_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1791_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1788_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1787_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1786_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1785_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1784_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1783_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1782_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1781_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1780_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1779_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1778_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1777_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_1776_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_PREVIOUS_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~33') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~34') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~35') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~36') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~207') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -986,7 +988,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_webpage_text_defaults.py', '55e6795deea0ddf3b40e0e79daa92c285a0bf5ffb46da3ac5b0fa80d2bff2774')
     apply_no_pause_candidate(src, 'stage_sandium_auto_typography.py', '2d11ffd271fed4e5b5a12bd701968c0c03c74ac02eaa98a0020f3655b49fe4d3')
     apply_no_pause_candidate(src, 'stage_google_search_dark_palette.py',
-                             '8aa3b0d29d313827a4ac93b33e897961a44d088d1d955b6ce22806d0395c7657')
+                             '4d4c239b18519220c0b98e050673385a80bcca559682cd921afe9e5922fe3346')
     apply_no_pause_candidate(src, 'stage_chrome_brand_audit.py', '9058713f57f34d59ca8511c2eda74d977bc60820f4ee7ba328dc8f640dbc0e4e')
     subprocess.run([sys.executable, str(bundle_kit/'prepare_asset.py'), str(src), str(resolved_crx)],
                    check=True, timeout=180)
@@ -1041,6 +1043,8 @@ def compile_apk():
                              'd0097f0176d1516c8e84a4d9e095424b34c850ffd3578af568c6d8345e10f2c0')
     apply_no_pause_candidate(src, 'stage_chevron_hitbox_and_release.py',
                              '6ae2ac01452ce323c9e71470c5e59a83e2ea408cdf8a8969f8f363881e7076e1')
+    apply_no_pause_candidate(src, 'stage_chevron_navigation.py',
+                             'fe2e54a917cd5d65c04edc4e9876e47ff589998b1c16248e4a94ed2a59450c37')
     # Internal startup attribution only; never changes scheduling or signing.
     trace_kit = KIT/'next_no_pause'
     for name, digest in (
@@ -1061,7 +1065,7 @@ def compile_apk():
                              '1c1fc42c2db6a68541cbeb14008e5e4a342eeda5c86212ad4ee07bca255519e1')
     typography_stage = trace_kit/'stage_native_auto_typography_20_15.py'
     if (typography_stage.is_symlink() or file_sha(typography_stage) !=
-            '98e8c7eaec394187b071ad817b5c47aa62dac0c716a027353b5216afdb5e19db'):
+            '139f60141cea25e65cdacb06911cbf508782f6a740a9ff59656aea9484decf9f'):
         raise ValueError('Wrong reviewed native typography stage')
     subprocess.run([sys.executable, str(typography_stage), str(src),
                     '--legacy-1766', str(trace_kit/'stage_sandium_auto_typography.py')],
@@ -1070,7 +1074,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_sandium_dark_mode_label.py',
                              '0b5971006616556a1763c8fd43694916ef191a49fdd24d30fd73a7733be67eae')
     apply_no_pause_candidate(src, 'stage_muted_silver.py',
-                             '696fdaf565acba14446ff317749e2a5b25f8e7fd52f74b1bbf93732e744d45c0')
+                             'a17a0486573abc1fca73209884db019d06886f4312d2274adaf72773babf4b55')
     apply_no_pause_candidate(src, 'stage_inline_wordmark.py',
                              'b11c6af84f793fa1a6cfc3436fa094eb2190c610978377b042d77d163df6ec15')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)

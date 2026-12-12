@@ -65,6 +65,145 @@ constexpr bool SandiumIsCoolDarkPaperRgb(int r, int g, int b) {
   return r <= 28 && g <= 38 && b <= 64 && b >= g + 10 && b >= r + 14;
 }
 
+// Prove actual broad reading paper without waiting for typography selection or
+// a paragraph count. Use only existing paint inputs and small DOM walks.
+bool SandiumFlatPaperStyle(const ComputedStyle& style) {
+  return !style.SandiumManualColorOverride() && !style.HasBackgroundImage() &&
+         !style.HasBorderRadius() && !style.BorderShape() &&
+         !style.HasCurrentBackgroundColorAnimation() && !style.HasTransform() &&
+         !style.HasNonInitialOpacity() && !style.HasBlendMode() &&
+         !style.HasFilter() && !style.HasBackdropFilter() &&
+         !style.HasMask() && !style.HasClipPath() &&
+         style.IsOverflowVisibleAlongBothAxes();
+}
+
+bool SandiumAnonymousPaperWrapper(const Element& element) {
+  const auto& role = element.FastGetAttribute(html_names::kRoleAttr);
+  return (element.HasTagName(html_names::kDivTag) ||
+          element.HasTagName(html_names::kSectionTag)) &&
+         (role.IsNull() || role.empty() || role == "article") &&
+         !element.IsInShadowTree() &&
+         !element.FastHasAttribute(html_names::kContenteditableAttr);
+}
+
+bool SandiumMainPaper(const Element& element) {
+  const auto& role = element.FastGetAttribute(html_names::kRoleAttr);
+  return (element.HasTagName(html_names::kMainTag) &&
+          (role.IsNull() || role.empty() || role == "main")) ||
+         ((element.HasTagName(html_names::kDivTag) ||
+           element.HasTagName(html_names::kSectionTag)) && role == "main");
+}
+
+bool SandiumSimilarCoolPaper(const Color& a, const Color& b) {
+  return sandium_brand::IsCoolReadingPaperColor(a) &&
+         sandium_brand::IsCoolReadingPaperColor(b) &&
+         std::abs(a.Red() - b.Red()) <= 24 &&
+         std::abs(a.Green() - b.Green()) <= 24 &&
+         std::abs(a.Blue() - b.Blue()) <= 24;
+}
+
+bool SandiumFirstProseOnPaper(const Element& subject) {
+  // A first standalone paragraph is enough. Extra streamed paragraphs,
+  // bylines and later sibling sections cannot change this decision.
+  const Element* child = ElementTraversal::FirstChild(subject);
+  for (unsigned i = 0; child && i < 8;
+       ++i, child = ElementTraversal::NextSibling(*child)) {
+    if (child->HasTagName(html_names::kPTag))
+      return true;
+    if (!SandiumAnonymousPaperWrapper(*child))
+      continue;
+    const Element* nested = ElementTraversal::FirstChild(*child);
+    for (unsigned j = 0; nested && j < 4;
+         ++j, nested = ElementTraversal::NextSibling(*nested)) {
+      if (nested->HasTagName(html_names::kPTag))
+        return true;
+    }
+  }
+  return false;
+}
+
+bool SandiumStableCoolReadingPaper(const Document& document,
+                                   const Element& subject,
+                                   const Color& color) {
+  const auto* body = document.body();
+  if (!body)
+    return false;
+
+  // An authored dark MAIN directly inside a matching flat DIV (or the
+  // inverse from the parent DIV's draw) is reading paper if the wrapper
+  // reaches BODY through transparent, unadorned wrappers. MAIN itself is
+  // evidence before its descendants arrive. Do not wait for an ARTICLE.
+  const Element* parent = subject.parentElement();
+  const Element* wrapper = nullptr;
+  if (SandiumMainPaper(subject) && parent &&
+      parent->HasTagName(html_names::kDivTag) &&
+      SandiumAnonymousPaperWrapper(*parent) &&
+      ElementTraversal::FirstChild(*parent) == &subject) {
+    const auto* parent_style = parent->GetComputedStyle();
+    if (parent_style && SandiumFlatPaperStyle(*parent_style) &&
+        SandiumSimilarCoolPaper(color, parent_style->VisitedDependentColorFast(
+                                           GetCSSPropertyBackgroundColor()))) {
+      wrapper = parent;
+    }
+  } else if (subject.HasTagName(html_names::kDivTag) &&
+             SandiumAnonymousPaperWrapper(subject)) {
+    const Element* child = ElementTraversal::FirstChild(subject);
+    if (child && SandiumMainPaper(*child) &&
+        !child->FastHasAttribute(html_names::kContenteditableAttr)) {
+      const auto* child_style = child->GetComputedStyle();
+      if (child_style && SandiumFlatPaperStyle(*child_style) &&
+          SandiumSimilarCoolPaper(color, child_style->VisitedDependentColorFast(
+                                             GetCSSPropertyBackgroundColor()))) {
+        wrapper = &subject;
+      }
+    }
+  }
+  if (wrapper) {
+    const Element* ancestor = wrapper->parentElement();
+    for (unsigned i = 0; ancestor && i < 6;
+         ++i, ancestor = ancestor->parentElement()) {
+      if (ancestor == body)
+        return true;
+      const auto* style = ancestor->GetComputedStyle();
+      if (!SandiumAnonymousPaperWrapper(*ancestor) || !style ||
+          !SandiumFlatPaperStyle(*style) ||
+          !style->VisitedDependentColorFast(GetCSSPropertyBackgroundColor())
+               .IsFullyTransparent()) {
+        break;
+      }
+    }
+  }
+
+  if (!SandiumAnonymousPaperWrapper(subject))
+    return false;
+  // A flat DIV or SECTION owned by an ARTICLE can be paper behind prose.
+  // Refuse to cross nav, figure, form, role-bearing, independently
+  // painted or otherwise decorated ownership boundaries.
+  for (unsigned i = 0; parent && parent != body && i < 8;
+       ++i, parent = parent->parentElement()) {
+    const auto* parent_style = parent->GetComputedStyle();
+    if (!parent_style || parent->IsInShadowTree() ||
+        parent->FastHasAttribute(html_names::kContenteditableAttr) ||
+        !SandiumFlatPaperStyle(*parent_style)) {
+      return false;
+    }
+    const Color background = parent_style->VisitedDependentColorFast(
+        GetCSSPropertyBackgroundColor());
+    if (!background.IsFullyTransparent() &&
+        !SandiumSimilarCoolPaper(color, background)) {
+      return false;
+    }
+    const auto& role = parent->FastGetAttribute(html_names::kRoleAttr);
+    if (parent->HasTagName(html_names::kArticleTag)) {
+      return (role.IsNull() || role.empty() || role == "article") &&
+             SandiumFirstProseOnPaper(subject);
+    }
+    if (!SandiumAnonymousPaperWrapper(*parent))
+      return false;
+  }
+  return false;
+}
+
 bool IsSandiumReadingPaper(const Document& document,
                           const ComputedStyle& style,
                           const Node* node,
@@ -72,7 +211,7 @@ bool IsSandiumReadingPaper(const Document& document,
                           const FillLayer& layer,
                           const PhysicalRect& rect) {
   if (!node || !IsA<HTMLElement>(node) ||
-      rect.Height() < LayoutUnit(320) || !color.IsOpaque() ||
+      !color.IsOpaque() ||
       (color.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
        color.GetColorSpace() != Color::ColorSpace::kSRGB)) {
     return false;
@@ -113,11 +252,19 @@ bool IsSandiumReadingPaper(const Document& document,
   if (!body || !view || view->GetLayoutSize().width() <= 0)
     return false;
   const LayoutUnit width(view->GetLayoutSize().width());
-  if (rect.Width() < width - width / 10 || rect.Width() > width + LayoutUnit(2))
+  if (rect.Width() > width + LayoutUnit(2))
     return false;
-  // The pre-paint reader gate has already proved a semantic article and
-  // substantive prose. Only the two corroborated, full-width authored
-  // paper wrappers may use this fallback. Colored controls never qualify.
+  // This earlier lane is paint-only and never hinges on height reaching a
+  // threshold as streaming content grows. Narrow cards still fail closed.
+  if (authored_dark && rect.Width() >= width - width / 8 &&
+      SandiumFlatPaperStyle(style) &&
+      SandiumStableCoolReadingPaper(document, element, color)) {
+    return true;
+  }
+  if (rect.Height() < LayoutUnit(320) || rect.Width() < width - width / 10)
+    return false;
+  // Preserve the previously supported semantic wrapper route. It is not
+  // needed by either of the structurally proven early cases above.
   if (authored_dark &&
       sandium_brand::IsConfirmedCoolPaperWrapper(document, element))
     return true;
@@ -214,6 +361,10 @@ def transform_reading_paper(source):
         raise ValueError("Sandium reading paper already staged")
     source = once(source, '#include <algorithm>\n',
                   '#include <algorithm>\n#include <cstdlib>\n')
+    traversal = '#include "third_party/blink/renderer/core/dom/element_traversal.h"\n'
+    if traversal not in source:
+        brand = '#include "third_party/blink/renderer/core/paint/sandium_brand_contrast.h"\n'
+        source = once(source, brand, traversal + brand)
     source = once(source, '#if BUILDFLAG(IS_ANDROID)\n' + HELPER_ANCHOR,
                   HELPER + '#if BUILDFLAG(IS_ANDROID)\n' + HELPER_ANCHOR)
     return once(source, BRANCH_ANCHOR,

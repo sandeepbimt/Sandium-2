@@ -689,6 +689,11 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   unsigned cluster_count = 0;
   HeapVector<Member<Element>, 7> roots;
   ReadingElements marked, named, plain;
+  // Direct prose can supplement a proven compact story only. Do not let it
+  // bootstrap ownership or enter the same-parent / merged-branch lanes.
+  constexpr unsigned kMaxDirectCompactProse = 8;
+  ReadingElements direct_compact_prose;
+  bool direct_compact_overflow = false;
   unsigned budget = 4096, post_title = 0, checks = 128;
   Element* title = nullptr;
   unsigned title_strength = 0;
@@ -704,6 +709,24 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   bool named_is_ambiguous = false;
   unsigned plain_chars = 0;
   Element* selected_root = nullptr;
+  Element* compact_root = nullptr;
+  // This is an explicitly identified compact editorial container, not
+  // body/main itself.
+  const auto is_compact_story = [](const Element& element) {
+    if (SandiumIsMain(element) ||
+        (!element.HasTagName(html_names::kDivTag) &&
+         !element.HasTagName(html_names::kSectionTag))) {
+      return false;
+    }
+    if (SandiumIsNamedProseBody(element))
+      return true;
+    if (!element.HasClass())
+      return false;
+    const auto& c = element.ClassNames();
+    return c.Contains(AtomicString("entry-content")) ||
+           c.Contains(AtomicString("articlebodycontent")) ||
+           c.Contains(AtomicString("article-body-content"));
+  };
   const bool reuters = Url().Host() == "www.reuters.com" ||
                        Url().Host() == "reuters.com";
   for (Node* n = body_element->firstChild(); n;) {
@@ -817,6 +840,8 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
         marked.clear();
         named.clear();
         plain.clear();
+        direct_compact_prose.clear();
+        direct_compact_overflow = false;
         marked_body = nullptr;
         marked_outer_body = nullptr;
         named_body = nullptr;
@@ -832,6 +857,17 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
       title_tied = false;
       article = p.article;
       if (!article) {
+        compact_root = nullptr;
+        if (title_strength >= 12) {
+          Element* ancestor = title->parentElement();
+          for (unsigned i = 0; ancestor && ancestor != body_element && i < 4;
+               ++i, ancestor = ancestor->parentElement()) {
+            if (is_compact_story(*ancestor)) {
+              compact_root = ancestor;
+              break;
+            }
+          }
+        }
         for (auto* a = e->parentElement(); a && a != body_element && roots.size() < 7;
              a = a->parentElement()) {
           roots.push_back(a);
@@ -912,9 +948,18 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
     }
     Element* owner = p.body ? p.body :
                               (p.article ? p.article : e->parentElement());
-    if (!shared || !owner ||
-        (owner == shared && !SandiumIsMain(*shared)))
+    if (!shared || !owner)
       continue;
+    if (owner == shared && !SandiumIsMain(*shared)) {
+      if (shared == compact_root && !div_prose && !p.body && !p.article &&
+          e->parentElement() == compact_root) {
+        if (direct_compact_prose.size() < kMaxDirectCompactProse)
+          direct_compact_prose.push_back(e);
+        else
+          direct_compact_overflow = true;
+      }
+      continue;
+    }
     bool inside = owner == shared;
     depth = 24;
     for (Element* a = owner->parentElement(); a && depth--; a = a->parentElement()) {
@@ -1033,36 +1078,8 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   ReadingElements compact;
   if (!selected && !article && !title_tied && title &&
       title_strength >= 12 && cluster_count >= 2) {
-    // This is an explicitly identified compact editorial container, not
-    // body/main itself. Every collected prose cluster must agree on it.
-    const auto is_compact_story = [](const Element& element) {
-      if (SandiumIsMain(element) ||
-          (!element.HasTagName(html_names::kDivTag) &&
-           !element.HasTagName(html_names::kSectionTag))) {
-        return false;
-      }
-      if (SandiumIsNamedProseBody(element))
-        return true;
-      if (!element.HasClass())
-        return false;
-      const auto& c = element.ClassNames();
-      return c.Contains(AtomicString("entry-content")) ||
-             c.Contains(AtomicString("articlebodycontent")) ||
-             c.Contains(AtomicString("article-body-content"));
-    };
-    // If the title is outside the named prose container, do not treat a
-    // generic surrounding wrapper as sufficient proof of ownership.
-    Element* compact_root = nullptr;
-    Element* ancestor = title->parentElement();
-    for (unsigned i = 0; ancestor && ancestor != body_element && i < 4;
-         ++i, ancestor = ancestor->parentElement()) {
-      if (is_compact_story(*ancestor)) {
-        compact_root = ancestor;
-        break;
-      }
-    }
     if (compact_root) {
-      bool unambiguous = true;
+      bool unambiguous = !direct_compact_overflow;
       unsigned paragraph_count = 0;
       unsigned total_chars = 0;
       for (unsigned i = 0; i < cluster_count; ++i) {
@@ -1071,12 +1088,13 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
         Element* owner = c.owner;
         unsigned steps = 0;
         while (owner && owner != compact_root && steps++ < 5) {
-          owner = owner->parentElement();
-          // An inner independently labeled story is not this story.
-          if (owner && owner != compact_root && is_compact_story(*owner)) {
+          // Check the starting owner too, not only its ancestors:
+          // an inner independently labeled story is not this story.
+          if (is_compact_story(*owner)) {
             owner = nullptr;
             break;
           }
+          owner = owner->parentElement();
         }
         if (owner != compact_root || c.paragraphs.empty() ||
             c.paragraphs.size() > 32u - paragraph_count) {
@@ -1090,6 +1108,13 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
         for (unsigned i = 0; i < cluster_count; ++i) {
           for (const auto& p : clusters[i].paragraphs)
             compact.push_back(p);
+        }
+        for (const auto& p : direct_compact_prose) {
+          if (p->parentElement() != compact_root)
+            continue;
+          if (compact.size() >= 32u)
+            return;
+          compact.push_back(p);
         }
         selected = &compact;
         selected_root = compact_root;

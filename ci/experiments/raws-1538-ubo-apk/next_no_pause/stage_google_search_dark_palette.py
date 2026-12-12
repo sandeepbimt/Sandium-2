@@ -26,6 +26,16 @@ MOBILE_RESIDUAL_CSS = r"""
   body.srp #rso .h7Tj7e > .iIXkZe.LrrQLb.URoidb {
     background-image:linear-gradient(to bottom, transparent, #121212 92%) !important;
   }
+  /* Mobile AI Overview: only the measured collapsed module with its expand
+     row. The upper edge remains transparent; ramp to the canvas sooner so
+     the blue-grey text/art underneath doesn't show as a separate strip. */
+  body.srp #rso .h7Tj7e >
+    #m-x-content.D5ad8b:has(.lACQkd > .zNsLfb.lsJXkf > [role="button"].Jzkafd) >
+    .iIXkZe.LrrQLb.URoidb {
+    background-image:linear-gradient(to bottom,
+        rgba(18,18,18,0) 0%, rgba(18,18,18,.62) 32%,
+        rgba(18,18,18,.89) 56%, #121212 80%) !important;
+  }
   body.srp #rso .h7Tj7e .lACQkd > .zNsLfb.lsJXkf {
     background-color:transparent !important;
   }
@@ -107,12 +117,46 @@ MOBILE_RESIDUAL_CSS = r"""
   }
 """
 
+FINANCE_CANVAS_STAGE = r'''  const bool finance_canvas =
+      (host == "www.google.com" || host == "google.com") &&
+      (path == "/finance" || path == "/finance/") && product;
+  if (finance_canvas != sandium_google_finance_sheet_active_) {
+    const AtomicString finance_key("sandium-google-finance-canvas-v1");
+    sandium_google_finance_sheet_active_ = finance_canvas;
+    if (finance_canvas) {
+      static constexpr char kFinanceRules[] = R"SANDIUM_FINANCE(
+@media screen and (forced-colors: none) {
+  /* The measured Finance landing body, not market widgets/charts. */
+  html, body { background-color:#121212 !important; }
+}
+)SANDIUM_FINANCE";
+      auto* finance_contents = MakeGarbageCollected<StyleSheetContents>(
+          MakeGarbageCollected<CSSParserContext>(document));
+      finance_contents->ParseString(String::FromUtf8(std::string_view(
+          kFinanceRules, sizeof(kFinanceRules) - 1)));
+      InjectSheet(finance_key, finance_contents, WebCssOrigin::kUser);
+    } else {
+      RemoveInjectedSheet(finance_key, WebCssOrigin::kUser);
+    }
+  }
+'''
+
 def transform(path, source):
     for old, new in EDITS[path]:
         if new in source or source.count(old) != 1:
             raise ValueError("Google Search stage anchor mismatch in " + path + ": " + repr(old))
         source = source.replace(old, new, 1)
+    if path == "third_party/blink/renderer/core/css/style_engine.h":
+        anchor = "  bool sandium_google_product_sheet_active_ = false;\n"
+        if source.count(anchor) != 1 or "sandium_google_finance_sheet_active_" in source:
+            raise ValueError("Google Finance stylesheet state anchor mismatch")
+        source = source.replace(
+            anchor, anchor + "  bool sandium_google_finance_sheet_active_ = false;\n", 1)
     if path == "third_party/blink/renderer/core/css/style_engine.cc":
+        anchor = "  const bool home = !product_subdomain &&\n"
+        if source.count(anchor) != 1 or "sandium-google-finance-canvas-v1" in source:
+            raise ValueError("Google Finance canvas stylesheet insertion anchor mismatch")
+        source = source.replace(anchor, FINANCE_CANVAS_STAGE + anchor, 1)
         home_anchor = '}\n)SANDIUM_HOME";'
         if source.count(home_anchor) != 1:
             raise ValueError("Google homepage stylesheet anchor drift")
