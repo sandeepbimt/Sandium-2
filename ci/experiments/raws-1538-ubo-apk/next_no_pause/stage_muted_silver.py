@@ -95,12 +95,12 @@ bool IsSandiumReadingPaper(const Document& document,
   const bool semantic_article =
       element.HasTagName(html_names::kArticleTag) &&
       (role.IsNull() || role == "article");
-  if ((!semantic_main && !explicit_main && !semantic_article) ||
-      element.IsInShadowTree() ||
+  if (element.IsInShadowTree() ||
       element.FastHasAttribute(html_names::kContenteditableAttr) ||
       style.SandiumManualColorOverride() ||
       layer.GetType() != EFillLayerType::kBackground || layer.Next() ||
-      layer.GetImage() || layer.Clip() != EFillBox::kBorder ||
+      layer.GetImage() || style.HasBackgroundImage() ||
+      layer.Clip() != EFillBox::kBorder ||
       style.HasBorderRadius() || style.BorderShape() ||
       style.HasCurrentBackgroundColorAnimation() || style.HasTransform() ||
       style.HasNonInitialOpacity() || style.HasBlendMode() ||
@@ -114,6 +114,14 @@ bool IsSandiumReadingPaper(const Document& document,
     return false;
   const LayoutUnit width(view->GetLayoutSize().width());
   if (rect.Width() < width - width / 10 || rect.Width() > width + LayoutUnit(2))
+    return false;
+  // The pre-paint reader gate has already proved a semantic article and
+  // substantive prose. Only the two corroborated, full-width authored
+  // paper wrappers may use this fallback. Colored controls never qualify.
+  if (authored_dark &&
+      sandium_brand::IsConfirmedCoolPaperWrapper(document, element))
+    return true;
+  if (!semantic_main && !explicit_main && !semantic_article)
     return false;
   // The main surface can sit inside a transparent layout wrapper. A second
   // colored, layered or manually overridden panel is not document paper.

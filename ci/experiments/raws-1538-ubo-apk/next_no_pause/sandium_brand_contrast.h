@@ -80,6 +80,48 @@ inline bool IsHeader(const Element& e) {
          e.FastGetAttribute(html_names::kRoleAttr) == AtomicString("banner");
 }
 
+// A language/section homepage can host a genuine separate wordmark.
+// Do not reclassify search links, arbitrary paths or cross-origin anchors.
+inline bool IsSectionHomeMastheadLink(const Element& link) {
+  const auto target = link.GetDocument().CompleteURL(
+      link.FastGetAttribute(html_names::kHrefAttr));
+  if (!target.IsValid() ||
+      (!target.ProtocolIs("https") && !target.ProtocolIs("http")) ||
+      !target.User().empty() || !target.Pass().empty() ||
+      !target.QueryWithLeadingQuestionMark().empty() ||
+      target.HasFragmentIdentifier()) {
+    return false;
+  }
+  auto section = target.GetPath();
+  auto path = link.GetDocument().Url().GetPath();
+  if (!section.starts_with(static_cast<UChar>('/')) ||
+      !path.starts_with(static_cast<UChar>('/')))
+    return false;
+  section = section.substr(1);
+  path = path.substr(1);
+  if (section.ends_with(static_cast<UChar>('/')))
+    section = section.substr(0, section.length() - 1);
+  const auto slash = path.find(static_cast<UChar>('/'));
+  if (section.length() < 2 || section.length() > 20 ||
+      slash != section.length() || path.substr(0, slash) != section ||
+      path.length() <= slash + 1) {
+    return false;
+  }
+  const auto is_safe_segment = [](auto chars) {
+    for (const auto c : chars) {
+      if (!(c >= 'a' && c <= 'z') && c != '-')
+        return false;
+    }
+    return true;
+  };
+  if (!(section.Is8Bit() ? is_safe_segment(section.Span8())
+                          : is_safe_segment(section.Span16()))) {
+    return false;
+  }
+  return SecurityOrigin::Create(target)->IsSameOriginWith(
+      SecurityOrigin::Create(link.GetDocument().Url()).get());
+}
+
 inline bool IsLogoMarker(const AtomicString& value) {
   return value.length() <= 256 &&
          (value == AtomicString("logo") || value == AtomicString("wordmark") ||
@@ -209,6 +251,60 @@ inline bool HasSafeBackdrop(const Element& subject,
   return false;
 }
 
+inline bool IsCoolReadingPaperColor(const Color& color) {
+  if (!color.IsOpaque() ||
+      (color.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
+       color.GetColorSpace() != Color::ColorSpace::kSRGB)) {
+    return false;
+  }
+  const int r = color.Red(), g = color.Green(), b = color.Blue();
+  return r <= 28 && g <= 38 && b <= 64 && b >= g + 10 && b >= r + 14;
+}
+
+inline bool IsConfirmedCoolPaperWrapper(const Document& document,
+                                         const Element& subject) {
+  const Element* article = document.SandiumReadingPaperRoot();
+  if (!article || article->IsInShadowTree())
+    return false;
+  const Element* first = nullptr;
+  Color inner;
+  const Element* owner = article->parentElement();
+  for (unsigned i = 0; owner && i < 6; owner = owner->parentElement(), ++i) {
+    if (owner->HasTagName(html_names::kBodyTag))
+      break;
+    const auto* style = owner->GetComputedStyle();
+    if (!style || owner->IsInShadowTree() ||
+        owner->FastHasAttribute(html_names::kContenteditableAttr) ||
+        style->SandiumManualColorOverride() || style->HasBackgroundImage() ||
+        style->HasNonInitialOpacity() || style->HasTransform() ||
+        style->HasBlendMode() || style->HasFilter() ||
+        style->HasBackdropFilter() || style->HasMask() || style->HasClipPath() ||
+        style->HasBorderRadius() || style->HasCurrentBackgroundColorAnimation()) {
+      return false;
+    }
+    const auto color =
+        style->VisitedDependentColorFast(GetCSSPropertyBackgroundColor());
+    if (color.IsFullyTransparent())
+      continue;
+    if (!IsCoolReadingPaperColor(color) ||
+        !(owner->HasTagName(html_names::kDivTag) ||
+          owner->HasTagName(html_names::kMainTag))) {
+      return false;
+    }
+    if (!first) {
+      first = owner;
+      inner = color;
+      continue;
+    }
+    const auto delta = [](int a, int b) { return a >= b ? a - b : b - a; };
+    return (&subject == first || &subject == owner) &&
+           delta(color.Red(), inner.Red()) <= 24 &&
+           delta(color.Green(), inner.Green()) <= 24 &&
+           delta(color.Blue(), inner.Blue()) <= 24;
+  }
+  return false;
+}
+
 inline bool EligibleImageAsset(Image& image, Image* cached_source = nullptr) {
   if (image.width() <= 0 || image.height() <= 0 ||
       image.width() > 1800 || image.height() > 360 || image.MaybeAnimated()) {
@@ -249,8 +345,10 @@ inline bool IsImageMasthead(const Element& e) {
       (src.length() <= 512 &&
        (src.ContainsIgnoringAsciiCase("logo") ||
         src.ContainsIgnoringAsciiCase("wordmark")));
+  const bool direct_artwork_evidence = logo || IsLogoClass(e);
   const Element* link = nullptr;
   bool masthead = false;
+  bool semantic_banner = false;
   unsigned depth = 0;
   for (const Element* p = &e; p && depth < 8; p = p->parentElement(), ++depth) {
     if (IsReadingOrFooterBoundary(*p))
@@ -275,6 +373,7 @@ inline bool IsImageMasthead(const Element& e) {
                    !s->Top().IsAuto();
       }
     }
+    semantic_banner |= IsHeader(*p);
     // A "header-logo" wrapper is artwork evidence, not independent
     // placement evidence. Article/hero photos must not qualify from that
     // one token on its own.
@@ -285,8 +384,10 @@ inline bool IsImageMasthead(const Element& e) {
                  (!logo_marker && IsMastheadContainer(*p));
     }
   }
-  return link && logo && masthead && IsHomeLink(*link) &&
-         !HasAuthoredDarkPicture(e);
+  return link && logo && masthead && !HasAuthoredDarkPicture(e) &&
+         (IsHomeLink(*link) ||
+          (semantic_banner && direct_artwork_evidence &&
+           IsSectionHomeMastheadLink(*link)));
 }
 
 inline bool IsCssMasthead(const Element& e) {

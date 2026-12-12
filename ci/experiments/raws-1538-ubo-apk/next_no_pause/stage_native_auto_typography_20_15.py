@@ -204,8 +204,51 @@ bool SandiumHasSpecificArticlePath(const KURL& url) {
     path = path.substr(0, path.length() - 1);
   const auto slash = path.rfind(static_cast<UChar>('/'));
   const auto tail = slash == StringView::npos ? path : path.substr(slash + 1);
-  if (tail.length() < 28)
-    return false;
+  // A short CMS terminal ID is only a shape hint. Require a long
+  // descriptive parent slug; neither a section URL nor the ID itself
+  // supplies headline authority.
+  if (tail.length() < 28) {
+    if (tail.length() < 8 || slash == StringView::npos || !slash)
+      return false;
+    const auto is_short_id = [](auto chars) {
+      unsigned label = 0, digits = 0;
+      bool separator_seen = false;
+      for (const auto c : chars) {
+        if (!separator_seen && c >= 'a' && c <= 'z') {
+          if (++label > 14)
+            return false;
+        } else if (!separator_seen && label && (c == '-' || c == '_')) {
+          separator_seen = true;
+        } else if (separator_seen && c >= '0' && c <= '9') {
+          if (++digits > 14)
+            return false;
+        } else {
+          return false;
+        }
+      }
+      return separator_seen && digits >= 6;
+    };
+    if (!(tail.Is8Bit() ? is_short_id(tail.Span8())
+                        : is_short_id(tail.Span16()))) {
+      return false;
+    }
+    auto parent = path.substr(0, slash);
+    const auto parent_slash = parent.rfind(static_cast<UChar>('/'));
+    if (parent_slash != StringView::npos)
+      parent = parent.substr(parent_slash + 1);
+    if (parent.length() < 28)
+      return false;
+    const auto descriptive = [](auto chars) {
+      unsigned separators = 0;
+      for (const auto c : chars) {
+        if ((c == '-' || c == '_') && ++separators >= 5)
+          return true;
+      }
+      return false;
+    };
+    return parent.Is8Bit() ? descriptive(parent.Span8())
+                           : descriptive(parent.Span16());
+  }
   const auto matches = [](auto chars) {
     unsigned separators = 0, digits = 0;
     for (const auto c : chars) {
@@ -663,12 +706,34 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   Element* selected_root = nullptr;
   const bool reuters = Url().Host() == "www.reuters.com" ||
                        Url().Host() == "reuters.com";
-  for (Node* n = body_element->firstChild(); n; n = NodeTraversal::Next(*n, body_element)) {
+  for (Node* n = body_element->firstChild(); n;) {
     if (!budget--)
       return;
+    auto* e = DynamicTo<Element>(n);
+    // The path check below already excludes every descendant of these
+    // subtrees. Skip them at their root instead of spending the editorial
+    // budget on menus, widgets, video and hidden panels.
+    const bool skip_subtree = e &&
+        (e->HasTagName(html_names::kScriptTag) ||
+         e->HasTagName(html_names::kStyleTag) ||
+         e->HasTagName(html_names::kNavTag) ||
+         e->HasTagName(html_names::kAsideTag) ||
+         e->HasTagName(html_names::kFooterTag) ||
+         e->HasTagName(html_names::kFormTag) ||
+         e->HasTagName(html_names::kButtonTag) ||
+         e->HasTagName(html_names::kFigureTag) ||
+         e->HasTagName(html_names::kTableTag) ||
+         e->HasTagName(html_names::kVideoTag) ||
+         e->HasTagName(html_names::kAudioTag) ||
+         e->FastHasAttribute(html_names::kHiddenAttr) ||
+         e->FastHasAttribute(html_names::kInertAttr) ||
+         e->FastGetAttribute(html_names::kAriaHiddenAttr) == "true");
+    n = skip_subtree ? NodeTraversal::NextSkippingChildren(*n, body_element)
+                     : NodeTraversal::Next(*n, body_element);
+    if (skip_subtree)
+      continue;
     if (title && post_title <= kMaxRootSpan)
       ++post_title;
-    auto* e = DynamicTo<Element>(n);
     if (!e)
       continue;
     const bool heading =
@@ -723,7 +788,10 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
           }
         } else if (has_document_title &&
                    (p.article || SandiumIsDeclaredArticleHeading(*e)) &&
-                   SandiumReadingTitleMatches(candidate, page_title)) {
+                   (SandiumReadingTitleMatches(candidate, page_title) ||
+                    (p.article && SandiumFormattedHeadlineMatches(
+                                      candidate, page_title, publisher,
+                                      /*in_an_article=*/true)))) {
           strength = 1;
         }
       }
@@ -962,6 +1030,13 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   }
   if (!title || title_tied || !selected || !selected_root)
     return;
+  // Share the proven editorial owner with the optional paint fallback,
+  // even if its targets are already styled and typography must not reflow
+  // them. The fallback reads the same bounded detection, not a second scan.
+  if (article && selected_root == article && selected->size() >= 3) {
+    sandium_reading_paper_root_ = article;
+    sandium_reading_paper_parent_ = article->parentElement();
+  }
   // A masthead may have painted without article content. Still decline any
   // article if even one target already has style or layout.
   sandium_typography_decided_ = true;
@@ -1002,6 +1077,14 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   }
   for (Element* e : *selected)
     sandium_typography_prose_parents_.insert(e, e->parentElement());
+}
+
+const Element* Document::SandiumReadingPaperRoot() const {
+  const auto* root = sandium_reading_paper_root_.Get();
+  return root && root->isConnected() &&
+                 root->parentElement() == sandium_reading_paper_parent_.Get()
+             ? root
+             : nullptr;
 }
 
 unsigned Document::SandiumTypographyPixels(Element& element) {
@@ -1108,11 +1191,11 @@ PLAN={
  ('  DocumentParserTiming::From(*this).MarkParserStop();',
   '  DocumentParserTiming::From(*this).MarkParserStop();\n  MaybeSetSandiumTypographyBeforeFirstStyle();'),
  ('void Document::Trace(Visitor* visitor) const {',
-  'void Document::Trace(Visitor* visitor) const {\n  visitor->Trace(sandium_typography_title_);\n  visitor->Trace(sandium_typography_title_parent_);\n  visitor->Trace(sandium_typography_root_);\n  visitor->Trace(sandium_typography_root_parent_);\n  visitor->Trace(sandium_typography_late_body_);\n  visitor->Trace(sandium_typography_late_body_parent_);\n  visitor->Trace(sandium_typography_late_prose_parent_);\n  visitor->Trace(sandium_typography_prose_parents_);'),
+  'void Document::Trace(Visitor* visitor) const {\n  visitor->Trace(sandium_typography_title_);\n  visitor->Trace(sandium_typography_title_parent_);\n  visitor->Trace(sandium_reading_paper_root_);\n  visitor->Trace(sandium_reading_paper_parent_);\n  visitor->Trace(sandium_typography_root_);\n  visitor->Trace(sandium_typography_root_parent_);\n  visitor->Trace(sandium_typography_late_body_);\n  visitor->Trace(sandium_typography_late_body_parent_);\n  visitor->Trace(sandium_typography_late_prose_parent_);\n  visitor->Trace(sandium_typography_prose_parents_);'),
  ],
  H:[
- ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&);'),
- ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  WeakMember<Element> sandium_typography_late_body_;\n  WeakMember<Element> sandium_typography_late_body_parent_;\n  WeakMember<Element> sandium_typography_late_prose_parent_;\n  unsigned sandium_typography_late_budget_ = 0;\n  unsigned sandium_typography_live_probes_ = 128;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
+ ('  void MarkFirstPaint();','  void MarkFirstPaint();\n  unsigned SandiumTypographyPixels(Element&);\n  const Element* SandiumReadingPaperRoot() const;'),
+ ('  WeakMember<Element> css_target_;','  WeakMember<Element> css_target_;\n  void MaybeSetSandiumTypographyBeforeFirstStyle();\n  bool sandium_typography_decided_ = false;\n  unsigned sandium_typography_attempts_ = 0;\n  uint64_t sandium_typography_last_dom_version_ = 0;\n  bool sandium_typography_selected_div_prose_ = false;\n  WeakMember<Element> sandium_typography_title_;\n  WeakMember<Element> sandium_typography_title_parent_;\n  WeakMember<Element> sandium_reading_paper_root_;\n  WeakMember<Element> sandium_reading_paper_parent_;\n  WeakMember<Element> sandium_typography_root_;\n  WeakMember<Element> sandium_typography_root_parent_;\n  WeakMember<Element> sandium_typography_late_body_;\n  WeakMember<Element> sandium_typography_late_body_parent_;\n  WeakMember<Element> sandium_typography_late_prose_parent_;\n  unsigned sandium_typography_late_budget_ = 0;\n  unsigned sandium_typography_live_probes_ = 128;\n  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_typography_prose_parents_;'),
  ],
  S:[
  ('DISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,', DECL+'\nDISABLE_CFI_PERF\nvoid StyleResolver::MatchAllRules(StyleResolverState& state,'),

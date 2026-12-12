@@ -9,16 +9,25 @@ PRE = {
     HEADER: "9f700fe8207e2b911614fb66f336742595fb57549288ea63c3264ec959089c8a",
     SOURCE: "d871742101235ae297caaacaf9517250657f0ae77397002c113b5536cc593fc8",
 }
-POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': '9ccd2dd379e7fc734a5780b7bf7e4b467d6ec90cd01dd866637aee009e2a6996'}
+POST = {'cc/paint/color_filter.h': '687523fada2859368f7b9bb013e718dc0108fc52c53d0e88bc5b3b91148cbb17', 'cc/paint/color_filter.cc': 'f0cfc4feda4cfb5362f747b35d85d2eff3cbaf625c34a35f844aaf7431699d4b'}
 SHADER = r'''half4 main(half4 inColor) {
   if (inColor.a <= 0.0) return inColor;
   half3 rgb = inColor.rgb / inColor.a;
   half bright = max(max(rgb.r, rgb.g), rgb.b);
   half dark = min(min(rgb.r, rgb.g), rgb.b);
   half y = dot(rgb, half3(0.2126, 0.7152, 0.0722));
-  if ((bright - dark) * (255.0 / 12.0) > 0.5 || y > 56.0 / 255.0)
-    return inColor;
-  return half4(half3(222.0 / 255.0) * inColor.a, inColor.a);
+  if ((bright - dark) * (255.0 / 12.0) <= 0.5 && y <= 56.0 / 255.0)
+    return half4(half3(222.0 / 255.0) * inColor.a, inColor.a);
+  // This filter is invoked only for already-qualified masthead artwork.
+  // Lift low-luminance blue ink without converting it to gray; other hues
+  // and bright, saturated tiles pass through unchanged.
+  if (rgb.r <= 36.0 / 255.0 && rgb.g <= 86.0 / 255.0 &&
+      rgb.b <= 136.0 / 255.0 && rgb.b >= rgb.g + 14.0 / 255.0 &&
+      rgb.g >= rgb.r + 7.0 / 255.0 && y <= 66.0 / 255.0) {
+    return half4((rgb * 0.43 + half3(143.0 / 255.0)) * inColor.a,
+                 inColor.a);
+  }
+  return inColor;
 }'''
 
 def once(source, old, new):
