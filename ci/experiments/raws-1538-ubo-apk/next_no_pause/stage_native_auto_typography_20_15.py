@@ -1028,6 +1028,74 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
       }
     }
   }
+  // Reuse the bounded paragraph scan. Do not load a reader engine, rescan
+  // the document, or promote an already selected result to a wider owner.
+  ReadingElements compact;
+  if (!selected && !article && !title_tied && title &&
+      title_strength >= 12 && cluster_count >= 2) {
+    // This is an explicitly identified compact editorial container, not
+    // body/main itself. Every collected prose cluster must agree on it.
+    const auto is_compact_story = [](const Element& element) {
+      if (SandiumIsMain(element) ||
+          (!element.HasTagName(html_names::kDivTag) &&
+           !element.HasTagName(html_names::kSectionTag))) {
+        return false;
+      }
+      if (SandiumIsNamedProseBody(element))
+        return true;
+      if (!element.HasClass())
+        return false;
+      const auto& c = element.ClassNames();
+      return c.Contains(AtomicString("entry-content")) ||
+             c.Contains(AtomicString("articlebodycontent")) ||
+             c.Contains(AtomicString("article-body-content"));
+    };
+    // If the title is outside the named prose container, do not treat a
+    // generic surrounding wrapper as sufficient proof of ownership.
+    Element* compact_root = nullptr;
+    Element* ancestor = title->parentElement();
+    for (unsigned i = 0; ancestor && ancestor != body_element && i < 4;
+         ++i, ancestor = ancestor->parentElement()) {
+      if (is_compact_story(*ancestor)) {
+        compact_root = ancestor;
+        break;
+      }
+    }
+    if (compact_root) {
+      bool unambiguous = true;
+      unsigned paragraph_count = 0;
+      unsigned total_chars = 0;
+      for (unsigned i = 0; i < cluster_count; ++i) {
+        const auto& c = clusters[i];
+        // Validate the entire group using its already-proven owner.
+        Element* owner = c.owner;
+        unsigned steps = 0;
+        while (owner && owner != compact_root && steps++ < 5) {
+          owner = owner->parentElement();
+          // An inner independently labeled story is not this story.
+          if (owner && owner != compact_root && is_compact_story(*owner)) {
+            owner = nullptr;
+            break;
+          }
+        }
+        if (owner != compact_root || c.paragraphs.empty() ||
+            c.paragraphs.size() > 32u - paragraph_count) {
+          unambiguous = false;
+          break;
+        }
+        paragraph_count += static_cast<unsigned>(c.paragraphs.size());
+        total_chars += c.chars;
+      }
+      if (unambiguous && paragraph_count >= 3 && total_chars >= 320) {
+        for (unsigned i = 0; i < cluster_count; ++i) {
+          for (const auto& p : clusters[i].paragraphs)
+            compact.push_back(p);
+        }
+        selected = &compact;
+        selected_root = compact_root;
+      }
+    }
+  }
   if (!title || title_tied || !selected || !selected_root)
     return;
   // Share the proven editorial owner with the optional paint fallback,
