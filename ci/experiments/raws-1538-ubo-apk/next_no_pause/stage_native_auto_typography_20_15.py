@@ -1079,7 +1079,7 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
   if (!selected && !article && !title_tied && title &&
       title_strength >= 12 && cluster_count >= 2) {
     if (compact_root) {
-      bool unambiguous = !direct_compact_overflow;
+      bool unambiguous = true;
       unsigned paragraph_count = 0;
       unsigned total_chars = 0;
       for (unsigned i = 0; i < cluster_count; ++i) {
@@ -1109,12 +1109,15 @@ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
           for (const auto& p : clusters[i].paragraphs)
             compact.push_back(p);
         }
-        for (const auto& p : direct_compact_prose) {
-          if (p->parentElement() != compact_root)
-            continue;
-          if (compact.size() >= 32u)
-            return;
-          compact.push_back(p);
+        // Optional direct children must not veto proven wrapped prose.
+        // If the supplemental group is oversized, keep the independently
+        // proven wrapped-only result rather than styling a partial group.
+        if (!direct_compact_overflow &&
+            direct_compact_prose.size() <= 32u - paragraph_count) {
+          for (const auto& p : direct_compact_prose) {
+            if (p->parentElement() == compact_root)
+              compact.push_back(p);
+          }
         }
         selected = &compact;
         selected_root = compact_root;
