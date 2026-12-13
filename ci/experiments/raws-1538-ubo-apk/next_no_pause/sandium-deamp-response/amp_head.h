@@ -93,7 +93,12 @@ inline Scan ScanHead(std::string_view input) {
         value = input.substr(start, i-start);
         if (quote) ++i;
       }
-      if ((Is(key, "amp") || key == "⚡") && (value.empty() || Is(value,"true"))) ++amp;
+      // Publishers may serialize the boolean attribute with its own name.
+      if ((Is(key, "amp") || key == "⚡") &&
+          (value.empty() || Is(value, "true") ||
+           (Is(key, "amp") && value == "amp"))) {
+        ++amp;
+      }
       if (Is(key,"rel")) { ++rel_count; rel = value; }
       if (Is(key,"href")) { ++href_count; href = value; }
     }

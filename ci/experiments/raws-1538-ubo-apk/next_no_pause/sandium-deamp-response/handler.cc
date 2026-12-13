@@ -9,7 +9,9 @@
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/trace_event/trace_event.h"
 #include "chrome/browser/sandium_deamp/amp_head.h"
+#include "chrome/browser/sandium_deamp/pending_url.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/page_navigator.h"
@@ -45,9 +47,18 @@ bool Handler::ShouldProcess(const GURL& url, network::mojom::URLResponseHead* he
     return false;
   auto* pending = contents->GetController().GetPendingEntry();
   if (!pending || pending->IsViewSourceMode() ||
-      !(pending->GetURL().EqualsIgnoringRef(url) ||
-        pending->GetURL().EqualsIgnoringRef(request_.url)))
+      !MatchesPendingNavigation(pending->GetURL(), request_.url, url,
+                                request_.navigation_redirect_chain)) {
+    TRACE_EVENT_INSTANT("navigation", "SandiumDeAmp.PendingEntryRejected",
+                        "has_entry", !!pending,
+                        "redirect_count", request_.navigation_redirect_chain.size());
     return false;
+  }
+  if (!pending->GetURL().EqualsIgnoringRef(url) &&
+      !pending->GetURL().EqualsIgnoringRef(request_.url)) {
+    TRACE_EVENT_INSTANT("navigation", "SandiumDeAmp.PendingEntryFromRedirectChain",
+                        "redirect_count", request_.navigation_redirect_chain.size());
+  }
   // Any canonical redirect we initiate carries this transition; do not chain it.
   if ((pending->GetTransitionType() & ui::PAGE_TRANSITION_CLIENT_REDIRECT) != 0)
     return false;
@@ -89,9 +100,11 @@ Handler::Action Handler::OnBodyUpdated(const std::string& body, bool complete) {
   auto& controller = contents->GetController();
   auto* pending = controller.GetPendingEntry();
   if (!pending || pending->GetUniqueID() != pending_entry_id_ ||
-      !(pending->GetURL().EqualsIgnoringRef(response_url_) ||
-        pending->GetURL().EqualsIgnoringRef(request_.url)))
+      !MatchesPendingNavigation(pending->GetURL(), request_.url, response_url_,
+                                request_.navigation_redirect_chain)) {
+    TRACE_EVENT_INSTANT("navigation", "SandiumDeAmp.PendingEntryChanged");
     return Action::kComplete;
+  }
   const bool renderer = request_.request_initiator.has_value();
   content::OpenURLParams params(
       target, content::Referrer::SanitizeForRequest(target, pending->GetReferrer()),
@@ -117,6 +130,9 @@ Handler::Action Handler::OnBodyUpdated(const std::string& body, bool complete) {
               (committed ? committed->GetUniqueID() : 0) != committed_id) return;
           wc->OpenURL(params, /*navigation_handle_callback=*/{});
         }, contents->GetWeakPtr(), pending_entry_id_, current_id, enabled_, std::move(params)));
+  if (queued) {
+    TRACE_EVENT_INSTANT("navigation", "SandiumDeAmp.CanonicalQueued");
+  }
   return queued ? Action::kCancel : Action::kComplete;
 }
 bool Handler::IsTransformer() const { return false; }

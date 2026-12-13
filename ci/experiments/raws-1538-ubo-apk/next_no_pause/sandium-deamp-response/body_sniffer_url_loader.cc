@@ -14,6 +14,7 @@
 #include "base/functional/bind.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
+#include "base/trace_event/trace_event.h"
 #include "chrome/browser/sandium_deamp/body_sniffer_throttle.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "net/url_request/redirect_info.h"
@@ -301,6 +302,8 @@ void BodySnifferURLLoader::FinishBoundedSniff() {
   if (state_ != State::kSniffing) {
     return;
   }
+  TRACE_EVENT_INSTANT("navigation", "SandiumDeAmp.SniffDeadlineOrEmptyPipe",
+                      "buffered_bytes", buffered_body_.size());
   auto& handlers = std::get<BodyHandlersPtr>(handler_);
   for (auto& handler : handlers) {
     DCHECK(!handler->IsTransformer());
