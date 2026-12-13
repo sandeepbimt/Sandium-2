@@ -13,8 +13,8 @@ PAYLOAD = {
     "body_sniffer_throttle.h": "e7f86461b5a5780c54d718173b86d0621fed769b356de715a16f9f2fd616b11c",
     "body_sniffer_url_loader.cc": "5b0ae9412881b6b86ce95e705bde9133c4b2de037ec15b5458dc439a3f0cc540",
     "body_sniffer_url_loader.h": "aed5586b6db4c3f2f2883de4c7b4349879111a4a6d2e433a3788ba2520a78ed0",
-    "handler.cc": "5b99a19201a032073cd9c4c360d7982b08eeac38f37d91dfc75510fa4d46f307",
-    "handler.h": "d8f0c18fc797eb9b4247d9f9dfd00fc210a4f97a1fb6cd5a1a0817e905dd420d",
+    "handler.cc": "e9fa9ca614b00ef9afdfd6fa5e4c1a005c01cb5b4d90d19f164fc7af5ec924d4",
+    "handler.h": "fffd19e6b25881a7307216e03f5a74dcce8c8b9e7f2558d5cdfc544204c60b89",
 }
 HOOK = r'''
 #if BUILDFLAG(IS_ANDROID)

@@ -16,7 +16,7 @@ class Handler final : public sandium_body_sniffer::BodyHandler {
   void OnBeforeSending() override {}
   void OnComplete() override {}
   Action OnBodyUpdated(const std::string&, bool) override;
-  bool IsTransformer() const override { return false; }
+  bool IsTransformer() const override;
   void Transform(std::string, base::OnceCallback<void(std::string)>) override;
   void UpdateResponseHead(network::mojom::URLResponseHead*) override {}
 

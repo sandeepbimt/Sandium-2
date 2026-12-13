@@ -119,6 +119,7 @@ Handler::Action Handler::OnBodyUpdated(const std::string& body, bool complete) {
         }, contents->GetWeakPtr(), pending_entry_id_, current_id, enabled_, std::move(params)));
   return queued ? Action::kCancel : Action::kComplete;
 }
+bool Handler::IsTransformer() const { return false; }
 void Handler::Transform(std::string, base::OnceCallback<void(std::string)>) {
   NOTREACHED();
 }
