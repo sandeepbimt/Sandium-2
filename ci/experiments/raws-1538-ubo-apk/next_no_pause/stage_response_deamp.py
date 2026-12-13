@@ -8,14 +8,15 @@ BUILD = Path("chrome/browser/BUILD.gn")
 PAYLOAD = {
     "LICENSE": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
     "README.md": "7ed5d773abcd7c4ad4fd386ec2dfc0ba46aa99dd3462c247f273fdc88666486e",
-    "amp_head.h": "fc245755101548ede25294cd0b687768a273328488d2539ee1704d89b35341a4",
+    "amp_head.h": "c20601bd2feeffd7ee759c6087ec166906518eb5e56992aa5c04afab90957199",
     "body_sniffer_throttle.cc": "7d5c6e9be1ce0c26e9c8c6ed64f69c62a1511f5893a72d6af369269188a1d832",
     "body_sniffer_throttle.h": "e7f86461b5a5780c54d718173b86d0621fed769b356de715a16f9f2fd616b11c",
     "body_sniffer_url_loader.cc": "f84bb2ef42dca913296fbd3078fb3ea8926c1efdc947a0fcce16191bd290919b",
     "body_sniffer_url_loader.h": "aed5586b6db4c3f2f2883de4c7b4349879111a4a6d2e433a3788ba2520a78ed0",
-    "handler.cc": "866504d88dc4a73bb8c241d7097c16b77ba431b137d7b7b554497521b383c6d7",
+    "handler.cc": "a93dc84957863ec81f16ebd9003394f8e3605cc9468cb6a1bfa129414444c939",
     "handler.h": "fffd19e6b25881a7307216e03f5a74dcce8c8b9e7f2558d5cdfc544204c60b89",
     "pending_url.h": "745680f3a341e3f3f528599f30772bf10f565e8743848ebcb3db4c6d051edf6e",
+    "publisher_origin.h": "31236f16513cbd1a6d9e0b557d61c279565ac11e2a0b48a6b008c289d28ed45f",
 }
 HOOK = r'''
 #if BUILDFLAG(IS_ANDROID)

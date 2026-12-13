@@ -28,6 +28,54 @@ inline bool Starts(std::string_view x, std::string_view y) {
   return Is(x.substr(0, y.size()), y);
 }
 
+enum class Boilerplate { kSkipped, kNeedMore, kReject };
+
+// Allow only the AMP fallback stylesheet, never scan a noscript subtree for
+// canonicals. Refuse other markup in this block rather than guess HTML parsing.
+inline Boilerplate SkipAmpBoilerplate(std::string_view input, size_t& i) {
+  constexpr std::string_view kStyle[] = {
+      "<style amp-boilerplate>", "<style amp-boilerplate=\"\">",
+      "<style amp-boilerplate=''>"};
+  constexpr size_t kBlockLimit = 4096;
+  const size_t start = i;
+  auto partial = [](std::string_view have, std::string_view expected) {
+    return have.size() < expected.size() &&
+           Is(have, expected.substr(0, have.size()));
+  };
+  auto skip_space = [&] {
+    while (i < input.size() && Space(input[i])) ++i;
+  };
+  skip_space();
+  bool opened = false;
+  for (auto tag : kStyle) {
+    if (Starts(input.substr(i), tag)) {
+      i += tag.size();
+      opened = true;
+      break;
+    }
+    if (partial(input.substr(i), tag)) return Boilerplate::kNeedMore;
+  }
+  if (!opened || i - start >= kBlockLimit) return Boilerplate::kReject;
+  size_t end = input.find('<', i);
+  if (end == input.npos) {
+    return input.size() - start < kBlockLimit ? Boilerplate::kNeedMore
+                                             : Boilerplate::kReject;
+  }
+  if (end - start >= kBlockLimit) return Boilerplate::kReject;
+  constexpr std::string_view kCloseStyle = "</style>";
+  constexpr std::string_view kCloseNoScript = "</noscript>";
+  i = end;
+  if (partial(input.substr(i), kCloseStyle)) return Boilerplate::kNeedMore;
+  if (!Starts(input.substr(i), kCloseStyle)) return Boilerplate::kReject;
+  i += kCloseStyle.size();
+  skip_space();
+  if (i - start >= kBlockLimit) return Boilerplate::kReject;
+  if (partial(input.substr(i), kCloseNoScript)) return Boilerplate::kNeedMore;
+  if (!Starts(input.substr(i), kCloseNoScript)) return Boilerplate::kReject;
+  i += kCloseNoScript.size();
+  return Boilerplate::kSkipped;
+}
+
 inline Scan ScanHead(std::string_view input) {
   input = input.substr(0, kAmpHeadLimit);
   Scan out;
@@ -40,6 +88,7 @@ inline Scan ScanHead(std::string_view input) {
     skip_space();
     if (i == input.size()) return out;
     if (input[i] != '<') return finish();
+    const size_t tag_start = i;
     if (input.substr(i).starts_with("<!--")) {
       size_t end = input.find("-->", i + 4);
       if (end == input.npos) return out;
@@ -62,7 +111,7 @@ inline Scan ScanHead(std::string_view input) {
     if (!html && !Is(tag, "html")) return finish();
     if (html && !head && !Is(tag, "head")) return finish();
     if (head && !(Is(tag,"meta") || Is(tag,"link") || Is(tag,"script") || Is(tag,"style") ||
-                  Is(tag,"title"))) return finish();
+                  Is(tag,"title") || Is(tag,"noscript"))) return finish();
     unsigned amp = 0, rel_count = 0, href_count = 0;
     std::string_view rel, href;
     for (;;) {
@@ -110,6 +159,13 @@ inline Scan ScanHead(std::string_view input) {
     } else if (Is(tag,"link") && Is(rel,"canonical")) {
       if (rel_count == 1 && href_count == 1 && !href.empty()) out.canonical = href;
       return finish();
+    } else if (Is(tag, "noscript")) {
+      if (!Is(input.substr(tag_start, i - tag_start), "<noscript>")) return finish();
+      switch (SkipAmpBoilerplate(input, i)) {
+        case Boilerplate::kSkipped: break;
+        case Boilerplate::kNeedMore: return out;
+        case Boilerplate::kReject: return finish();
+      }
     } else if (Is(tag,"script") || Is(tag,"style") || Is(tag,"title")) {
       for (;;) {
         i = input.find('<', i);

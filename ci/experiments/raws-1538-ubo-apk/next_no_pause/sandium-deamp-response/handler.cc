@@ -12,10 +12,12 @@
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/sandium_deamp/amp_head.h"
 #include "chrome/browser/sandium_deamp/pending_url.h"
+#include "chrome/browser/sandium_deamp/publisher_origin.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/render_frame_host.h"
+#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/http/http_response_headers.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "ui/base/page_transition_types.h"
@@ -26,6 +28,32 @@ namespace {
 bool EligibleUrl(const GURL& u) {
   return u.is_valid() && u.SchemeIs("https") && !u.has_username() &&
          !u.has_password() && !u.has_port();
+}
+bool SamePublisherForAmp(const GURL& source, const GURL& target) {
+  if (source.DeprecatedGetOriginAsURL().EqualsIgnoringRef(
+          target.DeprecatedGetOriginAsURL())) {
+    return true;
+  }
+  // The only cross-origin exception is a publisher's conventional AMP sibling
+  // to its standard www host. Never carry query data to a different origin.
+  if (!EligibleUrl(source) || !EligibleUrl(target) || source.has_query() ||
+      target.has_query() || !source.host().starts_with("amp.") ||
+      !target.host().starts_with("www.")) {
+    return false;
+  }
+  namespace psl = net::registry_controlled_domains;
+  const auto source_registry = psl::GetRegistry(
+      source, psl::EXCLUDE_UNKNOWN_REGISTRIES, psl::INCLUDE_PRIVATE_REGISTRIES);
+  const auto target_registry = psl::GetRegistry(
+      target, psl::EXCLUDE_UNKNOWN_REGISTRIES, psl::INCLUDE_PRIVATE_REGISTRIES);
+  if (!source_registry || source_registry->empty() || !target_registry ||
+      target_registry->empty()) {
+    return false;
+  }
+  return IsConventionalPublisherHop(
+      source, target,
+      psl::GetDomainAndRegistry(source, psl::INCLUDE_PRIVATE_REGISTRIES),
+      psl::GetDomainAndRegistry(target, psl::INCLUDE_PRIVATE_REGISTRIES));
 }
 bool AmpQuery(std::string_view s) {
   return s == "amp=1" || s == "amp=true" || s == "platform=amp" || s == "output=amp";
@@ -80,8 +108,7 @@ Handler::Action Handler::OnBodyUpdated(const std::string& body, bool complete) {
       }))
     return Action::kComplete;
   GURL target = response_url_.Resolve(href);
-  if (!EligibleUrl(target) || !target.DeprecatedGetOriginAsURL().EqualsIgnoringRef(
-                                   response_url_.DeprecatedGetOriginAsURL()) ||
+  if (!EligibleUrl(target) || !SamePublisherForAmp(response_url_, target) ||
       target.has_ref() || target.EqualsIgnoringRef(response_url_) ||
       target.EqualsIgnoringRef(request_.url) || target.EqualsIgnoringRef(request_.referrer) ||
       (std::ranges::find(request_.navigation_redirect_chain, target) != request_.navigation_redirect_chain.end()) ||
