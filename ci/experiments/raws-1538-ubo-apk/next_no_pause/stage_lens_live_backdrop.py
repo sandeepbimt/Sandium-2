@@ -10,8 +10,8 @@ REL = Path('chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlo
 ANCHOR = '    private final View.OnAttachStateChangeListener mHeaderLifetime ='
 OPEN = '        mContent.addOnAttachStateChangeListener(mHeaderLifetime);'
 CLASS = '''    // Owned by this presentation; the window is visual only, with no input or focus.
-    private @Nullable android.app.Dialog mBackdrop;
-    private @Nullable android.view.ViewTreeObserver mBackdropTree;
+    private @Nullable Dialog mBackdrop;
+    private @Nullable ViewTreeObserver mBackdropTree;
     private final Rect mBackdropVisible = new Rect();
     private final int[] mBackdropPosition = new int[2];
     private final Rect mBackdropBounds = new Rect();
@@ -27,7 +27,7 @@ CLASS = '''    // Owned by this presentation; the window is visual only, with no
                     view.removeOnAttachStateChangeListener(this);
                 }
             };
-    private final android.view.ViewTreeObserver.OnPreDrawListener mBackdropFrame = () -> {
+    private final ViewTreeObserver.OnPreDrawListener mBackdropFrame = () -> {
         updateSandiumBackdrop();
         return true;
     };
@@ -86,7 +86,7 @@ CLASS = '''    // Owned by this presentation; the window is visual only, with no
         try {
             var dialog = mBackdrop;
             if (dialog == null) {
-                dialog = new android.app.Dialog(
+                dialog = new Dialog(
                         activity, android.R.style.Theme_Translucent_NoTitleBar);
                 View inert = new View(activity);
                 inert.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -159,6 +159,10 @@ def once(source, anchor, replacement):
 
 
 def transform(source):
+    source = once(source, 'import android.app.Activity;\n',
+                  'import android.app.Activity;\nimport android.app.Dialog;\n')
+    source = once(source, 'import android.view.ViewGroup;\n',
+                  'import android.view.ViewGroup;\nimport android.view.ViewTreeObserver;\n')
     source = once(source, ANCHOR, CLASS + ANCHOR)
     # An independent visual lifetime preserves reverse motion and never owns dismissal.
     return once(source, OPEN, OPEN
