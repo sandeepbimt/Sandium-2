@@ -192,6 +192,9 @@ def stage(src):
 '''
     render = once(render, ANCHOR, ANCHOR + '\n' + hook.rstrip('\n'))
     render = once(render, CHROME_FEATURES, CHROME_FEATURES + '\n' + OWN_HEADER)
+    blink_frame = '#include "third_party/blink/public/web/web_local_frame.h"'
+    render = once(render, blink_frame, blink_frame + '\n'
+                  '#include "third_party/blink/public/web/web_script_source.h"')
     flags = once(flags, CHROME_FEATURES, CHROME_FEATURES + '\n' + OWN_HEADER)
     entries = '#include "chrome/browser/unexpire_flags_gen.inc"\n'
     flags = once(flags, entries, entries + '''#if BUILDFLAG(IS_ANDROID)
