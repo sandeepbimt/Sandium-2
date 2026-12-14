@@ -7,6 +7,7 @@ J = Path("content/public/android/java/src/org/chromium")
 C = Path("content/browser/web_contents")
 MED = O / "LocationBarMediator.java"
 CON = O / "suggestions/OmniboxSuggestionsContainer.java"
+AC = O / "suggestions/AutocompleteCoordinator.java"
 BIND = O / "suggestions/SuggestionListViewBinder.java"
 API = J / "content_public/browser/WebContents.java"
 IMPL = J / "content/browser/webcontents/WebContentsImpl.java"
@@ -28,6 +29,9 @@ CAPTURE = """    private int mSandiumBackdropGeneration;
     private void clearSandiumKeyboardBackdrop() {
         ++mSandiumBackdropGeneration;
         mSandiumBackdropUrl = null;
+        if (mAutocompleteCoordinator != null) {
+            mAutocompleteCoordinator.cancelSandiumBackdropDelivery();
+        }
         var container = mSandiumBackdropContainer;
         mSandiumBackdropContainer = null;
         if (container != null) container.setSandiumBackdrop(null);
@@ -59,16 +63,20 @@ CAPTURE = """    private int mSandiumBackdropGeneration;
         final int width = contentView.getWidth();
         final int height = contentView.getHeight();
         final int sampleHeight = Math.max(1, Math.min(160, Math.round(40f * height / width)));
-        org.chromium.base.Callback<@Nullable android.graphics.Bitmap> apply = bitmap -> {
+        org.chromium.base.Callback<@Nullable Bitmap> apply = bitmap -> {
             if (bitmap == null || !mUrlHasFocus || generation != mSandiumBackdropGeneration
                     || android.os.SystemClock.uptimeMillis() > deadline
                     || mLocationBarDataProvider.getTab() != tab || tab.isOffTheRecord()
                     || !url.equals(tab.getUrl()) || !canPreviewSandiumBackdrop(tab)
                     || mAutocompleteCoordinator == null) return;
-            var container = mAutocompleteCoordinator.getSuggestionsContainer();
-            if (container == null) return;
-            mSandiumBackdropContainer = container;
-            container.setSandiumBackdrop(bitmap);
+            mAutocompleteCoordinator.whenSuggestionsContainerReadyForSandiumBackdrop(container -> {
+                if (!mUrlHasFocus || generation != mSandiumBackdropGeneration
+                        || android.os.SystemClock.uptimeMillis() > deadline
+                        || mLocationBarDataProvider.getTab() != tab || tab.isOffTheRecord()
+                        || !url.equals(tab.getUrl()) || !canPreviewSandiumBackdrop(tab)) return;
+                mSandiumBackdropContainer = container;
+                container.setSandiumBackdrop(bitmap);
+            });
         };
         if (home) {
             // The New Tab Page is a native view, not part of the renderer surface.
@@ -93,11 +101,11 @@ CAPTURE = """    private int mSandiumBackdropGeneration;
 
 """
 
-VIEW = """    private @Nullable android.graphics.Bitmap mSandiumBackdrop;
+VIEW = """    private @Nullable Bitmap mSandiumBackdrop;
     private int mSandiumStockColor;
     private boolean mSandiumStockTransparent;
 
-    public void setSandiumBackdrop(@Nullable android.graphics.Bitmap bitmap) {
+    public void setSandiumBackdrop(@Nullable Bitmap bitmap) {
         mSandiumBackdrop = bitmap;
         updateSandiumBackdropPaint();
     }
@@ -146,7 +154,7 @@ VIEW = """    private @Nullable android.graphics.Bitmap mSandiumBackdrop;
                 invalidateSelf();
             }
             @Override public void setColorFilter(
-                    @Nullable android.graphics.ColorFilter filter) {
+                    @Nullable ColorFilter filter) {
                 mPaint.setColorFilter(filter);
                 invalidateSelf();
             }
@@ -160,7 +168,8 @@ VIEW = """    private @Nullable android.graphics.Bitmap mSandiumBackdrop;
 
 def transform(files):
     out = dict(files)
-    x = out[MED]
+    x = once(out[MED], "import android.graphics.Rect;",
+             "import android.graphics.Bitmap;\nimport android.graphics.Rect;")
     x = before(x, "    /*package */ void onUrlFocusChange(UrlBarFocusChangeInfo info) {", CAPTURE)
     x = once(x, "        setUrlFocusChangeInProgress(true);\n        mUrlHasFocus = hasFocus;",
         """        clearSandiumKeyboardBackdrop();
@@ -184,7 +193,35 @@ def transform(files):
         """    private void onWindowFocusChanged(boolean windowHasFocus) {
         if (!windowHasFocus) clearSandiumKeyboardBackdrop();""")
     out[MED] = x
+    out[CON] = once(out[CON], "import android.content.res.Configuration;",
+                   "import android.content.res.Configuration;\n"
+                   "import android.graphics.Bitmap;\nimport android.graphics.ColorFilter;")
     out[CON] = before(out[CON], "    public OmniboxSuggestionsContainer(Context context, @Nullable AttributeSet attrs) {", VIEW)
+    marker = "    public @Nullable OmniboxSuggestionsContainer getSuggestionsContainer() {"
+    out[AC] = before(out[AC], marker, """    private @Nullable Callback<OmniboxSuggestionsContainer> mSandiumBackdropDelivery;
+
+    public void whenSuggestionsContainerReadyForSandiumBackdrop(
+            Callback<OmniboxSuggestionsContainer> callback) {
+        // Do not force inflation for a cosmetic preview.
+        if (mContainer != null) {
+            callback.onResult(mContainer);
+        } else {
+            mSandiumBackdropDelivery = callback;
+        }
+    }
+
+    public void cancelSandiumBackdropDelivery() {
+        mSandiumBackdropDelivery = null;
+    }
+
+""")
+    out[AC] = once(out[AC], "            mCallbacks.clear();",
+        """            mCallbacks.clear();
+            var backdropDelivery = mSandiumBackdropDelivery;
+            mSandiumBackdropDelivery = null;
+            if (backdropDelivery != null && mContainer == suggestionsContainer) {
+                backdropDelivery.onResult(suggestionsContainer);
+            }""")
     out[BIND] = once(out[BIND], """        holder.dropdown.setBackgroundColor(backgroundColor);
 
         if (model.get(SuggestionListProperties.IS_LARGE_SCREEN)
@@ -281,7 +318,7 @@ def transform(files):
 
 def stage(root):
     root = Path(root)
-    paths = (MED,CON,BIND,API,IMPL,NATIVE,HEADER)
+    paths = (MED,CON,AC,BIND,API,IMPL,NATIVE,HEADER)
     sources = {}
     for p in paths:
         file = root / p
