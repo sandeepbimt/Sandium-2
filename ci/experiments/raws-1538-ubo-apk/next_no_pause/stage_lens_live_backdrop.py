@@ -1,177 +1,192 @@
-"""Noninteractive blur window above the native Lens sheet.
-
-The Lens remains in the activity and continues to own input, dismissal and focus.
-The blur window deliberately ends above the sheet so that the sheet stays sharp.
-"""
 from pathlib import Path
 import sys
 
-REL = Path('chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java')
-ANCHOR = '    private final View.OnAttachStateChangeListener mHeaderLifetime ='
-OPEN = '        mContent.addOnAttachStateChangeListener(mHeaderLifetime);'
-CLASS = '''    // Owned by this presentation; the window is visual only, with no input or focus.
-    private @Nullable Dialog mBackdrop;
-    private @Nullable ViewTreeObserver mBackdropTree;
-    private final Rect mBackdropVisible = new Rect();
-    private final int[] mBackdropPosition = new int[2];
-    private final Rect mBackdropBounds = new Rect();
-    private boolean mBackdropDisabled;
-    private final View.OnAttachStateChangeListener mBackdropLifetime =
-            new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View view) {
-                    startSandiumBackdrop(view);
-                }
+REL = Path("chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java")
+IMPORTS = """import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;
+import org.chromium.components.browser_ui.bottomsheet.BottomSheetControllerFactory;
+import org.chromium.components.browser_ui.bottomsheet.BottomSheetObserver;
+import org.chromium.components.browser_ui.bottomsheet.ManagedBottomSheetController;
+import org.chromium.components.browser_ui.widget.scrim.ScrimManager;
+import org.chromium.ui.KeyboardVisibilityDelegate;
+import org.chromium.ui.base.ImmutableWeakReference;
+import org.chromium.ui.insets.InsetObserver;"""
+ORIGINAL_SHOW = """        RawsGlobalShieldSheet sheet = new RawsGlobalShieldSheet(context, controller, activeTab);"""
+HOST = '''
+    // Lens-only native sheet host. Menu and other Android sheets are not reparented.
+    // The window that draws the Lens surface owns its blur, so there is no moving blur crop.
+    private static final class LensBlurWindow {
+        private static final WeakHashMap<ComponentActivity, WeakReference<LensBlurWindow>>
+                sWindows = new WeakHashMap<>();
 
-                @Override public void onViewDetachedFromWindow(View view) {
-                    stopSandiumBackdrop();
-                    view.removeOnAttachStateChangeListener(this);
+        private final ComponentActivity mActivity;
+        private final Dialog mDialog;
+        private final FrameLayout mRoot;
+        private final ManagedBottomSheetController mController;
+        private final BottomSheetController mActivitySheet;
+        private final ScrimManager mScrim;
+        private final OnBackPressedCallback mBack;
+        private boolean mClosed;
+        private boolean mHasContent;
+        private final androidx.lifecycle.DefaultLifecycleObserver mLifetime =
+                new androidx.lifecycle.DefaultLifecycleObserver() {
+                    @Override public void onDestroy(androidx.lifecycle.LifecycleOwner owner) {
+                        finish();
+                    }
+                };
+
+        private final BottomSheetObserver mSheetObserver = new BottomSheetObserver() {
+            @Override public void onSheetContentChanged(@Nullable BottomSheetContent content) {
+                if (content != null) {
+                    mHasContent = true;
+                } else if (mHasContent) {
+                    // Do not destroy the native controller inside its observer dispatch.
+                    mRoot.post(() -> {
+                        if (mController.getCurrentSheetContent() == null) finish();
+                    });
+                }
+            }
+        };
+
+        private final BottomSheetObserver mActivityObserver = new BottomSheetObserver() {
+            @Override public void onSheetContentChanged(@Nullable BottomSheetContent content) {
+                if (content != null) mRoot.post(() -> finish());
+            }
+        };
+
+        private LensBlurWindow(ComponentActivity activity, Dialog dialog,
+                android.view.Window window, BottomSheetController activitySheet) {
+            mActivity = activity;
+            mDialog = dialog;
+            mActivitySheet = activitySheet;
+            mRoot = new FrameLayout(activity);
+            mScrim = new ScrimManager(activity, mRoot, ScrimManager.ScrimClient.NONE);
+
+            dialog.setContentView(mRoot);
+            dialog.setCancelable(false);
+            window.setWindowAnimations(0);
+            window.setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            // The sheet takes touch, but lets the activity own key focus and IME as before.
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+                    | android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            var attrs = window.getAttributes();
+            attrs.setBlurBehindRadius(Math.round(
+                    22f * activity.getResources().getDisplayMetrics().density));
+            attrs.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            attrs.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            window.setAttributes(attrs);
+            var insets = new InsetObserver(
+                    new ImmutableWeakReference<View>(window.getDecorView()),
+                    new ImmutableWeakReference<Context>(activity),
+                    /* enableKeyboardOverlayMode= */ false,
+                    /* enableExtraEdgeToEdgeLogging= */ false);
+            mController = BottomSheetControllerFactory.createFullWidthBottomSheetController(
+                    () -> mScrim, window, KeyboardVisibilityDelegate.getInstance(),
+                    () -> mRoot, insets);
+            mController.addObserver(mSheetObserver);
+            mDialog.setOnDismissListener(unused -> finish());
+            mBack = new OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                    if (!mController.handleBackPress()) {
+                        var content = mController.getCurrentSheetContent();
+                        if (content != null) {
+                            mController.hideContent(content, /* animate= */ true);
+                        } else {
+                            finish();
+                        }
+                    }
                 }
             };
-    private final ViewTreeObserver.OnPreDrawListener mBackdropFrame = () -> {
-        updateSandiumBackdrop();
-        return true;
-    };
+        }
 
-    private void startSandiumBackdrop(View view) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
-                || mOpeningTab == null || mOpeningTab.isIncognito()) {
-            return;
-        }
-        var activity = ContextUtils.activityFromContext(view.getContext());
-        if (activity == null || activity.isInMultiWindowMode() || activity.isFinishing()
-                || activity.isDestroyed()) {
-            return;
-        }
-        var window = activity.getWindow();
-        var manager = activity.getSystemService(android.view.WindowManager.class);
-        if ((window.getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0
-                || manager == null || !manager.isCrossWindowBlurEnabled()) {
-            return;
-        }
-        stopSandiumBackdrop();
-        mBackdropTree = view.getViewTreeObserver();
-        mBackdropTree.addOnPreDrawListener(mBackdropFrame);
-    }
-
-    private void updateSandiumBackdrop() {
-        // The existing close path destroys the action handlers before its reverse motion.
-        // Keep the visual companion only while the native controller still owns this view.
-        if (mBackdropDisabled || !mContent.isAttachedToWindow() || !mContent.isShown()
-                || mController.getCurrentSheetContent() != this) {
-            hideSandiumBackdrop();
-            return;
-        }
-        var activity =
-                ContextUtils.activityFromContext(mContent.getContext());
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.isInMultiWindowMode()
-                || (activity.getWindow().getAttributes().flags
-                        & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) {
-            stopSandiumBackdrop();
-            return;
-        }
-        View root = activity.getWindow().getDecorView();
-        root.getWindowVisibleDisplayFrame(mBackdropVisible);
-        mContent.getLocationOnScreen(mBackdropPosition);
-        // Leave the last pixel above the sheet unblurred to avoid overlap after rounding.
-        int bottom = Math.min(mBackdropVisible.bottom, mBackdropPosition[1] - 1);
-        int width = mBackdropVisible.width();
-        // Round down, never across the moving sheet edge, and avoid relayout on every pixel.
-        int height = (bottom - mBackdropVisible.top) / 8 * 8;
-        bottom = mBackdropVisible.top + height;
-        if (width <= 0 || height <= 0) {
-            hideSandiumBackdrop();
-            return;
-        }
-        try {
-            var dialog = mBackdrop;
-            if (dialog == null) {
-                dialog = new Dialog(
-                        activity, android.R.style.Theme_Translucent_NoTitleBar);
-                View inert = new View(activity);
-                inert.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-                dialog.setContentView(inert);
-                var window = dialog.getWindow();
-                if (window == null) {
-                    mBackdropDisabled = true;
-                    return;
-                }
-                window.setWindowAnimations(0);
-                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                // The paired flags keep this non-editor behind, not above, the IME.
-                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
-                        | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
-                window.setBackgroundBlurRadius(
-                        Math.round(22f * root.getResources().getDisplayMetrics().density));
-                mBackdrop = dialog;
+        static boolean maybeShow(
+                Context context, BottomSheetController activitySheet, @Nullable Tab tab) {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
+                    || tab == null || tab.isIncognito()
+                    || !(ContextUtils.activityFromContext(context) instanceof ComponentActivity owner)
+                    || owner.isInMultiWindowMode() || owner.isInPictureInPictureMode()
+                    || owner.isFinishing() || owner.isDestroyed()
+                    || !owner.hasWindowFocus()
+                    || (owner.getWindow().getAttributes().flags
+                            & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+                return false;
             }
+            var capturedInsets = owner.getWindow().getDecorView().getRootWindowInsets();
+            if (capturedInsets != null && capturedInsets.isVisible(
+                    android.view.WindowInsets.Type.ime())) return false;
+            var accessibility = owner.getSystemService(
+                    android.view.accessibility.AccessibilityManager.class);
+            if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
+            var running = sWindows.get(owner);
+            if (running != null && running.get() != null) return true;
+            var manager = owner.getSystemService(android.view.WindowManager.class);
+            if (manager == null || !manager.isCrossWindowBlurEnabled()) return false;
+            Dialog dialog = new Dialog(owner, android.R.style.Theme_Translucent_NoTitleBar);
             var window = dialog.getWindow();
-            if (window == null) {
-                stopSandiumBackdrop();
-                return;
-            }
-            if (mBackdropBounds.left != mBackdropVisible.left
-                    || mBackdropBounds.top != mBackdropVisible.top
-                    || mBackdropBounds.right != mBackdropVisible.right
-                    || mBackdropBounds.bottom != bottom) {
-                var attrs = window.getAttributes();
-                attrs.gravity = Gravity.TOP | Gravity.LEFT;
-                attrs.setFitInsetsTypes(0);
-                attrs.x = mBackdropVisible.left;
-                attrs.y = mBackdropVisible.top;
-                attrs.width = width;
-                attrs.height = height;
-                window.setAttributes(attrs);
-                mBackdropBounds.set(mBackdropVisible.left, mBackdropVisible.top,
-                        mBackdropVisible.right, bottom);
-            }
-            if (!dialog.isShowing()) dialog.show();
-        } catch (IllegalArgumentException | android.view.WindowManager.BadTokenException e) {
-            mBackdropDisabled = true;
-            stopSandiumBackdrop();
+            if (window == null) return false;
+            var host = new LensBlurWindow(owner, dialog, window, activitySheet);
+            return host.present(context, tab);
         }
-    }
 
-    private void hideSandiumBackdrop() {
-        var backdrop = mBackdrop;
-        mBackdrop = null;
-        mBackdropBounds.setEmpty();
-        if (backdrop != null && backdrop.isShowing()) backdrop.dismiss();
-    }
+        private boolean present(Context context, Tab tab) {
+            sWindows.put(mActivity, new WeakReference<>(this));
+            try {
+                mDialog.show();
+            } catch (IllegalArgumentException | android.view.WindowManager.BadTokenException e) {
+                finish();
+                return false;
+            }
+            mActivitySheet.addObserver(mActivityObserver);
+            mActivity.getLifecycle().addObserver(mLifetime);
+            mActivity.getOnBackPressedDispatcher().addCallback(mActivity, mBack);
+            var sheet = new RawsGlobalShieldSheet(context, mController, tab);
+            sOpen.put(mController, new WeakReference<>(sheet));
+            if (!mController.requestShowContent(sheet, /* animate= */ true)) {
+                sheet.close();
+                finish();
+                return false;
+            }
+            return true;
+        }
 
-    private void stopSandiumBackdrop() {
-        var tree = mBackdropTree;
-        mBackdropTree = null;
-        if (tree != null && tree.isAlive()) tree.removeOnPreDrawListener(mBackdropFrame);
-        hideSandiumBackdrop();
+        private void finish() {
+            if (mClosed) return;
+            mClosed = true;
+            mActivity.getLifecycle().removeObserver(mLifetime);
+            mBack.remove();
+            mActivitySheet.removeObserver(mActivityObserver);
+            mController.removeObserver(mSheetObserver);
+            mController.destroy();
+            mScrim.destroy();
+            sWindows.remove(mActivity);
+            if (mDialog.isShowing()) mDialog.dismiss();
+        }
     }
 
 '''
 
+def once(src, before, after):
+    if src.count(before) != 1:
+        raise ValueError("Missing or duplicate anchor: " + before[:85])
+    return src.replace(before, after, 1)
 
-def once(source, anchor, replacement):
-    if source.count(anchor) != 1 or replacement in source:
-        raise ValueError(f'Unknown Lens window staging anchor {anchor!r}')
-    return source.replace(anchor, replacement, 1)
+def transform(src):
+    if "class LensBlurWindow" in src or "startSandiumBackdrop(" in src:
+        raise ValueError("Replace the old Lens stager, do not stack two backdrop implementations")
+    if "import android.app.Dialog;" not in src:
+        src = once(src, "import android.app.Activity;", "import android.app.Activity;\nimport android.app.Dialog;")
+    src = once(src, "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;", IMPORTS)
+    src = once(src, "    public static void show(Context context, BottomSheetController controller) {",
+               HOST + "    public static void show(Context context, BottomSheetController controller) {")
+    return once(src, ORIGINAL_SHOW,
+                "        if (LensBlurWindow.maybeShow(context, controller, activeTab)) return;\n" + ORIGINAL_SHOW)
 
+if __name__ == "__main__":
+    target = Path(sys.argv[1]) / REL
+    if target.is_symlink() or not target.is_file():
+        raise ValueError("Lens target must be a regular file")
+    target.write_text(transform(target.read_text()))
+    print("SANDIUM_LENS_WINDOW_BLUR_BEHIND_STAGED", flush=True)
 
-def transform(source):
-    source = once(source, 'import android.app.Activity;\n',
-                  'import android.app.Activity;\nimport android.app.Dialog;\n')
-    source = once(source, 'import android.view.ViewGroup;\n',
-                  'import android.view.ViewGroup;\nimport android.view.ViewTreeObserver;\n')
-    source = once(source, ANCHOR, CLASS + ANCHOR)
-    # An independent visual lifetime preserves reverse motion and never owns dismissal.
-    return once(source, OPEN, OPEN
-                + '\n        mContent.addOnAttachStateChangeListener(mBackdropLifetime);')
-
-
-if __name__ == '__main__':
-    path = Path(sys.argv[1]) / REL
-    if path.is_symlink() or not path.is_file():
-        raise ValueError('Lens source is not a regular file')
-    path.write_text(transform(path.read_text()))
-    print("SANDIUM_LENS_CLIPPED_BACKDROP_STAGED", flush=True)
