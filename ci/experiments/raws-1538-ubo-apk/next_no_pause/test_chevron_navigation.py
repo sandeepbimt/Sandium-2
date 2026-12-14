@@ -24,6 +24,27 @@ assert new_act.index('else if (mRawSChevronHoldConsumed)') < new_act.index('else
 assert '            reset();\n            button.performHapticFeedback' in new_act
 assert '        void begin(android.view.MotionEvent e) {\n            cancelHold();' in new_act
 
+# Replay the haptic stage against the chevron's generated Java and the signed drawer patch.
+haptics = load('stage_subtle_navigation_haptics.py')
+drawer_lines = (KIT.parent / 'sandium-combined-followup.patch').read_text().splitlines()
+drawer_file = next(i for i, line in enumerate(drawer_lines)
+                   if line.startswith('+++ ') and line.endswith('/SandiumFrostedTabsDrawer.java'))
+drawer_end = next(i for i in range(drawer_file + 1, len(drawer_lines))
+                  if drawer_lines[i].startswith('diff --git '))
+drawer = '\n'.join(line[1:] for line in drawer_lines[drawer_file + 1:drawer_end]
+                   if line.startswith('+'))
+final_activity = haptics['activity'](new_act)
+final_drawer = haptics['drawer'](drawer)
+assert final_activity.count('SandiumFrostedTabsDrawer.performSubtleNavigationHaptic(button)') == 1
+assert final_activity.index('suppressHoldTooltip(button)') < final_activity.index('button.postDelayed(mHold')
+assert 'HapticFeedbackConstants.LONG_PRESS' not in final_activity
+assert final_drawer.count('if (root != null && !mOpen) performSubtleNavigationHaptic(root);') == 1
+helper = final_drawer.split('static void performSubtleNavigationHaptic(View view) {', 1)[1].split('}', 1)[0]
+assert helper.count('view.performHapticFeedback(') == 1
+assert 'HapticFeedbackConstants.GESTURE_END' in helper
+assert 'HapticFeedbackConstants.KEYBOARD_TAP' in helper
+assert 'FLAG_IGNORE' not in helper and 'SEGMENT_FREQUENT_TICK' not in helper
+
 custom = runpy.run_path(str(KIT.parent/'custom_toolbar/stage_customize_toolbar.py'))
 settings = custom['settings_text']((posts/'0e3703a594d5703dea4c852119c822eb35816f27f69df59fe9e52efe54ee74b5').read_text())
 nav = load('stage_toolbar_navigation_settings.py')
