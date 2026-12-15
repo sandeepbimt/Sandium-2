@@ -22,8 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-1816-startup-quiet-frame-gate'
-PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
+BRANCH = 'experiment/raws-1820-warm-owner-trace'
+PARENT = 'f50b1b43f7bbbc88b6deda9d942e6ab32bdc1f7c'
+REVIEWED_1816_PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
 REVIEWED_1801_PARENT = '721784b65e6340863ec78de388fe1f0a1bbc9618'
 REVIEWED_1800_PARENT = '051f6891bd1e5fee8f5d0e68951a8c59fa6a235f'
 REVIEWED_1799_PARENT = '8e82271d54c5ca86217c3cc98a7407b57085fdbc'
@@ -222,8 +223,8 @@ def apply_no_pause_candidate(src, name, digest):
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
-            or git(ROOT,'rev-parse','HEAD~106') != REVIEWED_COMBINED_SOURCE
-            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~106^{tree}')):
+            or git(ROOT,'rev-parse','HEAD~107') != REVIEWED_COMBINED_SOURCE
+            or manifest.get('tree') != git(ROOT,'rev-parse','HEAD~107^{tree}')):
         raise ValueError('Wrong reviewed Sandium combined parent tree')
     patch = KIT/'sandium-combined-followup.patch'
     if file_sha(patch) != manifest.get('sha256'):
@@ -258,49 +259,50 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD^') != PARENT
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1801_PARENT
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1800_PARENT
-            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1799_PARENT
-            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1798_PARENT
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1797_PARENT
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1794_PARENT
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1793_PARENT
-            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1792_PARENT
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1791_PARENT
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1788_PARENT
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1787_PARENT
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1786_PARENT
-            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1785_PARENT
-            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1784_PARENT
-            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_1783_PARENT
-            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_1782_PARENT
-            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1781_PARENT
-            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1780_PARENT
-            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1779_PARENT
-            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1778_PARENT
-            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1777_PARENT
-            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1776_PARENT
-            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_PREVIOUS_PARENT
-            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_1774_PARENT
-            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_1771_PARENT
-            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_1770_PARENT
-            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_1769_PARENT
-            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_1768_PARENT
-            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_1767_PARENT
-            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_1766_PARENT
-            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_1765_PARENT
-            or git(ROOT,'rev-parse','HEAD~33') != REVIEWED_1764_PARENT
-            or git(ROOT,'rev-parse','HEAD~34') != REVIEWED_1763_PARENT
-            or git(ROOT,'rev-parse','HEAD~35') != REVIEWED_1762_PARENT
-            or git(ROOT,'rev-parse','HEAD~36') != REVIEWED_1761_PARENT
-            or git(ROOT,'rev-parse','HEAD~37') != REVIEWED_STARTUP_TRACE_PARENT
-            or git(ROOT,'rev-parse','HEAD~38') != REVIEWED_GOOGLE_RENDERER_PARENT
-            or git(ROOT,'rev-parse','HEAD~39') != REVIEWED_DARK_TEXT_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~40') != REVIEWED_BLINK_UTF8_FIX_PARENT
-            or git(ROOT,'rev-parse','HEAD~41') != REVIEWED_APPEARANCE_RETRY_PARENT
-            or git(ROOT,'rev-parse','HEAD~42') != REVIEWED_COMBINED_RETRY
-            or git(ROOT,'rev-parse','HEAD~43') != REVIEWED_SIGNED_1752
-            or git(ROOT,'rev-parse','HEAD~214') != BASE):
+            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1816_PARENT
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_1801_PARENT
+            or git(ROOT,'rev-parse','HEAD~4') != REVIEWED_1800_PARENT
+            or git(ROOT,'rev-parse','HEAD~5') != REVIEWED_1799_PARENT
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_1798_PARENT
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_1797_PARENT
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_1794_PARENT
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_1793_PARENT
+            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_1792_PARENT
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_1791_PARENT
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_1788_PARENT
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_1787_PARENT
+            or git(ROOT,'rev-parse','HEAD~14') != REVIEWED_1786_PARENT
+            or git(ROOT,'rev-parse','HEAD~15') != REVIEWED_1785_PARENT
+            or git(ROOT,'rev-parse','HEAD~16') != REVIEWED_1784_PARENT
+            or git(ROOT,'rev-parse','HEAD~17') != REVIEWED_1783_PARENT
+            or git(ROOT,'rev-parse','HEAD~18') != REVIEWED_1782_PARENT
+            or git(ROOT,'rev-parse','HEAD~19') != REVIEWED_1781_PARENT
+            or git(ROOT,'rev-parse','HEAD~20') != REVIEWED_1780_PARENT
+            or git(ROOT,'rev-parse','HEAD~21') != REVIEWED_1779_PARENT
+            or git(ROOT,'rev-parse','HEAD~22') != REVIEWED_1778_PARENT
+            or git(ROOT,'rev-parse','HEAD~23') != REVIEWED_1777_PARENT
+            or git(ROOT,'rev-parse','HEAD~24') != REVIEWED_1776_PARENT
+            or git(ROOT,'rev-parse','HEAD~25') != REVIEWED_PREVIOUS_PARENT
+            or git(ROOT,'rev-parse','HEAD~26') != REVIEWED_1774_PARENT
+            or git(ROOT,'rev-parse','HEAD~27') != REVIEWED_1771_PARENT
+            or git(ROOT,'rev-parse','HEAD~28') != REVIEWED_1770_PARENT
+            or git(ROOT,'rev-parse','HEAD~29') != REVIEWED_1769_PARENT
+            or git(ROOT,'rev-parse','HEAD~30') != REVIEWED_1768_PARENT
+            or git(ROOT,'rev-parse','HEAD~31') != REVIEWED_1767_PARENT
+            or git(ROOT,'rev-parse','HEAD~32') != REVIEWED_1766_PARENT
+            or git(ROOT,'rev-parse','HEAD~33') != REVIEWED_1765_PARENT
+            or git(ROOT,'rev-parse','HEAD~34') != REVIEWED_1764_PARENT
+            or git(ROOT,'rev-parse','HEAD~35') != REVIEWED_1763_PARENT
+            or git(ROOT,'rev-parse','HEAD~36') != REVIEWED_1762_PARENT
+            or git(ROOT,'rev-parse','HEAD~37') != REVIEWED_1761_PARENT
+            or git(ROOT,'rev-parse','HEAD~38') != REVIEWED_STARTUP_TRACE_PARENT
+            or git(ROOT,'rev-parse','HEAD~39') != REVIEWED_GOOGLE_RENDERER_PARENT
+            or git(ROOT,'rev-parse','HEAD~40') != REVIEWED_DARK_TEXT_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~41') != REVIEWED_BLINK_UTF8_FIX_PARENT
+            or git(ROOT,'rev-parse','HEAD~42') != REVIEWED_APPEARANCE_RETRY_PARENT
+            or git(ROOT,'rev-parse','HEAD~43') != REVIEWED_COMBINED_RETRY
+            or git(ROOT,'rev-parse','HEAD~44') != REVIEWED_SIGNED_1752
+            or git(ROOT,'rev-parse','HEAD~215') != BASE):
         raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
@@ -1106,6 +1108,41 @@ def compile_apk():
     # Startup diagnostics A/B; run only after final reviewed source stages.
     apply_no_pause_candidate(src, 'stage_quiet_frame_gate_probe.py',
                              '3a19ee077fd07f689bbe9ffb409412ef031c58aa57e8aa9c269e033d3e3f71a8')
+    # Exact #1820-based, trace-only warm owners; no runtime changes outside probes.
+    warm_trace_inputs = (
+        ('chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java',
+         'c0e6aabc11b916041b3b51bc9520310ed58dd335eb9bfdddd383e025c0c0e0b3',
+         '386f4c59e71a669ed2b0f8b1bfca9c306924540eaaf0d736fb2a09a852ec4c5b'),
+        ('chrome/android/java/src/org/chromium/chrome/browser/init/AsyncInitializationActivity.java',
+         '37c8a95a8d605666791c45ab4006726190e717183bf91da4acbedbc5c4394be5',
+         'cf606594651ea74b97873a8d8b125c8919cc1cdc4ce271efea1dfd0241faab5d'),
+        ('chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorView.java',
+         'ed4213ceba5ac0101649bceed8971fb82e39e6580e950a22d1ef08a2e99f9a7e',
+         'b1641c5685b9fbe80b5e3a8c8c26a18f3641c9b9d20a027b9fc4502d3bb812d9'),
+    )
+    warm_trace_probes = (
+        ('stage_resume_owner_probe.py', '3702f7ac1e24d6f4e9331a4cf8562a70e52fb03f01752e48ca431d7890295070', ('--check',), ()),
+        ('stage_warm_surface_owner_probe.py', '4b88c0d53f73361a54e0d2065de47fac226b61b60db21fea9728247a338ad0d3', (), ('--apply',)),
+    )
+    # Check both script and all generated source bytes before modifying any source.
+    for name, expected, _, _ in warm_trace_probes:
+        path = KIT / 'next_no_pause' / name
+        if path.is_symlink() or not path.is_file() or file_sha(path) != expected:
+            raise ValueError('Wrong reviewed warm owner trace probe: ' + name)
+    for rel, expected, _ in warm_trace_inputs:
+        path = src / rel
+        if path.is_symlink() or not path.is_file() or file_sha(path) != expected:
+            raise ValueError('Wrong generated #1820 warm trace source: ' + rel)
+    for name, _, check_flags, _ in warm_trace_probes:
+        subprocess.run([sys.executable, str(KIT / 'next_no_pause' / name), str(src),
+                        *check_flags], check=True, timeout=60)
+    for name, _, _, apply_flags in warm_trace_probes:
+        subprocess.run([sys.executable, str(KIT / 'next_no_pause' / name), str(src),
+                        *apply_flags], check=True, timeout=60)
+    for rel, _, expected in warm_trace_inputs:
+        if file_sha(src / rel) != expected:
+            raise ValueError('Warm trace postimage differs: ' + rel)
+    print('SANDIUM_WARM_OWNER_TRACE_ALL_REPLAYED', flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
