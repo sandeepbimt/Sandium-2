@@ -74,11 +74,12 @@ def drawer(s):
                         ? HapticFeedbackConstants.GESTURE_END
                         : HapticFeedbackConstants.KEYBOARD_TAP);
     }''', '''    static void performSubtleNavigationHaptic(View view) {
-        // One gentle system effect. Do not retry if touch haptics are off or unavailable.
+        // One system gesture-end pulse, matching the pre-1797 drawer effect.
+        // Respect Android touch feedback settings; never add a second pulse.
         view.performHapticFeedback(
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                        ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-                        : HapticFeedbackConstants.CLOCK_TICK);
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                        ? HapticFeedbackConstants.GESTURE_END
+                        : HapticFeedbackConstants.KEYBOARD_TAP);
     }''')
 
 def stage(root):
