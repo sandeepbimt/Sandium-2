@@ -32,8 +32,17 @@ jobs:
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
-              sudo apt-get update -qq
-              sudo apt-get install -y zstd python3-yaml
+              apt_index_ok=0
+              for delay in 2 6 12; do
+                if sudo apt-get -o Acquire::Retries=2 update -qq; then
+                  apt_index_ok=1
+                  break
+                fi
+                echo "Ubuntu package index refresh failed; retrying after ${delay}s"
+                sleep "$delay"
+              done
+              test "$apt_index_ok" = 1
+              sudo apt-get -o Acquire::Retries=2 install -y zstd python3-yaml
             fi'
       - when:
           condition:

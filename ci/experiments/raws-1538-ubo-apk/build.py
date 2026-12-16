@@ -23,6 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1816-font-keyboard'
+REVIEWED_NATIVE_PARITY_CANDIDATE = '8b2b357f7bb9ae6ea3503fb43588839e41e2dbf4'
 REVIEWED_NATIVE_PARITY_BASE = 'dd0a743429bc56e72a86538587f8205be8b95795'
 REVIEWED_CARD_1827 = '40ee6821f50b5a8a39ad87b245047a5fc3c5b178'
 REVIEWED_SIGNED_1826 = 'c19dc294d26da232a256402e14cc34225e65caa3'
@@ -264,7 +265,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_NATIVE_PARITY_BASE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
             or git(ROOT,'rev-parse',REVIEWED_SIGNED_1826+'^') != REVIEWED_FONT_CANDIDATE
