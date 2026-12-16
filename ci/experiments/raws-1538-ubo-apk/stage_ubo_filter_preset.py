@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-PRESET_SHA = '06a47baaed6d02790fd700d68522fe47c43e28113b917e177140b318bd99cbdd'
+PRESET_SHA = 'be6f2243c4bf97a0e15b073ce0064a95b3b7a4db642b4ab1be433ec89a15a683'
 CC = 'extensions/browser/crx_installer.cc'
 HEADER = 'extensions/browser/crx_installer.h'
 GN = 'extensions/browser/BUILD.gn'
