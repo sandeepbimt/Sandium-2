@@ -1,0 +1,479 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -6516,6 +6516,7 @@
+   explicit RawSCosmeticObserver(content::WebContents* contents);
+   void OnWarmResult(int64_t navigation_id, std::string css);
+   void DeliverWarmResult();
++  void QueryChangedCosmeticRoute(content::RenderFrameHost& frame);
+   void ResetWarmResult();
+   void QueryPassiveScriptlets(content::WeakDocumentPtr document,
+                               GURL expected,
+@@ -6542,6 +6543,8 @@
+   std::optional<int64_t> warm_navigation_id_;
+   GURL warm_url_;
+   uint64_t warm_revision_ = 0;
++  GURL primary_cosmetic_route_;
++  base::OneShotTimer changed_cosmetic_route_;
+   std::optional<std::string> warm_css_;
+   std::optional<content::WeakDocumentPtr> warm_document_;
+   std::optional<content::WeakDocumentPtr> passive_scriptlet_document_;
+@@ -6654,10 +6657,21 @@
+     if (owned) ResetWarmResult();
+     return;
+   }
++  const bool same_document = handle->IsSameDocument();
++  if (handle->IsInPrimaryMainFrame()) {
++    const auto& active_route = frame->GetLastCommittedURL();
++    const bool changed = active_route != primary_cosmetic_route_;
++    primary_cosmetic_route_ = active_route;
++    if (!same_document) {
++      changed_cosmetic_route_.Stop();
++    } else if (changed) {
++      QueryChangedCosmeticRoute(*frame);
++    }
++  }
+ #if defined(RAWS_EXPERIMENTAL_GENERIC_COSMETICS)
+   if (handle->IsInPrimaryMainFrame()) ReconsiderObservedGeneric();
+ #endif
+-  if (handle->IsSameDocument()) {
++  if (same_document) {
+     if (handle->IsInPrimaryMainFrame()) {
+       RefreshProceduralCosmetic(*frame);
+       RefreshRawSPassiveProcedures(*frame);
+@@ -6688,6 +6702,34 @@
+   } else if (owned) {
+     ResetWarmResult();
+   }
++}
++
++void RawSCosmeticObserver::QueryChangedCosmeticRoute(
++    content::RenderFrameHost& frame) {
++  using namespace sandium::adblock_native;
++  // The initial reply is scoped to its exact URL. A History API navigation
++  // can invalidate it before first application, or leave a prior route's CSS
++  // active. Clear only this keyed sheet and re-run the normal bounded query
++  // after rapid state changes settle; keep user CSS/media and other IPC intact.
++  SetAutomaticElementStyles(frame, {});
++  changed_cosmetic_route_.Stop();
++  if (!frame.IsRenderFrameLive() || frame.IsErrorDocument() ||
++      !IsFrameSiteAdsEnabled(frame))
++    return;
++  changed_cosmetic_route_.Start(
++      FROM_HERE, base::Milliseconds(75),
++      base::BindOnce(
++          [](content::WeakDocumentPtr document, GURL expected) {
++            auto* target = document.AsRenderFrameHostIfValid();
++            if (!target || !target->IsActive() ||
++                !target->IsInPrimaryMainFrame() || !target->IsRenderFrameLive() ||
++                target->IsErrorDocument() ||
++                target->GetLastCommittedURL() != expected ||
++                !IsFrameSiteAdsEnabled(*target))
++              return;
++            QueryStaticAutomaticElementStyles(*target);
++          },
++          frame.GetWeakDocumentPtr(), frame.GetLastCommittedURL()));
+ }
+ 
+ void RawSCosmeticObserver::DOMContentLoaded(content::RenderFrameHost* frame) {
+@@ -7165,7 +7207,18 @@
+         FROM_HERE, budget_->remaining,
+         base::BindOnce(&SandiumPopupNavigationThrottle::OnTimeout,
+                        weak_factory_.GetWeakPtr()));
+-    sandium::adblock_native::QueryPopup(target, frame_,
++    // Only already-classified script-created, cross-site new tabs can
++    // consult a positive destination document rule. Preserve destination
++    // and publisher opt-outs; this is not a general main-frame blocker.
++    const bool allow_document_fallback =
++        !SameSandiumSite(target, publisher_) &&
++        !url::Origin::Create(target).opaque() &&
++        sandium::adblock_native::IsSiteAdsEnabled(
++            navigation_handle()->GetWebContents()->GetBrowserContext(),
++            url::Origin::Create(target));
++    require_destination_check_ = allow_document_fallback;
++    sandium::adblock_native::QueryPopup(
++        target, frame_, allow_document_fallback,
+         base::BindOnce(&SandiumPopupNavigationThrottle::OnChecked,
+                        weak_factory_.GetWeakPtr()));
+     return DEFER;
+@@ -7189,7 +7242,11 @@
+     ReleaseBudget();
+     if (blocked &&
+         ShouldCheckSandiumPopup(navigation_handle()->GetWebContents(),
+-                                publisher_, navigation_handle()->GetURL())) {
++                                publisher_, navigation_handle()->GetURL()) &&
++        (!require_destination_check_ ||
++         sandium::adblock_native::IsSiteAdsEnabled(
++             navigation_handle()->GetWebContents()->GetBrowserContext(),
++             url::Origin::Create(navigation_handle()->GetURL())))) {
+       sandium::adblock_native::RecordTerminalBlock(source_document_, measured_event_);
+       RawSBlockedPopupCleanup::Arm(navigation_handle());
+       CancelDeferredNavigation(CANCEL_AND_IGNORE);
+@@ -7204,6 +7261,7 @@
+   sandium::adblock_native::PageBlockEvent measured_event_ =
+       sandium::adblock_native::PageBlockEvent::kPopupNavigation;
+   const scoped_refptr<RawSPopupTimeBudget> budget_;
++  bool require_destination_check_ = false;
+   base::TimeTicks check_started_;
+   base::OneShotTimer check_timer_;
+   base::WeakPtrFactory<SandiumPopupNavigationThrottle> weak_factory_{this};
+diff --git a/chrome/browser/raws/raws_site_ads_policy.h b/chrome/browser/raws/raws_site_ads_policy.h
+--- a/chrome/browser/raws/raws_site_ads_policy.h
++++ b/chrome/browser/raws/raws_site_ads_policy.h
+@@ -244,6 +244,20 @@
+           }, frame.GetWeakDocumentPtr(), *token, url));
+ }
+ 
++inline void QueryStaticAutomaticElementStyles(content::RenderFrameHost& frame) {
++  QueryHideStyles(
++      frame.GetLastCommittedURL(), frame.IsInPrimaryMainFrame(),
++      base::BindOnce(
++          [](content::WeakDocumentPtr document, GURL url, std::string css) {
++            auto* target = document.AsRenderFrameHostIfValid();
++            if (!target || target->GetLastCommittedURL() != url ||
++                !IsFrameSiteAdsEnabled(*target)) return;
++            // Empty success is a real result and removes an older keyed sheet.
++            SetAutomaticElementStyles(*target, css);
++          },
++          frame.GetWeakDocumentPtr(), frame.GetLastCommittedURL()));
++}
++
+ inline void RefreshAutomaticElementStyles(
+     content::RenderFrameHost& frame, bool query_automatic = true) {
+   if (!frame.IsActive() || !frame.IsRenderFrameLive() ||
+@@ -268,17 +282,7 @@
+   }
+   RefreshCustomCosmeticStyles(frame);
+   if (!query_automatic) return;
+-  QueryHideStyles(
+-      frame.GetLastCommittedURL(), frame.IsInPrimaryMainFrame(),
+-      base::BindOnce(
+-          [](content::WeakDocumentPtr document, GURL url, std::string css) {
+-            auto* target = document.AsRenderFrameHostIfValid();
+-            if (!target || target->GetLastCommittedURL() != url ||
+-                !IsFrameSiteAdsEnabled(*target)) return;
+-            // Empty success is a real result and removes an older keyed sheet.
+-            SetAutomaticElementStyles(*target, css);
+-          },
+-          frame.GetWeakDocumentPtr(), frame.GetLastCommittedURL()));
++  QueryStaticAutomaticElementStyles(frame);
+ }
+ 
+ }  // namespace sandium::adblock_native
+diff --git a/components/sandium_adblock/document_subresource_factory.cc b/components/sandium_adblock/document_subresource_factory.cc
+--- a/components/sandium_adblock/document_subresource_factory.cc
++++ b/components/sandium_adblock/document_subresource_factory.cc
+@@ -380,16 +380,43 @@
+     }
+     return admitted;
+   }
+-  bool Popup(GURL target, GURL frame) {
+-    if (!primary_ || !additional_ || !target.SchemeIsHTTPOrHTTPS() || !frame.SchemeIsHTTPOrHTTPS()) return false;
++  bool Popup(GURL target, GURL frame, bool allow_document_fallback) {
++    if (!primary_ || !additional_ || !target.SchemeIsHTTPOrHTTPS() ||
++        !frame.SchemeIsHTTPOrHTTPS()) return false;
+     namespace d = net::registry_controlled_domains;
+-    const bool third = !d::SameDomainOrHost(target,frame,d::INCLUDE_PRIVATE_REGISTRIES);
+-    auto pass = [&](const adblock::Engine& e, bool matched, bool check_exceptions) {
+-      return e.matches(target.spec(),std::string(target.host()),std::string(frame.host()),
+-                       "popup",third,"GET",matched,check_exceptions);
++    const bool third =
++        !d::SameDomainOrHost(target, frame, d::INCLUDE_PRIVATE_REGISTRIES);
++    auto pass = [&](const adblock::Engine& engine, const char* type,
++                    bool matched, bool check_exceptions) {
++      return engine.matches(target.spec(), std::string(target.host()),
++                            std::string(frame.host()), type, third, "GET",
++                            matched, check_exceptions);
+     };
+-    return ::sandium::port1442::PopupMatch(pass(**primary_,false,true),
+-        [&](bool matched,bool exceptions){ return pass(**additional_,matched,exceptions); });
++    const auto primary_popup = pass(**primary_, "popup", false, true);
++    if (primary_popup.important) return true;
++    const auto added_popup =
++        pass(**additional_, "popup",
++             primary_popup.matched || primary_popup.has_exception,
++             !primary_popup.has_exception);
++    if (added_popup.important) return true;
++    // An explicit popup exception is terminal, even if the destination
++    // independently has a blocking document rule.
++    if (primary_popup.has_exception || added_popup.has_exception) return false;
++    if (primary_popup.matched || added_popup.matched) return true;
++    if (!allow_document_fallback || !third) return false;
++    const auto primary_document = pass(**primary_, "document", false, true);
++    if (primary_document.redirect.has_value ||
++        primary_document.rewritten_url.has_value) return false;
++    if (primary_document.important) return true;
++    const auto added_document =
++        pass(**additional_, "document",
++             primary_document.matched || primary_document.has_exception,
++             !primary_document.has_exception);
++    if (added_document.redirect.has_value ||
++        added_document.rewritten_url.has_value) return false;
++    return added_document.important ||
++           ((primary_document.matched || added_document.matched) &&
++            !primary_document.has_exception && !added_document.has_exception);
+   }
+   std::string PassiveProcedures(GURL url) {
+     if (!primary_ || !additional_ || !url.SchemeIs("https")) return {};
+@@ -399,21 +426,33 @@
+     return std::string(wire);
+   }
+ 
+-  std::string Style(GURL url) {
++  std::string Style(GURL url, bool is_primary_main_frame) {
+     if (!primary_ || !additional_ || !url.SchemeIsHTTPOrHTTPS()) return {};
+-    std::set<std::string> hide, except;
++    std::set<std::string> hide, additional_hide, except;
+     bool suppress_generic = false;
+     for (const adblock::Engine* engine : {&**primary_, &**additional_}) {
+       auto raw = engine->url_cosmetic_resources(url.spec());
+       auto info = base::JSONReader::ReadDict(std::string_view(raw.data(),raw.size()),base::JSON_PARSE_RFC);
+       if (!info) return {};
+       suppress_generic |= info->FindBool("generichide").value_or(false);
+-      for (auto pair : {std::pair{"hide_selectors", &hide}, std::pair{"exceptions", &except}}) {
++      auto* source_hide = engine == &**primary_ ? &hide : &additional_hide;
++      for (auto pair : {std::pair{"hide_selectors", source_hide},
++                        std::pair{"exceptions", &except}}) {
+         if (auto* items=info->FindList(pair.first)) for (const auto& item : *items)
+           if (item.is_string()) pair.second->insert(item.GetString());
+       }
+     }
+-    auto css = ::sandium::port1442::HideStyles(hide, except);
++    // Match Brave's Standard main-document policy. Do not infer a
++    // Standard posture for subframes: keep Sandium's existing treatment.
++    // The YouTube first-party treatment mirrors the pinned Brave mode gate.
++    namespace domains = net::registry_controlled_domains;
++    const bool standard_main_document =
++        is_primary_main_frame && !domains::SameDomainOrHost(
++            url,
++            url::Origin::CreateFromNormalizedTuple("https", "youtube.com", 443),
++            domains::INCLUDE_PRIVATE_REGISTRIES);
++    auto css = ::sandium::port1442::EmitBraveMatchingStyles(
++        hide, additional_hide, except, standard_main_document);
+     ::sandium::port1442::AppendSimpleGenericStyles(
+         css, suppress_generic, generic_selectors_, hide, except);
+     // This opt-in generic delta leaves the reviewed protected publishers and
+@@ -1381,7 +1420,8 @@
+   static unsigned pending = 0;
+   return pending;
+ }
+-void QueryPopup(GURL target, GURL frame, base::OnceCallback<void(bool)> reply) {
++void QueryPopup(GURL target, GURL frame, bool allow_document_fallback,
++                base::OnceCallback<void(bool)> reply) {
+   auto& state = GetState();
+   constexpr unsigned kMaxPendingPopups = 8;
+   if (!state.ready || PendingPopupChecks() >= kMaxPendingPopups) {
+@@ -1393,7 +1433,7 @@
+   }
+   ++PendingPopupChecks();
+   state.snapshot.AsyncCall(&RuleSnapshot::Popup)
+-      .WithArgs(std::move(target), std::move(frame))
++      .WithArgs(std::move(target), std::move(frame), allow_document_fallback)
+       .Then(base::BindOnce([](base::OnceCallback<void(bool)> cb, bool block) {
+         --PendingPopupChecks();
+         TRACE_EVENT_INSTANT("navigation", "RawS.PopupEngineResult", "blocked", block);
+@@ -1512,7 +1552,7 @@
+   }
+   ++state.pending_cosmetics;
+   state.snapshot.AsyncCall(&RuleSnapshot::Style)
+-      .WithArgs(std::move(url))
++      .WithArgs(std::move(url), is_primary_main_frame)
+       .Then(base::BindOnce(
+           [](bool is_primary_main_frame,
+              base::OnceCallback<void(std::string)> cb, std::string css) {
+@@ -1550,7 +1590,11 @@
+ }
+ 
+ bool CheckSubframe(GURL target,const url::Origin& initiator,base::OnceCallback<void(bool)> reply) {
+-  auto& s=GetState();if(!s.ready || s.pending>=kMaxPendingChecks) return false;
++  auto& s = GetState();
++  // Like document requests, an admitted cold frame is queued behind the
++  // initialization already posted to the same snapshot. The existing frame
++  // deadline and shared admission cap still bound the check.
++  if (!s.attempted || s.failed || s.pending >= kMaxPendingChecks) return false;
+   ++s.pending;s.snapshot.AsyncCall(&RuleSnapshot::Evaluate).WithArgs(std::move(target),Resource::kSubFrame,initiator,std::string("GET")).Then(
+     base::BindOnce([](base::OnceCallback<void(bool)> cb,Action result){--GetState().pending;std::move(cb).Run(result==Action::kBlock);},std::move(reply)));
+   return true;
+diff --git a/components/sandium_adblock/document_subresource_factory.h b/components/sandium_adblock/document_subresource_factory.h
+--- a/components/sandium_adblock/document_subresource_factory.h
++++ b/components/sandium_adblock/document_subresource_factory.h
+@@ -57,7 +57,8 @@
+ uint64_t InstallAdditionalRules(std::vector<SubscriptionInput>);
+ const SubscriptionStats& ActiveSubscriptionStats();
+ OfflineRulesPhase AdditionalRulesPhase(uint64_t revision);
+-void QueryPopup(GURL,GURL,base::OnceCallback<void(bool)>);
++void QueryPopup(GURL target, GURL frame, bool allow_document_fallback,
++                base::OnceCallback<void(bool)> reply);
+ uint64_t AutomaticCosmeticRevision();
+ 
+ // Default-off typed passive ad-metadata operations. No remotely supplied code.
+diff --git a/components/sandium_adblock/generic_style.h b/components/sandium_adblock/generic_style.h
+--- a/components/sandium_adblock/generic_style.h
++++ b/components/sandium_adblock/generic_style.h
+@@ -500,7 +500,7 @@
+     // for the existing independent scoped stylesheet.
+     const bool suppressed =
+         packaged_policy->suppress_generic || additional_policy->suppress_generic;
+-    std::set<std::string, std::less<>> matching;
++    std::set<std::string, std::less<>> default_hits, additional_hits;
+     for (const auto& [prefix, tokens] :
+          {std::pair{'.', &observed.classes}, std::pair{'#', &observed.ids}}) {
+       for (const auto& token : *tokens) {
+@@ -509,11 +509,13 @@
+             additional_policy->exceptions.contains(selector)) {
+           continue;
+         }
+-        if (std::binary_search(selectors_.begin(), selectors_.end(), selector) ||
+-            (accept_additional &&
+-             std::ranges::find(additional_matches, selector) !=
+-                 additional_matches.end())) {
+-          matching.insert(std::move(selector));
++        if (accept_additional &&
++            std::ranges::find(additional_matches, selector) !=
++                additional_matches.end()) {
++          additional_hits.insert(std::move(selector));
++        } else if (std::binary_search(selectors_.begin(), selectors_.end(),
++                                      selector)) {
++          default_hits.insert(std::move(selector));
+         }
+       }
+     }
+@@ -521,10 +523,13 @@
+     // Existing locked declaration and type guard. A 64-key batch of at most
+     // 65-byte selectors cannot reach that helper's 64 KiB generic CSS budget.
+     std::string css;
+-    AppendSimpleGenericStyles(
+-        css, /*suppress_generic=*/false,
+-        std::vector<std::string>(matching.begin(), matching.end()),
+-        /*scoped=*/{}, /*exceptions=*/{});
++    // Brave treats additional-engine cosmetic matches as a distinct
++    // cohort. Preserve its priority, but retain the same guarded renderer
++    // path for both groups. The combined key and CSS bounds are unchanged.
++    std::vector<std::string> ordered(additional_hits.begin(), additional_hits.end());
++    ordered.insert(ordered.end(), default_hits.begin(), default_hits.end());
++    AppendSimpleGenericStyles(css, /*suppress_generic=*/false, ordered,
++                              /*scoped=*/{}, /*exceptions=*/{});
+     return css;
+   }
+ 
+@@ -574,12 +579,12 @@
+     std::set<std::string, std::less<>> observed_keys;
+     for (const auto& token : observed.classes) observed_keys.insert("." + token);
+     for (const auto& token : observed.ids) observed_keys.insert("#" + token);
+-    std::set<std::string, std::less<>> compounds;
++    std::set<std::string, std::less<>> default_compounds, additional_compounds;
+     const auto excepted = [&](std::string_view selector) {
+       return packaged_policy.exceptions.contains(selector) ||
+              additional_policy.exceptions.contains(selector);
+     };
+-    const auto take = [&](const auto& hits) {
++    const auto take = [&](const auto& hits, auto& compounds) {
+       for (const auto& hit : hits) {
+         auto tokens = AdConjunctionTokens(hit);
+         if (tokens[0].empty() || !observed_keys.contains(tokens[0])) continue;
+@@ -607,16 +612,20 @@
+         if (!found_exception) compounds.insert(hit);
+       }
+     };
+-    take(batch.selectors_);
+-    if (additional) take(*additional);
++    take(batch.selectors_, default_compounds);
++    if (additional) take(*additional, additional_compounds);
++    for (const auto& selector : additional_compounds)
++      default_compounds.erase(selector);
+     constexpr std::string_view declaration = " { display:none !important; }\n";
+     size_t added = 0;
+-    for (const auto& selector : compounds) {
+-      if (added == kMaxDomKeys) break;
+-      if (css->size() + selector.size() + declaration.size() >
+-          kGenericStylesByteLimit) break;
+-      css->append(selector).append(declaration);
+-      ++added;
++    for (const auto* matches : {&additional_compounds, &default_compounds}) {
++      for (const auto& selector : *matches) {
++        if (added == kMaxDomKeys ||
++            css->size() + selector.size() + declaration.size() >
++                kGenericStylesByteLimit) return css;
++        css->append(selector).append(declaration);
++        ++added;
++      }
+     }
+     return css;
+   }
+diff --git a/components/sandium_adblock/style.h b/components/sandium_adblock/style.h
+--- a/components/sandium_adblock/style.h
++++ b/components/sandium_adblock/style.h
+@@ -129,13 +129,47 @@
+ 
+ // Only immutable declarations; do not embed styles, scripts, at-rules or network
+ // loads supplied by a list. Invalid selectors are isolated in individual rules.
+-inline std::string HideStyles(const std::set<std::string>& hide,const std::set<std::string>& exceptions) {
+-  std::string css;
++inline void AppendHideStyles(std::string& css,
++                             const std::set<std::string>& hide,
++                             const std::set<std::string>& exceptions) {
+   for (const auto& s : hide) {
+     if (!IsAdmittedScopedHideSelector(s) || exceptions.contains(s)) continue;
+     if (css.size()+s.size()+32 > 256*1024) break;
+     css+=s;css+=" { display:none !important; }\n";
+   }
++}
++
++inline std::string HideStyles(const std::set<std::string>& hide,
++                              const std::set<std::string>& exceptions) {
++  std::string css;
++  AppendHideStyles(css, hide, exceptions);
++  return css;
++}
++
++// Brave Standard retains separate default and additional cosmetic matches.
++// Strip only the default engine's :has() results in Standard. A selector
++// independently selected by the additional engine keeps that provenance.
++inline std::string EmitBraveMatchingStyles(
++    std::set<std::string>& default_hide,
++    const std::set<std::string>& additional_hide,
++    const std::set<std::string>& exceptions,
++    bool standard_main_document) {
++  if (standard_main_document) {
++    for (auto it = default_hide.begin(); it != default_hide.end();) {
++      if (it->find(":has(") != std::string::npos)
++        it = default_hide.erase(it);
++      else
++        ++it;
++    }
++  }
++  for (const auto& selector : additional_hide)
++    default_hide.erase(selector);
++  std::string css;
++  // The additional/force cohort is processed first. Both cohorts still go
++  // through Sandium's same immutable style admission and shared byte budget.
++  AppendHideStyles(css, additional_hide, exceptions);
++  AppendHideStyles(css, default_hide, exceptions);
++  default_hide.insert(additional_hide.begin(), additional_hide.end());
+   return css;
+ }
+ }
+diff --git a/components/sandium_adblock/subresource_decision.cc b/components/sandium_adblock/subresource_decision.cc
+--- a/components/sandium_adblock/subresource_decision.cc
++++ b/components/sandium_adblock/subresource_decision.cc
+@@ -45,12 +45,17 @@
+   }
+   const auto match = MatchStandard(*default_engine, *additional_engine, url,
+                                    resource, initiator, method);
++  const auto decision = ResolveDecision(match, {}, method, false);
++  // An unsupported optional action must not turn an independently blocking
++  // rule into a forwarded request. Do not block when only the optional
++  // action matched, or when an exception defeated the blocking rule.
++  if (decision.history.blocked()) {
++    return SubresourceAction::kBlock;
++  }
+   if (match.redirect.has_value || match.rewritten_url.has_value) {
+     return SubresourceAction::kUnsupportedAction;
+   }
+-  const auto decision = ResolveDecision(match, {}, method, false);
+-  return decision.history.blocked() ? SubresourceAction::kBlock
+-                                    : SubresourceAction::kAllow;
++  return SubresourceAction::kAllow;
+ }
+ 
+ }  // namespace sandium::adblock_native

@@ -23,6 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1816-font-keyboard'
+REVIEWED_NATIVE_PARITY_BASE = 'dd0a743429bc56e72a86538587f8205be8b95795'
 REVIEWED_CARD_1827 = '40ee6821f50b5a8a39ad87b245047a5fc3c5b178'
 REVIEWED_SIGNED_1826 = 'c19dc294d26da232a256402e14cc34225e65caa3'
 REVIEWED_FONT_CANDIDATE = 'a270a4dec786266d74d4e2a497adffb09b458c86'
@@ -263,7 +264,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_CARD_1827
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_NATIVE_PARITY_BASE
+            or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
             or git(ROOT,'rev-parse',REVIEWED_SIGNED_1826+'^') != REVIEWED_FONT_CANDIDATE
             or git(ROOT,'rev-parse',REVIEWED_SIGNED_1826+'~2') != REVIEWED_1824
@@ -1121,6 +1123,15 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_sandium_disable_ubo_annoyances_default.py',
                              '160264415ad8d560ddf62e3b77ee167a15e0ef0025072569b3ca29780d95f6d9')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
+    # Apply only the reviewed native-blocker delta after all existing stages.
+    # Leave the base recipe, build config, test signing and bundled uBO intact.
+    native_delta = KIT/'sandium-native-parity-overnight.patch'
+    if (native_delta.is_symlink() or
+            file_sha(native_delta) != '0a908549ef3c9d86f9e8e1f1cafbdcbb7cdc8148a2c6d670252a034e4ad66b75'):
+        raise ValueError('Wrong reviewed native blocker delta')
+    git(src, 'apply', '--check', '--whitespace=error', str(native_delta))
+    git(src, 'apply', '--whitespace=error', str(native_delta))
+    print('REVIEWED_NATIVE_BLOCKER_PARITY_DELTA_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:
