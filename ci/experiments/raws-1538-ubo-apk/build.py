@@ -1100,7 +1100,7 @@ def compile_apk():
                    check=True, timeout=60)
     print('SANDIUM_NATIVE_AUTO_TYPOGRAPHY_20_15_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_sandium_compact_font_guard.py',
-                             '34f1fb251254c9f46945f586858c1008917735583de105a352f3677e365917a0')
+                             '8e66eaff6b5881414a970394ecc93f9bbb48ff918690bc84f1546df7c5bf1a72')
     apply_no_pause_candidate(src, 'stage_sandium_dark_mode_label.py',
                              '0b5971006616556a1763c8fd43694916ef191a49fdd24d30fd73a7733be67eae')
     apply_no_pause_candidate(src, 'stage_muted_silver.py',

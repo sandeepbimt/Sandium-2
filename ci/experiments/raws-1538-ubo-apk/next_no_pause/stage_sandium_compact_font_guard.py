@@ -1,4 +1,4 @@
-"""Preserve compact native text when Sandium applies its automatic fallback."""
+"""Preserve compact text and reading headings during the automatic fallback."""
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -16,6 +16,39 @@ MANUAL = """    if (settings->RawSPageTextScalePercent() != 100 &&
       css.Append("% !important;}");
     }
 """
+# Match reading landmarks, without granting a font exception to headings in
+# controls, site chrome, secondary panels, or editable content.
+_NON_READING = (
+    ':where(nav,aside,footer,form,dialog,button,input,select,textarea,'
+    '[role="navigation"],[role="complementary"],[role="banner"],'
+    '[role="contentinfo"],[role="menu"],[role="dialog"],[role="button"],'
+    '[contenteditable]:not([contenteditable="false"]))'
+)
+_HEADING = (
+    ':where(main,article,[role="main"],[role="article"],[itemprop="articleBody"]) '
+    ':is(h1,h2,[role="heading"][aria-level="1"],[role="heading"][aria-level="2"])'
+    f':not({_NON_READING},{_NON_READING} *)'
+)
+READING_HEADINGS = (
+    _HEADING
+    + '{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;}'
+    + f'{_HEADING} {_NON_READING}'
+    + '{-webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}'
+)
+AUTO_END = 'text-size-adjust:inherit !important;}})sandium");\n    }'
+HEADING_RULE = (
+    '\n      if (settings->RawSPageTextScalePercent() == 100) {\n'
+    '        css.Append(R"sandium(@media screen and (forced-colors: none){'
+    + READING_HEADINGS + '})sandium");\n'
+    '      }'
+)
+
+def preserve_reading_headings(document):
+    if document.count(AUTO_END) != 1 or READING_HEADINGS in document:
+        raise ValueError("Unexpected reading-heading fallback anchor")
+    sheet, end = AUTO_END.rsplit("\n", 1)
+    return document.replace(AUTO_END, sheet + HEADING_RULE + "\n" + end, 1)
+
 ANCHOR = "float FontBuilder::GetComputedSizeFromSpecifiedSize("
 TUNE = "      zoom_factor *= builder.GetTextSizeAdjust().Multiplier();"
 POLICY = """constexpr float SandiumCompactFontScale(float size, float multiplier) {
@@ -54,9 +87,13 @@ def stage(root):
     path, doc = root / FONT, root / DOCUMENT
     if any(p.is_symlink() or not p.is_file() for p in (path, doc)):
         raise ValueError("Missing exact Blink stage inputs")
-    path.write_bytes(transform(path.read_bytes().decode(),
-                               doc.read_bytes().decode()).encode())
+    original = doc.read_bytes().decode()
+    guarded = transform(path.read_bytes().decode(), original)
+    heading_policy = preserve_reading_headings(original)
+    path.write_bytes(guarded.encode())
+    doc.write_bytes(heading_policy.encode())
     print("SANDIUM_COMPACT_FONT_GUARD_STAGED", flush=True)
+    print("SANDIUM_READING_HEADINGS_NATIVE_SCALE_STAGED", flush=True)
 
 if __name__ == "__main__":
     stage(Path(sys.argv[1]))
