@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 
 FONT = Path("third_party/blink/renderer/core/css/resolver/font_builder.cc")
+CONVERTER = Path("third_party/blink/renderer/core/css/resolver/style_builder_converter.cc")
+CONVERTER_SHA = "4724651fd87900923f3b75ca0118ee5d0856ef68544a2f67a316ff5b8fcab498"
 DOCUMENT = Path("third_party/blink/renderer/core/dom/document.cc")
 FONT_SHA = "ae85754a748fc199980e638a0ad4f38ad389a4d2576fef56dfcddc2a6696eee3"
 FALLBACK = "html{ -webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}"
@@ -73,7 +75,7 @@ _CARD_SUMMARY = (
     ':is(h2,h3,h4):has(> a[href]))) > ' + _SUMMARY_TOKEN + ','
     ':is(article,li,[role="listitem"],div):has(> '
     '[data-testid*="TitleLink" i]) > p,'
-    ':is(article,li,[role="listitem"]):has(a[data-testid*="TitleLink" i]) p,'
+    ':is(li,[role="listitem"]):has(a[data-testid*="TitleLink" i]) p,'
     ':is(article,[data-testid*="card" i],[class*="article-card" i]) '
     ':is(p' + _SUMMARY_TOKEN + ',div' + _SUMMARY_TOKEN + '))'
 )
@@ -93,8 +95,8 @@ def _story_rule(selector, marker):
 # Exact binary fractions shared with FontBuilder. Scope them to the mobile
 # default auto stylesheet; FontBuilder turns them into floors, not multipliers.
 STORY_CARDS = ('@media (max-width: 650px){'
-               + _story_rule(_CARD_TITLE, "151.5625")
-               + _story_rule(_CARD_SUMMARY, "114.0625") + '}')
+               + _story_rule(_CARD_TITLE, "100.390625")
+               + _story_rule(_CARD_SUMMARY, "100.78125") + '}')
 
 AUTO_END = 'text-size-adjust:inherit !important;}})sandium");\n    }'
 HEADING_RULE = (
@@ -139,9 +141,9 @@ REPLACEMENT = """      float multiplier = builder.GetTextSizeAdjust().Multiplier
           settings->RawSPageTextScalePercent() == 100 &&
           document_->GetFrame() && document_->GetFrame()->IsMainFrame() &&
           !document_->Printing() && !document_->InForcedColorsMode()) {
-        if (multiplier == 1.515625f) {
+        if (multiplier == 1.00390625f) {
           multiplier = SandiumStoryFontScale(specified_size, 16.0f);
-        } else if (multiplier == 1.140625f) {
+        } else if (multiplier == 1.0078125f) {
           multiplier = SandiumStoryFontScale(specified_size, 15.0f);
         } else if (multiplier == 0.90f) {
           multiplier = SandiumCompactFontScale(specified_size, multiplier);
@@ -159,18 +161,42 @@ def transform(source, document):
     return source.replace(ANCHOR, "namespace {\n" + POLICY +
                           "}  // namespace\n\n" + ANCHOR, 1).replace(TUNE, REPLACEMENT, 1)
 
+CONVERTER_ANCHOR = "      multiplier *= state.StyleBuilder().GetTextSizeAdjust().Multiplier();"
+CONVERTER_REPLACEMENT = """      float text_adjust = state.StyleBuilder().GetTextSizeAdjust().Multiplier();
+      // The story-card markers are font floors, not line-height scaling.
+      // Unitless/percentage heights still follow the computed font normally.
+      if ((text_adjust == 1.00390625f || text_adjust == 1.0078125f) &&
+          settings->SandiumAutoTypography() &&
+          settings->RawSPageTextScalePercent() == 100 &&
+          state.GetDocument().GetFrame() &&
+          state.GetDocument().GetFrame()->IsMainFrame() &&
+          !state.GetDocument().Printing() &&
+          !state.GetDocument().InForcedColorsMode()) {
+        text_adjust = 1.0f;
+      }
+      multiplier *= text_adjust;"""
+
+def preserve_story_line_spacing(source):
+    if (sha256(source.encode()).hexdigest() != CONVERTER_SHA or
+            source.count(CONVERTER_ANCHOR) != 1):
+        raise ValueError("Unexpected explicit line-height conversion preimage")
+    return source.replace(CONVERTER_ANCHOR, CONVERTER_REPLACEMENT, 1)
+
 def stage(root):
-    path, doc = root / FONT, root / DOCUMENT
-    if any(p.is_symlink() or not p.is_file() for p in (path, doc)):
+    path, doc, converter = root / FONT, root / DOCUMENT, root / CONVERTER
+    if any(p.is_symlink() or not p.is_file() for p in (path, doc, converter)):
         raise ValueError("Missing exact Blink stage inputs")
     original = doc.read_bytes().decode()
     guarded = transform(path.read_bytes().decode(), original)
     heading_policy = preserve_reading_headings(original)
+    spacing = preserve_story_line_spacing(converter.read_bytes().decode())
     path.write_bytes(guarded.encode())
     doc.write_bytes(heading_policy.encode())
+    converter.write_bytes(spacing.encode())
     print("SANDIUM_COMPACT_FONT_GUARD_STAGED", flush=True)
     print("SANDIUM_READING_HEADINGS_NATIVE_SCALE_STAGED", flush=True)
     print("SANDIUM_STORY_CARD_MINIMUM_STAGED", flush=True)
+    print("SANDIUM_STORY_CARD_LINE_SPACING_PRESERVED", flush=True)
 
 if __name__ == "__main__":
     stage(Path(sys.argv[1]))
