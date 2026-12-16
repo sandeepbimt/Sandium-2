@@ -35,11 +35,72 @@ READING_HEADINGS = (
     + f'{_HEADING} {_NON_READING}'
     + '{-webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}'
 )
+# Opt in only real editorial card text. Repeated title/description semantics,
+# linked article headings, and headline/summary field names cover different
+# page structures; these are not host rules. Keep metadata and controls out.
+_CARD_TEXT_EXCLUSION = (
+    ':not(' + _NON_READING + ', ' + _NON_READING + ' *, '
+    'body > header, body > header *, [itemprop="articleBody"], [itemprop="articleBody"] *, '
+    'time, time *, cite, cite *, small, small *, figcaption, figcaption *, '
+    '[rel="author"], [rel="author"] *, .byline, .byline *, .by-line, .by-line *, '
+    '.badge, .badge *, sup, sup *, sub, sub *, [aria-hidden="true"], [aria-hidden="true"] *)'
+)
+_STORY_LINK = 'a[href]:not([href^="#"],[href^="javascript:" i],[href^="mailto:" i],[href^="tel:" i])'
+_LINKED_HEADING = (
+    ':is(h1,h2,h3,h4,[role="heading"]):is(:has(> ' + _STORY_LINK + '), '
+    + _STORY_LINK + ' *)'
+)
+_CARD_TITLE = (
+    ':is(' + _LINKED_HEADING + ', '
+    ':is(h2,h3,h4,[role="heading"]):is([class*="card-headline" i],'
+    '[data-testid*="card-headline" i]), '
+    ':is(a[href],h2,h3,h4,span)[data-testid*="TitleLink" i])'
+)
+_SUMMARY_TOKEN = (
+    ':is(.sub-text,.standfirst,.excerpt,[itemprop="description"],'
+    '[class*="card-excerpt" i],[class*="card-description" i],'
+    '[class*="card__excerpt" i],[class*="card__description" i],'
+    '[class*="card__text" i],[data-testid*="description" i],'
+    '[data-testid*="summary" i])'
+)
+_CARD_SUMMARY = (
+    ':is(:is(h1,h2,h3,h4):has(> ' + _STORY_LINK + ')'
+    ' + :is(p,' + _SUMMARY_TOKEN + '),'
+    ':is(article,li,[role="listitem"],div):has(> '
+    ':is(a[href][data-testid*="TitleLink" i],'
+    'a[href]:has(> :is(h2,h3,h4)),'
+    '[data-testid*="card-headline" i],'
+    ':is(h2,h3,h4):has(> a[href]))) > ' + _SUMMARY_TOKEN + ','
+    ':is(article,li,[role="listitem"],div):has(> '
+    '[data-testid*="TitleLink" i]) > p,'
+    ':is(article,li,[role="listitem"]):has(a[data-testid*="TitleLink" i]) p,'
+    ':is(article,[data-testid*="card" i],[class*="article-card" i]) '
+    ':is(p' + _SUMMARY_TOKEN + ',div' + _SUMMARY_TOKEN + '))'
+)
+
+def _story_rule(selector, marker):
+    matched = selector + _CARD_TEXT_EXCLUSION
+    inline = ':is(a[href],span,em,strong,b,i)'
+    inherited_match = matched + ' ' + inline + _CARD_TEXT_EXCLUSION
+    return (
+        f'{matched},{inherited_match}'
+        f'{{-webkit-text-size-adjust:{marker}% !important;'
+        f'text-size-adjust:{marker}% !important;}}'
+        f':is({matched},{inherited_match}) > :is(:not({inline}),:not({_CARD_TEXT_EXCLUSION}))'
+        '{-webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}'
+    )
+
+# Exact binary fractions shared with FontBuilder. Scope them to the mobile
+# default auto stylesheet; FontBuilder turns them into floors, not multipliers.
+STORY_CARDS = ('@media (max-width: 650px){'
+               + _story_rule(_CARD_TITLE, "151.5625")
+               + _story_rule(_CARD_SUMMARY, "114.0625") + '}')
+
 AUTO_END = 'text-size-adjust:inherit !important;}})sandium");\n    }'
 HEADING_RULE = (
     '\n      if (settings->RawSPageTextScalePercent() == 100) {\n'
     '        css.Append(R"sandium(@media screen and (forced-colors: none){'
-    + READING_HEADINGS + '})sandium");\n'
+    + READING_HEADINGS + STORY_CARDS + '})sandium");\n'
     '      }'
 )
 
@@ -61,15 +122,30 @@ POLICY = """constexpr float SandiumCompactFontScale(float size, float multiplier
   const float floor = 15.0f / size;
   return floor > multiplier ? floor : multiplier;
 }
+
+constexpr float SandiumStoryFontScale(float size, float minimum) {
+  // Respect intentionally tiny labels and invisible text even inside a card.
+  // Preserve native large headings and font hierarchy; never scale up past
+  // the floor. Only card-owned text is opted in by the user stylesheet.
+  if (!(size >= 12.0f))
+    return SandiumCompactFontScale(size, 0.90f);
+  return size < minimum ? minimum / size : 1.0f;
+}
 """
 REPLACEMENT = """      float multiplier = builder.GetTextSizeAdjust().Multiplier();
       // Manual text scaling and accessibility zoom retain normal behavior.
       // Native 20/15 article styles use a 100% text-size adjustment.
-      if (multiplier == 0.90f && settings->SandiumAutoTypography() &&
+      if (settings->SandiumAutoTypography() &&
           settings->RawSPageTextScalePercent() == 100 &&
           document_->GetFrame() && document_->GetFrame()->IsMainFrame() &&
           !document_->Printing() && !document_->InForcedColorsMode()) {
-        multiplier = SandiumCompactFontScale(specified_size, multiplier);
+        if (multiplier == 1.515625f) {
+          multiplier = SandiumStoryFontScale(specified_size, 16.0f);
+        } else if (multiplier == 1.140625f) {
+          multiplier = SandiumStoryFontScale(specified_size, 15.0f);
+        } else if (multiplier == 0.90f) {
+          multiplier = SandiumCompactFontScale(specified_size, multiplier);
+        }
       }
       zoom_factor *= multiplier;"""
 
@@ -94,6 +170,7 @@ def stage(root):
     doc.write_bytes(heading_policy.encode())
     print("SANDIUM_COMPACT_FONT_GUARD_STAGED", flush=True)
     print("SANDIUM_READING_HEADINGS_NATIVE_SCALE_STAGED", flush=True)
+    print("SANDIUM_STORY_CARD_MINIMUM_STAGED", flush=True)
 
 if __name__ == "__main__":
     stage(Path(sys.argv[1]))

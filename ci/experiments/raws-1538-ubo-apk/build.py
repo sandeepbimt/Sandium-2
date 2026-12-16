@@ -23,6 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-1816-font-keyboard'
+REVIEWED_SIGNED_1826 = 'c19dc294d26da232a256402e14cc34225e65caa3'
 REVIEWED_FONT_CANDIDATE = 'a270a4dec786266d74d4e2a497adffb09b458c86'
 REVIEWED_1824 = '31eb5e3c5a97313855fbd9aa6c397987fbb61240'
 PARENT = 'f4b20d7f61bc2c459fa33c9bd4c4b7ac50179672'
@@ -261,8 +262,9 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_FONT_CANDIDATE
-            or git(ROOT,'rev-parse','HEAD~2') != REVIEWED_1824
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_SIGNED_1826
+            or git(ROOT,'rev-parse',REVIEWED_SIGNED_1826+'^') != REVIEWED_FONT_CANDIDATE
+            or git(ROOT,'rev-parse',REVIEWED_SIGNED_1826+'~2') != REVIEWED_1824
             or git(ROOT,'rev-parse',REVIEWED_1824+'^') != PARENT
             or git(ROOT,'rev-parse',REVIEWED_1824+'~2') != REVIEWED_1816_PARENT
             or git(ROOT,'rev-parse',REVIEWED_1824+'~3') != REVIEWED_1801_PARENT
@@ -1105,7 +1107,7 @@ def compile_apk():
                    check=True, timeout=60)
     print('SANDIUM_NATIVE_AUTO_TYPOGRAPHY_20_15_STAGED', flush=True)
     apply_no_pause_candidate(src, 'stage_sandium_compact_font_guard.py',
-                             '8e66eaff6b5881414a970394ecc93f9bbb48ff918690bc84f1546df7c5bf1a72')
+                             '8cd78d92f41272e5973ef13fe4bf3c66e7bd52893e5a2009d20e72793856f363')
     apply_no_pause_candidate(src, 'stage_sandium_dark_mode_label.py',
                              '0b5971006616556a1763c8fd43694916ef191a49fdd24d30fd73a7733be67eae')
     apply_no_pause_candidate(src, 'stage_muted_silver.py',
