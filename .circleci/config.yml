@@ -2,16 +2,16 @@ version: 2.1
 parameters:
   raws_ubo_save_fast_checkpoint:
     type: boolean
-    default: true
+    default: false
   raws_ubo_single_stage:
     type: boolean
-    default: true
+    default: false
   raws_ubo_completed_seed:
     type: string
     default: cee5ab1795d7f90886cad4ce947947566dc9fced
   run_1651_refresh_only:
     type: boolean
-    default: true
+    default: false
 jobs:
   raws-1538-ubo-apk:
     parameters:
@@ -59,7 +59,7 @@ jobs:
     - restore_cache:
         name: Restore exact read-only RawS baseline receipt
         keys:
-        - raws-final-receipt-v1-Yz9ACkyRM0C5cYu0Cq9AULxbPeoXZ5QfJE5hAU1gI6Q=
+        - raws-final-receipt-v1-wWlmzUbLn1a32jg6f5rgl+xkeD+pr1SjIdH8OVnpBlg=
     - run:
         name: Validate the
         command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select
@@ -97,7 +97,7 @@ jobs:
 
           python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
 
-          echo "RESTORED_RAWS_BASELINE=#1651"''
+          echo "RESTORED_RAWS_BASELINE=#1837"''
 
           '
     - run:
@@ -206,18 +206,18 @@ jobs:
           artifacts/recovery-steps/verify-refresh-context.log'
         no_output_timeout: 55m
     - restore_cache:
-        name: 'Restore exact verified #1651 receipt'
+        name: 'Restore exact verified #1837 receipt'
         keys:
-        - raws-final-receipt-v1-Yz9ACkyRM0C5cYu0Cq9AULxbPeoXZ5QfJE5hAU1gI6Q=
+        - raws-final-receipt-v1-wWlmzUbLn1a32jg6f5rgl+xkeD+pr1SjIdH8OVnpBlg=
     - run:
-        name: 'Validate exact #1651 receipt and resolve native archive key'
+        name: 'Validate exact #1837 receipt and resolve native archive key'
         command: 'mkdir -p artifacts/recovery-steps
 
           set -o pipefail
 
           (python3 -u tools/ci_refresh_1651.py prepare) 2>&1 | tee artifacts/recovery-steps/select-refresh-input.log'
     - restore_cache:
-        name: 'Restore exact verified #1651 archive'
+        name: 'Restore exact verified #1837 archive'
         keys:
         - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
     - run:
