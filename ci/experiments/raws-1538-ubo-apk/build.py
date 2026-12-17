@@ -409,34 +409,33 @@ def gate():
            for k in os.environ):
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
+    signed_1843, diagnostic_1844, retry_1845 = '0dcbffb57180bc25c72f10e8b5a51930c57adb04', 'ff861fd799f337e799c4bc435437cbd27ae8b8ed', '675b414b3554517fdc5168115114e1ee96dd3144'
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['ff861fd799f337e799c4bc435437cbd27ae8b8ed']
-            or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
-                ['ci/experiments/raws-1538-ubo-apk/build.py']
-            or git(ROOT,'rev-list','--parents','-n','1','HEAD^').split()[1:] !=
-                ['0dcbffb57180bc25c72f10e8b5a51930c57adb04']
-            or git(ROOT,'diff','--name-only','HEAD~2','HEAD^').splitlines() !=
-                ['ci/experiments/raws-1538-ubo-apk/build.py',
-                 'ci/experiments/raws-1538-ubo-apk/sandium-native-overnight-diagnostic.patch']
-            or git(ROOT,'rev-list','--parents','-n','1','HEAD~2').split()[1:] !=
+            or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] != [retry_1845]
+            or git(ROOT,'rev-list','--parents','-n','1',retry_1845).split()[1:] != [diagnostic_1844]
+            or git(ROOT,'rev-list','--parents','-n','1',diagnostic_1844).split()[1:] != [signed_1843]
+            or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() != ['ci/experiments/raws-1538-ubo-apk/build.py']
+            or git(ROOT,'diff','--name-only',diagnostic_1844,retry_1845).splitlines() != ['ci/experiments/raws-1538-ubo-apk/build.py']
+            or git(ROOT,'diff','--name-only',signed_1843,diagnostic_1844).splitlines() !=
+                ['ci/experiments/raws-1538-ubo-apk/build.py', 'ci/experiments/raws-1538-ubo-apk/sandium-native-overnight-diagnostic.patch']
+            or git(ROOT,'rev-list','--parents','-n','1',signed_1843).split()[1:] !=
                 ['9713dd81f172e032c5983436c94003b51715bd34']
-            or git(ROOT,'rev-parse','HEAD~4') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~2') !=
                 '3db15ca5eba34695a90677fcac612011259e4328'
-            or git(ROOT,'rev-parse','HEAD~5') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~3') !=
                 '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
-            or git(ROOT,'rev-parse','HEAD~6') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~4') !=
                 '0ece9c09e189d269e7c6a491e39bf628156570fe'
-            or git(ROOT,'rev-parse','HEAD~7') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~5') !=
                 'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
-            or git(ROOT,'rev-parse','HEAD~8') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~6') !=
                 'c41ea4a0521d9b33855d71842993e5e20ad216ce'
-            or git(ROOT,'rev-parse','HEAD~9') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~7') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~12') !=
+            or git(ROOT,'rev-parse',signed_1843 + '~10') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_NATIVE_PARITY_CANDIDATE
-            or git(ROOT,'diff','--name-only','HEAD~3','HEAD^').splitlines() !=
+            or git(ROOT,'rev-parse',signed_1843 + '~11') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'diff','--name-only',signed_1843+'^',signed_1843).splitlines() !=
                 ['ci/experiments/raws-1538-ubo-apk/build.py',
                  'ci/experiments/raws-1538-ubo-apk/sandium-native-static-cosmetic-epoch.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
