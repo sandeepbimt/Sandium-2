@@ -374,6 +374,31 @@ def stage_native_static_cosmetic_epoch(src):
     print('REVIEWED_NATIVE_STATIC_COSMETIC_EPOCH_STAGED', flush=True)
 
 
+def stage_native_overnight_diagnostic(src):
+    patch = KIT/'sandium-native-overnight-diagnostic.patch'
+    if patch.is_symlink() or file_sha(patch) != 'da28793331fce7516f2f66afc7438a45dd2145af2b115d7999b7bc8a6f4e533b':
+        raise ValueError('Wrong overnight diagnostic delta')
+    def validate(expected):
+        for rel, expected_sha in expected.items():
+            path = safe_path(src,rel)
+            if path.is_symlink():
+                raise ValueError('Unexpected diagnostic symlink')
+            data = path.read_bytes()
+            if rel == 'chrome/browser/chrome_content_browser_client.cc':
+                left, right = b'class SandiumPopupNavigationThrottle final', b'#endif  // BUILDFLAG(IS_ANDROID)'
+                if data.count(left) != 1:
+                    raise ValueError('Unexpected popup tracing class')
+                start = data.index(left)
+                data = data[start:data.index(right,start)]
+            if hashlib.sha256(data).hexdigest() != expected_sha:
+                raise ValueError('Unexpected diagnostic stage input/output: ' + rel)
+    validate({'chrome/browser/chrome_content_browser_client.cc': '096bf6dd7aba8933483d810a487d6e7879ac7f18dbcdf3874c0419ace9935682', 'components/sandium_adblock/generic_style.h': '1f21874573199c9e62baf930a28055627cb3e937642ef296b718a9603e853a88', 'components/sandium_adblock/document_subresource_factory.cc': 'dfc2af6e6afc6c76608971d725c8ca78798885b0727d9eac37f56da9f74936ad'})
+    git(src,'apply','--check','--whitespace=error',str(patch))
+    git(src,'apply','--whitespace=error',str(patch))
+    validate({'components/sandium_adblock/generic_style.h': '928c0917c7cc300b2828e007b4129850be92e3c1db68eadc6e4613963cbd6f66', 'components/sandium_adblock/document_subresource_factory.cc': 'b21c912128f61b02bb4a40053acb626e6cbd4dabc89765971a9da329630a4906', 'chrome/browser/chrome_content_browser_client.cc': '78a5baa2954f39ae4022d6c768a6d0dc1c2c89e3e87428c75ae72f84075f8693'})
+    print('REVIEWED_NATIVE_OVERNIGHT_DIAGNOSTIC_STAGED',flush=True)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -386,23 +411,28 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['9713dd81f172e032c5983436c94003b51715bd34']
-            or git(ROOT,'rev-parse','HEAD~2') !=
-                '3db15ca5eba34695a90677fcac612011259e4328'
-            or git(ROOT,'rev-parse','HEAD~3') !=
-                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
-            or git(ROOT,'rev-parse','HEAD~4') !=
-                '0ece9c09e189d269e7c6a491e39bf628156570fe'
-            or git(ROOT,'rev-parse','HEAD~5') !=
-                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
-            or git(ROOT,'rev-parse','HEAD~6') !=
-                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
-            or git(ROOT,'rev-parse','HEAD~7') !=
-                'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~10') !=
-                '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_NATIVE_PARITY_CANDIDATE
+                ['0dcbffb57180bc25c72f10e8b5a51930c57adb04']
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
+                ['ci/experiments/raws-1538-ubo-apk/build.py',
+                 'ci/experiments/raws-1538-ubo-apk/sandium-native-overnight-diagnostic.patch']
+            or git(ROOT,'rev-list','--parents','-n','1','HEAD^').split()[1:] !=
+                ['9713dd81f172e032c5983436c94003b51715bd34']
+            or git(ROOT,'rev-parse','HEAD~3') !=
+                '3db15ca5eba34695a90677fcac612011259e4328'
+            or git(ROOT,'rev-parse','HEAD~4') !=
+                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
+            or git(ROOT,'rev-parse','HEAD~5') !=
+                '0ece9c09e189d269e7c6a491e39bf628156570fe'
+            or git(ROOT,'rev-parse','HEAD~6') !=
+                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
+            or git(ROOT,'rev-parse','HEAD~7') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~8') !=
+                'dc686eb51a15d33756815875140f27d0db768b87'
+            or git(ROOT,'rev-parse','HEAD~11') !=
+                '49d048a54d867a4576e01625f7b02cbb9bbcd139'
+            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'diff','--name-only','HEAD~2','HEAD^').splitlines() !=
                 ['ci/experiments/raws-1538-ubo-apk/build.py',
                  'ci/experiments/raws-1538-ubo-apk/sandium-native-static-cosmetic-epoch.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
@@ -1276,6 +1306,7 @@ def compile_apk():
     stage_native_cosmetic_matcher(src)
     stage_native_cosmetic_delivery(src)
     stage_native_static_cosmetic_epoch(src)
+    stage_native_overnight_diagnostic(src)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:

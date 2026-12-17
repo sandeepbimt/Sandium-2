@@ -1,0 +1,238 @@
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -7189,12 +7189,14 @@
+     auto* contents = handle.GetWebContents();
+     auto* source = static_cast<SandiumPopupSource*>(
+         contents->GetUserData(kSandiumPendingPopupKey));
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupProvenance", "present", source != nullptr);
+     if (!source) {
+       return;
+     }
+     const auto step = RawSNextPopupStep(
+         handle, source->documents,
+         base::TimeTicks::Now() - source->opened > base::Seconds(10));
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupAdmission", "step", static_cast<int>(step));
+     if (step == RawSPopupStep::kKeepBlank) return;
+     if (step == RawSPopupStep::kCheck) {
+       ++source->documents;
+@@ -7237,6 +7239,7 @@
+                                  publisher_, target)) {
+       return PROCEED;
+     }
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupCheckAdmitted");
+     measured_event_ = event;
+     budget_->in_use = true;
+     check_started_ = base::TimeTicks::Now();
+@@ -7253,6 +7256,7 @@
+         sandium::adblock_native::IsSiteAdsEnabled(
+             navigation_handle()->GetWebContents()->GetBrowserContext(),
+             url::Origin::Create(target));
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupDestinationFallback", "enabled", allow_document_fallback);
+     require_destination_check_ = allow_document_fallback;
+     sandium::adblock_native::QueryPopup(
+         target, frame_, allow_document_fallback,
+@@ -7274,6 +7278,7 @@
+   }
+ 
+   void OnChecked(bool blocked) {
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupResult", "blocked", blocked);
+     check_timer_.Stop();
+     weak_factory_.InvalidateWeakPtrs();
+     ReleaseBudget();
+@@ -7285,6 +7290,7 @@
+              navigation_handle()->GetWebContents()->GetBrowserContext(),
+              url::Origin::Create(navigation_handle()->GetURL())))) {
+       sandium::adblock_native::RecordTerminalBlock(source_document_, measured_event_);
++      TRACE_EVENT_INSTANT("navigation", "RawS.PopupCancelledAfterMatch");
+       RawSBlockedPopupCleanup::Arm(navigation_handle());
+       CancelDeferredNavigation(CANCEL_AND_IGNORE);
+       return;
+@@ -7315,6 +7321,7 @@
+   }
+   const GURL publisher = opener->GetOutermostMainFrame()->GetLastCommittedURL();
+   if (frame.SchemeIsHTTPOrHTTPS() && publisher.SchemeIsHTTPOrHTTPS()) {
++    TRACE_EVENT_INSTANT("navigation", "RawS.PopupSourceMarked");
+     new_contents->SetUserData(
+         kSandiumPendingPopupKey,
+         std::make_unique<SandiumPopupSource>(
+--- a/components/sandium_adblock/generic_style.h
++++ b/components/sandium_adblock/generic_style.h
+@@ -3,6 +3,7 @@
+ #define COMPONENTS_SANDIUM_ADBLOCK_1442_GENERIC_STYLE_H_
+ 
+ #include <algorithm>
++#include <array>
+ #include <cstddef>
+ #include <functional>
+ #include <optional>
+@@ -684,6 +685,82 @@
+   std::vector<std::string> selectors_;
+ };
+ 
++
++inline bool IsReviewedAdSlotId(std::string_view key) {
++  constexpr std::array prefixes = {
++      std::string_view("#ad_bnr_"), std::string_view("#ad-slot-"),
++      std::string_view("#div-gpt-ad-"), std::string_view("#google_ads_iframe_"),
++      std::string_view("#advertisement_"), std::string_view("#adsbygoogle")};
++  return IsSimpleGenericSelector(key) && key.front() == '#' &&
++         std::any_of(prefixes.begin(), prefixes.end(), [key](std::string_view p) {
++           return key.starts_with(p) && key.size() > p.size();
++         });
++}
++inline void CollectAdSlotIds(SimpleGenericCensus& lane, std::string_view list) {
++  constexpr size_t kScanLimit = 1024 * 1024;
++  if (list.size() > kScanLimit) {
++    list = list.substr(0, kScanLimit);
++    const auto last_complete_line = list.rfind('\n');
++    if (last_complete_line == list.npos) return;
++    list = list.substr(0, last_complete_line + 1);
++  }
++  size_t budget = 48;
++  while (!list.empty() && budget) {
++    auto n=list.find('\n');
++    auto line=list.substr(0,n);
++    if (n==list.npos) list={}; else list.remove_prefix(n+1);
++    if (line.ends_with('\r')) line.remove_suffix(1);
++    if (line.starts_with("##") && IsReviewedAdSlotId(line.substr(2)) &&
++        lane.Add(line.substr(2))) --budget;
++  }
++}
++// A candidate is emitted only after the exact matched token was resolved by
++// the Rust matcher. No code runs and publisher consent/access controls are
++// excluded by type and ancestry. Recompute from the current document state.
++inline std::string RenderGuardedSlotIds(const std::vector<std::string>& selectors,
++                                       bool generichide,
++                                       const std::set<std::string>& exceptions) {
++  if (generichide) return {};
++  constexpr std::string_view guards =
++    ":is(div,aside,section)"
++    ":not(:is(dialog,[role=dialog],[aria-modal],[inert],form,iframe,"
++    "details,summary,label,[onclick],[onkeydown],[onpointerdown]) *)"
++    ":not([role],[tabindex],[contenteditable],[aria-modal],[inert],"
++    "[onclick],[onkeydown],[onpointerdown])"
++    ":not(:has(a,button,input,textarea,select,form,dialog,iframe,video,audio,"
++    "object,embed,article,nav,main,details,summary,label,[role],[tabindex],"
++    "[contenteditable],[aria-modal],[onclick],[onkeydown],[onpointerdown]))";
++  constexpr std::string_view hide = "{display:none!important;}\n";
++  std::string css;
++  for (const auto& key : selectors) {
++    if (!IsReviewedAdSlotId(key) || exceptions.contains(key) ||
++        css.size()+key.size()+guards.size()+hide.size()>8192) continue;
++    css+=key;
++    css+=guards;
++    css+=hide;
++  }
++  return css;
++}
++
++inline void AppendGuardedSlotIds(
++    std::string& css, const std::vector<std::string>& slots,
++    const std::vector<std::string>& existing,
++    const std::set<std::string>& scoped,
++    const std::set<std::string>& exceptions, bool suppress_generic) {
++  constexpr size_t kMaxCssBytes = 256 * 1024;
++  if (suppress_generic || slots.empty() || css.size() >= kMaxCssBytes) return;
++  std::vector<std::string> candidates;
++  for (const auto& key : slots) {
++    if (!scoped.contains(key) &&
++        std::find(existing.begin(), existing.end(), key) == existing.end()) {
++      candidates.push_back(key);
++    }
++  }
++  const std::string supplement = RenderGuardedSlotIds(
++      candidates, /*generichide=*/false, exceptions);
++  if (supplement.size() <= kMaxCssBytes - css.size()) css += supplement;
++}
++
+ }  // namespace sandium::port1442
+ 
+ #endif
+--- a/components/sandium_adblock/document_subresource_factory.cc
++++ b/components/sandium_adblock/document_subresource_factory.cc
+@@ -243,6 +243,8 @@
+       keys.Add(selector);
+     }
+     keys.AddList(text, ::sandium::port1442::kPackagedGenericCandidateLimit);
++    ::sandium::port1442::SimpleGenericCensus packaged_slot_ids(64);
++    ::sandium::port1442::CollectAdSlotIds(packaged_slot_ids, text);
+     ::sandium::port1442::AdCompoundCensus package_compounds;
+     package_compounds.AddList(text, ::sandium::port1442::AdCompoundCensus::kLimit);
+     auto admitted_subscriptions = Install(std::move(additional));
+@@ -253,6 +255,9 @@
+     compound_selectors_ = ::sandium::port1442::MergeSimpleGeneric(
+         ResolveGenericKeys(*primary_engine.value, package_compounds),
+         std::move(compound_selectors_));
++    guarded_slot_ids_ = ::sandium::port1442::MergeSimpleGeneric(
++        ResolveGenericKeys(*primary_engine.value, packaged_slot_ids),
++        std::move(guarded_slot_ids_));
+     primary_.emplace(std::move(primary_engine.value));
+     return admitted_subscriptions;
+   }
+@@ -278,6 +283,7 @@
+ 
+   std::vector<std::string> generic_selectors_;
+   std::vector<std::string> compound_selectors_;
++  std::vector<std::string> guarded_slot_ids_;
+ 
+   std::optional<SubscriptionStats> Install(
+       std::vector<SubscriptionInput> bodies) {
+@@ -285,6 +291,7 @@
+     auto fs = adblock::new_filter_set(false);
+     ::sandium::port1442::SimpleGenericCensus keys(
+         ::sandium::port1442::kSubscriptionGenericCandidateLimit);
++    ::sandium::port1442::SimpleGenericCensus subscription_slot_ids(64);
+     ::sandium::port1442::AdCompoundCensus compounds;
+     compounds.AddList(::sandium::port1442::kUnfilledAdSlotRules, 2);
+     // Keep the catalog row and full matcher unchanged. A tiny exact native
+@@ -315,6 +322,10 @@
+         keys.AddList(
+             std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+             ::sandium::port1442::kSubscriptionGenericPerList);
++        ::sandium::port1442::CollectAdSlotIds(
++            subscription_slot_ids,
++            std::string_view(reinterpret_cast<const char*>(bytes.data()),
++                             bytes.size()));
+         compounds.AddList(
+             std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+             ::sandium::port1442::AdCompoundCensus::kPerSubscription);
+@@ -332,6 +343,10 @@
+ )RAWS";
+     std::string embedded_rules =
+         std::string(::sandium::port1442::kPlayerIncidentRules) + kPublisherAdSlots;
++    // The third-party script consumes the first player tap on this publisher.
++    // Match only its script requests; do not block the player or the media.
++    embedded_rules +=
++        "\n||gtugutqpuokr.in^$script,third-party,domain=xmaza.vc\n";
+     embedded_rules += ::sandium::port1442::kUnfilledAdSlotRules;
+     embedded_rules += ::sandium::port1442::kBraveSelectedAdSlots;
+     if (!add(embedded_rules, false, kMaxRulesBytes)) return std::nullopt;
+@@ -365,6 +380,8 @@
+                           source.cosmetic_filter_count});
+     }
+     generic_selectors_ = ResolveGenericKeys(*result.value, keys);
++    guarded_slot_ids_ =
++        ResolveGenericKeys(*result.value, subscription_slot_ids);
+     compound_selectors_ = ResolveGenericKeys(*result.value, compounds);
+     additional_.emplace(std::move(result.value));
+     passive_source_.reset();
+@@ -457,12 +474,18 @@
+         css, suppress_generic, generic_selectors_, hide, except);
+     // This opt-in generic delta leaves the reviewed protected publishers and
+     // recognizable account/checkout/consent documents completely unchanged.
+-    if (!compound_selectors_.empty() && !url.DomainIs("thehindu.com") &&
++    if ((!compound_selectors_.empty() || !guarded_slot_ids_.empty()) &&
++        !url.DomainIs("thehindu.com") &&
+         !url.DomainIs("tinypass.com") && !url.DomainIs("piano.io") &&
+         !::sandium::port1442::SensitiveCompoundPath(
+             base::ToLowerASCII(url.path()))) {
+       ::sandium::port1442::AppendAdCompoundStyles(
+           css, suppress_generic, compound_selectors_, hide, except);
++      if (is_primary_main_frame && url.SchemeIs("https")) {
++        ::sandium::port1442::AppendGuardedSlotIds(
++            css, guarded_slot_ids_, generic_selectors_, hide, except,
++            suppress_generic);
++      }
+     }
+     return css;
+   }
