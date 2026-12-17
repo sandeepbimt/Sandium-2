@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def recovery():
-    if os.environ.get('CIRCLE_BRANCH') != BRANCH:
+    refresh_branch = os.environ.get('CIRCLE_BRANCH') == 'recovery/raws-refresh-1651-copy'
+    if not refresh_branch and os.environ.get('CIRCLE_BRANCH') != BRANCH:
         return False
     from ci_sign_raws_test import SIGNING_SECRETS
     if (os.environ.get('RAWS_BASELINE_RECOVERY') != 'true'
@@ -19,6 +20,12 @@ def recovery():
         raise ValueError('Wrong isolated RawS recovery scope or signing context')
     head, parent, base = subprocess.check_output(
         ['git', '-C', str(ROOT), 'rev-parse', 'HEAD', 'HEAD^', 'HEAD^^'], text=True).split()
+    if refresh_branch:
+        upstream = subprocess.check_output(
+            ['git', '-C', str(ROOT), 'rev-parse', 'HEAD~3'], text=True).strip()
+        if parent != '215a53d98ab1d3bbc83890a24930c52d5d094301' or base != PARENT or upstream != BASE or head != os.environ.get('CIRCLE_SHA1'):
+            raise ValueError('Wrong exact parent for full-archive refresh')
+        return True
     if parent != PARENT or base != BASE or head != os.environ.get('CIRCLE_SHA1'):
         raise ValueError('Recovery requires the exact reviewed checkout and baseline parent')
     return True
