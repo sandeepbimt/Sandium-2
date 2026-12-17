@@ -254,6 +254,70 @@ def stage_sandium_combined_followup(src):
             raise ValueError('Sandium combined postimage drift: '+name)
 
 
+def stage_native_cosmetic_matcher(src):
+    cosmetic_pins = {
+        'components/sandium_adblock/observed_ad_conjunction.h': (
+            'ee6a6bdf9ff9bb0fe19591308a31d0c70e02044e2b09934a7af5d558037bd8f1',
+            'e1e4340cb2a74a7b75b2e0f8d91c43313fab610b2d5c5a1ad16ffe0751c8b937'),
+        'components/sandium_adblock/generic_style.h': (
+            'bc8414bba85415930c0e801b7541c867ef594a84de25d65b7395e74f48afcbbd',
+            '1f21874573199c9e62baf930a28055627cb3e937642ef296b718a9603e853a88'),
+        'brave/third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/flatbuffers/containers/hash_index.rs': (
+            '18a35186d242c2c344d09d3e2531548b584d088b1c8cf4183d626eb91a28880d',
+            '6725d757bd08287dfdf6fd3559dee653874f135bb219b3d3a6bec5d3d919f95c'),
+    }
+    # They are shared translation units. De-AMP, typography, and UI stages
+    # may change other functions. Pin complete, uniquely located ad-block
+    # regions here and retain whole-file pins for exclusive matcher inputs.
+    regions = (
+        ('chrome/browser/chrome_content_browser_client.cc',
+         'class StyleAccumulator {\n',
+         '}  // namespace sandium::adblock_native::observed_generic\n',
+         '8c05ea820fd5d1f3e89e74735a4ce06187c1de1e6a0f0b7c741d2ee48c7da091',
+         '19759d647b8865b683aa603858f0a131f577bdecebb53b92b6cc118e84966593'),
+        ('chrome/browser/chrome_content_browser_client.cc',
+         '  void OnStyles(\n      sandium::adblock_native::observed_generic::DiscoveryState state,',
+         '  void NextRound(\n      sandium::adblock_native::observed_generic::DiscoveryState state)',
+         '70a550b71f2848fd134a0e3737af2d7d1a2cfd0fa4a4f46b5f6baaff8812695e',
+         'c80a93cc4095b2af12dfc2609ddc299a8c87b83d026863d2099d95a9e669f0ff'),
+        ('chrome/renderer/chrome_render_frame_observer.cc',
+         'std::optional<std::string> RawSGuardObservedGenericStyle(std::string_view css) {',
+         'WebLocalFrame* RawSGenericDiscoveryFrame(',
+         '03e19a303224c4571341def49bac7d18222c20c46053db929d16c246b04750b7',
+         'eed3f8e473dc090052852202d7d2f1c0108d2531b36751c1012aa4946a958a76'),
+    )
+
+    def verify_regions(phase):
+        for filename, start, end, pre, post in regions:
+            target = safe_path(src, filename)
+            if target.is_symlink():
+                raise ValueError('Unsafe cosmetic matcher source: '+filename)
+            source = target.read_bytes()
+            first, last = start.encode(), end.encode()
+            if source.count(first) != 1 or source.count(last) != 1:
+                raise ValueError('Missing or nonunique cosmetic matcher region: '+filename)
+            begin, finish = source.index(first), source.index(last)
+            actual = hashlib.sha256(source[begin:finish]).hexdigest()
+            if not begin < finish or actual != (pre, post)[phase]:
+                raise ValueError(f'Cosmetic matcher region drift phase={phase} {filename}: {actual}')
+
+    cosmetic_delta = KIT/'sandium-native-observed-negations.patch'
+    if cosmetic_delta.is_symlink() or file_sha(cosmetic_delta) != '28bc5f0b7b805a2bc188cb40a0b2bd5a072879c9bdd9628d0c3ee58ae919a8e7':
+        raise ValueError('Wrong reviewed cosmetic matcher delta')
+    for filename, (previous, _) in cosmetic_pins.items():
+        target = safe_path(src, filename)
+        if target.is_symlink() or file_sha(target) != previous:
+            raise ValueError('Cosmetic matcher preimage drift: '+filename)
+    verify_regions(0)
+    git(src, 'apply', '--check', '--whitespace=error', str(cosmetic_delta))
+    git(src, 'apply', '--whitespace=error', str(cosmetic_delta))
+    for filename, (_, expected) in cosmetic_pins.items():
+        if file_sha(safe_path(src, filename)) != expected:
+            raise ValueError('Cosmetic matcher postimage drift: '+filename)
+    verify_regions(1)
+    print('REVIEWED_NATIVE_COSMETIC_MATCHER_STAGED', flush=True)
+
+
 def stage_native_cosmetic_delivery(src):
     pins = {
         'chrome/renderer/raws_passive_procedural_runtime.h': (
@@ -294,17 +358,18 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['a0c4f18cd0c58d2bcc660397a9150be7e349bf5c']
+                ['0ece9c09e189d269e7c6a491e39bf628156570fe']
             or git(ROOT,'rev-parse','HEAD~2') !=
-                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
             or git(ROOT,'rev-parse','HEAD~3') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~4') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~6') !=
+            or git(ROOT,'rev-parse','HEAD~7') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_NATIVE_PARITY_CANDIDATE
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
-                ['ci/experiments/raws-1538-ubo-apk/build.py',
-                 'ci/experiments/raws-1538-ubo-apk/sandium-native-cosmetic-delivery.patch']
+                ['ci/experiments/raws-1538-ubo-apk/build.py']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
@@ -1173,36 +1238,7 @@ def compile_apk():
     git(src, 'apply', '--check', '--whitespace=error', str(native_delta))
     git(src, 'apply', '--whitespace=error', str(native_delta))
     print('REVIEWED_NATIVE_BLOCKER_PARITY_DELTA_STAGED', flush=True)
-    cosmetic_pins = {
-        'components/sandium_adblock/observed_ad_conjunction.h': (
-            'ee6a6bdf9ff9bb0fe19591308a31d0c70e02044e2b09934a7af5d558037bd8f1',
-            'e1e4340cb2a74a7b75b2e0f8d91c43313fab610b2d5c5a1ad16ffe0751c8b937'),
-        'components/sandium_adblock/generic_style.h': (
-            'bc8414bba85415930c0e801b7541c867ef594a84de25d65b7395e74f48afcbbd',
-            '1f21874573199c9e62baf930a28055627cb3e937642ef296b718a9603e853a88'),
-        'chrome/browser/chrome_content_browser_client.cc': (
-            'bbe96df1dd841649bb4b19fac88c29329018d4476a8ab8dd061e563270be021a',
-            '339288e9d6670648eadda607fc5b3d50cb695faf73bfa2135f4f7bdbcc46a69b'),
-        'chrome/renderer/chrome_render_frame_observer.cc': (
-            '791fd989d1fc93cba298822e530b0b698dddabebc8a1cfd2946f8d343ede2dca',
-            'ccf66d8ca17151640675e91fb9cd85a4a8a5bbe146d8e2abec3ed117f0654928'),
-        'brave/third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/flatbuffers/containers/hash_index.rs': (
-            '18a35186d242c2c344d09d3e2531548b584d088b1c8cf4183d626eb91a28880d',
-            '6725d757bd08287dfdf6fd3559dee653874f135bb219b3d3a6bec5d3d919f95c'),
-    }
-    cosmetic_delta = KIT/'sandium-native-observed-negations.patch'
-    if cosmetic_delta.is_symlink() or file_sha(cosmetic_delta) != '28bc5f0b7b805a2bc188cb40a0b2bd5a072879c9bdd9628d0c3ee58ae919a8e7':
-        raise ValueError('Wrong reviewed cosmetic matcher delta')
-    for filename, (previous, _) in cosmetic_pins.items():
-        target = safe_path(src, filename)
-        if target.is_symlink() or file_sha(target) != previous:
-            raise ValueError('Cosmetic matcher preimage drift: '+filename)
-    git(src, 'apply', '--check', '--whitespace=error', str(cosmetic_delta))
-    git(src, 'apply', '--whitespace=error', str(cosmetic_delta))
-    for filename, (_, expected) in cosmetic_pins.items():
-        if file_sha(safe_path(src, filename)) != expected:
-            raise ValueError('Cosmetic matcher postimage drift: '+filename)
-    print('REVIEWED_NATIVE_COSMETIC_MATCHER_STAGED', flush=True)
+    stage_native_cosmetic_matcher(src)
     stage_native_cosmetic_delivery(src)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
