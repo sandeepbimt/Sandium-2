@@ -365,12 +365,12 @@ def stage_native_static_cosmetic_epoch(src):
         if begin >= finish or hashlib.sha256(contents[begin:finish]).hexdigest() != browser_sha:
             raise ValueError('Static cosmetic epoch observer drift')
 
-    if patch.is_symlink() or file_sha(patch) != 'b429ac67f0a812547ffbbf72004a4f29e93dc847fa663d182d15356ac4cef825':
+    if patch.is_symlink() or file_sha(patch) != 'ca8f2f86e9c9f06e7fc8a6461cffedd7f45cefddca86e53e23ef01d62ed810cb':
         raise ValueError('Wrong reviewed static cosmetic epoch delta')
     validate('0be2f821ac24d19abac113b6b3f966ff976ba8a3da7dfb1c72aced12a4d97240', '9e50950df5aeed4154b4ef13d34c62e5d4988f66e59eaf09e185dbfb1eac619e')
     git(src, 'apply', '--check', '--whitespace=error', str(patch))
     git(src, 'apply', '--whitespace=error', str(patch))
-    validate('17f55c02963ba1c19ce9bf071fdac5fe2f0926e41220d87616b1c3bc6466f89d', 'd95d968af17503690e20aa9471bcb6b3a53e9c808605a95aadad36fbf4bd2dd1')
+    validate('9c22185fa4503dd41cf6eccdc6ce4f244468074b9e70167da831f2d8402d7f58', 'd95d968af17503690e20aa9471bcb6b3a53e9c808605a95aadad36fbf4bd2dd1')
     print('REVIEWED_NATIVE_STATIC_COSMETIC_EPOCH_STAGED', flush=True)
 
 
@@ -386,23 +386,24 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['3db15ca5eba34695a90677fcac612011259e4328']
+                ['9713dd81f172e032c5983436c94003b51715bd34']
             or git(ROOT,'rev-parse','HEAD~2') !=
-                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
+                '3db15ca5eba34695a90677fcac612011259e4328'
             or git(ROOT,'rev-parse','HEAD~3') !=
-                '0ece9c09e189d269e7c6a491e39bf628156570fe'
+                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
             or git(ROOT,'rev-parse','HEAD~4') !=
-                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
+                '0ece9c09e189d269e7c6a491e39bf628156570fe'
             or git(ROOT,'rev-parse','HEAD~5') !=
-                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
             or git(ROOT,'rev-parse','HEAD~6') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~7') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~9') !=
+            or git(ROOT,'rev-parse','HEAD~10') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~10') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'rev-parse','HEAD~11') != REVIEWED_NATIVE_PARITY_CANDIDATE
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
                 ['ci/experiments/raws-1538-ubo-apk/build.py',
-                 'ci/experiments/raws-1538-ubo-apk/sandium-native-block-rewrite-precedence.patch',
                  'ci/experiments/raws-1538-ubo-apk/sandium-native-static-cosmetic-epoch.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827

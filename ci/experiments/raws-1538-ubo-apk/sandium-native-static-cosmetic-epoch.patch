@@ -1,6 +1,26 @@
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -6560,6 +6560,7 @@
+@@ -878,6 +878,19 @@
+ 
+ #include "base/win/windows_h_disallowed.h"
+ 
++#if BUILDFLAG(IS_ANDROID)
++namespace sandium::adblock_native {
++
++AutomaticStyleRequest::AutomaticStyleRequest(content::RenderFrameHost* frame)
++    : content::DocumentUserData<AutomaticStyleRequest>(frame) {}
++
++AutomaticStyleRequest::~AutomaticStyleRequest() = default;
++
++DOCUMENT_USER_DATA_KEY_IMPL(AutomaticStyleRequest);
++
++}  // namespace sandium::adblock_native
++#endif
++
+ using blink::mojom::EffectiveConnectionType;
+ using blink::web_pref::WebPreferences;
+ using content::BrowserThread;
+@@ -6560,6 +6573,7 @@
    std::optional<int64_t> warm_navigation_id_;
    GURL warm_url_;
    uint64_t warm_revision_ = 0;
@@ -8,7 +28,7 @@
    GURL primary_cosmetic_route_;
    base::OneShotTimer changed_cosmetic_route_;
    std::optional<std::string> warm_css_;
-@@ -6675,6 +6676,8 @@
+@@ -6675,6 +6689,8 @@
      return;
    }
    const bool same_document = handle->IsSameDocument();
@@ -17,7 +37,7 @@
    if (handle->IsInPrimaryMainFrame()) {
      const auto& active_route = frame->GetLastCommittedURL();
      const bool changed = active_route != primary_cosmetic_route_;
-@@ -6715,6 +6718,7 @@
+@@ -6715,6 +6731,7 @@
      // Only after successful commit, capture the real document. Its origin,
      // committed URL and embedding token remain authoritative at send time.
      warm_document_.emplace(frame->GetWeakDocumentPtr());
@@ -25,7 +45,7 @@
      DeliverWarmResult();
    } else if (owned) {
      ResetWarmResult();
-@@ -6728,7 +6732,7 @@
+@@ -6728,7 +6745,7 @@
    // can invalidate it before first application, or leave a prior route's CSS
    // active. Clear only this keyed sheet and re-run the normal bounded query
    // after rapid state changes settle; keep user CSS/media and other IPC intact.
@@ -34,7 +54,7 @@
    changed_cosmetic_route_.Stop();
    if (!frame.IsRenderFrameLive() || frame.IsErrorDocument() ||
        !IsFrameSiteAdsEnabled(frame))
-@@ -6860,10 +6864,12 @@
+@@ -6860,10 +6877,12 @@
    auto url = std::move(warm_url_);
    auto css = std::move(*warm_css_);
    const uint64_t revision = warm_revision_;
@@ -48,7 +68,7 @@
      return;
    }
    if (revision != AutomaticCosmeticRevision()) {
-@@ -6877,6 +6883,7 @@
+@@ -6877,6 +6896,7 @@
  void RawSCosmeticObserver::ResetWarmResult() {
    warm_navigation_id_.reset();
    warm_document_.reset();
@@ -82,6 +102,8 @@
 +class AutomaticStyleRequest final
 +    : public content::DocumentUserData<AutomaticStyleRequest> {
 + public:
++  ~AutomaticStyleRequest() override;
++
 +  static uint64_t Capture(content::RenderFrameHost& frame) {
 +    return GetOrCreateForCurrentDocument(&frame)->generation_;
 +  }
@@ -95,12 +117,10 @@
 +
 + private:
 +  friend class content::DocumentUserData<AutomaticStyleRequest>;
-+  explicit AutomaticStyleRequest(content::RenderFrameHost* frame)
-+      : content::DocumentUserData<AutomaticStyleRequest>(frame) {}
++  explicit AutomaticStyleRequest(content::RenderFrameHost* frame);
 +  uint64_t generation_ = 1;
 +  DOCUMENT_USER_DATA_KEY_DECL();
 +};
-+inline DOCUMENT_USER_DATA_KEY_IMPL(AutomaticStyleRequest) = 0;
 +
  inline void SetAutomaticElementStyles(content::RenderFrameHost& frame,
                                        const std::string& css) {
