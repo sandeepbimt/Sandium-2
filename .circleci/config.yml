@@ -1,5 +1,8 @@
 version: 2.1
 parameters:
+  raws_ubo_save_fast_checkpoint:
+    type: boolean
+    default: true
   raws_ubo_single_stage:
     type: boolean
     default: true
@@ -101,13 +104,18 @@ jobs:
       - store_artifacts:
           path: .ubo-ci-logs/build.log
           destination: raws-1538-ubo-experiment/full-build.log
-      - unless:
-          condition: << pipeline.parameters.raws_ubo_single_stage >>
+      - when:
+          condition:
+            or:
+              - not: << pipeline.parameters.raws_ubo_single_stage >>
+              - << pipeline.parameters.raws_ubo_save_fast_checkpoint >>
           steps:
             - when:
                 condition:
-                  not:
-                    equal: [4, << parameters.slice >>]
+                  and:
+                    - not: << pipeline.parameters.raws_ubo_single_stage >>
+                    - not:
+                        equal: [4, << parameters.slice >>]
                 steps:
                   - persist_to_workspace:
                       root: .ubo-slices
