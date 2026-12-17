@@ -265,7 +265,17 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            # One-off archive of the exact #1830 browser source. Preserve
+            # ancestry and constrain both checkpoint-only commits.
+            or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
+                ['845b33b8636f6ff0aaf63d9d08d3f087ace40c10']
+            or git(ROOT,'rev-parse','HEAD~2') !=
+                '49d048a54d867a4576e01625f7b02cbb9bbcd139'
+            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'diff','--name-only','HEAD~2','HEAD').splitlines() !=
+                ['.circleci/config.yml','ci/experiments/raws-1538-ubo-apk/build.py']
+            or git(ROOT,'rev-parse','HEAD:.circleci/config.yml') !=
+                '664bf0e1994faa8a313d67af6b2fbe84b745ab19'
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
