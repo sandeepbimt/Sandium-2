@@ -5,7 +5,7 @@ parameters:
     default: false
   raws_ubo_single_stage:
     type: boolean
-    default: false
+    default: true
   raws_ubo_completed_seed:
     type: string
     default: cee5ab1795d7f90886cad4ce947947566dc9fced

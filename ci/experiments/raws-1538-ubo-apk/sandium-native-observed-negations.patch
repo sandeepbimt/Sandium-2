@@ -1,0 +1,236 @@
+--- a/components/sandium_adblock/observed_ad_conjunction.h
++++ b/components/sandium_adblock/observed_ad_conjunction.h
+@@ -65,5 +65,36 @@
+   return has_id ? 3 + classes : classes - 1;
+ }
+ 
++// Standalone, fixed hide declaration only. Commas may occur only in the
++// canonical Rust serialization of a one-subject typed exclusion list.
++inline constexpr size_t kMaxObservedNegation = 48;
++inline std::string_view ObservedNegationAnchor(std::string_view s) {
++  const auto op=s.find(":not(");
++  if (s.size()>160 || op==s.npos || s.back()!=')') return {};
++  const auto key=s.substr(0,op);
++  const auto exact=[](std::string_view v){
++    if (v.size()<2 || v.size()>65 || (v.front()!='.'&&v.front()!='#'))
++      return false;
++    const auto start=[](char c){
++      return (c>='a'&&c<='z') || (c>='A'&&c<='Z') || c=='_';
++    };
++    if (!start(v[1])) return false;
++    for (const auto c:v.substr(2))
++      if (!start(c) && (c<'0'||c>'9') && c!='-') return false;
++    return true;
++  };
++  if (!exact(key)) return {};
++  s.remove_prefix(op+5);
++  s.remove_suffix(1);
++  for (size_t n=0;n<4;++n) {
++    const auto comma=s.find(", ");
++    const auto item=s.substr(0,comma);
++    if (!exact(item) || item==key) return {};
++    if (comma==s.npos) return key;
++    s.remove_prefix(comma+2);
++  }
++  return {};
++}
++
+ }  // namespace sandium::adblock_native::observed_cosmetic
+ #endif  // COMPONENTS_SANDIUM_ADBLOCK_OBSERVED_AD_CONJUNCTION_H_
+--- a/components/sandium_adblock/generic_style.h
++++ b/components/sandium_adblock/generic_style.h
+@@ -627,6 +627,54 @@
+         ++added;
+       }
+     }
++    // Preserve existing output and budget first. The Rust result is still
++    // authoritative; neither the DOM nor this closed parser creates rules.
++    using ::sandium::adblock_native::observed_cosmetic::ObservedNegationAnchor;
++    using ::sandium::adblock_native::observed_cosmetic::kMaxObservedNegation;
++    std::set<std::string_view> emitted;
++    const auto equivalent_exception=[&](std::string_view selector,
++                                         std::string_view anchor) {
++      if (excepted(selector) || excepted(anchor)) return true;
++      if (packaged_policy.exceptions.empty() && additional_policy.exceptions.empty())
++        return false;
++      std::array<std::string_view,4> terms;
++      size_t n=0;
++      std::string_view args=selector.substr(anchor.size()+5);
++      args.remove_suffix(1);
++      for (;;) {
++        const auto comma=args.find(", ");
++        terms[n++]=args.substr(0,comma);
++        if (comma==args.npos) break;
++        args.remove_prefix(comma+2);
++      }
++      const auto end=terms.begin()+n;
++      std::sort(terms.begin(),end);
++      std::string candidate;
++      candidate.reserve(selector.size());
++      do {
++        candidate.assign(anchor).append(":not(");
++        for (auto i=terms.begin();i!=end;++i) {
++          if (i!=terms.begin()) candidate.append(", ");
++          candidate.append(*i);
++        }
++        candidate.append(")");
++        if (excepted(candidate)) return true;
++      } while (std::next_permutation(terms.begin(),end));
++      return false;
++    };
++    const auto take_negation = [&](const auto& all) {
++      for (const auto& selector : all) {
++        if (emitted.size() >= kMaxObservedNegation) return;
++        const auto anchor=ObservedNegationAnchor(selector);
++        if (anchor.empty() || !observed_keys.contains(anchor) ||
++            equivalent_exception(selector,anchor) ||
++            css->size()+selector.size()+declaration.size()>kGenericStylesByteLimit ||
++            !emitted.insert(selector).second) continue;
++        css->append(selector).append(declaration);
++      }
++    };
++    if (additional) take_negation(*additional);
++    take_negation(batch.selectors_);
+     return css;
+   }
+ 
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -973,6 +973,7 @@
+     namespace css = ::sandium::adblock_native::observed_cosmetic;
+     constexpr std::string_view kDeclaration = " { display:none !important; }\n";
+     std::set<std::string> added;
++    std::set<std::string> standalone;
+     while (!styles.empty()) {
+       auto next = styles.find('\n');
+       if (next == styles.npos) return false;
+@@ -981,6 +982,11 @@
+       if (!line.ends_with(kDeclaration)) return false;
+       line.remove_suffix(kDeclaration.size());
+       if (line.empty() || line.back() == ',') return false;
++      if (!css::ObservedNegationAnchor(line).empty()) {
++        if (negation_.size()+standalone.size() < css::kMaxObservedNegation &&
++            !negation_.contains(std::string(line))) standalone.emplace(line);
++        continue;
++      }
+       while (!line.empty()) {
+         auto comma = line.find(',');
+         auto selector = line.substr(0, comma);
+@@ -998,14 +1004,17 @@
+         line.remove_prefix(comma + 1);
+       }
+     }
+-    if (added.empty()) return true;
++    if (added.empty() && standalone.empty()) return true;
+     // Retain the pre-packing budget, so grouping only saves transport bytes;
+     // it does not admit extra selectors or change the matching epoch policy.
+     size_t bytes = ungrouped_bytes_;
+     for (const auto& selector : added) bytes += selector.size() + kDeclaration.size();
+     if (bytes > css::kRawSelectorByteBudget) return false;
++    // Auxiliary matches use the same overall byte/selector budgets, and
++    // cannot budget out the existing simple and conjunction handling.
+     ungrouped_bytes_ = bytes;
+     matched_.merge(added);
++    negation_.merge(standalone);
+ 
+     // Rebuild at most six stable bounded buckets. Each grouped :is() in
+     // the renderer has precisely the same specificity as each branch,
+@@ -1029,12 +1038,20 @@
+       if (counts[i] != 0) buckets[i] += kDeclaration;
+       css_ += buckets[i];
+     }
++    size_t auxiliary_bytes=ungrouped_bytes_, auxiliary_count=matched_.size();
++    for (const auto& selector : negation_) {
++      auxiliary_bytes += selector.size()+kDeclaration.size();
++      if (++auxiliary_count>css::kSelectorCountBudget ||
++          auxiliary_bytes>css::kRawSelectorByteBudget) break;
++      css_.append(selector).append(kDeclaration);
++    }
+     return true;
+   }
+ 
+   const std::string& css() const { return css_; }
+  private:
+   std::set<std::string> matched_;
++  std::set<std::string> negation_;
+   size_t ungrouped_bytes_ = 0;
+   std::string css_;
+ };
+@@ -6432,7 +6449,7 @@
+       Cancel();
+       return;
+     }
+-    const size_t prior_size = styles_.css().size();
++    const std::string prior_css = styles_.css();
+     if (!styles_.Accept(*css)) {
+       Cancel();
+       return;
+@@ -6441,7 +6458,7 @@
+     // accepted selector to a structural empty/control-safe selector and check
+     // both the embedding token and exact current URL again before mutating.
+     if (apply_guarded_ && remote_.is_connected() &&
+-        prior_size != styles_.css().size())
++        prior_css != styles_.css())
+       remote_->ApplyRawSObservedGenericStyles(*embedding_, url_, styles_.css());
+     NextRound(state);
+   }
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -2219,12 +2219,14 @@
+       kDeclaration.size();
+   constexpr size_t kMaxGroups =
+       (packing::kSelectorCountBudget + packing::kSelectorGroupSize - 1) /
+-          packing::kSelectorGroupSize + packing::kSpecificityBuckets - 1;
++          packing::kSelectorGroupSize + packing::kSpecificityBuckets - 1 +
++      packing::kMaxObservedNegation;
+   // Every well-formed browser accumulation has room for all wrappers.
+   static_assert(packing::kRawSelectorByteBudget + kMaxGroups * kMaximumGuardBytes
+                 <= kOutputBudget);
+   if (css.size() > packing::kRawSelectorByteBudget) return std::nullopt;
+   std::string out;
++  size_t standalone_count=0;
+   while (!css.empty()) {
+     const size_t end = css.find(kDeclaration);
+     if (end == std::string_view::npos || !end) return std::nullopt;
+@@ -2232,7 +2234,10 @@
+     std::string_view keys = group;
+     size_t count = 0;
+     std::optional<size_t> specificity_bucket;
+-    while (true) {
++    const bool standalone=!packing::ObservedNegationAnchor(group).empty();
++    if (standalone && ++standalone_count>packing::kMaxObservedNegation)
++      return std::nullopt;
++    while (!standalone) {
+       const size_t comma = keys.find(',');
+       const auto key = keys.substr(0, comma);
+       if (++count > packing::kSelectorGroupSize ||
+--- a/brave/third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/flatbuffers/containers/hash_index.rs
++++ b/brave/third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/flatbuffers/containers/hash_index.rs
+@@ -150,10 +150,15 @@
+         });
+ 
+         if HashKey::is_empty(&self.indexes[slot]) {
++            // Grow before finding the final slot. Callers can mutate the
++            // returned value, so its index must be valid after any rehash.
++            self.maybe_increase_capacity(self.size + 1);
++            let slot = find_slot(&key, self.capacity(), |slot| -> bool {
++                HashKey::is_empty(&self.indexes[slot])
++            });
+             self.indexes[slot] = key;
+             self.values[slot] = value;
+             self.size += 1;
+-            self.maybe_increase_capacity();
+             (slot, &mut self.values[slot])
+         } else {
+             self.values[slot] = value;
+@@ -176,8 +181,8 @@
+         new_value
+     }
+ 
+-    fn maybe_increase_capacity(&mut self) {
+-        if self.size * 2 <= self.capacity() {
++    fn maybe_increase_capacity(&mut self, next_size: usize) {
++        if next_size * 2 <= self.capacity() {
+             // Use 50% load factor.
+             return;
+         }

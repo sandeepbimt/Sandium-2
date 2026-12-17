@@ -265,17 +265,16 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            # One-off archive of the exact #1830 browser source. Preserve
-            # ancestry and constrain both checkpoint-only commits.
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['845b33b8636f6ff0aaf63d9d08d3f087ace40c10']
+                ['c41ea4a0521d9b33855d71842993e5e20ad216ce']
             or git(ROOT,'rev-parse','HEAD~2') !=
+                'dc686eb51a15d33756815875140f27d0db768b87'
+            or git(ROOT,'rev-parse','HEAD~5') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~3') != REVIEWED_NATIVE_PARITY_CANDIDATE
-            or git(ROOT,'diff','--name-only','HEAD~2','HEAD').splitlines() !=
-                ['.circleci/config.yml','ci/experiments/raws-1538-ubo-apk/build.py']
-            or git(ROOT,'rev-parse','HEAD:.circleci/config.yml') !=
-                '664bf0e1994faa8a313d67af6b2fbe84b745ab19'
+            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
+                ['.circleci/config.yml','ci/experiments/raws-1538-ubo-apk/build.py',
+                 'ci/experiments/raws-1538-ubo-apk/sandium-native-observed-negations.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
@@ -1144,6 +1143,36 @@ def compile_apk():
     git(src, 'apply', '--check', '--whitespace=error', str(native_delta))
     git(src, 'apply', '--whitespace=error', str(native_delta))
     print('REVIEWED_NATIVE_BLOCKER_PARITY_DELTA_STAGED', flush=True)
+    cosmetic_pins = {
+        'components/sandium_adblock/observed_ad_conjunction.h': (
+            'ee6a6bdf9ff9bb0fe19591308a31d0c70e02044e2b09934a7af5d558037bd8f1',
+            'e1e4340cb2a74a7b75b2e0f8d91c43313fab610b2d5c5a1ad16ffe0751c8b937'),
+        'components/sandium_adblock/generic_style.h': (
+            'bc8414bba85415930c0e801b7541c867ef594a84de25d65b7395e74f48afcbbd',
+            '1f21874573199c9e62baf930a28055627cb3e937642ef296b718a9603e853a88'),
+        'chrome/browser/chrome_content_browser_client.cc': (
+            'bbe96df1dd841649bb4b19fac88c29329018d4476a8ab8dd061e563270be021a',
+            '339288e9d6670648eadda607fc5b3d50cb695faf73bfa2135f4f7bdbcc46a69b'),
+        'chrome/renderer/chrome_render_frame_observer.cc': (
+            '791fd989d1fc93cba298822e530b0b698dddabebc8a1cfd2946f8d343ede2dca',
+            'ccf66d8ca17151640675e91fb9cd85a4a8a5bbe146d8e2abec3ed117f0654928'),
+        'brave/third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/flatbuffers/containers/hash_index.rs': (
+            '18a35186d242c2c344d09d3e2531548b584d088b1c8cf4183d626eb91a28880d',
+            '6725d757bd08287dfdf6fd3559dee653874f135bb219b3d3a6bec5d3d919f95c'),
+    }
+    cosmetic_delta = KIT/'sandium-native-observed-negations.patch'
+    if cosmetic_delta.is_symlink() or file_sha(cosmetic_delta) != '28bc5f0b7b805a2bc188cb40a0b2bd5a072879c9bdd9628d0c3ee58ae919a8e7':
+        raise ValueError('Wrong reviewed cosmetic matcher delta')
+    for filename, (previous, _) in cosmetic_pins.items():
+        target = safe_path(src, filename)
+        if target.is_symlink() or file_sha(target) != previous:
+            raise ValueError('Cosmetic matcher preimage drift: '+filename)
+    git(src, 'apply', '--check', '--whitespace=error', str(cosmetic_delta))
+    git(src, 'apply', '--whitespace=error', str(cosmetic_delta))
+    for filename, (_, expected) in cosmetic_pins.items():
+        if file_sha(safe_path(src, filename)) != expected:
+            raise ValueError('Cosmetic matcher postimage drift: '+filename)
+    print('REVIEWED_NATIVE_COSMETIC_MATCHER_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:
