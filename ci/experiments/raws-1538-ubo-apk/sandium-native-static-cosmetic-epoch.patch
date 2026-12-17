@@ -1,0 +1,163 @@
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -6560,6 +6560,7 @@
+   std::optional<int64_t> warm_navigation_id_;
+   GURL warm_url_;
+   uint64_t warm_revision_ = 0;
++  uint64_t warm_style_generation_ = 0;
+   GURL primary_cosmetic_route_;
+   base::OneShotTimer changed_cosmetic_route_;
+   std::optional<std::string> warm_css_;
+@@ -6675,6 +6676,8 @@
+     return;
+   }
+   const bool same_document = handle->IsSameDocument();
++  if (!same_document)
++    AutomaticStyleRequest::Invalidate(*frame);
+   if (handle->IsInPrimaryMainFrame()) {
+     const auto& active_route = frame->GetLastCommittedURL();
+     const bool changed = active_route != primary_cosmetic_route_;
+@@ -6715,6 +6718,7 @@
+     // Only after successful commit, capture the real document. Its origin,
+     // committed URL and embedding token remain authoritative at send time.
+     warm_document_.emplace(frame->GetWeakDocumentPtr());
++    warm_style_generation_ = AutomaticStyleRequest::Capture(*frame);
+     DeliverWarmResult();
+   } else if (owned) {
+     ResetWarmResult();
+@@ -6728,7 +6732,7 @@
+   // can invalidate it before first application, or leave a prior route's CSS
+   // active. Clear only this keyed sheet and re-run the normal bounded query
+   // after rapid state changes settle; keep user CSS/media and other IPC intact.
+-  SetAutomaticElementStyles(frame, {});
++  ClearAutomaticElementStyles(frame);
+   changed_cosmetic_route_.Stop();
+   if (!frame.IsRenderFrameLive() || frame.IsErrorDocument() ||
+       !IsFrameSiteAdsEnabled(frame))
+@@ -6860,10 +6864,12 @@
+   auto url = std::move(warm_url_);
+   auto css = std::move(*warm_css_);
+   const uint64_t revision = warm_revision_;
++  const uint64_t generation = warm_style_generation_;
+   ResetWarmResult();
+   if (!frame || !frame->IsActive() || !frame->IsRenderFrameLive() ||
+       !frame->IsInPrimaryMainFrame() || frame->IsErrorDocument() ||
+-      frame->GetLastCommittedURL() != url || !IsFrameSiteAdsEnabled(*frame)) {
++      frame->GetLastCommittedURL() != url || !IsFrameSiteAdsEnabled(*frame) ||
++      !AutomaticStyleRequest::IsCurrent(*frame, generation)) {
+     return;
+   }
+   if (revision != AutomaticCosmeticRevision()) {
+@@ -6877,6 +6883,7 @@
+ void RawSCosmeticObserver::ResetWarmResult() {
+   warm_navigation_id_.reset();
+   warm_document_.reset();
++  warm_style_generation_ = 0;
+   warm_css_.reset();
+   warm_url_ = GURL();
+ }
+--- a/chrome/browser/raws/raws_site_ads_policy.h
++++ b/chrome/browser/raws/raws_site_ads_policy.h
+@@ -2,6 +2,7 @@
+ #ifndef CHROME_BROWSER_RAWS_RAWS_SITE_ADS_POLICY_H_
+ #define CHROME_BROWSER_RAWS_RAWS_SITE_ADS_POLICY_H_
+ 
++#include <cstdint>
+ #include <memory>
+ #include <optional>
+ #include <string>
+@@ -21,6 +22,7 @@
+ #include "components/sandium_adblock/document_subresource_factory.h"
+ #include "components/prefs/pref_service.h"
+ #include "components/prefs/scoped_user_pref_update.h"
++#include "content/public/browser/document_user_data.h"
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/weak_document_ptr.h"
+@@ -151,6 +153,30 @@
+   return !top || IsFrameSiteAdsEnabled(*top);
+ }
+ 
++// Automatic stylesheet replies belong to a single visit within a document.
++class AutomaticStyleRequest final
++    : public content::DocumentUserData<AutomaticStyleRequest> {
++ public:
++  static uint64_t Capture(content::RenderFrameHost& frame) {
++    return GetOrCreateForCurrentDocument(&frame)->generation_;
++  }
++  static void Invalidate(content::RenderFrameHost& frame) {
++    if (auto* state = GetForCurrentDocument(&frame)) ++state->generation_;
++  }
++  static bool IsCurrent(content::RenderFrameHost& frame, uint64_t generation) {
++    auto* state = GetForCurrentDocument(&frame);
++    return state && generation && state->generation_ == generation;
++  }
++
++ private:
++  friend class content::DocumentUserData<AutomaticStyleRequest>;
++  explicit AutomaticStyleRequest(content::RenderFrameHost* frame)
++      : content::DocumentUserData<AutomaticStyleRequest>(frame) {}
++  uint64_t generation_ = 1;
++  DOCUMENT_USER_DATA_KEY_DECL();
++};
++inline DOCUMENT_USER_DATA_KEY_IMPL(AutomaticStyleRequest) = 0;
++
+ inline void SetAutomaticElementStyles(content::RenderFrameHost& frame,
+                                       const std::string& css) {
+   auto token = frame.GetEmbeddingToken();
+@@ -159,6 +185,11 @@
+     frame.GetRemoteAssociatedInterfaces()->GetInterface(&remote);
+     remote->ApplyRawSHideStyles(*token, css);
+   }
++}
++
++inline void ClearAutomaticElementStyles(content::RenderFrameHost& frame) {
++  AutomaticStyleRequest::Invalidate(frame);
++  SetAutomaticElementStyles(frame, {});
+ }
+ 
+ inline void SetCustomCosmeticStyles(content::RenderFrameHost& frame,
+@@ -245,17 +276,30 @@
+ }
+ 
+ inline void QueryStaticAutomaticElementStyles(content::RenderFrameHost& frame) {
++  const auto generation = AutomaticStyleRequest::Capture(frame);
++  const auto revision = AutomaticCosmeticRevision();
+   QueryHideStyles(
+       frame.GetLastCommittedURL(), frame.IsInPrimaryMainFrame(),
+       base::BindOnce(
+-          [](content::WeakDocumentPtr document, GURL url, std::string css) {
++          [](content::WeakDocumentPtr document, GURL url, uint64_t generation,
++             uint64_t revision, std::string css) {
+             auto* target = document.AsRenderFrameHostIfValid();
+-            if (!target || target->GetLastCommittedURL() != url ||
+-                !IsFrameSiteAdsEnabled(*target)) return;
++            if (!target || !target->IsActive() || !target->IsRenderFrameLive() ||
++                target->IsErrorDocument() ||
++                target->GetLastCommittedURL() != url ||
++                !IsFrameSiteAdsEnabled(*target) ||
++                !AutomaticStyleRequest::IsCurrent(*target, generation)) {
++              return;
++            }
++            if (revision != AutomaticCosmeticRevision()) {
++              QueryStaticAutomaticElementStyles(*target);
++              return;
++            }
+             // Empty success is a real result and removes an older keyed sheet.
+             SetAutomaticElementStyles(*target, css);
+           },
+-          frame.GetWeakDocumentPtr(), frame.GetLastCommittedURL()));
++          frame.GetWeakDocumentPtr(), frame.GetLastCommittedURL(), generation,
++          revision));
+ }
+ 
+ inline void RefreshAutomaticElementStyles(
+@@ -276,7 +320,7 @@
+         remote->StopRawSMobilePlayerFiltering(*document);
+       }
+     }
+-    SetAutomaticElementStyles(frame, {});
++    ClearAutomaticElementStyles(frame);
+     SetCustomCosmeticStyles(frame, {});
+     return;
+   }
