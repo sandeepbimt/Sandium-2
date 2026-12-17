@@ -254,6 +254,34 @@ def stage_sandium_combined_followup(src):
             raise ValueError('Sandium combined postimage drift: '+name)
 
 
+def stage_native_cosmetic_delivery(src):
+    pins = {
+        'chrome/renderer/raws_passive_procedural_runtime.h': (
+            'b53198d506f2fd0e5992bcc8f587b80cb7b00212b523eb6ea66e1e1b8cf14ce7',
+            '8f111e22236f98146a8120610e00aadd9e574bc2c946d48f81d0e1b83854948f'),
+        'components/sandium_adblock/document_subresource_factory.h': (
+            'ee674ec006f479a2d93caef02475e6c3fb7c288af52482076b2e3e36fa194aab',
+            '1d201cfbdac01c5be38bda47a5c196c984d989ff855c61bf6b34767760a8c16b'),
+        'components/sandium_adblock/style.h': (
+            '502978958f3a2df44a0e297320572607260fabd745db84df785567e63feb0125',
+            'b2d8969f2b9deca33a13faf467b612835d3d66c862a95adcfbdb54aed4eed9f0'),
+    }
+    patch = KIT/'sandium-native-cosmetic-delivery.patch'
+    if (patch.is_symlink() or
+            file_sha(patch) != 'c7b2b54de3b9457e0cf6c7997523834aed53048f81c526060a21a8c79ee34a59'):
+        raise ValueError('Wrong reviewed native cosmetic delivery delta')
+    for name, (previous, _) in pins.items():
+        target = safe_path(src, name)
+        if target.is_symlink() or file_sha(target) != previous:
+            raise ValueError('Native cosmetic delivery preimage drift: '+name)
+    git(src, 'apply', '--check', '--whitespace=error', str(patch))
+    git(src, 'apply', '--whitespace=error', str(patch))
+    for name, (_, expected) in pins.items():
+        if file_sha(safe_path(src, name)) != expected:
+            raise ValueError('Native cosmetic delivery postimage drift: '+name)
+    print('REVIEWED_NATIVE_COSMETIC_DELIVERY_STAGED', flush=True)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -266,15 +294,17 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['c41ea4a0521d9b33855d71842993e5e20ad216ce']
+                ['a0c4f18cd0c58d2bcc660397a9150be7e349bf5c']
             or git(ROOT,'rev-parse','HEAD~2') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~3') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~5') !=
+            or git(ROOT,'rev-parse','HEAD~6') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~6') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'rev-parse','HEAD~7') != REVIEWED_NATIVE_PARITY_CANDIDATE
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
-                ['.circleci/config.yml','ci/experiments/raws-1538-ubo-apk/build.py',
-                 'ci/experiments/raws-1538-ubo-apk/sandium-native-observed-negations.patch']
+                ['ci/experiments/raws-1538-ubo-apk/build.py',
+                 'ci/experiments/raws-1538-ubo-apk/sandium-native-cosmetic-delivery.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
@@ -1173,6 +1203,7 @@ def compile_apk():
         if file_sha(safe_path(src, filename)) != expected:
             raise ValueError('Cosmetic matcher postimage drift: '+filename)
     print('REVIEWED_NATIVE_COSMETIC_MATCHER_STAGED', flush=True)
+    stage_native_cosmetic_delivery(src)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:

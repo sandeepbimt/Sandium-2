@@ -1,0 +1,122 @@
+--- a/chrome/renderer/raws_passive_procedural_runtime.h
++++ b/chrome/renderer/raws_passive_procedural_runtime.h
+@@ -53,7 +53,7 @@
+     if (typeof row !== 'string' || row.length > 1024 || skip.has(row)) continue;
+     let data;
+     try { data = JSON.parse(row); } catch (_) { continue; }
+-    if (!data || data.action !== null || !Array.isArray(data.selector) ||
++    if (!data || (data.action !== null && data.action !== undefined) || !Array.isArray(data.selector) ||
+         data.selector.length < 2 || data.selector.length > 4) continue;
+     const [base, ...ops] = data.selector;
+     if (base?.type !== 'css-selector' || typeof base.arg !== 'string') continue;
+@@ -66,6 +66,21 @@
+       if (op.type === 'has-text' && text.test(op.arg)) {
+         adSignal = true;
+         steps.push(['text', op.arg]);
++      } else if (op.type === 'matches-css' ||
++                 op.type === 'matches-css-before' || op.type === 'matches-css-after') {
++        // Accept only literal generated ad text, not regex or other CSS.
++        let pseudo = op.type === 'matches-css-before' ? 'before' : 'after';
++        let clause = op.arg;
++        if (op.type === 'matches-css') {
++          const prefix = /^(before|after), /.exec(clause);
++          if (!prefix) break;
++          pseudo = prefix[1];
++          clause = clause.slice(prefix[0].length);
++        }
++        const css = /^content: (["']?)([A-Za-z ]{1,32})\1$/.exec(clause);
++        if (!css || !text.test(css[2])) break;
++        adSignal = true;
++        steps.push(['generated', '::' + pseudo, css[2]]);
+       } else if (op.type === 'min-text-length' && /^[1-9][0-9]{0,2}$/.test(op.arg)) {
+         steps.push(['min', Number(op.arg)]);
+       } else if (op.type === 'matches-attr') {
+@@ -141,12 +156,17 @@
+     for (const node of [...owned.keys()]) release(node);
+     if (globalThis[stopKey] === stop) delete globalThis[stopKey];
+   }
++  function generatedMatches(node, pseudo, value) {
++    // Read only a bounded static pseudo-element and a closed literal property.
++    return host.getComputedStyle(node, pseudo).content === JSON.stringify(value);
++  }
+   function inertRecheck() {
+     // Previously marked nodes never re-read innerText: display:none would
+     // make it fall back to raw text. Structural loss only revokes.
+     for (const [node, proof] of [...owned.entries()]) {
+       if (node.getAttribute(mark) !== nonce || !node.matches(proof.anchor) ||
+-          !within(node)) release(node);
++          !within(node) || !proof.generated.every(([, pseudo, value]) =>
++            generatedMatches(node, pseudo, value))) release(node);
+     }
+   }
+   function visitElement(node) {
+@@ -166,6 +186,11 @@
+     }
+     const match = plans.find(([anchor, steps]) => node.matches(anchor) &&
+       steps.every(([kind, arg, expectedValue]) => {
++        if (kind === 'generated') {
++          if (reads >= 32 || node.getClientRects().length === 0) return false;
++          ++reads;
++          return generatedMatches(node, arg, expectedValue);
++        }
+         if (kind !== 'attr') {
+           const value = read();
+           return value.length <= 768 && (kind === 'text' ?
+@@ -182,7 +207,8 @@
+     observer.observe(node, {subtree: true, characterData: true, childList: true,
+       attributes: true, attributeFilter: [...new Set([...attrs, ...adMarkerAttributes,
+         'hidden', 'style', 'title', 'value', 'name'])]});
+-    owned.set(node, {handle: observer, anchor: match[0]});
++    owned.set(node, {handle: observer, anchor: match[0],
++      generated: match[1].filter(([kind]) => kind === 'generated')});
+     node.setAttribute(mark, nonce);
+   }
+   function start() {
+--- a/components/sandium_adblock/document_subresource_factory.h
++++ b/components/sandium_adblock/document_subresource_factory.h
+@@ -32,7 +32,8 @@
+ // Bound the source-specific exception to the approved Online Malicious URL
+ // Blocklist. The browser asserts that this index is still that exact source.
+ inline constexpr size_t kUrlhausVivaldiOnlineIndex = 9;
+-inline constexpr size_t kLargeSubscriptionBytes = 16u << 20;
++// Keep the single reviewed feed on the existing disk-backed bounded path.
++inline constexpr size_t kLargeSubscriptionBytes = 32u << 20;
+ inline constexpr size_t SubscriptionRulesLimit(size_t catalog_index) {
+   return catalog_index == kUrlhausVivaldiOnlineIndex
+              ? kLargeSubscriptionBytes
+--- a/components/sandium_adblock/style.h
++++ b/components/sandium_adblock/style.h
+@@ -114,11 +114,33 @@
+   return parens == 0;
+ }
+ 
++// Do not let unclosed selector syntax consume a later valid rule in
++// the same stylesheet. Escapes/comments are rejected before this parser.
++inline bool HasClosedSelectorTokens(std::string_view selector) {
++  std::array<char, 2048> closing;
++  size_t depth = 0;
++  char quote = 0;
++  for (const char ch : selector) {
++    if (quote) {
++      if (ch == quote) quote = 0;
++    } else if (ch == '"' || ch == '\'') {
++      quote = ch;
++    } else if (ch == '(' || ch == '[') {
++      if (depth == closing.size()) return false;
++      closing[depth++] = ch == '(' ? ')' : ']';
++    } else if (ch == ')' || ch == ']') {
++      if (!depth || closing[--depth] != ch) return false;
++    }
++  }
++  return !quote && !depth;
++}
++
+ inline bool IsAdmittedScopedHideSelector(std::string_view selector) {
+   if (selector.empty() || selector.size() > 2048 ||
+       selector.find_first_of("{}@\\\r\n") != selector.npos ||
+       selector.find('\0') != selector.npos ||
+       selector.find("/*") != selector.npos) return false;
++  if (!HasClosedSelectorTokens(selector)) return false;
+   if (selector.find(';') == selector.npos) return true;
+   for (char raw : selector) {
+     const auto ch = static_cast<unsigned char>(raw);
