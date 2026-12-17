@@ -411,7 +411,9 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     signed_1843, diagnostic_1844, retry_1845 = '0dcbffb57180bc25c72f10e8b5a51930c57adb04', 'ff861fd799f337e799c4bc435437cbd27ae8b8ed', '675b414b3554517fdc5168115114e1ee96dd3144'
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] != [retry_1845]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] != ['3f8d85cb8b457488f7f71627c4521a1fc346c209']
+            or git(ROOT,'rev-list','--parents','-n','1','3f8d85cb8b457488f7f71627c4521a1fc346c209').split()[1:] != [retry_1845]
+            or git(ROOT,'diff','--name-only',retry_1845,'3f8d85cb8b457488f7f71627c4521a1fc346c209').splitlines() != ['ci/experiments/raws-1538-ubo-apk/build.py']
             or git(ROOT,'rev-list','--parents','-n','1',retry_1845).split()[1:] != [diagnostic_1844]
             or git(ROOT,'rev-list','--parents','-n','1',diagnostic_1844).split()[1:] != [signed_1843]
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() != ['ci/experiments/raws-1538-ubo-apk/build.py']
@@ -1365,7 +1367,10 @@ def compile_apk():
         raise ValueError('Unexpected focused compile proof')
     started=d.c.read(d.STATE/'job-start.json')['epoch']
     def compile_budget():
-        return int(3300-(time.time()-started)-(250 if short_candidate else 850))
+        # The exact fast diagnostic exhausted its budget at final link; retain
+        # the packaging reserve and compile cap, adding five minutes only here.
+        wall_seconds = 3600 if short_candidate else 3300
+        return int(wall_seconds-(time.time()-started)-(250 if short_candidate else 850))
 
     remote_retry_used = False
 
