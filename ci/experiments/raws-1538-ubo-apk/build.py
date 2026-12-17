@@ -346,6 +346,23 @@ def stage_native_cosmetic_delivery(src):
     print('REVIEWED_NATIVE_COSMETIC_DELIVERY_STAGED', flush=True)
 
 
+
+def stage_native_block_rewrite_precedence(src):
+    patch = KIT/'sandium-native-block-rewrite-precedence.patch'
+    target = safe_path(src, 'components/sandium_adblock/subresource_decision.cc')
+    if (patch.is_symlink() or
+            file_sha(patch) != '1d335c9daf3b029a3c71052e0af0a366c60cb191a86c5c66c853aec2e55e3fcd'):
+        raise ValueError('Wrong reviewed block/rewrite precedence delta')
+    if (target.is_symlink() or
+            file_sha(target) != '338e66e1cd32977d3f358481c188d177b9b1f233509bbc1096505a1e29b23d4c'):
+        raise ValueError('Block/rewrite precedence source input drift')
+    git(src, 'apply', '--check', '--whitespace=error', str(patch))
+    git(src, 'apply', '--whitespace=error', str(patch))
+    if file_sha(target) != 'd00397161561d7b8c962c6be11cf4dbd00ca0a5590ca5bc51ec6864126a2a675':
+        raise ValueError('Block/rewrite precedence source output drift')
+    print('REVIEWED_NATIVE_BLOCK_REWRITE_PRECEDENCE_STAGED', flush=True)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -358,18 +375,21 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['0ece9c09e189d269e7c6a491e39bf628156570fe']
+                ['4ca922e14554e9227cc7b2565a0ea5037d4a1e51']
             or git(ROOT,'rev-parse','HEAD~2') !=
-                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
+                '0ece9c09e189d269e7c6a491e39bf628156570fe'
             or git(ROOT,'rev-parse','HEAD~3') !=
-                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
             or git(ROOT,'rev-parse','HEAD~4') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~5') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~7') !=
+            or git(ROOT,'rev-parse','HEAD~8') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~8') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'rev-parse','HEAD~9') != REVIEWED_NATIVE_PARITY_CANDIDATE
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
-                ['ci/experiments/raws-1538-ubo-apk/build.py']
+                ['ci/experiments/raws-1538-ubo-apk/build.py',
+                 'ci/experiments/raws-1538-ubo-apk/sandium-native-block-rewrite-precedence.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_BASE+'^') != REVIEWED_CARD_1827
             or git(ROOT,'rev-parse',REVIEWED_CARD_1827+'^') != REVIEWED_SIGNED_1826
@@ -1240,6 +1260,7 @@ def compile_apk():
     print('REVIEWED_NATIVE_BLOCKER_PARITY_DELTA_STAGED', flush=True)
     stage_native_cosmetic_matcher(src)
     stage_native_cosmetic_delivery(src)
+    stage_native_block_rewrite_precedence(src)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
     if (src/OUTPUT).read_bytes() != args:

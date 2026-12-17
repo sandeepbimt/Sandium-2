@@ -1,0 +1,25 @@
+--- a/components/sandium_adblock/subresource_decision.cc
++++ b/components/sandium_adblock/subresource_decision.cc
+@@ -45,12 +45,19 @@
+   }
+   const auto match = MatchStandard(*default_engine, *additional_engine, url,
+                                    resource, initiator, method);
+-  if (match.redirect.has_value || match.rewritten_url.has_value) {
++  if (match.redirect.has_value) {
+     return SubresourceAction::kUnsupportedAction;
+   }
+   const auto decision = ResolveDecision(match, {}, method, false);
+-  return decision.history.blocked() ? SubresourceAction::kBlock
+-                                    : SubresourceAction::kAllow;
++  // An optional URL rewrite cannot turn an independently decided block
++  // into a forwarded original request. Do not apply the rewrite here.
++  if (decision.history.blocked()) {
++    return SubresourceAction::kBlock;
++  }
++  if (match.rewritten_url.has_value) {
++    return SubresourceAction::kUnsupportedAction;
++  }
++  return SubresourceAction::kAllow;
+ }
+ 
+ }  // namespace sandium::adblock_native
