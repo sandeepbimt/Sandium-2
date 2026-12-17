@@ -411,28 +411,32 @@ def gate():
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1',head).split()[1:] !=
-                ['0dcbffb57180bc25c72f10e8b5a51930c57adb04']
+                ['ff861fd799f337e799c4bc435437cbd27ae8b8ed']
             or git(ROOT,'diff','--name-only','HEAD^','HEAD').splitlines() !=
+                ['ci/experiments/raws-1538-ubo-apk/build.py']
+            or git(ROOT,'rev-list','--parents','-n','1','HEAD^').split()[1:] !=
+                ['0dcbffb57180bc25c72f10e8b5a51930c57adb04']
+            or git(ROOT,'diff','--name-only','HEAD~2','HEAD^').splitlines() !=
                 ['ci/experiments/raws-1538-ubo-apk/build.py',
                  'ci/experiments/raws-1538-ubo-apk/sandium-native-overnight-diagnostic.patch']
-            or git(ROOT,'rev-list','--parents','-n','1','HEAD^').split()[1:] !=
+            or git(ROOT,'rev-list','--parents','-n','1','HEAD~2').split()[1:] !=
                 ['9713dd81f172e032c5983436c94003b51715bd34']
-            or git(ROOT,'rev-parse','HEAD~3') !=
-                '3db15ca5eba34695a90677fcac612011259e4328'
             or git(ROOT,'rev-parse','HEAD~4') !=
-                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
+                '3db15ca5eba34695a90677fcac612011259e4328'
             or git(ROOT,'rev-parse','HEAD~5') !=
-                '0ece9c09e189d269e7c6a491e39bf628156570fe'
+                '4ca922e14554e9227cc7b2565a0ea5037d4a1e51'
             or git(ROOT,'rev-parse','HEAD~6') !=
-                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
+                '0ece9c09e189d269e7c6a491e39bf628156570fe'
             or git(ROOT,'rev-parse','HEAD~7') !=
-                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+                'a0c4f18cd0c58d2bcc660397a9150be7e349bf5c'
             or git(ROOT,'rev-parse','HEAD~8') !=
+                'c41ea4a0521d9b33855d71842993e5e20ad216ce'
+            or git(ROOT,'rev-parse','HEAD~9') !=
                 'dc686eb51a15d33756815875140f27d0db768b87'
-            or git(ROOT,'rev-parse','HEAD~11') !=
+            or git(ROOT,'rev-parse','HEAD~12') !=
                 '49d048a54d867a4576e01625f7b02cbb9bbcd139'
-            or git(ROOT,'rev-parse','HEAD~12') != REVIEWED_NATIVE_PARITY_CANDIDATE
-            or git(ROOT,'diff','--name-only','HEAD~2','HEAD^').splitlines() !=
+            or git(ROOT,'rev-parse','HEAD~13') != REVIEWED_NATIVE_PARITY_CANDIDATE
+            or git(ROOT,'diff','--name-only','HEAD~3','HEAD^').splitlines() !=
                 ['ci/experiments/raws-1538-ubo-apk/build.py',
                  'ci/experiments/raws-1538-ubo-apk/sandium-native-static-cosmetic-epoch.patch']
             or git(ROOT,'rev-parse',REVIEWED_NATIVE_PARITY_CANDIDATE+'^') != REVIEWED_NATIVE_PARITY_BASE
@@ -695,7 +699,20 @@ def is_single_remote_compile_interruption(returncode, log):
     )
     action = re.findall(r'^err: remote-exec ' + missing_input, log, re.M)
     summary = re.findall(r'^ 1 steps failed: remote-exec ' + missing_input, log, re.M)
-    return len(action) == 1 and action == summary
+    if len(action) == 1 and action == summary:
+        return True
+    # Siso may report a missing compressed chunk under an existing CAS
+    # manifest instead of a missing whole input digest. Qualify the isolated
+    # infrastructure result only when the detailed action and summary match.
+    missing_chunk = (
+        r'([a-f0-9]{64}/[0-9]+ failed: rpc error: code = FailedPrecondition '
+        r'desc = download inputs: could not fetch inputs: read (?P<hash>[a-f0-9]{64})/'
+        r'(?P<size>[0-9]+): rpc error: code = NotFound desc = chunks missing from manifest '
+        r'for "default/compressed-blobs/zstd/(?P=hash)/(?P=size)": "[a-f0-9]{64}/[0-9]+")$'
+    )
+    details = re.findall(r'^err: remote-exec ' + missing_chunk, log, re.M)
+    summaries = re.findall(r'^ 1 steps failed: remote-exec ' + missing_chunk, log, re.M)
+    return len(details) == 1 and details == summaries
 
 
 def checkpoint_compile_slice(out, target, n, log_name):
