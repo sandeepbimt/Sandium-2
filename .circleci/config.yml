@@ -28,7 +28,7 @@ jobs:
           name: Verify experiment context and install archive tools
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/raws-sdm-1816-final-confirmed"
+            test "$CIRCLE_BRANCH" = "experiment/raws-sat-logos-1858-night-r4"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
@@ -161,4 +161,4 @@ workflows:
           slice: 1
           filters:
             branches:
-              only: experiment/raws-sdm-1816-final-confirmed
+              only: experiment/raws-sat-logos-1858-night-r4
