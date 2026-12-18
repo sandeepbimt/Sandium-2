@@ -28,7 +28,7 @@ jobs:
           name: Verify experiment context and install archive tools
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/raws-1801-lens-menu-dim"
+            test "$CIRCLE_BRANCH" = "experiment/raws-sdm-1816-effective-paper"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
@@ -48,9 +48,9 @@ jobs:
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
-            - raws-final-receipt-v1-Yz9ACkyRM0C5cYu0Cq9AULxbPeoXZ5QfJE5hAU1gI6Q=
+            - raws-final-receipt-v1-wWlmzUbLn1a32jg6f5rgl+xkeD+pr1SjIdH8OVnpBlg=
       - run:
-          name: Validate the #1651 baseline receipt
+          name: Validate the #1837 baseline receipt
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
       - when:
           condition:
@@ -71,11 +71,11 @@ jobs:
           keys:
             - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
       - run:
-          name: Extract and verify exact #1651 baseline
+          name: Extract and verify exact #1837 baseline
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
             python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1651"'
+            echo "RESTORED_RAWS_BASELINE=#1837"'
       - run:
           name: Apply corrected #1538 and build isolated ARM64 APK
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
@@ -161,4 +161,4 @@ workflows:
           slice: 1
           filters:
             branches:
-              only: experiment/raws-1801-lens-menu-dim
+              only: experiment/raws-sdm-1816-effective-paper
