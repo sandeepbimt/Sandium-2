@@ -22,7 +22,7 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-sdm-1816-final-confirmed'
+BRANCH = 'experiment/raws-sat-1858-first-style'
 PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
 REVIEWED_1816_PREVIOUS = '721784b65e6340863ec78de388fe1f0a1bbc9618'
 REVIEWED_1800_PARENT = '051f6891bd1e5fee8f5d0e68951a8c59fa6a235f'
@@ -1113,6 +1113,10 @@ def compile_apk():
                              '160264415ad8d560ddf62e3b77ee167a15e0ef0025072569b3ca29780d95f6d9')
     apply_no_pause_candidate(src, 'stage_sandium_combined_effective_paint.py',
                              '7e0cae7d14ea2c702e32545c32827d65d169ee4dc08c89a3b1bba3fd5f6639c6')
+    apply_no_pause_candidate(src, 'stage_force_light_only_pages.py',
+                             '84adca1b4af5803bc7db4034dea77ad478395ce145724dca43f2f56ef694b52b')
+    apply_no_pause_candidate(src, 'stage_sat_explicit_first_style.py',
+                             '8983de83d1ca691b155e59afc3cc7a940645098649f7a167cd59d3c55a68d330')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
