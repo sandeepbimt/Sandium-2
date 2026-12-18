@@ -204,6 +204,174 @@ bool SandiumStableCoolReadingPaper(const Document& document,
   return false;
 }
 
+// Only admit the solid canvas behind a structurally proven editorial
+// index. The rule never alters descendant inks, media or controls, and it
+// does not depend on the Auto Typography single-article root.
+bool SandiumIndexPlain(const Element& element) {
+  const auto& role = element.FastGetAttribute(html_names::kRoleAttr);
+  return (role.IsNull() || role.empty()) && !element.IsInShadowTree() &&
+         !element.FastHasAttribute(html_names::kContenteditableAttr);
+}
+
+bool SandiumEditorialFlatStyle(const ComputedStyle& style) {
+  return style.GetPosition() == EPosition::kStatic && SandiumFlatPaperStyle(style);
+}
+
+bool SandiumIndexNoDisplacement(const Length& offset) {
+  // A relative SECTION can establish the containing block of a skip link
+  // without shifting the paper. Accept auto or literal zero CSS pixels;
+  // percentages and calculated offsets do not prove position here.
+  return offset.IsAuto() || (offset.IsFixed() && offset.Pixels() == 0.0f);
+}
+
+bool SandiumIndexTransparent(const Element& element, bool section = false) {
+  const auto* style = element.GetComputedStyle();
+  if (!style || !SandiumIndexPlain(element) || !SandiumFlatPaperStyle(*style) ||
+      !style->VisitedDependentColorFast(GetCSSPropertyBackgroundColor())
+           .IsFullyTransparent()) {
+    return false;
+  }
+  return style->GetPosition() == EPosition::kStatic ||
+         (section && style->GetPosition() == EPosition::kRelative &&
+          SandiumIndexNoDisplacement(style->Top()) &&
+          SandiumIndexNoDisplacement(style->Right()) &&
+          SandiumIndexNoDisplacement(style->Bottom()) &&
+          SandiumIndexNoDisplacement(style->Left()));
+}
+
+bool SandiumIndexJumpControl(const Element& element) {
+  // A same-document skip link and a zero-content jump destination may sit
+  // alongside the collection. No arbitrary positioned panel is accepted.
+  const auto* style = element.GetComputedStyle();
+  if (!style || style->GetPosition() != EPosition::kAbsolute ||
+      !SandiumIndexPlain(element))
+    return false;
+  if (element.HasTagName(html_names::kATag)) {
+    const auto& href = element.FastGetAttribute(html_names::kHrefAttr);
+    return href.length() > 1 && href.length() <= 128 &&
+           href.GetString().starts_with(static_cast<UChar>('#'));
+  }
+  return element.HasTagName(html_names::kDivTag) && !element.hasChildren() &&
+         element.FastHasAttribute(html_names::kIdAttr);
+}
+
+String SandiumIndexCardPath(const Element& card, const SecurityOrigin& origin) {
+  if (!card.HasTagName(html_names::kDivTag) || !SandiumIndexTransparent(card))
+    return String();
+  const Element* stamp = ElementTraversal::FirstChild(card);
+  const Element* title = stamp ? ElementTraversal::NextSibling(*stamp) : nullptr;
+  if (!stamp || !stamp->HasTagName(html_names::kSpanTag) ||
+      !SandiumIndexTransparent(*stamp) ||
+      !title || !title->HasTagName(html_names::kDivTag) ||
+      !SandiumIndexTransparent(*title) || ElementTraversal::NextSibling(*title))
+    return String();
+  const Element* clock = ElementTraversal::FirstChild(*stamp);
+  const Element* heading = ElementTraversal::FirstChild(*title);
+  if (!clock || !clock->HasTagName(html_names::kTimeTag) ||
+      !clock->hasChildren() || ElementTraversal::FirstChild(*clock) ||
+      !SandiumIndexTransparent(*clock) ||
+      !heading || !heading->HasTagName(html_names::kH3Tag) ||
+      !SandiumIndexTransparent(*heading) || ElementTraversal::NextSibling(*heading))
+    return String();
+  const Element* link = ElementTraversal::FirstChild(*heading);
+  if (!link || !link->HasTagName(html_names::kATag) || !link->hasChildren() ||
+      ElementTraversal::FirstChild(*link) || ElementTraversal::NextSibling(*link) ||
+      !SandiumIndexTransparent(*link) ||
+      link->FastHasAttribute(html_names::kDownloadAttr)) {
+    return String();
+  }
+  const auto& target = link->FastGetAttribute(html_names::kTargetAttr);
+  const auto& href = link->FastGetAttribute(html_names::kHrefAttr);
+  if ((!target.IsNull() && !target.empty() && target != "_self") ||
+      href.IsNull() || href.empty() || href.length() > 512) {
+    return String();
+  }
+  const Document& doc = link->GetDocument();
+  const auto url = doc.CompleteURL(href);
+  if (!url.IsValid() || !url.ProtocolIsInHttpFamily() ||
+      !url.User().empty() || !url.Pass().empty() || url.HasFragmentIdentifier())
+    return String();
+  const auto path = url.GetPath();
+  if (path.empty() || path == "/" || path == doc.Url().GetPath() ||
+      !origin.IsSameOriginWith(SecurityOrigin::Create(url).get()))
+    return String();
+  // Copy the path from the short-lived KURL to establish two distinct
+  // document destinations. Query-only variants never count separately.
+  return StringView(path).ToString();
+}
+
+bool SandiumIsCoolEditorialIndexPaper(const Element& subject,
+                                     const Color& color) {
+  if (!subject.HasTagName(html_names::kDivTag) || !SandiumIndexPlain(subject))
+    return false;
+  const Element* section = ElementTraversal::FirstChild(subject);
+  if (!section || !section->HasTagName(html_names::kSectionTag) ||
+      ElementTraversal::NextSibling(*section) || !SandiumIndexTransparent(*section, true)) {
+    return false;
+  }
+
+  // Fail early before inspecting card rows unless a second independently
+  // painted, matching cool owner exists through flat ordinary wrappers.
+  bool shares_paper = false;
+  const Element* owner = subject.parentElement();
+  for (unsigned depth = 0; owner && depth < 4;
+       ++depth, owner = owner->parentElement()) {
+    if (!SandiumAnonymousPaperWrapper(*owner) || !SandiumIndexPlain(*owner))
+      return false;
+    const auto* style = owner->GetComputedStyle();
+    if (!style || !SandiumEditorialFlatStyle(*style))
+      return false;
+    const Color bg =
+        style->VisitedDependentColorFast(GetCSSPropertyBackgroundColor());
+    if (!bg.IsFullyTransparent()) {
+      shares_paper = SandiumSimilarCoolPaper(color, bg);
+      break;
+    }
+  }
+  if (!shares_paper)
+    return false;
+
+  const Element* contents = nullptr;
+  unsigned sections_seen = 0;
+  for (const Element* element = ElementTraversal::FirstChild(*section);
+       element; element = ElementTraversal::NextSibling(*element)) {
+    if (++sections_seen > 4)
+      return false;
+    if (SandiumIndexJumpControl(*element))
+      continue;
+    if (contents || !element->HasTagName(html_names::kDivTag) ||
+        !SandiumIndexTransparent(*element))
+      return false;
+    contents = element;
+  }
+  if (!contents)
+    return false;
+  const Element* heading = ElementTraversal::FirstChild(*contents);
+  const Element* rows = heading ? ElementTraversal::NextSibling(*heading) : nullptr;
+  if (!heading || !heading->HasTagName(html_names::kH2Tag) ||
+      !heading->hasChildren() || !SandiumIndexTransparent(*heading) ||
+      !rows || !rows->HasTagName(html_names::kDivTag) ||
+      ElementTraversal::NextSibling(*rows) || !SandiumIndexTransparent(*rows)) {
+    return false;
+  }
+
+  const auto origin = SecurityOrigin::Create(subject.GetDocument().Url());
+  String first;
+  unsigned rows_seen = 0;
+  for (const Element* row = ElementTraversal::FirstChild(*rows);
+       row && rows_seen++ < 6; row = ElementTraversal::NextSibling(*row)) {
+    String path = SandiumIndexCardPath(*row, *origin);
+    if (path.empty())
+      continue;
+    if (first.empty()) {
+      first = path;
+    } else if (first != path) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool IsSandiumReadingPaper(const Document& document,
                           const ComputedStyle& style,
                           const Node* node,
@@ -259,6 +427,14 @@ bool IsSandiumReadingPaper(const Document& document,
   if (authored_dark && rect.Width() >= width - width / 8 &&
       SandiumFlatPaperStyle(style) &&
       SandiumStableCoolReadingPaper(document, element, color)) {
+    return true;
+  }
+  // Use established editorial structure, independent of Auto Typography.
+  if (authored_dark &&
+      rect.Width() >= width - width / 10 &&
+      rect.Height() >= LayoutUnit(320) &&
+      SandiumEditorialFlatStyle(style) &&
+      SandiumIsCoolEditorialIndexPaper(element, color)) {
     return true;
   }
   if (rect.Height() < LayoutUnit(320) || rect.Width() < width - width / 10)
