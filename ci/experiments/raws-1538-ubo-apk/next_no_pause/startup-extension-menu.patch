@@ -1,0 +1,140 @@
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
+@@ -98,12 +98,12 @@
+     private final ThemeColorProvider mThemeColorProvider;
+     private final NullableObservableSupplier<Tab> mCurrentTabSupplier;
+     private final TabCreator mTabCreator;
+-    private final View mContentView;
++    private @Nullable View mContentView;
+     private static int sSandiumColdMenuSpansRemaining = 4;
+     private final Profile mProfile;
+     private final PropertyModel mMainPageModel;
+     private final PropertyModel mSitePermissionsPageModel;
+-    private final PropertyModelChangeProcessor mMainPageChangeProcessor;
++    private @Nullable PropertyModelChangeProcessor mMainPageChangeProcessor;
+     private @Nullable PropertyModelChangeProcessor mSitePermissionsPageChangeProcessor;
+     private final ModelList mExtensionModels;
+     private final ChromeAndroidTask mTask;
+@@ -189,23 +189,11 @@
+ 
+         mExtensionsToolbarBridge.setMenuDelegate(this);
+ 
+-        final boolean sandiumColdMenuTrace =
+-                sSandiumColdMenuSpansRemaining != 0 && android.os.Trace.isEnabled();
+-        if (sandiumColdMenuTrace) {
+-            sSandiumColdMenuSpansRemaining--;
+-            android.os.Trace.beginSection("SandiumColdUi.ExtensionsMenu.MainInflate");
+-        }
+-        try {
+-            mContentView = LayoutInflater.from(mContext).inflate(R.layout.extensions_menu, null, false);
+-        } finally {
+-            if (sandiumColdMenuTrace) android.os.Trace.endSection();
+-        }
+-
+         mExtensionsMenu =
+                 new ListMenu() {
+                     @Override
+                     public View getContentView() {
+-                        return mContentView;
++                        return getOrCreateStandardMenuView();
+                     }
+ 
+                     @Override
+@@ -276,24 +264,10 @@
+                 new PropertyModel.Builder(SitePermissionsPageProperties.ALL_KEYS).build();
+         setupSitePermissionsPageModel();
+ 
+-        // Keep the main menu eager, but build the hidden permissions view only when selected.
++        // Keep menu model and toolbar state live independently of any popup view.
+         mMainPageModel = new PropertyModel.Builder(ExtensionsMenuProperties.ALL_KEYS).build();
+         setupMainPageModel();
+-        mMainPageChangeProcessor =
+-                PropertyModelChangeProcessor.create(
+-                        mMainPageModel,
+-                        mContentView,
+-                        (model, view, key) -> {
+-                            if (key == ExtensionsMenuProperties.CURRENT_PAGE
+-                                    && model.get(ExtensionsMenuProperties.CURRENT_PAGE)
+-                                            == ExtensionsMenuProperties.Page.SITE_PERMISSIONS) {
+-                                ensureSitePermissionsPageView();
+-                            }
+-                            ExtensionsMenuViewBinder.bind(model, view, key);
+-                        });
+-
+         mExtensionModels = new ModelList();
+-        setUpExtensionsRecyclerView(mContentView, mContext, mExtensionModels);
+         mCurrentTabSupplier.addSyncObserver(mTabSupplierObserver);
+         updateButtonState();
+ 
+@@ -801,10 +775,49 @@
+                         .build());
+     }
+ 
+-    private void ensureSitePermissionsPageView() {
++    // ListMenuHost requests the standard popup contents only when opening it.
++    // The separate QuickExtensionsSheet uses the shared models, not this view.
++    private View getOrCreateStandardMenuView() {
++        @Nullable View cached = mContentView;
++        if (cached != null) return cached;
++        assert !mDestroyed;
++
++        final boolean sandiumColdMenuTrace =
++                sSandiumColdMenuSpansRemaining != 0 && android.os.Trace.isEnabled();
++        if (sandiumColdMenuTrace) {
++            sSandiumColdMenuSpansRemaining--;
++            android.os.Trace.beginSection("SandiumColdUi.ExtensionsMenu.MainInflate");
++        }
++        final View contentView;
++        try {
++            contentView =
++                    LayoutInflater.from(mContext).inflate(R.layout.extensions_menu, null, false);
++        } finally {
++            if (sandiumColdMenuTrace) android.os.Trace.endSection();
++        }
++
++        mMainPageChangeProcessor =
++                PropertyModelChangeProcessor.create(
++                        mMainPageModel,
++                        contentView,
++                        (model, view, key) -> {
++                            if (key == ExtensionsMenuProperties.CURRENT_PAGE
++                                    && model.get(ExtensionsMenuProperties.CURRENT_PAGE)
++                                            == ExtensionsMenuProperties.Page.SITE_PERMISSIONS) {
++                                ensureSitePermissionsPageView(view);
++                            }
++                            ExtensionsMenuViewBinder.bind(model, view, key);
++                        });
++
++        setUpExtensionsRecyclerView(contentView, mContext, mExtensionModels);
++        mContentView = contentView;
++        return contentView;
++    }
++
++    private void ensureSitePermissionsPageView(View menuView) {
+         if (mSitePermissionsPageChangeProcessor != null) return;
+ 
+-        ViewStub stub = mContentView.findViewById(R.id.extensions_menu_site_permissions_page);
++        ViewStub stub = menuView.findViewById(R.id.extensions_menu_site_permissions_page);
+         View sitePermissionsView = stub.inflate();
+         var setProperties = mSitePermissionsPageModel.getAllSetProperties();
+         // Replay the existing model before showing the view. The schema places checked states
+@@ -947,7 +960,9 @@
+         mModalDialogManager.removeObserver(mModalDialogManagerObserver);
+         mExtensionsMenuButton.setOnClickListener(null);
+         mThemeColorProvider.removeTintObserver(mTintObserver);
+-        mMainPageChangeProcessor.destroy();
++        if (mMainPageChangeProcessor != null) {
++            mMainPageChangeProcessor.destroy();
++        }
+         if (mSitePermissionsPageChangeProcessor != null) {
+             mSitePermissionsPageChangeProcessor.destroy();
+         }
+@@ -955,7 +970,7 @@
+ 
+     @VisibleForTesting
+     View getContentView() {
+-        return mContentView;
++        return getOrCreateStandardMenuView();
+     }
+ 
+     @VisibleForTesting
