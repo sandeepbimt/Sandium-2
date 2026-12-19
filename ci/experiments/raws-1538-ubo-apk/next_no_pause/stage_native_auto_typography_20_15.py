@@ -1270,8 +1270,9 @@ static CSSPropertyValueSet* SandiumTypographyDeclaration(unsigned pixels) {
       (MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode)));
   auto* set = pixels == 20 ? title.Get() : prose.Get();
   if (set->IsEmpty()) {
+    // Keep the native role markers stable; SAT prose renders at 16 CSS px.
     const auto* value = CSSNumericLiteralValue::Create(
-        pixels, CSSPrimitiveValue::UnitType::kPixels);
+        pixels == 15 ? 16 : pixels, CSSPrimitiveValue::UnitType::kPixels);
     set->SetProperty(CSSPropertyID::kFontSize, *value, true /* important */);
     const auto* adjust = CSSNumericLiteralValue::Create(
         100, CSSPrimitiveValue::UnitType::kPercentage);
