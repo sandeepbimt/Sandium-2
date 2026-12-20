@@ -22,7 +22,7 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-perf-deamp-stream-owner-dec20-r1'
+BRANCH = 'experiment/raws-perf-bare-direct-reveal-dec20-r1'
 REVIEWED_1858_SOURCE = 'a4e66c3dc10f93c7f574cb53861a6ca79c568e61'
 PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
 REVIEWED_1816_PREVIOUS = '721784b65e6340863ec78de388fe1f0a1bbc9618'
@@ -1084,6 +1084,8 @@ def compile_apk():
                              'ea0cbdcd4f103c7084536d6a3b2d736efd7b0ff2dcd90464371e83d4a041937e')
     apply_no_pause_candidate(src, 'stage_deamp_empty_source_forward_r1.py',
                              'a3413eeb3a2708a661362cacca15b44e74fde9009cbfe93ecddd9b0237a3d266')
+    apply_no_pause_candidate(src, 'stage_bare_direct_reveal.py',
+                             '62b26d4a263ff3a732e0178f09e95b66202c2805aeab87ce23226d577eb1c3a0')
     # Internal startup attribution only; never changes scheduling or signing.
     trace_kit = KIT/'next_no_pause'
     for name, digest in (
