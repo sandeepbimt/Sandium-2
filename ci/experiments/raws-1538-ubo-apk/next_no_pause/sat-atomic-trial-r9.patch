@@ -1,0 +1,829 @@
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2845,6 +2845,9 @@
+   style_engine.InvalidateEnvDependentStylesIfNeeded();
+   InvalidateStyleAndLayoutForFontUpdates();
+   UpdateStyleInvalidationIfNeeded();
++  // Sandium experimental segment-level SAT builds only.
++  if (SandiumSchemaPublicationTrialEnabled())
++    PrepareSandiumSchemaEntryTypography();
+   UpdateStyle();
+   GetStyleResolver().ClearResizedForViewportUnits();
+   InvalidatePendingSVGResources();
+@@ -8138,13 +8141,18 @@
+                           unsigned& budget,
+                           bool allow_bounded_prose_prefix = false,
+                           bool strict_inline = false,
+-                          const Element* excluded_control = nullptr) {
++                          bool skip_validated_native_buttons = false) {
+   StringBuilder text;
+   unsigned local = 64;
++  auto skip_control = [skip_validated_native_buttons](const Node& node) {
++    const auto* child = DynamicTo<Element>(&node);
++    return skip_validated_native_buttons && child &&
++           child->HasTagName(html_names::kButtonTag);
++  };
+   for (Node* n = element.firstChild(); n;
+-       n = n == excluded_control ? NodeTraversal::NextSkippingChildren(*n, &element)
+-                                : NodeTraversal::Next(*n, &element)) {
+-    if (n == excluded_control)
++       n = skip_control(*n) ? NodeTraversal::NextSkippingChildren(*n, &element)
++                            : NodeTraversal::Next(*n, &element)) {
++    if (skip_control(*n))
+       continue;
+     if (!budget || !local)
+       return String();
+@@ -9792,7 +9800,12 @@
+                            ? String::FromUtf8(*raw).SimplifyWhiteSpace()
+                            : String();
+   if (type && date && date->size() >= 10 && date->size() <= 48) {
+-    if (!update && title == heading) {
++    if (!update && heading.empty() && title.length() >= 16 &&
++        title.length() <= 512 && *type == "LiveBlogPosting") {
++      out.live = true;
++      return;
++    }
++    if (!update && !heading.empty() && title == heading) {
+       out.article |= *type == "NewsArticle";
+       out.live |= *type == "LiveBlogPosting";
+     }
+@@ -9832,13 +9845,26 @@
+ SandiumLiveMeta SandiumLiveSchema(const Element& head, const String& heading,
+                                  const String& url) {
+   SandiumLiveMeta result;
+-  unsigned depth = 256, scripts = 32, remaining = 100000, budget = 384;
++  constexpr unsigned kHeadScanLimit = 256;
++  unsigned depth = kHeadScanLimit;
+   bool canonical = false;
+   for (auto* e = ElementTraversal::FirstChild(head); e && depth--;
+        e = ElementTraversal::NextSibling(*e)) {
+     if (e->HasTagName(html_names::kLinkTag) &&
+-        e->FastGetAttribute(html_names::kRelAttr) == "canonical")
+-      canonical |= e->FastGetAttribute(html_names::kHrefAttr).GetString() == url;
++        e->FastGetAttribute(html_names::kRelAttr) == "canonical" &&
++        e->FastGetAttribute(html_names::kHrefAttr).GetString() == url) {
++      canonical = true;
++      break;
++    }
++  }
++  // Without this exact canonical the parsed metadata could never be used.
++  // Reject before allocating UTF-8 strings or parsing JSON-LD on this path.
++  if (!canonical)
++    return result;
++  depth = kHeadScanLimit;
++  unsigned scripts = 32, remaining = 100000, budget = 384;
++  for (auto* e = ElementTraversal::FirstChild(head); e && depth--;
++       e = ElementTraversal::NextSibling(*e)) {
+     if (!scripts || !budget || !e->HasTagName(html_names::kScriptTag) ||
+         e->FastGetAttribute(html_names::kTypeAttr) != "application/ld+json")
+       continue;
+@@ -9848,13 +9874,15 @@
+         child->data().length() > remaining)
+       continue;
+     remaining -= child->data().length();
++    if (heading.empty() && !child->data().contains("LiveBlogPosting"))
++      continue;
+     const auto raw = child->data().Utf8();
+     if (raw.length() > 100000)
+       continue;
+     if (auto value = base::JSONReader::Read(raw, base::JSON_PARSE_RFC, 12))
+       SandiumCollectLiveMeta(*value, heading, url, 7, budget, false, result);
+   }
+-  return canonical ? std::move(result) : SandiumLiveMeta();
++  return result;
+ }
+ 
+ bool SandiumLiveUnlinkedHeading(const Element& h) {
+@@ -9985,67 +10013,100 @@
+   return titles == 1 && encountered_prose ? time : -1;
+ }
+ 
+-bool SandiumTimedLiveProse(const Element& p, const Element& body,
+-                          const Element& heading) {
++bool SandiumTimedSharedReadingScope(const Element& paragraph,
++                                    const Element& body,
++                                    const Element& heading,
++                                    const Element& main) {
++  const Element* title_main = SandiumTimedMain(heading, body);
++  if (title_main == &main)
++    return true;
++  if (!title_main || !title_main->parentElement() ||
++      SandiumTimedMain(*title_main->parentElement(), body) != &main)
++    return false;
++  // Some live articles put the headline in an inner landmark and mount the
++  // update list in a named sibling section of the outer reading landmark.
++  // Do not infer a connection across separate or unrelated landmarks.
++  unsigned depth = 12;
++  for (const Element* e = paragraph.parentElement(); e && e != &main && depth--;
++       e = e->parentElement()) {
++    if (e->HasTagName(html_names::kSectionTag) &&
++        !e->FastGetAttribute(html_names::kAriaLabelAttr).empty())
++      return true;
++  }
++  return false;
++}
++
++Element* SandiumTimedLiveEntryOwner(Element& p, const Element& body,
++                                    const Element& heading) {
+   const Element* main = SandiumTimedMain(p, body);
+-  if (!main || SandiumTimedMain(heading, body) != main)
+-    return false;
+-  const Element* item = p.parentElement();
++  if (!main || !SandiumTimedSharedReadingScope(p, body, heading, *main))
++    return nullptr;
++  Element* item = p.parentElement();
+   unsigned depth = 12;
+   while (item && item != main && depth-- &&
+          !item->HasTagName(html_names::kLiTag)) {
+     if (item->HasTagName(html_names::kHeaderTag) ||
+         item->HasTagName(html_names::kBlockquoteTag))
+-      return false;
++      return nullptr;
+     item = item->parentElement();
+   }
+   if (!item || item == main || !item->HasTagName(html_names::kLiTag))
+-    return false;
++    return nullptr;
+   const Element* list = item->parentElement();
+   if (!list || (!list->HasTagName(html_names::kUlTag) &&
+                 !list->HasTagName(html_names::kOlTag)))
+-    return false;
++    return nullptr;
+   const int clock = SandiumTimedEntryClock(*item, &p);
+   if (clock < 0)
+-    return false;
+-  unsigned text_budget = 64;
+-  if (SandiumReadingText(p, text_budget, true, true).length() < 65)
+-    return false;
++    return nullptr;
+   const Element* prev = ElementTraversal::PreviousSibling(*item);
+   const Element* next = ElementTraversal::NextSibling(*item);
+   const int before = prev ? SandiumTimedEntryClock(*prev, nullptr) : -1;
+   const int after = next ? SandiumTimedEntryClock(*next, nullptr) : -1;
+   if (SandiumValidClockTrio(before, clock, after))
+-    return true;
++    return item;
+   const Element* prev2 = prev ? ElementTraversal::PreviousSibling(*prev) : nullptr;
+   const Element* next2 = next ? ElementTraversal::NextSibling(*next) : nullptr;
+-  return (prev2 && SandiumValidClockTrio(SandiumTimedEntryClock(*prev2, nullptr), before, clock)) ||
+-         (next2 && SandiumValidClockTrio(clock, after, SandiumTimedEntryClock(*next2, nullptr)));
+-}
+-
+-
+-const Element* SandiumSingleInlineProseControl(const Element& paragraph) {
+-  const Element* control = nullptr;
+-  unsigned count = 64;
++  return ((prev2 && SandiumValidClockTrio(SandiumTimedEntryClock(*prev2, nullptr), before, clock)) ||
++          (next2 && SandiumValidClockTrio(clock, after, SandiumTimedEntryClock(*next2, nullptr))))
++             ? item : nullptr;
++}
++
++bool SandiumTimedLiveProse(Element& p, const Element& body,
++                           const Element& heading) {
++  unsigned budget = 64;
++  return SandiumTimedLiveEntryOwner(p, body, heading) &&
++         SandiumReadingText(p, budget, true, true).length() >= 65;
++}
++
++
++bool SandiumHasBoundedInlineProseControls(const Element& paragraph) {
++  unsigned budget = 64;
++  unsigned buttons = 0;
+   for (const Element& e : ElementTraversal::DescendantsOf(paragraph)) {
+-    if (!count--)
+-      return nullptr;
++    if (!budget--)
++      return false;
+     if (!e.HasTagName(html_names::kButtonTag))
+       continue;
+-    // Do not admit compound widgets or authored alternative activations.
+-    if (control || e.FastHasAttribute(html_names::kRoleAttr) ||
++    if (++buttons > 6 || e.FastHasAttribute(html_names::kRoleAttr) ||
+         e.FastHasAttribute(html_names::kHiddenAttr) ||
+         e.FastHasAttribute(html_names::kInertAttr) ||
+         e.FastHasAttribute(html_names::kContenteditableAttr))
+-      return nullptr;
+-    control = &e;
+-  }
+-  return control;
+-}
+-
+-bool SandiumLiveProse(Element& p, const Element& body,
+-                     const Vector<String>& titles, const Vector<String>& ids,
+-                     bool& mixed) {
++      return false;
++    for (const Element* a = e.parentElement(); a && a != &paragraph;
++         a = a->parentElement()) {
++      if (a->HasTagName(html_names::kButtonTag) ||
++          a->HasTagName(html_names::kATag) ||
++          !SandiumReutersProseInline(*a))
++        return false;
++    }
++  }
++  return buttons != 0;
++}
++
++Element* SandiumSchemaLiveEntryOwner(
++    Element& p, const Element& body, const Vector<String>& titles,
++    const Vector<String>& ids) {
+   unsigned depth = 12;
+   Element* entry = nullptr;
+   bool list_item = false;
+@@ -10057,7 +10118,7 @@
+         a->HasTagName(html_names::kATag) || a->FastHasAttribute(html_names::kRoleAttr) ||
+         a->FastHasAttribute(html_names::kTabindexAttr) ||
+         SandiumHasExplicitSizingConstraint(*a))
+-      return false;
++      return nullptr;
+     const Element* parent = a->parentElement();
+     if (parent && a->HasTagName(html_names::kLiTag) &&
+         (parent->HasTagName(html_names::kUlTag) || parent->HasTagName(html_names::kOlTag))) {
+@@ -10065,7 +10126,7 @@
+       if (!sibling)
+         sibling = ElementTraversal::PreviousSibling(*a);
+       if (!sibling || !sibling->HasTagName(html_names::kLiTag))
+-        return false;
++        return nullptr;
+       entry = a;
+       list_item = true;
+       break;
+@@ -10078,7 +10139,7 @@
+     }
+   }
+   if (!entry)
+-    return false;
++    return nullptr;
+   unsigned scan = 144, matches = 0;
+   bool time = false;
+   for (Element& e : ElementTraversal::DescendantsOf(*entry)) {
+@@ -10099,19 +10160,140 @@
+     if (identities == 1)
+       ++matches;
+   }
++  if (matches != 1 || (anchored && !time))
++    return nullptr;
++  return entry;
++}
++
++bool SandiumClassifyOwnedLiveProse(Element& p, bool& mixed,
++                                  bool verified_segment = false) {
++  mixed = false;
+   unsigned prose_budget = 64;
+-  if (matches != 1 || (anchored && !time))
++  // Atomic callers already proved this paragraph belongs to this entry.
++  // Short prose still participates; strict inline and author checks remain.
++  const unsigned minimum = verified_segment ? 1 : 65;
++  if (SandiumReadingText(p, prose_budget, true, true).length() >= minimum ||
++      (!verified_segment && SandiumCompactProseNeighbors(p)))
++    return true;
++  if (SandiumHasBoundedInlineProseControls(p)) {
++    unsigned budget = 64;
++    mixed = SandiumReadingText(
++                p, budget, true, true,
++                /*skip_validated_native_buttons=*/true).length() >= minimum;
++  }
++  return mixed;
++}
++
++enum class SandiumEntryMemberKind { kParagraphStyle, kTextOnly };
++
++struct SandiumEntryPlan {
++  STACK_ALLOCATED();
++
++ public:
++  HeapVector<Member<Element>> elements;
++  Vector<SandiumEntryMemberKind> kinds;
++  void Add(Element& element, SandiumEntryMemberKind kind) {
++    elements.push_back(&element);
++    kinds.push_back(kind);
++  }
++  wtf_size_t size() const { return elements.size(); }
++  bool empty() const { return elements.empty(); }
++};
++
++bool SandiumOutsideLiveReadingFlow(const Element& e) {
++  return e.HasTagName(html_names::kHeaderTag) ||
++         e.HasTagName(html_names::kFooterTag) ||
++         e.HasTagName(html_names::kAsideTag) ||
++         e.HasTagName(html_names::kNavTag) ||
++         e.HasTagName(html_names::kFigureTag) ||
++         e.HasTagName(html_names::kFigcaptionTag);
++}
++
++template <typename Owns, typename Classify>
++bool SandiumCollectEntryProse(Element& owner, Owns owns, Classify classify,
++                              unsigned budget, unsigned maximum,
++                              SandiumEntryPlan& output) {
++  // Stage locally so an unsafe sibling or exhausted traversal cannot publish a
++  // prefix. Rules must still be checked for every member before use.
++  SandiumEntryPlan staged;
++  for (Element& member : ElementTraversal::DescendantsOf(owner)) {
++    if (!budget--)
++      return false;
++    if (!member.HasTagName(html_names::kPTag))
++      continue;
++    bool excluded = false;
++    for (const Element* parent = member.parentElement();
++         parent && parent != &owner; parent = parent->parentElement()) {
++      if (SandiumOutsideLiveReadingFlow(*parent)) {
++        excluded = true;
++        break;
++      }
++    }
++    if (excluded)
++      continue;
++    if (staged.size() >= maximum || !owns(member))
++      return false;
++
++    // A nonempty paragraph in this owned flow must be classified, not
++    // silently omitted when its paragraph path or inline shape is unsafe.
++    // Do not infer emptiness from a failed bounded scan.
++    if (!member.firstChild())
++      continue;
++    bool mixed = false;
++    if (!classify(member, mixed))
++      return false;
++    staged.Add(member, mixed ? SandiumEntryMemberKind::kTextOnly
++                             : SandiumEntryMemberKind::kParagraphStyle);
++  }
++  if (staged.empty())
+     return false;
+-  // Once the exact update owns this paragraph, allow a compact sentence
+-  // within the same uninterrupted run of ordinary prose.
+-  if (SandiumReadingText(p, prose_budget, true, true).length() >= 65 ||
+-      SandiumCompactProseNeighbors(p))
+-    return true;
+-  if (const auto* button = SandiumSingleInlineProseControl(p)) {
+-    unsigned budget = 64;
+-    mixed = SandiumReadingText(p, budget, true, true, button).length() >= 65;
+-  }
+-  return mixed;
++  output = std::move(staged);
++  return true;
++}
++
++
++// Only call in the lifecycle preflight, outside normal style resolution. The
++// supplied probe must treat unproven style inputs as unsafe. No DOM state or
++// typography map is changed here.
++template <typename NondestructiveAuthorProbe, typename Owns, typename Classify>
++bool SandiumPreflightEntry(
++    Element& owner, NondestructiveAuthorProbe author_safe, Owns owns,
++    Classify classify, unsigned scan, unsigned maximum,
++    SandiumEntryPlan& out) {
++  if (!owner.isConnected() || owner.GetLayoutObject() ||
++      owner.GetComputedStyle())
++    return false;
++  SandiumEntryPlan staged;
++  if (!SandiumCollectEntryProse(owner, owns, classify, scan, maximum, staged))
++    return false;
++  for (Element* element : staged.elements) {
++    Element& e = *element;
++    if (!e.isConnected() || e.GetLayoutObject() || e.GetComputedStyle() ||
++        !author_safe(e))
++      return false;
++    // Probe intermediate boxes as well. A matching clip or clamp on a parent
++    // can make a descendant unsafe even when the P itself has none.
++    unsigned depth = 12;
++    const Element* parent = e.parentElement();
++    for (; parent && parent != &owner && depth;
++         parent = parent->parentElement(), --depth) {
++      if (!author_safe(*parent))
++        return false;
++    }
++    if (parent != &owner)
++      return false;
++  }
++  if (!author_safe(owner))
++    return false;
++  out = std::move(staged);
++  return true;
++}
++
++bool SandiumLiveProse(Element& p, const Element& body,
++                     const Vector<String>& titles, const Vector<String>& ids,
++                     bool& mixed) {
++  return SandiumSchemaLiveEntryOwner(p, body, titles, ids) &&
++         SandiumClassifyOwnedLiveProse(p, mixed);
+ }
+ }  // namespace
+ 
+@@ -10132,7 +10314,7 @@
+       const auto it = sandium_mixed_prose_paragraphs_.find(p);
+       if (it == sandium_mixed_prose_paragraphs_.end() ||
+           it->value.Get() != p->parentElement() ||
+-          SandiumLiveDocumentKey(Url().GetString()) != sandium_live_url_ ||
++          !SandiumOwnsMixedTextRoute(*p) ||
+           sandium_constrained_typography_.Contains(p) ||
+           SandiumHasExplicitSizingConstraint(*p))
+         return false;
+@@ -10150,16 +10332,244 @@
+   return false;
+ }
+ 
++bool Document::SandiumKeepDeclaredLiveProseAuthored() {
++  // A live feed can stream or replace its entire update after presentation.
++  // Use an immutable document decision, made before the first prose styling
++  // or atomic publication, rather than attaching it to replaceable DOM nodes.
++  // Do not change this decision later because that could resize visible prose.
++  if (!sandium_declared_live_prose_decided_ && head() && body()) {
++    sandium_declared_live_prose_decided_ = true;
++    const String route = SandiumLiveDocumentKey(Url().GetString());
++    if (!route.empty())
++      sandium_declared_live_prose_authored_ =
++          SandiumLiveSchema(*head(), String(), route).live;
++  }
++  return sandium_declared_live_prose_authored_;
++}
++
++bool Document::SandiumBlocksLiveParagraphFallback(Element& paragraph) const {
++  // While the main parser is still active, atomic preflight may not have
++  // published. The first-style H1 may already have established the live
++  // metadata, but it cannot grant a separate per-P decision in a proven entry.
++  if (sandium_live_url_.empty() ||
++      sandium_live_url_ != SandiumLiveDocumentKey(Url().GetString()))
++    return false;
++  const Element* root = body();
++  if (!root)
++    return false;
++  if (!sandium_live_titles_.empty() &&
++      SandiumSchemaLiveEntryOwner(paragraph, *root, sandium_live_titles_,
++                                 sandium_live_ids_))
++    return true;
++  return sandium_timed_live_heading_ &&
++         sandium_timed_live_heading_->isConnected() &&
++         SandiumTimedLiveEntryOwner(paragraph, *root,
++                                   *sandium_timed_live_heading_);
++}
++
++bool Document::SandiumOwnsMixedTextRoute(Element& paragraph) const {
++  const auto route = SandiumLiveDocumentKey(Url().GetString());
++  if (SandiumSchemaPublicationTrialEnabled()) {
++    const auto atom = sandium_schema_text_.find(&paragraph);
++    if (atom != sandium_schema_text_.end()) {
++      // This publication did not go through the legacy H1 resolver.
++      return !sandium_trial_live_document_.empty() &&
++             route == sandium_trial_live_document_ &&
++             atom->value.Get() == paragraph.parentElement();
++    }
++  }
++  return !sandium_live_url_.empty() && route == sandium_live_url_;
++}
++
+ bool Document::SandiumIsMixedProseParagraph(Element& p) const {
+   return sandium_mixed_prose_paragraphs_.Contains(&p);
+ }
+ 
++
++bool Document::SandiumSchemaPublicationTrialEnabled() const { return true; }
++
++void Document::PrepareSandiumSchemaEntryTypography() {
++  if (!GetSettings() || !GetSettings()->SandiumAutoTypography() ||
++      !IsActive() || !IsHTMLDocument() || !IsInOutermostMainFrame() ||
++      !Url().ProtocolIsInHttpFamily() || InForcedColorsMode() ||
++      BeforePrintingOrPrinting() || InStyleRecalc() || !body() || !head() ||
++      (GetScriptableDocumentParser() && GetScriptableDocumentParser()->IsParsing()))
++    return;
++  if (SandiumKeepDeclaredLiveProseAuthored())
++    return;
++  auto& root = *body();
++  unsigned scanned = 0, owners = 0;
++  const uint64_t tree_version = DomTreeVersion();
++  Vector<String> titles;
++  Vector<String> ids;
++  Element* timed_heading = nullptr;
++  Element* editorial_owner = nullptr;
++  HeapVector<Member<Element>> attempted;
++  for (Element& e : ElementTraversal::DescendantsOf(root)) {
++    if (++scanned > 1024)
++      break;
++    if (titles.empty() && !timed_heading && !editorial_owner) {
++      if (!e.HasTagName(html_names::kH1Tag))
++        continue;
++      if (SandiumLiveUnlinkedHeading(e) &&
++          SandiumEditorialSafePath(e, root, nullptr)) {
++        unsigned budget = 64;
++        const String headline = SandiumReadingText(e, budget).SimplifyWhiteSpace();
++        if (headline.length() >= 16 && headline.length() <= 512) {
++          auto schema = SandiumLiveSchema(*head(), headline,
++                                          SandiumLiveDocumentKey(Url().GetString()));
++          if (schema.article && schema.live && !schema.titles.empty()) {
++            titles = std::move(schema.titles);
++            ids = std::move(schema.ids);
++          } else if (schema.article &&
++                     SandiumHasLandmarkEditorialHeader(e, root) &&
++                     SandiumHasLiveUpdatesLabel(e, root)) {
++            timed_heading = &e;
++          }
++        }
++      }
++      if (titles.empty() && !timed_heading) {
++        const auto path = SandiumReadPath(e, root, true);
++        if (!path.blocked && path.article &&
++            SandiumEditorialSafePath(e, root, path.article) &&
++            SandiumMatchesEditorialTitle(e, *head(), false, true))
++          editorial_owner = SandiumEditorialTitleOwner(e, path);
++      }
++      continue;
++    }
++    if (!e.HasTagName(html_names::kPTag))
++      continue;
++    // Cover owners skipped by per-owner limits or unsafe members, not just
++    // successful entries. Once this route is corroborated, old per-P lanes
++    // are forbidden within its adopted scope.
++    if (editorial_owner)
++      sandium_trial_editorial_scope_ = editorial_owner;
++    else
++      sandium_trial_live_document_ = SandiumLiveDocumentKey(Url().GetString());
++    Element* owner = editorial_owner;
++    if (timed_heading)
++      owner = SandiumTimedLiveEntryOwner(e, root, *timed_heading);
++    else if (!titles.empty())
++      owner = SandiumSchemaLiveEntryOwner(e, root, titles, ids);
++    if (!owner || !owner->IsFinishedParsingChildren() ||
++        attempted.Contains(owner) || sandium_schema_examined_.Contains(owner))
++      continue;
++    if (++owners > 8)
++      break;
++    attempted.push_back(owner);
++    unsigned probe_budget = editorial_owner ? 640 : 64;
++    SandiumEntryPlan staged;
++    HeapVector<Member<const Element>, 16> safe_ancestor_boxes;
++    auto author_safe = [&](const Element& target) {
++      if (!probe_budget)
++        return false;
++      --probe_budget;
++      // Count every logical visit, preserving the existing budget. Repeated
++      // wrappers in this synchronous, script-free owner preflight see the same
++      // authored rules; avoid rematching them for each paragraph.
++      const bool cacheable =
++          &target != owner && !target.HasTagName(html_names::kPTag);
++      if (cacheable && safe_ancestor_boxes.Contains(&target))
++        return true;
++      if (!GetStyleResolver().SandiumCanPreflightReadingBox(target))
++        return false;
++      if (cacheable && safe_ancestor_boxes.size() < 16u)
++        safe_ancestor_boxes.push_back(&target);
++      return true;
++    };
++    auto owns = [&](Element& paragraph) {
++      if (timed_heading)
++        return SandiumTimedLiveEntryOwner(paragraph, root, *timed_heading) == owner;
++      if (!titles.empty())
++        return SandiumSchemaLiveEntryOwner(paragraph, root, titles, ids) == owner;
++      const auto path = SandiumReadPath(paragraph, root, true);
++      return path.article == owner && !path.blocked && !path.in_auxiliary_prose &&
++             !path.in_header && SandiumEditorialSafePath(paragraph, root, owner);
++    };
++    auto classify = [&](Element& paragraph, bool& mixed) {
++      if (editorial_owner) {
++        const auto path = SandiumReadPath(paragraph, root, true);
++        return SandiumEditorialBodyMember(paragraph, *owner, path);
++      }
++      return SandiumClassifyOwnedLiveProse(
++          paragraph, mixed, /*verified_segment=*/true);
++    };
++    const bool ready = SandiumPreflightEntry(
++        *owner, author_safe, owns, classify,
++        editorial_owner ? 2048 : 144, editorial_owner ? 192 : 32, staged);
++    if (tree_version != DomTreeVersion() ||
++        sandium_schema_examined_.size() >= 96u)
++      return;
++    // One verdict per owner. Do not re-admit an already exposed authored entry.
++    sandium_schema_examined_.insert(owner);
++    if (!ready)
++      continue;
++    // No Script or style resolution here; all members were inspected before
++    // publication. Each callback sees the same precomputed owner decision.
++    for (wtf_size_t i = 0; i < staged.size(); ++i) {
++      Element* member = staged.elements[i].Get();
++      if (staged.kinds[i] == SandiumEntryMemberKind::kTextOnly)
++        sandium_schema_text_.Set(member, member->parentElement());
++      else
++        sandium_schema_paragraphs_.Set(member, member->parentElement());
++    }
++  }
++}
++
+ unsigned Document::SandiumTypographyPixels(Element& element) {
+-  if (!sandium_mixed_prose_paragraphs_.empty() && element.HasTagName(html_names::kPTag))
++  const bool paragraph = element.HasTagName(html_names::kPTag);
++  if (!sandium_mixed_prose_paragraphs_.empty() && paragraph)
+     sandium_mixed_prose_paragraphs_.erase(&element);
++  // MatchAllRules asks about every non-pseudo element. Only a P, H1,
++  // selected legacy headline (including ARIA DIV/SPAN), or qualified DIV
++  // can reach a typography rule. Keep the P map cleanup before this exit.
++  if (!paragraph && !element.HasTagName(html_names::kH1Tag) &&
++      sandium_typography_title_.Get() != &element &&
++      (!element.HasTagName(html_names::kDivTag) || !GetSettings() ||
++       !GetSettings()->SandiumAutoTypography() ||
++       !SandiumIsReutersProseDiv(element)))
++    return 0;
+   if (sandium_constrained_typography_.Contains(&element))
+     return 0;
++  // The live fallback must run before atomic and legacy paths alike.
++  // Headline sizing and non-prose controls are intentionally unaffected.
++  if (SandiumSchemaPublicationTrialEnabled() && GetSettings() &&
++      GetSettings()->SandiumAutoTypography() && IsActive() && IsHTMLDocument() &&
++      IsInOutermostMainFrame() && Url().ProtocolIsInHttpFamily() &&
++      !InForcedColorsMode() && !BeforePrintingOrPrinting() && !element.IsInShadowTree() &&
++      (element.HasTagName(html_names::kPTag) || SandiumIsReutersProseDiv(element)) &&
++      SandiumKeepDeclaredLiveProseAuthored())
++    return 0;
+   // The established route stays authoritative and exactly as in #1858.
++  if (SandiumSchemaPublicationTrialEnabled() && GetSettings() &&
++      GetSettings()->SandiumAutoTypography() && !InForcedColorsMode() &&
++      !BeforePrintingOrPrinting() && element.HasTagName(html_names::kPTag)) {
++    if (const auto it = sandium_schema_paragraphs_.find(&element);
++        it != sandium_schema_paragraphs_.end() &&
++        it->value.Get() == element.parentElement())
++      return 15;
++    if (const auto it = sandium_schema_text_.find(&element);
++        it != sandium_schema_text_.end() &&
++        SandiumOwnsMixedTextRoute(element)) {
++      sandium_mixed_prose_paragraphs_.Set(&element, element.parentElement());
++      return 0;
++    }
++    if (!sandium_trial_live_document_.empty() &&
++        sandium_trial_live_document_ == SandiumLiveDocumentKey(Url().GetString()))
++      return 0;
++    if (SandiumBlocksLiveParagraphFallback(element))
++      return 0;
++    if (sandium_trial_editorial_scope_) {
++      const Element* scope = sandium_trial_editorial_scope_.Get();
++      for (const Element* a = element.parentElement(); a;
++           a = a->parentElement()) {
++        if (a == scope)
++          return 0;
++        if (a == body())
++          break;
++      }
++    }
++  }
+   const unsigned legacy = SandiumLegacyTypographyPixels(element);
+   auto first_style = [&]() -> unsigned {
+     if (!GetSettings() || !GetSettings()->SandiumAutoTypography() ||
+@@ -11944,6 +12354,10 @@
+ 
+ void Document::Trace(Visitor* visitor) const {
+   visitor->Trace(sandium_constrained_typography_);
++  visitor->Trace(sandium_trial_editorial_scope_);
++  visitor->Trace(sandium_schema_examined_);
++  visitor->Trace(sandium_schema_paragraphs_);
++  visitor->Trace(sandium_schema_text_);
+   visitor->Trace(sandium_mixed_prose_paragraphs_);
+   visitor->Trace(sandium_timed_live_heading_);
+   visitor->Trace(sandium_explicit_first_style_parents_);
+--- a/third_party/blink/renderer/core/dom/document.h
++++ b/third_party/blink/renderer/core/dom/document.h
+@@ -1566,6 +1566,11 @@
+ 
+   void MarkFirstPaint();
+   unsigned SandiumTypographyPixels(Element&);
++  bool SandiumSchemaPublicationTrialEnabled() const;
++  bool SandiumOwnsMixedTextRoute(Element&) const;
++  bool SandiumBlocksLiveParagraphFallback(Element&) const;
++  bool SandiumKeepDeclaredLiveProseAuthored();
++  void PrepareSandiumSchemaEntryTypography();
+   void RejectSandiumTypographyConstrained(Element&);
+   bool SandiumIsMixedProseParagraph(Element&) const;
+   bool SandiumMixedProseText(const Text&) const;
+@@ -2960,8 +2965,15 @@
+   Vector<String> sandium_live_ids_;
+   String sandium_live_heading_;
+   String sandium_live_url_;
++  bool sandium_declared_live_prose_decided_ = false;
++  bool sandium_declared_live_prose_authored_ = false;
+   HeapHashMap<WeakMember<Element>, WeakMember<Element>>
+       sandium_mixed_prose_paragraphs_;
++  WeakMember<Element> sandium_trial_editorial_scope_;
++  String sandium_trial_live_document_;
++  HeapHashSet<WeakMember<Element>> sandium_schema_examined_;
++  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_schema_paragraphs_;
++  HeapHashMap<WeakMember<Element>, WeakMember<Element>> sandium_schema_text_;
+   WeakMember<Element> sandium_timed_live_heading_;
+   unsigned sandium_editorial_title_probes_ = 8;
+   void MaybeSetSandiumTypographyBeforeFirstStyle();
+--- a/third_party/blink/renderer/core/css/resolver/style_resolver.cc
++++ b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
+@@ -1382,7 +1382,76 @@
+   return false;
+ }
+ 
++
++enum class SandiumAuthorPreflight { kUnknown, kConstrained, kSafe };
++
++[[maybe_unused]] SandiumAuthorPreflight SandiumPreflightMatchedAuthorSizing(
++    const MatchResult& match, bool authored_rules_complete) {
++  if (!authored_rules_complete || match.DependsOnSizeContainerQueries() ||
++      match.DependsOnStyleContainerQueries() ||
++      match.DependsOnScrollStateContainerQueries() ||
++      match.DependsOnAnchoredContainerQueries() ||
++      match.DependsOnRootUnitContainerQueries() ||
++      match.FirstLineDependsOnSizeContainerQueries())
++    return SandiumAuthorPreflight::kUnknown;
++
++  return SandiumMatchedAuthorSizingConstraint(match)
++             ? SandiumAuthorPreflight::kConstrained
++             : SandiumAuthorPreflight::kSafe;
++}
++
++
++// Called only once active authored sheets are known ready and outside an
++// outstanding style traversal. A disposable selector filter must be supplied.
++[[maybe_unused]] SandiumAuthorPreflight SandiumCollectAuthorSafetyForMember(
++    const Document& document, Element& element, const SelectorFilter& filter,
++    bool authored_rules_complete) {
++  if (!authored_rules_complete || !element.isConnected() ||
++      &element.GetDocument() != &document || element.IsInShadowTree() ||
++      element.IsPseudoElement() || document.InStyleRecalc())
++    return SandiumAuthorPreflight::kUnknown;
++
++  StyleResolverState state(element.GetDocument(), element);
++  MatchResult result;
++  ElementRuleCollector collector(
++      state.ElementContext(), StyleRecalcContext::FromAncestors(element),
++      filter, result, EInsideLink::kNotInsideLink);
++  collector.SetMode(SelectorChecker::kCollectingStyleRules);
++  collector.SetSuppressVisited(true);
++  collector.SetSandiumProbeConditionalRules();
++
++  // The tree-scope lane is sufficient only for the normal main-document
++  // member established above. It collects author sheets and inline properties.
++  MatchElementScopeRules(element, collector, nullptr);
++  if (collector.SandiumSawConditionalRule() ||
++      element.PresentationAttributeStyle() ||
++      element.AdditionalPresentationAttributeStyle())
++    return SandiumAuthorPreflight::kUnknown;
++  if (const StyleRuleList* rules = collector.MatchedStyleRuleList()) {
++    for (const auto& rule : *rules) {
++      result.AddMatchedProperties(&rule->Properties(),
++                                  rule->GetMixinParameterBindings(),
++                                  {.origin = CascadeOrigin::kAuthor});
++    }
++  }
++  return SandiumPreflightMatchedAuthorSizing(result, authored_rules_complete);
++}
++
+ }  // namespace
++
++
++bool StyleResolver::SandiumCanPreflightReadingBox(const Element& element) {
++  Document& doc = GetDocument();
++  const StyleEngine& engine = doc.GetStyleEngine();
++  if (doc.InStyleRecalc() || engine.NeedsActiveStyleUpdate() ||
++      engine.HasPendingScriptBlockingSheets())
++    return false;
++  // Do not borrow selector state from a different traversal path.
++  SelectorFilter filter;
++  return SandiumCollectAuthorSafetyForMember(
++             doc, const_cast<Element&>(element), filter,
++             /*authored_rules_complete=*/true) == SandiumAuthorPreflight::kSafe;
++}
+ 
+ DISABLE_CFI_PERF
+ void StyleResolver::MatchAllRules(StyleResolverState& state,
+--- a/third_party/blink/renderer/core/css/resolver/style_resolver.h
++++ b/third_party/blink/renderer/core/css/resolver/style_resolver.h
+@@ -201,6 +201,7 @@
+       unsigned rules_to_include = kAllCSSRules);
+   // Note that StyleRulesForElement will behave as if all links are
+   // unvisited; the :visited pseudo-class will never match.
++  bool SandiumCanPreflightReadingBox(const Element&);
+   StyleRuleList* StyleRulesForElement(Element*, unsigned rules_to_include);
+   HeapHashMap<CSSPropertyName, Member<const CSSValue>> CascadedValuesForElement(
+       Element*,
+--- a/third_party/blink/renderer/core/css/element_rule_collector.cc
++++ b/third_party/blink/renderer/core/css/element_rule_collector.cc
+@@ -681,6 +681,10 @@
+     }
+     const ContainerQuerySet* container_query_set =
+         container_query_seeker.Seek(rule_data.GetPosition());
++    if (container_query_set && sandium_probe_conditional_rules_) {
++      sandium_saw_conditional_rule_ = true;
++      continue;
++    }
+     if (container_query_set) {
+       // If we are matching pseudo-elements like a ::before rule when computing
+       // the styles of the originating element, we don't know whether the
+--- a/third_party/blink/renderer/core/css/element_rule_collector.h
++++ b/third_party/blink/renderer/core/css/element_rule_collector.h
+@@ -180,6 +180,9 @@
+     suppress_visited_ = suppress_visited;
+   }
+ 
++  void SetSandiumProbeConditionalRules() { sandium_probe_conditional_rules_ = true; }
++  bool SandiumSawConditionalRule() const { return sandium_saw_conditional_rule_; }
++
+   const MatchResult& MatchedResult() const;
+   void RemoveSandiumTypographyRule(const CSSPropertyValueSet*);
+   StyleRuleList* MatchedStyleRuleList();
+@@ -320,6 +323,8 @@
+   bool matching_rules_from_no_style_sheet_ =
+       false;  // Document rules and watched selectors.
+   bool suppress_visited_;
++  bool sandium_probe_conditional_rules_ = false;
++  bool sandium_saw_conditional_rule_ = false;
+   EInsideLink inside_link_;
+   // The TreeScope from which the currently matched rules originate.
+   // This is used to associate rules with stylesheets for devtools.
