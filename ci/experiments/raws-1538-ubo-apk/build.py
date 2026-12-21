@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-archives-retry-dec21-r2'
+BRANCH = 'experiment/raws-transition-blur-dec21-r1'
+REVIEWED_1897_SOURCE = '67c98f2839bbdaaebd1b27af4958c7784109c077'
+NAV_BLUR_PRESET_GATE_SHA256 = 'a6930dc475398eee7ae4256d681cd32ca6fec9514d784b3dfd03731937c61fcd'
 REVIEWED_1896_SOURCE = 'e3a3616b4356eb5ef2bcaca2b4fa09a3fcf395ea'
 REVIEWED_1893_SOURCE = '7f239650947db4c52926a581fcecdbcdd1c314b2'
 REVIEWED_1858_SOURCE = 'a4e66c3dc10f93c7f574cb53861a6ca79c568e61'
@@ -307,7 +309,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1896_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1897_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1897_SOURCE+'^') != REVIEWED_1896_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1896_SOURCE+'^') != REVIEWED_1893_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1893_SOURCE+'^') != REVIEWED_1858_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'^') != PARENT
@@ -354,7 +357,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1896 experiment as the immediate parent')
+        raise ValueError('Expected the exact reviewed #1897 experiment as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -420,6 +423,7 @@ def save_completed():
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
             receipt.get('experimental_patch_sha256') != PATCH or
             receipt.get('next_ui_manifest_sha256') != UI_MANIFEST or
+            receipt.get('navigation_blur_gate_sha256') != NAV_BLUR_PRESET_GATE_SHA256 or
             receipt.get('archives_h2_qa_patch_sha256') != ARCHIVES_H2_QA_PATCH_SHA256 or
             receipt.get('archives_h2_qa_mode') != ARCHIVES_H2_QA_MODE or
             receipt.get('archives_h2_qa_scope') != ARCHIVES_H2_QA_SCOPE or
@@ -1140,7 +1144,7 @@ def compile_apk():
     apply_no_pause_candidate(src, 'stage_deamp_prefix_order.py',
                              'a5c5923d2e807ec542721d7ea35cc976f6ae10df3565f8eb83fd7e673cede335')
     apply_no_pause_candidate(src, 'stage_bare_direct_reveal.py',
-                             '62b26d4a263ff3a732e0178f09e95b66202c2805aeab87ce23226d577eb1c3a0')
+                             NAV_BLUR_PRESET_GATE_SHA256)
     # Internal startup attribution only; never changes scheduling or signing.
     trace_kit = KIT/'next_no_pause'
     for name, digest in (
@@ -1386,6 +1390,7 @@ def compile_apk():
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
+        'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
         'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
         'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
         'archives_h2_qa_mode':ARCHIVES_H2_QA_MODE,
