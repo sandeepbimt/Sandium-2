@@ -1,8 +1,8 @@
 {
-  "version": "1.77.4",
-  "source_commit": "107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa",
-  "filename": "uBlock0_1.77.4.chromium.crx",
-  "size": 6133658,
-  "sha256": "a61935b3d43bb6cae673aadb1f3ed25a26b6dcfa2b875d7b2fc97d8dafe2c807",
-  "manifest_sha256": "a8364489364cfe9a227cb1f05165413b0413310bacdd15dd0383bf82fad009c0"
+  "version": "1.78.0",
+  "source_commit": "832faa22c8a42c1b580b396c7c6e4d822cc7edbd",
+  "filename": "uBlock0_1.78.0.chromium.crx",
+  "size": 4437751,
+  "sha256": "5f2c1669a1307f2f9dbac6ff1473dab1f014ddf44cb0a460084a3dd006878d14",
+  "manifest_sha256": "e851645df9ae3be34da1f992ecf532089a5feb1f9d5e1bba82a260aa9b2e605d"
 }

@@ -22,7 +22,8 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-archives-retry-dec21-r1'
+BRANCH = 'experiment/raws-archives-retry-dec21-r2'
+REVIEWED_1896_SOURCE = 'e3a3616b4356eb5ef2bcaca2b4fa09a3fcf395ea'
 REVIEWED_1893_SOURCE = '7f239650947db4c52926a581fcecdbcdd1c314b2'
 REVIEWED_1858_SOURCE = 'a4e66c3dc10f93c7f574cb53861a6ca79c568e61'
 PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
@@ -306,7 +307,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1893_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1896_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1896_SOURCE+'^') != REVIEWED_1893_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1893_SOURCE+'^') != REVIEWED_1858_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'^') != PARENT
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~2') != REVIEWED_1816_PREVIOUS
@@ -352,7 +354,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1893 experiment as the immediate parent')
+        raise ValueError('Expected the exact reviewed #1896 experiment as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -608,11 +610,11 @@ def compile_apk():
         raise ValueError('Wrong reviewed bundle input: manifest.json')
     if file_sha(KIT/'sandium_bundle/payload/LICENSE-uBlock-Origin.txt') != 'e73d33841f942fa73aa5a63d4a6399cc39a29564db1dbca0915485842fcb236d':
         raise ValueError('Wrong reviewed bundle input: payload/LICENSE-uBlock-Origin.txt')
-    if file_sha(KIT/'sandium_bundle/payload/NOTICE-uBlock-Origin.txt') != '3f74c8665846edae694b589832ef40a9c02e7041823f887c65e3a687005a612e':
+    if file_sha(KIT/'sandium_bundle/payload/NOTICE-uBlock-Origin.txt') != '05fbb5b100d8b70d80ae9162c4c93938cebb497f49322cab4061b7a8b8b4799f':
         raise ValueError('Wrong reviewed bundle input: payload/NOTICE-uBlock-Origin.txt')
     if file_sha(KIT/'sandium_bundle/prepare_asset.py') != '1b184ef3a183d9218ead2ca40fd14ea0d03a1be3288a3d78240cdb5a3eafdd22':
         raise ValueError('Wrong reviewed bundle input: prepare_asset.py')
-    if file_sha(KIT/'sandium_bundle/reviewed-release.json') != 'a7c7b472e1d5647da98f19a6c05d9ecf9321d3f5299353ef6d2d4b11f370d5ac':
+    if file_sha(KIT/'sandium_bundle/reviewed-release.json') != 'a952cd3566b2fc898e4b97c96db74a24c8137e2d0f90844a0aa7deb782c3d891':
         raise ValueError('Wrong reviewed bundle input: reviewed-release.json')
     if file_sha(KIT/'sandium_bundle/verify_bundled_apk.py') != '2103d5be615b6a9528c5c17a1a90e8f05c1d6ff7c8eb5b369a5f9884d716c987':
         raise ValueError('Wrong reviewed bundle input: verify_bundled_apk.py')
@@ -1216,6 +1218,8 @@ def compile_apk():
                              '50c128b6512ee90d4daf64c7b9c1c7e74aaf411bf388d4d2b2567ccb1ff81a54')
     apply_no_pause_candidate(src, 'stage_startup_draw_hint_owner.py',
                              '3ff3af73d7524a269c6c8cad77111d8d03a8a9687f1f783b0e6dccd57a68146d')
+    apply_no_pause_candidate(src, 'stage_reviewed_ubo_1780.py',
+                             '12c368bb619507a99f049836af54054e54f16410cbc4c5b5e5f1c13e064c847b')
     stage_archives_h2_qa(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
