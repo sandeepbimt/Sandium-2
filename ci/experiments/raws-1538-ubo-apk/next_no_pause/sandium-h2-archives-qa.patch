@@ -1,0 +1,368 @@
+diff --git a/net/BUILD.gn b/net/BUILD.gn
+--- a/net/BUILD.gn
++++ b/net/BUILD.gn
+@@ -1140,6 +1140,7 @@
+     "spdy/multiplexed_session.cc",
+     "spdy/multiplexed_session.h",
+     "spdy/multiplexed_session_creation_initiator.h",
++    "spdy/sandium_stale_h2_policy.h",
+     "spdy/spdy_buffer.cc",
+     "spdy/spdy_buffer.h",
+     "spdy/spdy_buffer_producer.cc",
+diff --git a/net/spdy/sandium_stale_h2_policy.h b/net/spdy/sandium_stale_h2_policy.h
+new file mode 100644
+--- /dev/null
++++ b/net/spdy/sandium_stale_h2_policy.h
+@@ -0,0 +1,69 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef NET_SPDY_SANDIUM_STALE_H2_POLICY_H_
++#define NET_SPDY_SANDIUM_STALE_H2_POLICY_H_
++
++#include <cstddef>
++#include <string_view>
++
++namespace net::sandium {
++
++// Keep this deliberately narrower than the reusable stale-connection policy.
++constexpr bool IsArchivesH2QaRoute(std::string_view host,
++                                  std::string_view path,
++                                  int port) {
++  return host == "www.archives.gov" &&
++         path == "/founding-docs/declaration-transcript" && port == 443;
++}
++
++struct StaleH2Request {
++  bool main_frame;
++  bool get;
++  bool https;
++  bool has_upload;
++  bool will_send_data;
++  bool direct;
++  bool same_origin_endpoint;
++};
++
++constexpr bool EligibleStaleH2Request(StaleH2Request request) {
++  return request.main_frame && request.get && request.https &&
++         !request.has_upload && !request.will_send_data && request.direct &&
++         request.same_origin_endpoint;
++}
++
++struct StaleH2Session {
++  bool available;
++  bool drain_pending;
++  std::size_t active_streams;
++  bool owns_navigation;
++  bool has_created_stream;
++  bool has_queued_create;
++};
++
++constexpr bool IsSoloStaleH2Navigation(StaleH2Session session) {
++  return session.available && !session.drain_pending &&
++         session.active_streams == 1 && session.owns_navigation &&
++         !session.has_created_stream && !session.has_queued_create;
++}
++
++struct StaleH2Probe {
++  bool ping_outstanding;
++  bool same_ping;
++  bool no_new_stream;
++  bool no_received_bytes;
++  bool end_stream_written;
++  bool write_queue_idle;
++};
++
++constexpr bool IsUnansweredStaleH2Probe(StaleH2Probe probe) {
++  return probe.ping_outstanding && probe.same_ping && probe.no_new_stream &&
++         probe.no_received_bytes && probe.end_stream_written &&
++         probe.write_queue_idle;
++}
++
++}  // namespace net::sandium
++
++#endif  // NET_SPDY_SANDIUM_STALE_H2_POLICY_H_
+diff --git a/net/spdy/spdy_http_stream.cc b/net/spdy/spdy_http_stream.cc
+--- a/net/spdy/spdy_http_stream.cc
++++ b/net/spdy/spdy_http_stream.cc
+@@ -18,7 +18,9 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
+ #include "base/values.h"
++#include "build/build_config.h"
+ #include "net/base/features.h"
++#include "net/base/host_port_pair.h"
+ #include "net/base/ip_endpoint.h"
+ #include "net/base/net_errors.h"
+ #include "net/base/upload_data_stream.h"
+@@ -28,13 +30,25 @@
+ #include "net/log/net_log_event_type.h"
+ #include "net/log/net_log_with_source.h"
+ #include "net/socket/next_proto.h"
++#include "net/spdy/sandium_stale_h2_policy.h"
+ #include "net/spdy/spdy_http_utils.h"
+ #include "net/spdy/spdy_session.h"
+ #include "net/third_party/quiche/src/quiche/http2/core/spdy_protocol.h"
+ #include "url/scheme_host_port.h"
++#include "url/url_constants.h"
+ 
+ namespace net {
+ 
++#if BUILDFLAG(IS_ANDROID)
++namespace {
++
++// Only this isolated Archives test APK applies this patch.
++BASE_FEATURE(kSandiumFastStaleHttp2NavigationRecovery,
++             base::FEATURE_ENABLED_BY_DEFAULT);
++
++}  // namespace
++#endif
++
+ // Align our request body with |kMaxSpdyFrameChunkSize| to prevent unexpected
+ // buffer chunking. This is 16KB - frame header size.
+ const size_t SpdyHttpStream::kRequestBodyBufferSize = kMaxSpdyFrameChunkSize;
+@@ -271,6 +285,26 @@
+ 
+   bool will_send_data =
+       HasUploadData() || spdy_session_->EndStreamWithDataFrame();
++#if BUILDFLAG(IS_ANDROID)
++  if (request_info_->is_main_frame_navigation &&
++      sandium::IsArchivesH2QaRoute(request_info_->url.host(),
++                                  request_info_->url.path(),
++                                  request_info_->url.EffectiveIntPort()) &&
++      base::FeatureList::IsEnabled(kSandiumFastStaleHttp2NavigationRecovery) &&
++      sandium::EligibleStaleH2Request({
++          .main_frame = request_info_->is_main_frame_navigation,
++          .get = request_info_->method == "GET",
++          .https = request_info_->url.SchemeIs(url::kHttpsScheme),
++          .has_upload = request_info_->upload_data_stream != nullptr,
++          .will_send_data = will_send_data,
++          .direct = spdy_session_->spdy_session_key().proxy_chain().is_direct(),
++          .same_origin_endpoint =
++              HostPortPair::FromURL(request_info_->url) ==
++              spdy_session_->spdy_session_key().host_port_pair(),
++      })) {
++    stream_->MarkForFastStaleNavigationRecovery();
++  }
++#endif
+   result = stream_->SendRequestHeaders(
+       std::move(headers),
+       will_send_data ? MORE_DATA_TO_SEND : NO_MORE_DATA_TO_SEND);
+diff --git a/net/spdy/spdy_session.cc b/net/spdy/spdy_session.cc
+--- a/net/spdy/spdy_session.cc
++++ b/net/spdy/spdy_session.cc
+@@ -34,6 +34,7 @@
+ #include "base/trace_event/memory_usage_estimator.h"
+ #include "base/trace_event/trace_event.h"
+ #include "base/values.h"
++#include "build/build_config.h"
+ #include "net/base/features.h"
+ #include "net/base/privacy_mode.h"
+ #include "net/base/proxy_chain.h"
+@@ -60,6 +61,7 @@
+ #include "net/socket/ssl_client_socket.h"
+ #include "net/spdy/alps_decoder.h"
+ #include "net/spdy/header_coalescer.h"
++#include "net/spdy/sandium_stale_h2_policy.h"
+ #include "net/spdy/spdy_buffer_producer.h"
+ #include "net/spdy/spdy_http_utils.h"
+ #include "net/spdy/spdy_log_util.h"
+@@ -101,6 +103,12 @@
+ const int kReadBufferSize = 8 * 1024;
+ const int kHungIntervalSeconds = 10;
+ 
++#if BUILDFLAG(IS_ANDROID)
++// Diagnostic only. This is not the general HTTP/2 ping timeout.
++constexpr base::TimeDelta kStaleNavigationProbeDelay = base::Seconds(2);
++constexpr base::TimeDelta kStaleNavigationMaxTimerSlip = base::Seconds(1);
++#endif
++
+ // Default initial value for HTTP/2 SETTINGS.
+ const uint32_t kDefaultInitialHeaderTableSize = 4096;
+ const uint32_t kDefaultInitialEnablePush = 1;
+@@ -1085,7 +1093,20 @@
+   CHECK(it != active_streams_.end());
+   CHECK_EQ(it->second->stream_id(), stream_id);
+ 
++#if BUILDFLAG(IS_ANDROID)
++  const auto previous_ping_id = next_ping_id_;
++  const bool eligible_stale_navigation =
++      it->second->fast_stale_navigation_recovery() &&
++      (flags & spdy::CONTROL_FLAG_FIN) != 0 && WasEverUsedToCreateStreams() &&
++      write_queue_.IsEmpty() && HasOnlyStaleNavigationStream(stream_id);
++#endif
+   MaybeSendPrefacePing();
++#if BUILDFLAG(IS_ANDROID)
++  if (eligible_stale_navigation && next_ping_id_ != previous_ping_id) {
++    pending_stale_navigation_probe_ = StaleNavigationProbe{
++        stream_id, stream_hi_water_mark_, next_ping_id_, last_read_time_};
++  }
++#endif
+ 
+   DCHECK(buffered_spdy_framer_.get());
+   spdy::SpdyPriority spdy_priority =
+@@ -2156,6 +2177,12 @@
+     if (!write_queue_.Dequeue(&frame_type, &producer, &stream,
+                               &in_flight_write_traffic_annotation_)) {
+       write_state_ = WRITE_STATE_IDLE;
++#if BUILDFLAG(IS_ANDROID)
++      // This is the first point that both HEADERS and PING are fully written.
++      if (pending_stale_navigation_probe_) {
++        MaybeArmStaleNavigationProbe();
++      }
++#endif
+       return ERR_IO_PENDING;
+     }
+ 
+@@ -2538,6 +2565,69 @@
+       delay);
+ }
+ 
++#if BUILDFLAG(IS_ANDROID)
++bool SpdySession::HasOnlyStaleNavigationStream(
++    spdy::SpdyStreamId stream_id) const {
++  return sandium::IsSoloStaleH2Navigation({
++      .available = IsAvailable(),
++      .drain_pending = drain_session_pending_,
++      .active_streams = active_streams_.size(),
++      .owns_navigation = active_streams_.contains(stream_id),
++      .has_created_stream = !created_streams_.empty(),
++      .has_queued_create = GetTotalSize(pending_create_stream_queues_) != 0,
++  });
++}
++
++bool SpdySession::IsSilentStaleNavigationProbe(
++    const StaleNavigationProbe& probe) const {
++  if (!HasOnlyStaleNavigationStream(probe.stream_id)) {
++    return false;
++  }
++  return sandium::IsUnansweredStaleH2Probe({
++      .ping_outstanding = ping_in_flight_,
++      .same_ping = next_ping_id_ == probe.next_ping_id,
++      .no_new_stream = stream_hi_water_mark_ == probe.next_stream_id,
++      .no_received_bytes = last_read_time_ == probe.last_read_time,
++      .end_stream_written =
++          active_streams_.find(probe.stream_id)->second->IsLocallyClosed(),
++      .write_queue_idle = write_state_ == WRITE_STATE_IDLE &&
++                          write_queue_.IsEmpty() && !in_flight_write_,
++  });
++}
++
++void SpdySession::MaybeArmStaleNavigationProbe() {
++  CHECK(pending_stale_navigation_probe_);
++  const StaleNavigationProbe probe = *pending_stale_navigation_probe_;
++  pending_stale_navigation_probe_.reset();
++  if (!IsSilentStaleNavigationProbe(probe)) {
++    return;
++  }
++
++  base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
++      FROM_HERE,
++      base::BindOnce(&SpdySession::CheckStaleNavigationProbe,
++                     weak_factory_.GetWeakPtr(), probe,
++                     base::TimeTicks::Now() + kStaleNavigationProbeDelay),
++      kStaleNavigationProbeDelay);
++}
++
++void SpdySession::CheckStaleNavigationProbe(StaleNavigationProbe probe,
++                                            base::TimeTicks deadline) {
++  CHECK(!in_io_loop_);
++  const base::TimeTicks now = base::TimeTicks::Now();
++  // A delayed callback (e.g. after Android suspends the app) should not race
++  // pending reads. Leave all uncertain cases to the original PING watchdog.
++  if (now < deadline || now > deadline + kStaleNavigationMaxTimerSlip ||
++      !IsSilentStaleNavigationProbe(probe)) {
++    return;
++  }
++
++  // Preserve the original ping state and watchdog. Retry through
++  // HttpNetworkTransaction's existing, bounded ERR_HTTP2_PING_FAILED path.
++  DoDrainSession(ERR_HTTP2_PING_FAILED, "Stale navigation ping did not reply.");
++}
++#endif
++
+ spdy::SpdyStreamId SpdySession::GetNewStreamId() {
+   CHECK_LE(stream_hi_water_mark_, kLastStreamId);
+   spdy::SpdyStreamId id = stream_hi_water_mark_;
+diff --git a/net/spdy/spdy_session.h b/net/spdy/spdy_session.h
+--- a/net/spdy/spdy_session.h
++++ b/net/spdy/spdy_session.h
+@@ -25,6 +25,7 @@
+ #include "base/time/time.h"
+ #include "base/timer/timer.h"
+ #include "base/values.h"
++#include "build/build_config.h"
+ #include "net/base/completion_once_callback.h"
+ #include "net/base/host_port_pair.h"
+ #include "net/base/io_buffer.h"
+@@ -842,6 +843,20 @@
+   // haven't received any data in |kHungInterval| time period.
+   void CheckPingStatus(base::TimeTicks last_check_time);
+ 
++#if BUILDFLAG(IS_ANDROID)
++  struct StaleNavigationProbe {
++    spdy::SpdyStreamId stream_id;
++    spdy::SpdyStreamId next_stream_id;
++    spdy::SpdyPingId next_ping_id;
++    base::TimeTicks last_read_time;
++  };
++  bool HasOnlyStaleNavigationStream(spdy::SpdyStreamId stream_id) const;
++  bool IsSilentStaleNavigationProbe(const StaleNavigationProbe& probe) const;
++  void MaybeArmStaleNavigationProbe();
++  void CheckStaleNavigationProbe(StaleNavigationProbe probe,
++                                 base::TimeTicks deadline);
++#endif
++
+   // Get a new stream id.
+   spdy::SpdyStreamId GetNewStreamId();
+ 
+@@ -1229,6 +1244,11 @@
+   // This is the next ping_id (unique_id) to be sent in PING frame.
+   spdy::SpdyPingId next_ping_id_ = 1;
+ 
++#if BUILDFLAG(IS_ANDROID)
++  // Owned until the navigation HEADERS and preface PING are written.
++  std::optional<StaleNavigationProbe> pending_stale_navigation_probe_;
++#endif
++
+   // This is the last time we have sent a PING.
+   base::TimeTicks last_ping_sent_time_;
+ 
+diff --git a/net/spdy/spdy_stream.h b/net/spdy/spdy_stream.h
+--- a/net/spdy/spdy_stream.h
++++ b/net/spdy/spdy_stream.h
+@@ -18,6 +18,7 @@
+ #include "base/memory/scoped_refptr.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/time/time.h"
++#include "build/build_config.h"
+ #include "net/base/io_buffer.h"
+ #include "net/base/net_export.h"
+ #include "net/base/request_priority.h"
+@@ -403,6 +404,15 @@
+ 
+   bool detect_broken_connection() const { return detect_broken_connection_; }
+ 
++#if BUILDFLAG(IS_ANDROID)
++  void MarkForFastStaleNavigationRecovery() {
++    fast_stale_navigation_recovery_ = true;
++  }
++  bool fast_stale_navigation_recovery() const {
++    return fast_stale_navigation_recovery_;
++  }
++#endif
++
+   base::DictValue GetInfoAsValue() const;
+ 
+  private:
+@@ -492,6 +502,9 @@
+ 
+   // The headers for the request to send.
+   bool request_headers_valid_ = false;
++#if BUILDFLAG(IS_ANDROID)
++  bool fast_stale_navigation_recovery_ = false;
++#endif
+   quiche::HttpHeaderBlock request_headers_;
+ 
+   // Data waiting to be sent, and the close state of the local endpoint

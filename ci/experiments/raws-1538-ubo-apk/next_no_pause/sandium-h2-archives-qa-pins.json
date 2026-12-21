@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "chromium": "52bdd21723d5db0c9ab11716d38feac74828cf84",
+  "patch_sha256": "011faebc98a08cc028a1b4d72046f68794ae293d33820cdd739fa2d933ab6d29",
+  "scope": "https://www.archives.gov/founding-docs/declaration-transcript",
+  "mode": "android-default-on-exact-route",
+  "paths": {
+    "net/BUILD.gn": {
+      "before": "9a70e9a3a3db7f5754ba5a831a612c762951243f85906c35e772964329d6441c",
+      "after": "a2d3ad4403127e96f39b43b545ba55ac0fcb39effe36c4b427a576496e653988"
+    },
+    "net/spdy/sandium_stale_h2_policy.h": {
+      "before": null,
+      "after": "8a684abd9173ed3bbb59ca9cb52dfa8d2a8316d4272c73783b583b1e8dec36a0"
+    },
+    "net/spdy/spdy_http_stream.cc": {
+      "before": "7505a1b1fcebd1ca3e2f650a8af40e23f9adfb022e1ddd622090b86aa3e8dd7e",
+      "after": "741361c70e0177110df7a35c4ccfbac20d20c01955cd9c322e0eca3a458f82e0"
+    },
+    "net/spdy/spdy_session.cc": {
+      "before": "721cff0260ffbe58320c47aec8a0a96f2aec446bfdeea114e97881b2b6eef5aa",
+      "after": "696bfe97648234a65b6b034e64bc69bab7cfc628d8fba9b1e7ed3a96514df4bd"
+    },
+    "net/spdy/spdy_session.h": {
+      "before": "f0f0d1e13b501833bc45ac799093bfc312326eeb191a68296b33e3bd2c7df38b",
+      "after": "bdbdbb37252911c253ce18e7c6bca878659dc2d9bc866bc70393bc4da58fed60"
+    },
+    "net/spdy/spdy_stream.h": {
+      "before": "a865f05b607ff8a7f6b3f2f7944ea0532dcee0641b3d0272a1de380985b146f4",
+      "after": "f52ef6307da99be1c5f10f345094b7b0642c6ba2f567c813e454bda29f0fa173"
+    }
+  }
+}

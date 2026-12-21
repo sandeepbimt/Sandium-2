@@ -22,7 +22,8 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-perf-preserve-stream-prefix-dec20-r1'
+BRANCH = 'experiment/raws-archives-retry-dec21-r1'
+REVIEWED_1893_SOURCE = '7f239650947db4c52926a581fcecdbcdd1c314b2'
 REVIEWED_1858_SOURCE = 'a4e66c3dc10f93c7f574cb53861a6ca79c568e61'
 PARENT = '3601a037e8092a2cb7091309d4c889d91a7dc375'
 REVIEWED_1816_PREVIOUS = '721784b65e6340863ec78de388fe1f0a1bbc9618'
@@ -89,7 +90,13 @@ ART = ROOT/'artifacts'
 APK_ART = ROOT/'.ubo-apk'
 HANDOFF = ROOT/'.ubo-slices'
 COMPLETED = ROOT/'.ubo-completed'
+# Signed QA artifact only; reuse the established experiment artifact basename.
 APK_NAME = 'RawS-Extensions-MV2-test.apk'
+ARCHIVES_H2_QA_PATCH_SHA256 = '011faebc98a08cc028a1b4d72046f68794ae293d33820cdd739fa2d933ab6d29'
+ARCHIVES_H2_QA_PINS_SHA256 = '09d128fc9eec3df129609fe361abb574fa591928c695c1d4ccfe4a14fed67347'
+ARCHIVES_H2_QA_CHROMIUM = '52bdd21723d5db0c9ab11716d38feac74828cf84'
+ARCHIVES_H2_QA_SCOPE = 'https://www.archives.gov/founding-docs/declaration-transcript'
+ARCHIVES_H2_QA_MODE = 'android-default-on-exact-route'
 LAST = 4
 
 def experiment_https_ubuntu_sources(raw):
@@ -220,6 +227,46 @@ def apply_no_pause_candidate(src, name, digest):
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+name, flush=True)
 
 
+def stage_archives_h2_qa(src):
+    """Apply a byte-pinned, exact-route Android trial to the disposable source."""
+    patch = KIT/'next_no_pause'/'sandium-h2-archives-qa.patch'
+    pins = KIT/'next_no_pause'/'sandium-h2-archives-qa-pins.json'
+    if (patch.is_symlink() or not patch.is_file()
+            or file_sha(patch) != ARCHIVES_H2_QA_PATCH_SHA256
+            or pins.is_symlink() or not pins.is_file()
+            or file_sha(pins) != ARCHIVES_H2_QA_PINS_SHA256):
+        raise ValueError('Wrong reviewed Archives H2 QA patch or source pins')
+    receipt = json.loads(pins.read_text())
+    if (receipt['schema'] != 1
+            or git(src, 'rev-parse', 'HEAD') != ARCHIVES_H2_QA_CHROMIUM
+            or receipt['chromium'] != ARCHIVES_H2_QA_CHROMIUM
+            or receipt['patch_sha256'] != ARCHIVES_H2_QA_PATCH_SHA256
+            or receipt['scope'] != ARCHIVES_H2_QA_SCOPE
+            or receipt['mode'] != ARCHIVES_H2_QA_MODE):
+        raise ValueError('Archives H2 QA is not on the reviewed source and scope')
+    paths = receipt['paths']
+    touched = [line.split('\t', 2)[2]
+               for line in git(src, 'apply', '--numstat', str(patch)).splitlines()]
+    if len(touched) != len(paths) or set(touched) != set(paths):
+        raise ValueError('Archives H2 QA changes unexpected native paths')
+    for name, hashes in paths.items():
+        source = safe_path(src, name)
+        if source.is_symlink() or (source.exists() and not source.is_file()):
+            raise ValueError('Unexpected Archives H2 QA source kind: '+name)
+        current = file_sha(source) if source.is_file() else None
+        if current != hashes['before']:
+            raise ValueError('Archives H2 QA native preimage drift: '+name+
+                             ' actual='+str(current))
+    git(src, 'apply', '--check', '--whitespace=error', str(patch))
+    git(src, 'apply', '--whitespace=error', str(patch))
+    for name, hashes in paths.items():
+        source = safe_path(src, name)
+        if not source.is_file() or file_sha(source) != hashes['after']:
+            raise ValueError('Archives H2 QA native postimage drift: '+name)
+    print('SANDIUM_ARCHIVES_H2_QA_STAGED='+ARCHIVES_H2_QA_PATCH_SHA256,
+          flush=True)
+
+
 def stage_sandium_combined_followup(src):
     manifest = json.loads((KIT/'sandium-combined-followup.json').read_text())
     if (manifest.get('base') != REVIEWED_COMBINED_SOURCE
@@ -259,7 +306,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1858_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1893_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1893_SOURCE+'^') != REVIEWED_1858_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'^') != PARENT
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~2') != REVIEWED_1816_PREVIOUS
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~3') != REVIEWED_1800_PARENT
@@ -304,7 +352,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact reviewed combined RawS revision as the immediate parent')
+        raise ValueError('Expected the exact reviewed #1893 experiment as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -370,6 +418,9 @@ def save_completed():
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
             receipt.get('experimental_patch_sha256') != PATCH or
             receipt.get('next_ui_manifest_sha256') != UI_MANIFEST or
+            receipt.get('archives_h2_qa_patch_sha256') != ARCHIVES_H2_QA_PATCH_SHA256 or
+            receipt.get('archives_h2_qa_mode') != ARCHIVES_H2_QA_MODE or
+            receipt.get('archives_h2_qa_scope') != ARCHIVES_H2_QA_SCOPE or
             receipt.get('apk_sha256') != file_sha(apk)):
         raise ValueError('Completed checkpoint APK provenance mismatch')
     out = (WORK/'src'/OUTPUT).parent
@@ -1165,6 +1216,7 @@ def compile_apk():
                              '50c128b6512ee90d4daf64c7b9c1c7e74aaf411bf388d4d2b2567ccb1ff81a54')
     apply_no_pause_candidate(src, 'stage_startup_draw_hint_owner.py',
                              '3ff3af73d7524a269c6c8cad77111d8d03a8a9687f1f783b0e6dccd57a68146d')
+    stage_archives_h2_qa(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1330,6 +1382,9 @@ def compile_apk():
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
+        'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
+        'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
+        'archives_h2_qa_mode':ARCHIVES_H2_QA_MODE,
         'apk_sha256':file_sha(apk),
         'apk_signature_verified':True,'android_runtime_verified':False,
         'official_release':False,'regular_update':False,
