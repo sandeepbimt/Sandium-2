@@ -22,9 +22,10 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r1'
+BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r2'
+REVIEWED_1912_SOURCE = '4a0490a239b13c24156daa62404be5d4dab0592c'
 REVIEWED_1910_SOURCE = '2887a462287f174539c949d5526c1f49001eb002'
-UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '751d84cce34206bec6eab58af6e45c083cd52a20a67dfaa85cc706c461ee2f2d'
+UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5bf6ab104e8d3bed16a4ca0b527adf45bd8d96992a88257ba2e4e415d5b29d29'
 REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
@@ -329,7 +330,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1910_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1912_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1912_SOURCE+'^') != REVIEWED_1910_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1910_SOURCE+'^') != REVIEWED_1909_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1909_SOURCE+'^') != REVIEWED_1908_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1908_SOURCE+'^') != REVIEWED_1907_SOURCE

@@ -394,10 +394,7 @@ def transform_gn(data):
       "//extensions/browser/updater",
     ]
     if (is_android) {
-      deps += [
-        "//extensions/browser:browser_sources",
-        "//extensions/browser/api/storage",
-      ]
+      deps += [ "//extensions/browser" ]
     }
   }
   if (enable_extensions) {
