@@ -22,14 +22,30 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-orderfile-dec23-r1'
+BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+REVIEWED_1914_SOURCE = '03b88665c2fd8262818eb1a5ccae5bb595e47cca'
 REVIEWED_1913_SOURCE = '80e99c9222b31e2660541b6675752aa638c4dbf2'
 PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 = 'eb37d273d4b8040c47a88a4b4b1e38cb88668c32103d42ec584e2010f187d50d'
 PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 = '3840d64dd8b9c11fbbaa8f625f8ef626db21658cf3f48883e5679d5c92a96a31'
 PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN = 'Ar29s0ASMyx2fb1Q8ZPq23Bk-P7wkj_xVf5GzPRq6_AC'
 REVIEWED_1912_SOURCE = '4a0490a239b13c24156daa62404be5d4dab0592c'
 REVIEWED_1910_SOURCE = '2887a462287f174539c949d5526c1f49001eb002'
-UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5bf6ab104e8d3bed16a4ca0b527adf45bd8d96992a88257ba2e4e415d5b29d29'
+DERIVED_ART_ORIGIN = 'derived_static_dex_equivalence_not_runtime_observed_on_candidate'
+DERIVED_ART_INPUTS = {
+    'stage_sandium_native_art_profile.py': 'c1ce06b67d8a5d068bf512900d8a2ee26695e233ff9337227e71fab859943558',
+    'sandium_art_profile.py': 'b14cdede66778821abe3098f7b1be28737fe7cd2c26783767025633bdb760199',
+    '1910-derived-direct-startup-profile.txt': '6aeff0dbb471ce9f5f3046a2d6dbb8ed7cbfa5da9426bb7e07a1ee289577b3b2',
+    '1910-derived-direct-exact-profgen-input.json': '34cdca65774db9f0d4e8d5968c326bf8b0f179a68c893463848e3ac18d170062',
+    '1910-derived-direct-profile-provenance.json': '63ddfb02568c183f6d9c0df711c810d5e90b887bce51badb634db935cf149104',
+}
+DERIVED_ART_TARGET_APK_SHA256 = '0a865f0aa6beb368cce41bac905d5d1edb71fd9ab38c6d0792cbea71bd12974d'
+DERIVED_ART_TARGET_DEX_SHA256 = {
+    'classes.dex': '53ccdf41fbea7998ffdd963e4e484fd18f08f4d37b2dc9eedb9f47b84740cbc3',
+    'classes2.dex': 'a99fc759efb7d40f32c8cd336b66f8ae9975171aed2b77a4347926fc3a6347e0',
+}
+DERIVED_ART_METHODS = 8721
+DERIVED_ART_CLASSES = 3046
+UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5c87593b5018febd6afac5369dc1352d428cf74488f88d204cf0ae06933d69da'
 REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
@@ -307,6 +323,92 @@ def stage_public_orderfile(src, out, args):
     return inputs
 
 
+def reviewed_derived_art_inputs():
+    inputs = {name: KIT/'next_no_pause'/name for name in DERIVED_ART_INPUTS}
+    for name,path in inputs.items():
+        if path.is_symlink() or not path.is_file() or file_sha(path) != DERIVED_ART_INPUTS[name]:
+            raise ValueError('Wrong exact reviewed derived ART input: '+name)
+    exact = json.loads(inputs['1910-derived-direct-exact-profgen-input.json'].read_text())
+    expected = {
+        'source_commit':REVIEWED_1910_SOURCE,
+        'apk_sha256':DERIVED_ART_TARGET_APK_SHA256,
+        'dex_sha256':DERIVED_ART_TARGET_DEX_SHA256,
+        'profile_sha256':DERIVED_ART_INPUTS['1910-derived-direct-startup-profile.txt'],
+    }
+    derived = json.loads(inputs['1910-derived-direct-profile-provenance.json'].read_text())
+    observed = derived.get('source_observed_sanitized_startup_profile_receipt',{})
+    if (exact != expected or derived.get('target_exact_dex_profile_input') != expected
+            or derived.get('profile_origin') != DERIVED_ART_ORIGIN
+            or derived.get('selection') != 'direct'
+            or derived.get('derived_profile_sha256') != expected['profile_sha256']
+            or derived.get('rule_subset_of_source') is not True
+            or derived.get('methods') != DERIVED_ART_METHODS
+            or derived.get('owner_classes') != DERIVED_ART_CLASSES
+            or derived.get('inline_cache_annotations') != 0
+            or derived.get('private_urls_or_content') is not False
+            or observed.get('source_commit') != REVIEWED_1908_SOURCE
+            or observed.get('apk_sha256') != 'd89df18b6fe178dac284f4f87f4d780e530d814b6cfcda0792a6ec2deed4eac1'
+            or observed.get('profile_sha256') != 'dafa7f242dc55bea545595fb61722ebd4121d1f92abf5c049c9d0fb34c80d32d'
+            or observed.get('dex_sha256') != {'classes.dex':'35b28f04f498790adfa60102a0710ab5eddd3240bd6becc2ddb0b483d9d6c108',
+                                                'classes2.dex':'116683ba83baecef3dd8a1c853d49e6735aa4088330986ec4a18d80e35be6281'}
+            or derived.get('source_public_sanitized_profile_commit') != 'b93e04c1ffa2e38ae7eb341f853a91ea8a7aaa6b'
+            or derived.get('source_public_sanitized_profile_sha256') != '9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0'
+            or derived.get('source_public_sanitized_profile_rules_equal_to_local') is not True):
+        raise ValueError('Derived ART evidence does not match exact reviewed #1908 to #1910 lineage')
+    return inputs
+
+
+def stage_derived_art_profile(src):
+    inputs = reviewed_derived_art_inputs()
+    subprocess.run([sys.executable, str(inputs['stage_sandium_native_art_profile.py']),
+                    str(src), str(inputs['1910-derived-direct-startup-profile.txt']),
+                    str(inputs['1910-derived-direct-exact-profgen-input.json']),
+                    '--derivation', str(inputs['1910-derived-direct-profile-provenance.json']),
+                    '--helper', str(inputs['sandium_art_profile.py'])], check=True, timeout=120)
+    # Copy only the reviewed code-only provenance, never an observed user profile.
+    import shutil
+    shutil.copyfile(inputs['1910-derived-direct-profile-provenance.json'],
+                    ART/'art-profile-derivation.json')
+    return inputs
+
+
+def validate_derived_art_report(report, apk_sha):
+    if (not isinstance(report, dict)
+            or report.get('apk_sha256') != apk_sha
+            or report.get('dex_sha256') != DERIVED_ART_TARGET_DEX_SHA256
+            or report.get('source_profile_sha256') != DERIVED_ART_INPUTS['1910-derived-direct-startup-profile.txt']
+            or report.get('roundtrip_coverage') != 1.0
+            or report.get('flags_lost') != 0
+            or report.get('methods') != DERIVED_ART_METHODS
+            or report.get('classes') != DERIVED_ART_CLASSES
+            or report.get('unique_nonarray_rules') != DERIVED_ART_METHODS + DERIVED_ART_CLASSES
+            or report.get('inline_cache_annotations_omitted') != 0
+            or report.get('array_class_rules_not_representable') != 0
+            or not isinstance(report.get('profile_sha256'),str)
+            or not re.fullmatch(r'[0-9a-f]{64}',report['profile_sha256'])):
+        raise ValueError('Signed candidate ART profile did not match exact derived DEX proof')
+    return report
+
+
+def verify_derived_art_profile(src, apk, inputs):
+    art_verify = ART/'art-profile-final-verified.json'
+    subprocess.run([sys.executable, str(inputs['sandium_art_profile.py']), 'verify',
+                    '--apk', str(apk),
+                    '--profile', str(inputs['1910-derived-direct-startup-profile.txt']),
+                    '--provenance', str(inputs['1910-derived-direct-exact-profgen-input.json']),
+                    '--java', str(src/'third_party/jdk/current/bin/java'),
+                    '--classpath', str(src/'third_party/android_sdk/public/cmdline-tools/latest/lib/profgen-classpath.jar'),
+                    '--report', str(art_verify)], check=True, timeout=300)
+    report=validate_derived_art_report(json.loads(art_verify.read_text()),file_sha(apk))
+    report.update(profile_origin=DERIVED_ART_ORIGIN,
+                  derivation_provenance_sha256=DERIVED_ART_INPUTS['1910-derived-direct-profile-provenance.json'],
+                  target_dex_commit=REVIEWED_1910_SOURCE,
+                  observed_source_commit=REVIEWED_1908_SOURCE,
+                  device_runtime_observed_on_candidate=False)
+    art_verify.write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+    return report,art_verify
+
+
 def stage_archives_h2_qa(src):
     """Apply a byte-pinned, exact-route Android trial to the disposable source."""
     patch = KIT/'next_no_pause'/'sandium-h2-archives-qa.patch'
@@ -386,7 +488,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1913_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1914_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1914_SOURCE+'^') != REVIEWED_1913_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1913_SOURCE+'^') != REVIEWED_1912_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1912_SOURCE+'^') != REVIEWED_1910_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1910_SOURCE+'^') != REVIEWED_1909_SOURCE
@@ -507,6 +610,13 @@ def save_completed():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
     validate_public_orderfile_inputs(receipt.get('public_arm64_orderfile_inputs'))
+    art_report = validate_derived_art_report(receipt.get('native_art_profile_verification'),receipt.get('apk_sha256'))
+    if (art_report.get('profile_origin') != DERIVED_ART_ORIGIN
+            or art_report.get('derivation_provenance_sha256') != DERIVED_ART_INPUTS['1910-derived-direct-profile-provenance.json']
+            or art_report.get('target_dex_commit') != REVIEWED_1910_SOURCE
+            or art_report.get('observed_source_commit') != REVIEWED_1908_SOURCE
+            or art_report.get('device_runtime_observed_on_candidate') is not False):
+        raise ValueError('Missing exact derived ART report lineage')
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
             receipt.get('ubo_startup_single_navigation_gate_stage_sha256') != UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 or
@@ -516,6 +626,15 @@ def save_completed():
             receipt.get('public_arm64_orderfile_cipd_token') != PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN or
             receipt.get('public_arm64_orderfile_link_flags_verified') is not True or
             receipt.get('public_arm64_orderfile_inputs_not_packaged') is not True or
+            receipt.get('native_art_profile_verified') is not True or
+            receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
+            receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1910_SOURCE or
+            receipt.get('native_art_profile_observed_source_commit') != REVIEWED_1908_SOURCE or
+            receipt.get('native_art_profile_input_sha256') != DERIVED_ART_INPUTS or
+            receipt.get('native_art_profile_target_apk_sha256') != DERIVED_ART_TARGET_APK_SHA256 or
+            receipt.get('native_art_profile_derivation_sha256') != DERIVED_ART_INPUTS['1910-derived-direct-profile-provenance.json'] or
+            receipt.get('native_art_profile_dex_unchanged') is not True or
+            receipt.get('native_art_profile_runtime_observed_on_candidate') is not False or
             receipt.get('official_release') is not False or
             receipt.get('checkout') != os.environ['CIRCLE_SHA1'] or
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
@@ -1353,6 +1472,7 @@ def compile_apk():
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
     install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
+    art_inputs = stage_derived_art_profile(src)
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
@@ -1531,8 +1651,10 @@ def compile_apk():
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
+    art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
     import shutil
     APK_ART.mkdir(exist_ok=False)
+    shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
@@ -1557,6 +1679,16 @@ def compile_apk():
         'public_arm64_orderfile_inputs':orderfile_inputs,
         'public_arm64_orderfile_link_flags_verified':True,
         'public_arm64_orderfile_inputs_not_packaged':True,
+        'native_art_profile_verified':True,
+        'native_art_profile_origin':DERIVED_ART_ORIGIN,
+        'native_art_profile_target_dex_commit':REVIEWED_1910_SOURCE,
+        'native_art_profile_observed_source_commit':REVIEWED_1908_SOURCE,
+        'native_art_profile_target_apk_sha256':DERIVED_ART_TARGET_APK_SHA256,
+        'native_art_profile_input_sha256':DERIVED_ART_INPUTS,
+        'native_art_profile_derivation_sha256':DERIVED_ART_INPUTS['1910-derived-direct-profile-provenance.json'],
+        'native_art_profile_dex_unchanged':True,
+        'native_art_profile_runtime_observed_on_candidate':False,
+        'native_art_profile_verification':art_report,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,

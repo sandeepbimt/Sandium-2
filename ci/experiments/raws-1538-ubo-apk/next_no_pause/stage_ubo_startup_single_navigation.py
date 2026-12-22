@@ -13,7 +13,7 @@ ROUTER_CC = Path("extensions/browser/api/web_request/extension_web_request_event
 PIN = Path("extensions/browser/raws_pinned_ubo.h")
 BROWSER_GN = Path("chrome/browser/BUILD.gn")
 PRE = {
-    NAV: "7e71ba2da1d92f4c5b2a261056497682b9d2ab20287e4e60d1054fc1a1fd72f7",
+    NAV: "5e031dfe651134b6b602b5b4d9cfa0c37ee7c0c9f5480b03652c9fadb6231bba",
     ROUTER_H: "6ebe9b24c531cf0d7a8458f23d515e201461de6ddf71be8dd94a6739657e98bf",
     ROUTER_CC: "a3f5e50433e64ac1661579a1426921dbe7429e9d09aabe85ad5970e3a5b92220",
 }
@@ -26,14 +26,12 @@ NAV_INCLUDES = """
 #include <string>
 #include <vector>
 
-#include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/bind_post_task.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
-#include "content/public/browser/navigation_throttle.h"
 #include "extensions/browser/api/storage/storage_area_namespace.h"
 #include "extensions/browser/api/storage/storage_frontend.h"
 #include "extensions/browser/api/web_request/extension_web_request_event_router.h"
@@ -363,8 +361,10 @@ def transform(path, data):
         text = replace(text, anchor, new)
         edits.append((new, anchor))
     if path == NAV:
-        insert('namespace {\n\n', NAV_INCLUDES, before=True)
-        insert('namespace {\n\n', NAV_BODY)
+        # RawS manager + options patches already modify this namespace and
+        # include Bind/NavigationThrottle. Preserve their exact C++ behavior.
+        insert('namespace {\n#if BUILDFLAG(IS_ANDROID)\n// An address-bar-free manager', NAV_INCLUDES, before=True)
+        insert('namespace {\n', NAV_BODY)
         insert('}\n\nvoid CreateAndAddChromeThrottlesForCommitWithoutUrlLoader(', NAV_CALL, before=True)
     elif path == ROUTER_H:
         insert('  // Called when a BrowserContext is being destroyed.\n', ROUTER_DECL, before=True)
