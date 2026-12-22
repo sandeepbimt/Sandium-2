@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-blur-slow-paint-dec22-r2'
+BRANCH = 'experiment/raws-blur-sat-hydration-dec22-r1'
+REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
+SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
 REVIEWED_1906_SOURCE = '58c329d1234e4a2daaf92a2e45aa37b546deffc6'
 REVIEWED_1905_SOURCE = '548c2b35a730dbc734d5fd30f8f3bf16f8d979ca'
 NAV_BLUR_SLOW_PAINT_STAGE_SHA256 = '2409cefa4813336dd38d27ca8adf5677a390d50bbf3f43f02d9457973b929632'
@@ -320,7 +322,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1906_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1907_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1907_SOURCE+'^') != REVIEWED_1906_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1906_SOURCE+'^') != REVIEWED_1905_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1905_SOURCE+'^') != REVIEWED_1904_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1904_SOURCE+'^') != REVIEWED_1903_SOURCE
@@ -1255,6 +1258,8 @@ def compile_apk():
                              HE3_NO_QUIC_ROUTE_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_navigation_blur_slow_paint_r2.py',
                              NAV_BLUR_SLOW_PAINT_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_main_hydration_rebind_r1.py',
+                             SAT_MAIN_HYDRATION_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1423,6 +1428,8 @@ def compile_apk():
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
         'navigation_blur_slow_paint_stage_sha256':NAV_BLUR_SLOW_PAINT_STAGE_SHA256,
         'navigation_blur_extra_hold_ms':2000,
+        'sat_main_hydration_rebind_stage_sha256':SAT_MAIN_HYDRATION_STAGE_SHA256,
+        'sat_main_hydration_rebind':True,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
