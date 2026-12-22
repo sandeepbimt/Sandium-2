@@ -22,7 +22,11 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r2'
+BRANCH = 'experiment/raws-orderfile-dec23-r1'
+REVIEWED_1913_SOURCE = '80e99c9222b31e2660541b6675752aa638c4dbf2'
+PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 = 'eb37d273d4b8040c47a88a4b4b1e38cb88668c32103d42ec584e2010f187d50d'
+PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 = '3840d64dd8b9c11fbbaa8f625f8ef626db21658cf3f48883e5679d5c92a96a31'
+PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN = 'Ar29s0ASMyx2fb1Q8ZPq23Bk-P7wkj_xVf5GzPRq6_AC'
 REVIEWED_1912_SOURCE = '4a0490a239b13c24156daa62404be5d4dab0592c'
 REVIEWED_1910_SOURCE = '2887a462287f174539c949d5526c1f49001eb002'
 UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5bf6ab104e8d3bed16a4ca0b527adf45bd8d96992a88257ba2e4e415d5b29d29'
@@ -251,6 +255,58 @@ def apply_no_pause_candidate(src, name, digest, *extra_args):
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+name, flush=True)
 
 
+def reviewed_public_orderfile_stage():
+    path = KIT/'next_no_pause'/'stage_public_arm64_orderfile.py'
+    if path.is_symlink() or not path.is_file() or file_sha(path) != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256:
+        raise ValueError('Wrong reviewed native orderfile stage')
+    return path
+
+
+def validate_public_orderfile_inputs(inputs):
+    expected = {
+        'orderfile.arm64.out': (10532506, 'fecb10e5'),
+        'pgo_profile.arm64.profdata': (245438472, '7b06eb0e'),
+    }
+    if not isinstance(inputs, dict) or set(inputs) != set(expected):
+        raise ValueError('Invalid pinned native optimization pair')
+    for name, (size, crc) in expected.items():
+        entry = inputs[name]
+        if (not isinstance(entry, dict) or set(entry) != {'bytes','crc32','sha256'}
+                or entry['bytes'] != size or entry['crc32'] != crc
+                or not isinstance(entry['sha256'], str)
+                or not re.fullmatch(r'[0-9a-f]{64}', entry['sha256'])):
+            raise ValueError('Invalid verified native optimization input: '+name)
+    return inputs
+
+
+def stage_public_orderfile(src, out, args):
+    # The original completed seed is verified and restored before this stage.
+    # Hooks have provisioned the public CIPD PGO/orderfile package. Keep args.gn
+    # identical; the only change is the admitted compiler GN default.
+    if (out/'args.gn').read_bytes() != args:
+        raise ValueError('Restored args changed before native orderfile stage')
+    path = reviewed_public_orderfile_stage()
+    line = subprocess.check_output([sys.executable, str(path), str(src)],
+                                   cwd=src, text=True, timeout=120).strip()
+    parts = line.split(' ',2)
+    if (len(parts) != 3 or parts[0] != 'SANDIUM_ARM64_ORDERFILE_STAGE_READY=1'
+            or parts[1] != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256):
+        raise ValueError('Native orderfile stage did not emit reviewed postimage')
+    inputs = validate_public_orderfile_inputs(json.loads(parts[2]))
+    if (file_sha(src/'build/config/compiler/BUILD.gn') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256
+            or (out/'args.gn').read_bytes() != args):
+        raise ValueError('Native orderfile stage changed unexpected build inputs')
+    (ART/'public-arm64-orderfile-inputs.json').write_text(json.dumps({
+        'stage_sha256':PUBLIC_ARM64_ORDERFILE_STAGE_SHA256,
+        'compiler_gn_post_sha256':PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256,
+        'cipd_token':PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN,
+        'args_sha256':hashlib.sha256(args).hexdigest(),
+        'inputs':inputs,
+    },indent=2)+'\n')
+    print(line, flush=True)
+    return inputs
+
+
 def stage_archives_h2_qa(src):
     """Apply a byte-pinned, exact-route Android trial to the disposable source."""
     patch = KIT/'next_no_pause'/'sandium-h2-archives-qa.patch'
@@ -330,7 +386,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1912_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1913_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1913_SOURCE+'^') != REVIEWED_1912_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1912_SOURCE+'^') != REVIEWED_1910_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1910_SOURCE+'^') != REVIEWED_1909_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1909_SOURCE+'^') != REVIEWED_1908_SOURCE
@@ -449,10 +506,16 @@ def save_completed():
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
+    validate_public_orderfile_inputs(receipt.get('public_arm64_orderfile_inputs'))
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
             receipt.get('ubo_startup_single_navigation_gate_stage_sha256') != UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 or
             receipt.get('ubo_startup_single_navigation_gate_native_markers_verified') is not True or
+            receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
+            receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
+            receipt.get('public_arm64_orderfile_cipd_token') != PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN or
+            receipt.get('public_arm64_orderfile_link_flags_verified') is not True or
+            receipt.get('public_arm64_orderfile_inputs_not_packaged') is not True or
             receipt.get('official_release') is not False or
             receipt.get('checkout') != os.environ['CIRCLE_SHA1'] or
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
@@ -1312,8 +1375,16 @@ def compile_apk():
         import shutil
         shutil.rmtree(COMPLETED)
         print(f'RESTORED_COMPLETED_EXPERIMENT={producer}',flush=True)
+    orderfile_inputs = stage_public_orderfile(src, out, args)
     run_logged(['timeout','--kill-after=30s','5m',str(depot/'gn'),'gen',str(out),
                 '--fail-on-unused-args'],ART/'gn.log',phase='ubo-gn',cwd=src,env=env,check=True)
+    run_logged(['timeout','--kill-after=10s','4m',sys.executable,
+                str(reviewed_public_orderfile_stage()), str(src),
+                '--verify-gn', str(depot/'gn'), '--out', str(out)],
+               ART/'public-arm64-orderfile-gn.log',phase='public-arm64-orderfile-gn',
+               cwd=src,env=env,check=True)
+    if (out/'args.gn').read_bytes() != args:
+        raise ValueError('Native orderfile GN verification changed restored args')
     target=HANDOFF/f'stage-{n}'
     preflight_done=out/'.raws-toolbar-preflight-checkout'
     checkout=os.environ['CIRCLE_SHA1']
@@ -1453,6 +1524,8 @@ def compile_apk():
         raise ValueError('Not a single-ABI Android test APK')
     sdk=sorted((src/'third_party/android_sdk/public/build-tools').glob('*/apksigner'))[-1].parent
     subprocess.run([str(sdk/'apksigner'),'verify',str(apk)],check=True,timeout=120)
+    subprocess.run([sys.executable, str(reviewed_public_orderfile_stage()), str(src),
+                    '--verify-apk', str(apk)],check=True,timeout=120)
     subprocess.run([sys.executable, str(bundle_kit/'verify_bundled_apk.py'), str(apk),
                     str(bundle_kit/'reviewed-release.json')], check=True, timeout=120)
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
@@ -1478,6 +1551,12 @@ def compile_apk():
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
         'ubo_startup_single_navigation_gate_native_markers_verified':True,
+        'public_arm64_orderfile_stage_sha256':PUBLIC_ARM64_ORDERFILE_STAGE_SHA256,
+        'public_arm64_orderfile_compiler_gn_post_sha256':PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256,
+        'public_arm64_orderfile_cipd_token':PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN,
+        'public_arm64_orderfile_inputs':orderfile_inputs,
+        'public_arm64_orderfile_link_flags_verified':True,
+        'public_arm64_orderfile_inputs_not_packaged':True,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
