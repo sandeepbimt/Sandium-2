@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-sat-preconnect-dec23-r2'
+BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r1'
+REVIEWED_1910_SOURCE = '2887a462287f174539c949d5526c1f49001eb002'
+UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '751d84cce34206bec6eab58af6e45c083cd52a20a67dfaa85cc706c461ee2f2d'
 REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
@@ -327,7 +329,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1909_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1910_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1910_SOURCE+'^') != REVIEWED_1909_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1909_SOURCE+'^') != REVIEWED_1908_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1908_SOURCE+'^') != REVIEWED_1907_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1907_SOURCE+'^') != REVIEWED_1906_SOURCE
@@ -446,6 +449,8 @@ def save_completed():
     receipt = json.loads(apk_receipt.read_text())
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
+            receipt.get('ubo_startup_single_navigation_gate_stage_sha256') != UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 or
+            receipt.get('ubo_startup_single_navigation_gate_native_markers_verified') is not True or
             receipt.get('official_release') is not False or
             receipt.get('checkout') != os.environ['CIRCLE_SHA1'] or
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
@@ -1252,6 +1257,8 @@ def compile_apk():
                              '3ff3af73d7524a269c6c8cad77111d8d03a8a9687f1f783b0e6dccd57a68146d')
     apply_no_pause_candidate(src, 'stage_reviewed_ubo_1780.py',
                              '12c368bb619507a99f049836af54054e54f16410cbc4c5b5e5f1c13e064c847b')
+    apply_no_pause_candidate(src, 'stage_ubo_startup_single_navigation.py',
+                             UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256)
     stage_archives_h2_qa(src)
     apply_no_pause_candidate(src, 'stage_deamp_ordinary_html_original_pipe_r1.py',
                              'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b')
@@ -1422,6 +1429,24 @@ def compile_apk():
         if z.testzip() or 'AndroidManifest.xml' not in z.namelist():
             raise ValueError('Bad generated APK')
         abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
+        # Independently verify this candidate's native trace strings survived linking.
+        # Scan a bounded buffer; never unpack the full library into memory.
+        ubo_markers = {b'SandiumUboStartupGate.Deferred',
+                       b'SandiumUboStartupGate.Ready',
+                       b'SandiumUboStartupGate.Timeout'}
+        missing = set(ubo_markers)
+        overlap = max(map(len, missing)) - 1
+        tail = b''
+        with z.open('lib/arm64-v8a/libchrome.so') as lib:
+            while missing:
+                chunk = lib.read(1024 * 1024)
+                if not chunk:
+                    break
+                buf = tail + chunk
+                missing = {m for m in missing if m not in buf}
+                tail = buf[-overlap:]
+        if missing:
+            raise ValueError('Missing native uBO startup gate markers: '+repr(sorted(missing)))
     if abis != {'arm64-v8a'}:
         raise ValueError('Not a single-ABI Android test APK')
     sdk=sorted((src/'third_party/android_sdk/public/build-tools').glob('*/apksigner'))[-1].parent
@@ -1449,6 +1474,8 @@ def compile_apk():
         'sat_scoped_article_schema':True,
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
+        'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
+        'ubo_startup_single_navigation_gate_native_markers_verified':True,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
