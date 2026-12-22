@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-blur-sat-hydration-dec22-r1'
+BRANCH = 'experiment/raws-art-profile-dec23-r1'
+REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
+ART_PROFILE_INPUTS = {'stage_sandium_native_art_profile.py': '3d953028da8941bfdbc6dc112456948d2e7080937979b1b89e1a2ba35f1426b6', 'sandium_art_profile.py': 'b14cdede66778821abe3098f7b1be28737fe7cd2c26783767025633bdb760199', '1908-startup-only-profile.txt': '9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0', '1908-startup-only-provenance.json': '885014cca11a10727fb0437c8c2c1d6d4b9f0f0de7d57c1ec9f015b9957f0390'}
 REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
 SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
 REVIEWED_1906_SOURCE = '58c329d1234e4a2daaf92a2e45aa37b546deffc6'
@@ -322,7 +324,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1907_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1908_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1908_SOURCE+'^') != REVIEWED_1907_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1907_SOURCE+'^') != REVIEWED_1906_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1906_SOURCE+'^') != REVIEWED_1905_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1905_SOURCE+'^') != REVIEWED_1904_SOURCE
@@ -439,6 +442,8 @@ def save_completed():
     receipt = json.loads(apk_receipt.read_text())
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
+            receipt.get('native_art_profile_verified') is not True or
+            receipt.get('native_art_profile_source_commit') != REVIEWED_1908_SOURCE or
             receipt.get('official_release') is not False or
             receipt.get('checkout') != os.environ['CIRCLE_SHA1'] or
             receipt.get('base') != BASE or receipt.get('recipe_sha256') != RECIPE or
@@ -1268,6 +1273,15 @@ def compile_apk():
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
     install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
+    # Packaging-only trial: profile and helper are reviewed, LF-pinned inputs.
+    art_inputs = {name: KIT/'next_no_pause'/name for name in ART_PROFILE_INPUTS}
+    for name, path in art_inputs.items():
+        if path.is_symlink() or not path.is_file() or file_sha(path) != ART_PROFILE_INPUTS[name]:
+            raise ValueError('Wrong reviewed ART profile input: '+name)
+    subprocess.run([sys.executable, str(art_inputs['stage_sandium_native_art_profile.py']),
+                    str(src), str(art_inputs['1908-startup-only-profile.txt']),
+                    str(art_inputs['1908-startup-only-provenance.json']),
+                    '--helper', str(art_inputs['sandium_art_profile.py'])], check=True)
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
@@ -1418,8 +1432,19 @@ def compile_apk():
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
+    # Verify the signed APK retains the exact original DEX and profile coverage.
+    art_verify = ART/'art-profile-final-verified.json'
+    subprocess.run([sys.executable, str(art_inputs['sandium_art_profile.py']), 'verify',
+                    '--apk', str(apk),
+                    '--profile', str(art_inputs['1908-startup-only-profile.txt']),
+                    '--provenance', str(art_inputs['1908-startup-only-provenance.json']),
+                    '--java', str(src/'third_party/jdk/current/bin/java'),
+                    '--classpath', str(src/'third_party/android_sdk/public/cmdline-tools/latest/lib/profgen-classpath.jar'),
+                    '--report', str(art_verify)], check=True, timeout=300)
+    art_report = json.loads(art_verify.read_text())
     import shutil
     APK_ART.mkdir(exist_ok=False)
+    shutil.copyfile(art_verify, APK_ART/'art-profile-final-verified.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
@@ -1430,6 +1455,11 @@ def compile_apk():
         'navigation_blur_extra_hold_ms':2000,
         'sat_main_hydration_rebind_stage_sha256':SAT_MAIN_HYDRATION_STAGE_SHA256,
         'sat_main_hydration_rebind':True,
+        'native_art_profile_packaging_only':True,
+        'native_art_profile_verified':True,
+        'native_art_profile_source_commit':REVIEWED_1908_SOURCE,
+        'native_art_profile_input_sha256':ART_PROFILE_INPUTS,
+        'native_art_profile_verification':art_report,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
