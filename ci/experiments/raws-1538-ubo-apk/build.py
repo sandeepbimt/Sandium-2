@@ -22,10 +22,11 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r2'
+BRANCH = 'experiment/raws-ubo-startup-gate-dec23-r3'
+REVIEWED_1913_SOURCE = '80e99c9222b31e2660541b6675752aa638c4dbf2'
 REVIEWED_1912_SOURCE = '4a0490a239b13c24156daa62404be5d4dab0592c'
 REVIEWED_1910_SOURCE = '2887a462287f174539c949d5526c1f49001eb002'
-UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5bf6ab104e8d3bed16a4ca0b527adf45bd8d96992a88257ba2e4e415d5b29d29'
+UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5c87593b5018febd6afac5369dc1352d428cf74488f88d204cf0ae06933d69da'
 REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
@@ -330,7 +331,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1912_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1913_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1913_SOURCE+'^') != REVIEWED_1912_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1912_SOURCE+'^') != REVIEWED_1910_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1910_SOURCE+'^') != REVIEWED_1909_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1909_SOURCE+'^') != REVIEWED_1908_SOURCE
@@ -1259,7 +1261,7 @@ def compile_apk():
                              '3ff3af73d7524a269c6c8cad77111d8d03a8a9687f1f783b0e6dccd57a68146d')
     apply_no_pause_candidate(src, 'stage_reviewed_ubo_1780.py',
                              '12c368bb619507a99f049836af54054e54f16410cbc4c5b5e5f1c13e064c847b')
-    apply_no_pause_candidate(src, 'stage_ubo_startup_single_navigation.py',
+    apply_no_pause_candidate(src, 'stage_ubo_startup_single_navigation_overlay_r3.py',
                              UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256)
     stage_archives_h2_qa(src)
     apply_no_pause_candidate(src, 'stage_deamp_ordinary_html_original_pipe_r1.py',
