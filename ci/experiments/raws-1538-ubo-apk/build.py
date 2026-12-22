@@ -22,9 +22,10 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-blur-slow-paint-dec22-r1'
+BRANCH = 'experiment/raws-blur-slow-paint-dec22-r2'
+REVIEWED_1906_SOURCE = '58c329d1234e4a2daaf92a2e45aa37b546deffc6'
 REVIEWED_1905_SOURCE = '548c2b35a730dbc734d5fd30f8f3bf16f8d979ca'
-NAV_BLUR_SLOW_PAINT_STAGE_SHA256 = '5c1887eccb94241d64d73a512cc313a2998bb28264b9438ed236bd43fff233e7'
+NAV_BLUR_SLOW_PAINT_STAGE_SHA256 = '2409cefa4813336dd38d27ca8adf5677a390d50bbf3f43f02d9457973b929632'
 REVIEWED_1904_SOURCE = 'e98a7e6e28c6a4e64278da75d9356b30448f59a5'
 HE3_NO_QUIC_ROUTE_STAGE_SHA256 = '5065168b4fc964b26dffce3fa5bd5045eec35d22386c777d6581f0d43d67eeed'
 REVIEWED_1903_SOURCE = '5e595020cb03f7a4363b23fd47c3c84bf46329f8'
@@ -319,7 +320,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1905_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1906_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1906_SOURCE+'^') != REVIEWED_1905_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1905_SOURCE+'^') != REVIEWED_1904_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1904_SOURCE+'^') != REVIEWED_1903_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1903_SOURCE+'^') != REVIEWED_1902_SOURCE
@@ -1251,7 +1253,7 @@ def compile_apk():
                              HE3_FIRST_JOB_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_he3_no_quic_route_r1.py',
                              HE3_NO_QUIC_ROUTE_STAGE_SHA256)
-    apply_no_pause_candidate(src, 'stage_navigation_blur_slow_paint_r1.py',
+    apply_no_pause_candidate(src, 'stage_navigation_blur_slow_paint_r2.py',
                              NAV_BLUR_SLOW_PAINT_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
