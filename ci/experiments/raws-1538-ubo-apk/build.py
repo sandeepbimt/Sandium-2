@@ -22,7 +22,11 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-blur-sat-hydration-dec22-r1'
+BRANCH = 'experiment/raws-sat-preconnect-dec23-r1'
+REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
+SAT_LEGACY_HYDRATION_STAGE_SHA256 = '84d51d8d57f5b0d9f82fd4256f73058762a7931490594631396b009ef0e815cb'
+SAT_SCOPED_SCHEMA_STAGE_SHA256 = '62352844941bb19e8b5a4508bde654eed25ba2aefbf7847fb5d5131af56a880d'
+GUARDED_TAB_PRECONNECT_STAGE_SHA256 = 'c03b78362471950624acd421791e81333bb8dfb7793539c4fbe5c560a567c484'
 REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
 SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
 REVIEWED_1906_SOURCE = '58c329d1234e4a2daaf92a2e45aa37b546deffc6'
@@ -230,7 +234,7 @@ def git(cwd, *args):
     return subprocess.check_output(['git', '-C', str(cwd), *args], text=True).strip()
 
 
-def apply_no_pause_candidate(src, name, digest):
+def apply_no_pause_candidate(src, name, digest, *extra_args):
     path = KIT/'next_no_pause'/name
     if path.is_symlink() or file_sha(path) != digest:
         raise ValueError('Wrong reviewed Sandium candidate input: '+name)
@@ -239,7 +243,7 @@ def apply_no_pause_candidate(src, name, digest):
             subprocess.run(['git', 'apply', '--whitespace=error', *flags, str(path)],
                            cwd=src, check=True)
     else:
-        subprocess.run([sys.executable, str(path), str(src)], check=True)
+        subprocess.run([sys.executable, str(path), str(src), *extra_args], check=True)
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+name, flush=True)
 
 
@@ -322,7 +326,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1907_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1908_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1908_SOURCE+'^') != REVIEWED_1907_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1907_SOURCE+'^') != REVIEWED_1906_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1906_SOURCE+'^') != REVIEWED_1905_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1905_SOURCE+'^') != REVIEWED_1904_SOURCE
@@ -1260,6 +1265,12 @@ def compile_apk():
                              NAV_BLUR_SLOW_PAINT_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_sat_main_hydration_rebind_r1.py',
                              SAT_MAIN_HYDRATION_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_legacy_hydration_rebind_r1.py',
+                             SAT_LEGACY_HYDRATION_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_scoped_article_schema_r1.py',
+                             SAT_SCOPED_SCHEMA_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
+                             GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1430,6 +1441,12 @@ def compile_apk():
         'navigation_blur_extra_hold_ms':2000,
         'sat_main_hydration_rebind_stage_sha256':SAT_MAIN_HYDRATION_STAGE_SHA256,
         'sat_main_hydration_rebind':True,
+        'sat_legacy_hydration_rebind_stage_sha256':SAT_LEGACY_HYDRATION_STAGE_SHA256,
+        'sat_legacy_hydration_rebind':True,
+        'sat_scoped_article_schema_stage_sha256':SAT_SCOPED_SCHEMA_STAGE_SHA256,
+        'sat_scoped_article_schema':True,
+        'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
+        'guarded_tab_preconnect':True,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
