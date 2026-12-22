@@ -22,7 +22,8 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-page-stream-dec22-r1'
+BRANCH = 'experiment/raws-page-stream-dec22-r2'
+REVIEWED_1901_SOURCE = '7c0498e262978ae5729e72983259ae4284a21826'
 REVIEWED_1898_SOURCE = '76b559ba997024dd2919c27b6495e9563b79322a'
 REVIEWED_1897_SOURCE = '67c98f2839bbdaaebd1b27af4958c7784109c077'
 NAV_BLUR_PRESET_GATE_SHA256 = 'a6930dc475398eee7ae4256d681cd32ca6fec9514d784b3dfd03731937c61fcd'
@@ -310,7 +311,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1898_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1901_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1901_SOURCE+'^') != REVIEWED_1898_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1898_SOURCE+'^') != REVIEWED_1897_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1897_SOURCE+'^') != REVIEWED_1896_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1896_SOURCE+'^') != REVIEWED_1893_SOURCE
@@ -359,7 +361,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1898 experiment as the immediate parent')
+        raise ValueError('Expected the exact reviewed #1901 experiment as the immediate parent')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -1229,6 +1231,8 @@ def compile_apk():
     stage_archives_h2_qa(src)
     apply_no_pause_candidate(src, 'stage_deamp_ordinary_html_original_pipe_r1.py',
                              'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b')
+    apply_no_pause_candidate(src, 'stage_peek_defaults_out_of_line_r2.py',
+                             '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1395,7 +1399,7 @@ def compile_apk():
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
-        'page_speed_stage_sha256':{'stage_deamp_ordinary_html_original_pipe_r1.py': 'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b'},
+        'page_speed_stage_sha256':{'stage_deamp_ordinary_html_original_pipe_r1.py': 'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b', 'stage_peek_defaults_out_of_line_r2.py': '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209'},
         'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
         'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
         'archives_h2_qa_mode':ARCHIVES_H2_QA_MODE,
