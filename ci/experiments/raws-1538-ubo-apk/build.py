@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-he3-no-route-dec22-r1'
+BRANCH = 'experiment/raws-blur-slow-paint-dec22-r1'
+REVIEWED_1905_SOURCE = '548c2b35a730dbc734d5fd30f8f3bf16f8d979ca'
+NAV_BLUR_SLOW_PAINT_STAGE_SHA256 = '5c1887eccb94241d64d73a512cc313a2998bb28264b9438ed236bd43fff233e7'
 REVIEWED_1904_SOURCE = 'e98a7e6e28c6a4e64278da75d9356b30448f59a5'
 HE3_NO_QUIC_ROUTE_STAGE_SHA256 = '5065168b4fc964b26dffce3fa5bd5045eec35d22386c777d6581f0d43d67eeed'
 REVIEWED_1903_SOURCE = '5e595020cb03f7a4363b23fd47c3c84bf46329f8'
@@ -317,7 +319,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1904_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1905_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1905_SOURCE+'^') != REVIEWED_1904_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1904_SOURCE+'^') != REVIEWED_1903_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1903_SOURCE+'^') != REVIEWED_1902_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1902_SOURCE+'^') != REVIEWED_1901_SOURCE
@@ -1248,6 +1251,8 @@ def compile_apk():
                              HE3_FIRST_JOB_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_he3_no_quic_route_r1.py',
                              HE3_NO_QUIC_ROUTE_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_navigation_blur_slow_paint_r1.py',
+                             NAV_BLUR_SLOW_PAINT_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1414,6 +1419,8 @@ def compile_apk():
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
+        'navigation_blur_slow_paint_stage_sha256':NAV_BLUR_SLOW_PAINT_STAGE_SHA256,
+        'navigation_blur_extra_hold_ms':2000,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
