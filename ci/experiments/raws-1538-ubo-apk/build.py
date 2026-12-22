@@ -22,7 +22,9 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
-BRANCH = 'experiment/raws-page-stream-dec22-r2'
+BRANCH = 'experiment/raws-dns-automatic-dec22-r1'
+REVIEWED_1902_SOURCE = 'a69184ed3d0da63eabc967a7e46cf6d688da94be'
+SECURE_DNS_DEFAULT_STAGE_SHA256 = '616febcb258119209922c3add8042a9d8895403e9b75d822230e313729dc4371'
 REVIEWED_1901_SOURCE = '7c0498e262978ae5729e72983259ae4284a21826'
 REVIEWED_1898_SOURCE = '76b559ba997024dd2919c27b6495e9563b79322a'
 REVIEWED_1897_SOURCE = '67c98f2839bbdaaebd1b27af4958c7784109c077'
@@ -311,7 +313,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1901_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1902_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1902_SOURCE+'^') != REVIEWED_1901_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1901_SOURCE+'^') != REVIEWED_1898_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1898_SOURCE+'^') != REVIEWED_1897_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1897_SOURCE+'^') != REVIEWED_1896_SOURCE
@@ -1233,6 +1236,8 @@ def compile_apk():
                              'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b')
     apply_no_pause_candidate(src, 'stage_peek_defaults_out_of_line_r2.py',
                              '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209')
+    apply_no_pause_candidate(src, 'stage_secure_dns_default_automatic_r1.py',
+                             SECURE_DNS_DEFAULT_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1399,6 +1404,8 @@ def compile_apk():
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
+        'secure_dns_default':'automatic',
+        'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'page_speed_stage_sha256':{'stage_deamp_ordinary_html_original_pipe_r1.py': 'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b', 'stage_peek_defaults_out_of_line_r2.py': '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209'},
         'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
         'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
