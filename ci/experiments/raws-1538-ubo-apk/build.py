@@ -26,6 +26,9 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 = 'c33ba605e0bbab2a107db6950af412e70354dedac17a88b4b73b58a74c60e3c0'
+PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 = 'f327ae79cd02c3ab60effe7cef3d330262d4a669fe38cdc3bc719b16a561a982'
+REVIEWED_1925_SOURCE = '5bc1e4f312e46eb72979f33098137415e5e792cf'
 REVIEWED_1924_SOURCE = '974f130421211aa0fd9e026aa33cc6d89d84508d'
 REVIEWED_1922_SOURCE = '9cad78f6df404ebe75ddb710d48a420812c4f1f0'
 FAILED_DIAGNOSTIC_SOURCE = '77ed043e4ba00073bc5f1d5c7a816c49a4a548a5'
@@ -513,7 +516,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1924_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1925_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1925_SOURCE+'^') != REVIEWED_1924_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1924_SOURCE+'^') != REVIEWED_1922_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1922_SOURCE+'^') != FAILED_DIAGNOSTIC_SOURCE
             or git(ROOT,'rev-parse',FAILED_DIAGNOSTIC_SOURCE+'^') != REVIEWED_1921_SOURCE
@@ -582,7 +586,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1920 experiment and pinned ancestry')
+        raise ValueError('Expected the exact reviewed #1925 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -667,6 +671,9 @@ def save_completed():
             receipt.get('ubo_storage_operation_kind_native_marker_verified') is not True or
             receipt.get('pinned_ubo_modulepreload_stage_sha256') != PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 or
             receipt.get('pinned_ubo_modulepreload_native_marker_verified') is not True or
+            receipt.get('pinned_ubo_full_modulegraph_stage_sha256') != PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 or
+            receipt.get('pinned_ubo_full_modulegraph_graph_sha256') != PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 or
+            receipt.get('pinned_ubo_full_modulegraph_native_markers_verified') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1922_SOURCE or
@@ -1515,6 +1522,8 @@ def compile_apk():
                              UBO_STORAGE_OPERATION_KIND_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_pinned_ubo_modulepreload.py',
                              PINNED_UBO_MODULEPRELOAD_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_ubo_full_modulegraph_preload.py',
+                             PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1676,6 +1685,10 @@ def compile_apk():
         # Independently verify this candidate's native trace strings survived linking.
         # Scan a bounded buffer; never unpack the full library into memory.
         ubo_markers = {b'SandiumUbo.ModulePreloadHeader',
+                       b'SandiumUbo.FullModuleGraphHeader.096',
+                       b'SandiumUbo.ModuleInfo.Enqueue',
+                       b'SandiumUbo.ModuleInfo.Worker.%03d',
+                       b'SandiumUbo.ModuleInfo.Reply',
                        b'SandiumUbo.Storage.OperationKind',
                        b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
@@ -1752,6 +1765,9 @@ def compile_apk():
         'ubo_storage_operation_kind_native_marker_verified':True,
         'pinned_ubo_modulepreload_stage_sha256':PINNED_UBO_MODULEPRELOAD_STAGE_SHA256,
         'pinned_ubo_modulepreload_native_marker_verified':True,
+        'pinned_ubo_full_modulegraph_stage_sha256':PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256,
+        'pinned_ubo_full_modulegraph_graph_sha256':PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256,
+        'pinned_ubo_full_modulegraph_native_markers_verified':True,
         'native_art_profile_verified':True,
         'native_art_profile_origin':DERIVED_ART_ORIGIN,
         'native_art_profile_target_dex_commit':REVIEWED_1922_SOURCE,
