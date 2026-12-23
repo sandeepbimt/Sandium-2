@@ -26,13 +26,11 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
-PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 = 'c33ba605e0bbab2a107db6950af412e70354dedac17a88b4b73b58a74c60e3c0'
-PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 = 'e14e50e8debbe207d5e05c4c5cb0232555086116802ddb9b666a9d3caaac5838'
-DNS_NUMERIC_WITNESS_STAGE_SHA256 = '845cabb4828ffbfea2cf39a3770a1d191c49e0a580a8a68a9f958b188a3ec3ac'
+REVIEWED_1928_SOURCE = 'a13951ffc4625bda7f89f835440cd02213e3035b'
 REVIEWED_1927_SOURCE = 'cd8903db6e0ba11ce7ecdde8b58fb868c33562f3'
 REVIEWED_1926_SOURCE = '564e277015f6847e5e0102b94abd9abc0333044d'
-PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 = 'f327ae79cd02c3ab60effe7cef3d330262d4a669fe38cdc3bc719b16a561a982'
 REVIEWED_1925_SOURCE = '5bc1e4f312e46eb72979f33098137415e5e792cf'
+SPEED_OMNIBOX_STAGE_SHA256 = '7378ca9821a6a7b35422edd3e4a585e56c4beca3b8058d9bcf3bf7f023d43aee'
 REVIEWED_1924_SOURCE = '974f130421211aa0fd9e026aa33cc6d89d84508d'
 REVIEWED_1922_SOURCE = '9cad78f6df404ebe75ddb710d48a420812c4f1f0'
 FAILED_DIAGNOSTIC_SOURCE = '77ed043e4ba00073bc5f1d5c7a816c49a4a548a5'
@@ -520,7 +518,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1927_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1928_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1928_SOURCE+'^') != REVIEWED_1927_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1927_SOURCE+'^') != REVIEWED_1926_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1926_SOURCE+'^') != REVIEWED_1925_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1925_SOURCE+'^') != REVIEWED_1924_SOURCE
@@ -592,7 +591,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1927 experiment and pinned ancestry')
+        raise ValueError('Expected the exact reviewed #1920 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -677,16 +676,6 @@ def save_completed():
             receipt.get('ubo_storage_operation_kind_native_marker_verified') is not True or
             receipt.get('pinned_ubo_modulepreload_stage_sha256') != PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 or
             receipt.get('pinned_ubo_modulepreload_native_marker_verified') is not True or
-            receipt.get('pinned_ubo_full_modulegraph_stage_sha256') != PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 or
-            receipt.get('pinned_ubo_full_modulegraph_graph_sha256') != PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 or
-            receipt.get('pinned_ubo_full_modulegraph_native_markers_verified') is not True or
-            receipt.get('pinned_ubo_scoped_module_streaming_stage_sha256') != PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 or
-            receipt.get('pinned_ubo_scoped_module_streaming_native_markers_verified') is not True or
-            receipt.get('pinned_ubo_scoped_module_streaming_large_modules') != 13 or
-            receipt.get('pinned_ubo_scoped_module_streaming_source_digest_gate_staged') is not True or
-            receipt.get('dns_numeric_witness_stage_sha256') != DNS_NUMERIC_WITNESS_STAGE_SHA256 or
-            receipt.get('dns_numeric_witness_native_markers_verified') is not True or
-            receipt.get('dns_numeric_witness_atrace_only') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1922_SOURCE or
@@ -864,6 +853,53 @@ def checkpoint_compile_slice(out, target, n, log_name):
     with checkpoint('The time slice ended cleanly; the next job will resume. No APK yet.'):
         slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
     print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
+
+
+def export_speed_diagnostic_dex(z, apk, args):
+    import zipfile
+
+    names = z.namelist()
+    if any(name.endswith(('.prof', '.profm')) for name in names):
+        raise ValueError('Unexpected ART profile in deliberately unprofiled speed diagnostic')
+    dex_names = [name for name in names if name.endswith('.dex')]
+    if sorted(dex_names) != sorted(('classes.dex', 'classes2.dex', 'assets/webapk8.dex')):
+        raise ValueError('Unexpected diagnostic DEX membership')
+    if not any(b'SandiumOmniboxDeferredPrewarm.NativeDeferred' in z.read(n) for n in ('classes.dex', 'classes2.dex')):
+        raise ValueError('Missing linked omnibox stage marker')
+    dst = ART/'speed-omnibox-diagnostic-dex'
+    dst.mkdir(exist_ok=False)
+    archive = dst/'code-only-dex.zip'
+    dex = {}
+    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as code:
+        for name in ('classes.dex', 'classes2.dex', 'assets/webapk8.dex'):
+            data = z.read(name)
+            if len(data) < 112 or not data.startswith(b'dex\n'):
+                raise ValueError('Invalid diagnostic DEX header: '+name)
+            dex[name] = hashlib.sha256(data).hexdigest()
+            code.writestr(name, data)
+    (dst/'receipt.json').write_text(json.dumps({
+        'schema': 1, 'purpose': 'speed-omnibox-exact-dex-rederivation-only',
+        'checkout': git(ROOT,'rev-parse','HEAD'),
+        'reviewed_parent': REVIEWED_1928_SOURCE,
+        'reviewed_ui_source': REVIEWED_1925_SOURCE,
+        'apk_signer_verification': 'android_sdk_apksig_exact_one_cert',
+        'base': BASE, 'recipe_sha256': RECIPE,
+        'experimental_patch_sha256': PATCH, 'next_ui_manifest_sha256': UI_MANIFEST,
+        'speed_omnibox_stage_sha256': SPEED_OMNIBOX_STAGE_SHA256,
+        'pinned_ubo_code_cache_first_load_rolled_back': True,
+        'args_sha256': hashlib.sha256(args).hexdigest(),
+        'code_only_zip_sha256': file_sha(archive),
+        'dex_sha256': dex,
+        'source_apk_sha256': file_sha(apk),
+        'apk_signature_verified': True, 'apk_published': False,
+        'signer_certificate_sha256': '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0',
+        'public_arm64_orderfile_verified': True,
+        'sat_and_ubo_native_markers_verified': True,
+        'native_art_profile_present': False, 'native_art_profile_verified': False,
+        'native_art_profile_runtime_observed_on_candidate': False,
+        'official_release': False, 'regular_update': False,
+    }, indent=2, sort_keys=True)+'\n')
+    print('FROSTED_DIAGNOSTIC_DEX_EXPORTED_NO_APK_NO_ART_PROFILE', flush=True)
 
 
 def compile_apk():
@@ -1535,12 +1571,7 @@ def compile_apk():
                              UBO_STORAGE_OPERATION_KIND_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_pinned_ubo_modulepreload.py',
                              PINNED_UBO_MODULEPRELOAD_STAGE_SHA256)
-    apply_no_pause_candidate(src, 'stage_ubo_full_modulegraph_preload.py',
-                             PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256)
-    apply_no_pause_candidate(src, 'stage_ubo_scoped_large_module_streaming.py',
-                             PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256)
-    apply_no_pause_candidate(src, 'stage_dns_numeric_witness.py',
-                             DNS_NUMERIC_WITNESS_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_deferred_omnibox_prewarm.py', SPEED_OMNIBOX_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1549,7 +1580,7 @@ def compile_apk():
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
     install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
-    art_inputs = stage_derived_art_profile(src)
+    # DEX diagnostic only: do not stage stale exact-Dex profile.
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
@@ -1702,38 +1733,6 @@ def compile_apk():
         # Independently verify this candidate's native trace strings survived linking.
         # Scan a bounded buffer; never unpack the full library into memory.
         ubo_markers = {b'SandiumUbo.ModulePreloadHeader',
-                       b'SandiumUbo.FullModuleGraphHeader.096',
-                       b'SandiumUbo.ModuleInfo.Enqueue',
-                       b'SandiumUbo.ModuleInfo.Worker.%03d',
-                       b'SandiumUbo.ModuleInfo.Reply',
-                       b'SandiumUbo.ModuleStream.Header',
-                       b'SandiumUbo.ModuleStream.Pipe',
-                       b'SandiumUbo.ModuleStream.Taken',
-                       b'SandiumUbo.ModuleStream.Compile.%03d',
-                       b'SandiumUbo.ModuleStream.DigestRejected.%03d',
-                       b'SandiumPinnedUboScopedModuleStreaming',
-                       b'SandiumDnsWitness.AttemptManagerPreconnect',
-                       b'SandiumDnsWitness.AttemptManagerRequest',
-                       b'SandiumDnsWitness.DnsTaskStart',
-                       b'SandiumDnsWitness.EndpointsFinished',
-                       b'SandiumDnsWitness.EndpointsStart',
-                       b'SandiumDnsWitness.EndpointsUpdate',
-                       b'SandiumDnsWitness.ExistingStream',
-                       b'SandiumDnsWitness.HttpsGraceBounds',
-                       b'SandiumDnsWitness.HttpsGraceChoice',
-                       b'SandiumDnsWitness.HttpsGracePolicy',
-                       b'SandiumDnsWitness.MainDocumentRequest',
-                       b'SandiumDnsWitness.OptionalHttpsTimeout',
-                       b'SandiumDnsWitness.Overflow',
-                       b'SandiumDnsWitness.ResolverRequestAttached',
-                       b'SandiumDnsWitness.ResolverRequestDetached',
-                       b'SandiumDnsWitness.StreamDelivered',
-                       b'SandiumDnsWitness.SystemTaskComplete',
-                       b'SandiumDnsWitness.SystemTaskStart',
-                       b'SandiumDnsWitness.TaskTransactionsFinished',
-                       b'SandiumDnsWitness.TransactionReply',
-                       b'SandiumDnsWitness.TransactionResults',
-                       b'SandiumDnsWitness.WinningStream',
                        b'SandiumUbo.Storage.OperationKind',
                        b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
@@ -1773,84 +1772,9 @@ def compile_apk():
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
-    art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
-    import shutil
-    APK_ART.mkdir(exist_ok=False)
-    shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
-    staged_apk = APK_ART/'.apk.tmp'
-    shutil.copyfile(apk,staged_apk)
-    (APK_ART/'apk-receipt.json').write_text(json.dumps({
-        'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
-        'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
-        'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
-        'navigation_blur_slow_paint_stage_sha256':NAV_BLUR_SLOW_PAINT_STAGE_SHA256,
-        'navigation_blur_extra_hold_ms':2000,
-        'sat_main_hydration_rebind_stage_sha256':SAT_MAIN_HYDRATION_STAGE_SHA256,
-        'sat_main_hydration_rebind':True,
-        'sat_legacy_hydration_rebind_stage_sha256':SAT_LEGACY_HYDRATION_STAGE_SHA256,
-        'sat_legacy_hydration_rebind':True,
-        'sat_scoped_article_schema_stage_sha256':SAT_SCOPED_SCHEMA_STAGE_SHA256,
-        'sat_scoped_article_schema':True,
-        'sat_scoped_prepaint_retry_stage_sha256':SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256,
-        'sat_scoped_prepaint_retry_native_markers_verified':True,
-        'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
-        'guarded_tab_preconnect':True,
-        'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
-        'ubo_startup_single_navigation_gate_native_markers_verified':True,
-        'public_arm64_orderfile_stage_sha256':PUBLIC_ARM64_ORDERFILE_STAGE_SHA256,
-        'public_arm64_orderfile_compiler_gn_post_sha256':PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256,
-        'public_arm64_orderfile_cipd_token':PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN,
-        'public_arm64_orderfile_inputs':orderfile_inputs,
-        'public_arm64_orderfile_link_flags_verified':True,
-        'public_arm64_orderfile_inputs_not_packaged':True,
-        'pinned_ubo_code_cache_first_load_rolled_back':True,
-        'ubo_defer_unlimited_dict_accounting_stage_sha256':UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256,
-        'ubo_defer_unlimited_dict_accounting_native_marker_verified':True,
-        'ubo_storage_operation_kind_stage_sha256':UBO_STORAGE_OPERATION_KIND_STAGE_SHA256,
-        'ubo_storage_operation_kind_native_marker_verified':True,
-        'pinned_ubo_modulepreload_stage_sha256':PINNED_UBO_MODULEPRELOAD_STAGE_SHA256,
-        'pinned_ubo_modulepreload_native_marker_verified':True,
-        'pinned_ubo_full_modulegraph_stage_sha256':PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256,
-        'pinned_ubo_full_modulegraph_graph_sha256':PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256,
-        'pinned_ubo_full_modulegraph_native_markers_verified':True,
-        'pinned_ubo_scoped_module_streaming_stage_sha256':PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256,
-        'pinned_ubo_scoped_module_streaming_native_markers_verified':True,
-        'pinned_ubo_scoped_module_streaming_large_modules':13,
-        'pinned_ubo_scoped_module_streaming_source_digest_gate_staged':True,
-        'dns_numeric_witness_stage_sha256':DNS_NUMERIC_WITNESS_STAGE_SHA256,
-        'dns_numeric_witness_native_markers_verified':True,
-        'dns_numeric_witness_atrace_only':True,
-        'native_art_profile_verified':True,
-        'native_art_profile_origin':DERIVED_ART_ORIGIN,
-        'native_art_profile_target_dex_commit':REVIEWED_1922_SOURCE,
-        'native_art_profile_observed_source_commit':REVIEWED_1908_SOURCE,
-        'native_art_profile_target_apk_sha256':DERIVED_ART_TARGET_APK_SHA256,
-        'native_art_profile_input_sha256':DERIVED_ART_INPUTS,
-        'native_art_profile_derivation_sha256':DERIVED_ART_INPUTS['1922-derived-direct-profile-provenance.json'],
-        'native_art_profile_dex_unchanged':True,
-        'native_art_profile_runtime_observed_on_candidate':False,
-        'native_art_profile_verification':art_report,
-        'secure_dns_default':'automatic',
-        'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
-        'happy_eyeballs_v3_android_default':True,
-        'tcp_based_attempt_delay_behavior':'first_job',
-        'he3_first_job_stage_sha256':HE3_FIRST_JOB_STAGE_SHA256,
-        'he3_tcp_release_when_no_quic_route':True,
-        'he3_no_quic_route_stage_sha256':HE3_NO_QUIC_ROUTE_STAGE_SHA256,
-        'page_speed_stage_sha256':{'stage_deamp_ordinary_html_original_pipe_r1.py': 'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b', 'stage_peek_defaults_out_of_line_r2.py': '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209'},
-        'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
-        'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
-        'archives_h2_qa_mode':ARCHIVES_H2_QA_MODE,
-        'apk_sha256':file_sha(apk),
-        'apk_signature_verified':True,'android_runtime_verified':False,
-        'official_release':False,'regular_update':False,
-    }, indent=2)+'\n')
-    proof = slice_identity(n)
-    proof.update(output_dir=out.as_posix(), args_sha256=hashlib.sha256(args).hexdigest())
-    with checkpoint('Saving the handoff before the APK upload.'):
-        slice_state.save(out,target,proof,'done',WORK)
-    staged_apk.replace(APK_ART/APK_NAME)
-    emit('BUILD SUCCEEDED', 'Signed APK verified and ready for CircleCI upload. Device tests not run.', 'success')
+    with zipfile.ZipFile(apk) as z:
+        export_speed_diagnostic_dex(z, apk, args)
+    # Never publish unprofiled APK or completed seed; only exact code receipt.
 
 
 if __name__ == '__main__':
