@@ -26,6 +26,7 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1946_RUNTIME_SOURCE = '8d247e086ddb9c53e9b189922b903f4c449fed05'
 REVIEWED_1945_RUNTIME_SOURCE = 'f5caccf4c6bcf151cde709b7972a4b7b5b6a7a3c'
 REVIEWED_1944_RUNTIME_SOURCE = 'fd52f783da9c2b0640808bd7acc0c8f8000a9e53'
 REVIEWED_LATEST_MAP_PROOF_SOURCE = 'b61db8d014e4bc06b6ef4509a1171c436efce953'
@@ -42,7 +43,7 @@ UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256 = 'df30253381394b1ed5b2c326d29ac8c203c
 UBO_EXACT_ASSET_IDB_TRACE_STAGE_SHA256 = '9538b9232a33dec5e0176bdfcf8e1f92366e18bd9a870632856e495839f645ce'
 UBO_EXACT_ASSET_IDB_TXN_FINISH_STAGE_SHA256 = '6fc31ea303119d76006ea3961f9d7a4eff4fa83af9271752e72e94fff4e3cc5b'
 UBO_PRIVATE_IDB_TRACEEVENT_STAGE_SHA256 = 'bfb82faf82f5e9f4a577ad321a4f07d86e274dbcbfbbb4a36077e0de3d035d89'
-UBO_MODULE_CACHE_PRODUCE_TRACE_STAGE_SHA256 = 'b8fee70821999209988c2180e8018e9bda48c3d532c6a4fdfc20f6f00cfb1850'
+UBO_MODULE_CACHE_PRODUCE_TRACE_STAGE_SHA256 = '34d869b7210b0f7e794f497b74986f5ac0202b82589a169f49bb46b161289ea5'
 UBO_CACHE_RESPONSE_FENCE_TRACE_STAGE_SHA256 = '546bfccfda6682e25ce687dc8fbfe435558b4bb944453f327848e222759a3443'
 REVIEWED_1934_SOURCE = '6f0c568599017844afacf8c56f8ea4060c8e8803'
 REVIEWED_1933_SOURCE = '4e3fc4860c966040b7b26531cb37574f230ad4db'
@@ -558,7 +559,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1945_RUNTIME_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1946_RUNTIME_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1946_RUNTIME_SOURCE).split() != [REVIEWED_1946_RUNTIME_SOURCE, REVIEWED_1945_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1945_RUNTIME_SOURCE).split() != [REVIEWED_1945_RUNTIME_SOURCE, REVIEWED_1944_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1944_RUNTIME_SOURCE).split() != [REVIEWED_1944_RUNTIME_SOURCE, REVIEWED_LATEST_MAP_PROOF_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_LATEST_MAP_PROOF_SOURCE).split() != [REVIEWED_LATEST_MAP_PROOF_SOURCE, REVIEWED_POPUP_MAP_PROOF_SOURCE]
@@ -649,7 +651,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact #1945 runtime parent with private dynamic-only diagnostics')
+        raise ValueError('Expected exact #1946 runtime parent with balanced dynamic cache-producer trace spans')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
