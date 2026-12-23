@@ -26,6 +26,9 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1935_SOURCE = '42eb4c940acce11e8ace65b415d390e5a5c1a344'
+UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256 = 'd315f42b222dd07bc4364fc8c04eadd8548580281c26d65386ac1ea75c48bfd5'
+UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256 = 'df30253381394b1ed5b2c326d29ac8c203ca7d78d1827805dd6f35b331eafdb8'
 REVIEWED_1934_SOURCE = '6f0c568599017844afacf8c56f8ea4060c8e8803'
 REVIEWED_1933_SOURCE = '4e3fc4860c966040b7b26531cb37574f230ad4db'
 REVIEWED_1932_SOURCE = '45385aebbf23a366739011a1dd5044594690bf8e'
@@ -540,7 +543,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1934_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1935_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1935_SOURCE).split() != [REVIEWED_1935_SOURCE, REVIEWED_1934_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1934_SOURCE).split() != [REVIEWED_1934_SOURCE, REVIEWED_1933_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1933_SOURCE).split() != [REVIEWED_1933_SOURCE, REVIEWED_1932_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1932_SOURCE).split() != [REVIEWED_1932_SOURCE, REVIEWED_1931_SOURCE]
@@ -620,7 +624,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact reviewed #1934 successor restoring #1932 runtime and pinned ancestry')
+        raise ValueError('Expected exact reviewed #1935 successor retaining pinned runtime and ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -721,6 +725,9 @@ def save_completed():
             receipt.get('pinned_ubo_modulepreload_native_marker_verified') is not True or
             receipt.get('pinned_ubo_late_resource_preload_stage_sha256') != PINNED_UBO_LATE_RESOURCE_PRELOAD_STAGE_SHA256 or
             receipt.get('pinned_ubo_late_resource_preload_native_markers_verified') is not True or
+            receipt.get('ubo_numeric_owner_trace_stage_sha256') != UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256 or
+            receipt.get('ubo_numeric_host_owner_trace_stage_sha256') != UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256 or
+            receipt.get('ubo_numeric_owner_trace_native_markers_verified') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1930_SOURCE or
@@ -1578,6 +1585,15 @@ def compile_apk():
     subprocess.run([sys.executable, str(late_preload_stage), '--src', str(src),
                     '--crx', str(resolved_crx), '--apply'], check=True)
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED=stage_ubo_late_await_preload.py', flush=True)
+    for name, digest in (
+        ('stage_ubo_numeric_owner_trace.py', UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256),
+        ('stage_ubo_numeric_host_owner_trace.py', UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256),
+    ):
+        numeric_trace_stage = KIT/'next_no_pause'/name
+        if numeric_trace_stage.is_symlink() or not numeric_trace_stage.is_file() or file_sha(numeric_trace_stage) != digest:
+            raise ValueError('Wrong reviewed numeric uBO owner trace input: '+name)
+        subprocess.run([sys.executable, str(numeric_trace_stage), '--src', str(src)], check=True)
+        print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+name, flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1747,6 +1763,12 @@ def compile_apk():
                        b'SandiumUbo.LateAwait.TemplateCore.Load',
                        b'SandiumUbo.LateAwait.TemplateEnd.Load',
                        b'SandiumUbo.LateAwait.Psl.Load',
+                       b'SandiumUbo.OwnerNavStart.',
+                       b'SandiumUbo.OwnerNavFinish.',
+                       b'SandiumUbo.OwnerRendererPid.',
+                       b'SandiumUboStartupGate.PreferenceCallback',
+                       b'SandiumUbo.OwnerBackgroundPid.',
+                       b'SandiumUbo.OwnerHostReadyPid.',
                        b'SandiumUbo.Storage.OperationKind',
                        b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
@@ -1859,6 +1881,9 @@ def compile_apk():
         'pinned_ubo_modulepreload_native_marker_verified':True,
         'pinned_ubo_late_resource_preload_stage_sha256':PINNED_UBO_LATE_RESOURCE_PRELOAD_STAGE_SHA256,
         'pinned_ubo_late_resource_preload_native_markers_verified':True,
+        'ubo_numeric_owner_trace_stage_sha256':UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256,
+        'ubo_numeric_host_owner_trace_stage_sha256':UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256,
+        'ubo_numeric_owner_trace_native_markers_verified':True,
         'native_art_profile_verified':True,
         'native_art_profile_origin':DERIVED_ART_ORIGIN,
         'native_art_profile_target_dex_commit':REVIEWED_1930_SOURCE,
