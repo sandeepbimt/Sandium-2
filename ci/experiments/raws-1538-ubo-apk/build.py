@@ -23,6 +23,7 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+REVIEWED_1920_SOURCE = 'dea25c484ddc20c286ff93cf3f5feb8490149998'
 REVIEWED_1919_SOURCE = 'd9153a604adb3947d9c5665595331f2cb4bd9e69'
 REVIEWED_1916_SOURCE = 'e6005403851e1d6a112fa1fcc2e295d19288c769'
 REVIEWED_1914_SOURCE = '03b88665c2fd8262818eb1a5ccae5bb595e47cca'
@@ -52,6 +53,7 @@ REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
 SAT_SCOPED_SCHEMA_STAGE_SHA256 = '9b4f653f34643507b68ca45577888f553a78a79e549e7392063febae0ce79745'
+SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256 = '26e94afe82356352f5c7c69f0361428953c2a325a8b2c83d4e8c175af7a3774c'
 GUARDED_TAB_PRECONNECT_STAGE_SHA256 = '6f8d3639d23a41d81834492f7c871169fe6c0a0259810c2445fde6733f0169c2'
 REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
 SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
@@ -490,7 +492,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1919_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1920_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1920_SOURCE+'^') != REVIEWED_1919_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1919_SOURCE+'^') != REVIEWED_1916_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1916_SOURCE+'^') != REVIEWED_1914_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1914_SOURCE+'^') != REVIEWED_1913_SOURCE
@@ -554,7 +557,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1919 experiment and pinned ancestry')
+        raise ValueError('Expected the exact reviewed #1920 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -625,6 +628,8 @@ def save_completed():
             receipt.get('apk_signature_verified') is not True or
             receipt.get('ubo_startup_single_navigation_gate_stage_sha256') != UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 or
             receipt.get('ubo_startup_single_navigation_gate_native_markers_verified') is not True or
+            receipt.get('sat_scoped_prepaint_retry_stage_sha256') != SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256 or
+            receipt.get('sat_scoped_prepaint_retry_native_markers_verified') is not True or
             receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
             receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
             receipt.get('public_arm64_orderfile_cipd_token') != PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN or
@@ -1466,6 +1471,8 @@ def compile_apk():
                              SAT_LEGACY_HYDRATION_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_sat_scoped_article_schema_r1.py',
                              SAT_SCOPED_SCHEMA_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_scoped_schema_prepaint_retry_r1.py',
+                             SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
                              GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
@@ -1631,7 +1638,11 @@ def compile_apk():
         ubo_markers = {b'SandiumUboStartupGate.Deferred',
                        b'SandiumUboStartupGate.Ready',
                        b'SandiumUboStartupGate.Timeout',
-                       b'SandiumUbo.WebRequestHeadersScoped'}
+                       b'SandiumUbo.WebRequestHeadersScoped',
+                       b'SandiumSATScopedPrepaintCandidate',
+                       b'SandiumSATScopedPrepaintPlanned',
+                       b'SandiumSATScopedPrepaintCommitted',
+                       b'SandiumSATScopedPrepaintRollback'}
         missing = set(ubo_markers)
         overlap = max(map(len, missing)) - 1
         tail = b''
@@ -1644,7 +1655,7 @@ def compile_apk():
                 missing = {m for m in missing if m not in buf}
                 tail = buf[-overlap:]
         if missing:
-            raise ValueError('Missing native uBO startup gate markers: '+repr(sorted(missing)))
+            raise ValueError('Missing native uBO/SAT candidate markers: '+repr(sorted(missing)))
     if abis != {'arm64-v8a'}:
         raise ValueError('Not a single-ABI Android test APK')
     sdk=sorted((src/'third_party/android_sdk/public/build-tools').glob('*/apksigner'))[-1].parent
@@ -1674,6 +1685,8 @@ def compile_apk():
         'sat_legacy_hydration_rebind':True,
         'sat_scoped_article_schema_stage_sha256':SAT_SCOPED_SCHEMA_STAGE_SHA256,
         'sat_scoped_article_schema':True,
+        'sat_scoped_prepaint_retry_stage_sha256':SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256,
+        'sat_scoped_prepaint_retry_native_markers_verified':True,
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
