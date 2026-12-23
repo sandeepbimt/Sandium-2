@@ -27,6 +27,8 @@ UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c527
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
 REVIEWED_QA_ONLY_SUCCESSOR_SOURCE = 'af5c23954abeae317061b782ebc40c47ab535bf2'
+REVIEWED_UBO_CODEGEN_PROOF_PARENT = 'e91ed98c9d7fbe27dddee10f9fa1dbad746d960e'
+UBO_CODEGEN_PROOF_STAGE_SHA256 = 'ad750a9123744cc3e50cce2fbd17239e1d34bb9fddc1b48465a7f988dcff53ea'
 REVIEWED_1936_SOURCE = '13894fd1c5bd658172701a4d51259186be29bc8e'
 REVIEWED_1935_SOURCE = '42eb4c940acce11e8ace65b415d390e5a5c1a344'
 UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256 = 'd315f42b222dd07bc4364fc8c04eadd8548580281c26d65386ac1ea75c48bfd5'
@@ -543,9 +545,12 @@ def gate():
     if any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING'))
            for k in os.environ):
         raise ValueError('Experiment must not receive RawS signing credentials')
+    if not single_stage() or slice_index() != 1:
+        raise ValueError('Build-only uBO codegen proof permits only the single-stage job')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_QA_ONLY_SUCCESSOR_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_UBO_CODEGEN_PROOF_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_UBO_CODEGEN_PROOF_PARENT).split() != [REVIEWED_UBO_CODEGEN_PROOF_PARENT, REVIEWED_QA_ONLY_SUCCESSOR_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_QA_ONLY_SUCCESSOR_SOURCE).split() != [REVIEWED_QA_ONLY_SUCCESSOR_SOURCE, REVIEWED_1936_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1936_SOURCE).split() != [REVIEWED_1936_SOURCE, REVIEWED_1935_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1935_SOURCE).split() != [REVIEWED_1935_SOURCE, REVIEWED_1934_SOURCE]
@@ -1641,6 +1646,87 @@ def compile_apk():
                cwd=src,env=env,check=True)
     if (out/'args.gn').read_bytes() != args:
         raise ValueError('Native orderfile GN verification changed restored args')
+    # This exact candidate is intentionally a build-only proof, not an APK.
+    # All existing reviewed preparation, restore, parent/config and GN checks
+    # above are retained. The normal focus, full compile, signing, publication
+    # and seed paths below are unreachable. The unchanged single-stage config
+    # has no save_completed/cache step. Never create .ubo-apk.
+    if not short_candidate or n != 1 or APK_ART.exists():
+        raise ValueError('Unexpected APK or checkpoint mode in build-only proof')
+    codegen_stage=KIT/'next_no_pause'/'stage_ubo_bundled_codegen_feasibility.py'
+    if codegen_stage.is_symlink() or not codegen_stage.is_file() or file_sha(codegen_stage) != UBO_CODEGEN_PROOF_STAGE_SHA256:
+        raise ValueError('Wrong reviewed codegen feasibility stage')
+    subprocess.run([sys.executable, str(codegen_stage), '--crx',
+                    str(resolved_crx), '--stage', str(src)], check=True)
+    proof_root='//tools/code_cache_generator/sandium_ubo_feasibility'
+    proof_label=proof_root+':proof'
+    proof_ninja='tools/code_cache_generator/sandium_ubo_feasibility:proof'
+    # Use a reduced GN root in this disposable restored output only. This
+    # avoids adding a new dependency to normal Chromium root or APK targets.
+    run_logged(['timeout','--kill-after=20s','3m',str(depot/'gn'),'gen',str(out),
+                '--root-target='+proof_root], ART/'ubo-codegen-gn.log',
+               phase='ubo-codegen-gn', cwd=src, env=env, check=True)
+    if (out/'args.gn').read_bytes() != args:
+        raise ValueError('Reduced proof GN altered exact restored args')
+    dep_log=ART/'ubo-codegen-deps.log'
+    run_logged(['timeout','--kill-after=10s','60s',str(depot/'gn'),'desc',str(out),
+                proof_label,'deps','--all','--root-target='+proof_root],dep_log,
+               phase='ubo-codegen-deps',cwd=src,env=env,check=True)
+    dep_text=dep_log.read_text()
+    if ('//chrome/android:chrome_public_apk' in dep_text or 'chrome_public_apk(' in dep_text
+            or '//tools/code_cache_generator:code_cache_generator(//build/toolchain/linux:clang_x64_v8_arm64)' not in dep_text
+            or '//tools/v8_context_snapshot:generate_v8_context_snapshot' not in dep_text
+            or '//v8:run_mksnapshot_default' not in dep_text):
+        raise ValueError('Unexpected isolated codegen dependency graph')
+    # A dry-run records exact dirty work before committing remote build time.
+    dry_log=ART/'ubo-codegen-dry-run.log'
+    run_logged(['timeout','--kill-after=15s','90s','autoninja','-n','-C',str(out),proof_ninja],
+               dry_log,phase='ubo-codegen-dry-run',cwd=src,env=env,check=True)
+    dirty=[int(x) for x in re.findall(r'\[\s*\d+\s*/\s*(\d+)\s*\]',dry_log.read_text())]
+    print('SANDIUM_UBO_CODEGEN_DRY_RUN_ESTIMATE='+str(max(dirty) if dirty else 'unknown'),flush=True)
+    if not dirty or max(dirty)>1200:
+        raise ValueError('Unclear or too much new isolated work; no remote compile attempted')
+    # Hard limit, no retries; never speculate over an unknown dirty count.
+    started=d.c.read(d.STATE/'job-start.json')['epoch']
+    budget=min(900,int(3300-(time.time()-started)-300))
+    if budget<120:
+        raise ValueError('Insufficient isolated proof budget')
+    result=run_logged(remote_command(out,str(ART/'ubo-codegen-metrics.json'),proof_ninja,budget),
+                      ART/'ubo-codegen-compile.log',phase='ubo-codegen-compile',
+                      cwd=src,env=env)
+    result.check_returncode()
+    proof_gen=out/'gen/tools/code_cache_generator/sandium_ubo_feasibility'
+    receipts={}
+    for kind,snapshot in (('default','snapshot_blob.bin'),('context','v8_context_snapshot_64.bin')):
+        rec=proof_gen/kind/'receipt.json'
+        if rec.is_symlink() or not rec.is_file():
+            raise ValueError('Missing exact proof receipt: '+kind)
+        receipt=json.loads(rec.read_text())
+        if (receipt.get('kind') != kind or receipt.get('crx_sha256') != REVIEWED_UBO_1782_CRX_SHA256
+                or receipt.get('snapshot_sha256') != file_sha(out/snapshot)
+                or len(receipt.get('files',{})) != 97 or len(receipt.get('cache_files',{})) != 97
+                or receipt.get('static_graph_plus_psl_sha256') != '93e23ddcfd83e888a8f1d94cdfdad7c9778e95a90fd73f6bf4b8b2e5da102e19'
+                or not 0<receipt.get('total_cache_bytes',0)<20*1024*1024):
+            raise ValueError('Unexpected structural proof receipt: '+kind)
+        for module,cache in receipt['cache_files'].items():
+            path=proof_gen/kind/(module+'.code_cache')
+            if (module not in receipt['files'] or path.is_symlink() or not path.is_file()
+                    or path.stat().st_size != cache['bytes'] or file_sha(path) != cache['sha256']):
+                raise ValueError('Unverified generated cache: '+module)
+        receipts[kind]=receipt
+        shutil.copyfile(rec,ART/('ubo-codegen-'+kind+'-receipt.json'))
+    if (receipts['default']['files'] != receipts['context']['files']
+            or receipts['default']['generator_sha256'] != receipts['context']['generator_sha256']
+            or APK_ART.exists()):
+        raise ValueError('Proof variants or artifact boundary differ')
+    (ART/'ubo-codegen-build-only-receipt.json').write_text(json.dumps({
+        'checkout':os.environ['CIRCLE_SHA1'],'sole_parent':REVIEWED_UBO_CODEGEN_PROOF_PARENT,
+        'stage_sha256':UBO_CODEGEN_PROOF_STAGE_SHA256,'status':'structural generation only',
+        'apk':False,'signature':False,'completed_seed':False,'android_consumption_verified':False,
+        'variants':{k:{'snapshot_sha256':v['snapshot_sha256'],'bytes':v['total_cache_bytes']}
+                    for k,v in receipts.items()}},indent=2)+'\n')
+    emit('UBO BUILD-ONLY PROOF SUCCEEDED', 'Both exact snapshot variants generated. No APK, signing, or runtime/consumption claim.', 'success')
+    return
     target=HANDOFF/f'stage-{n}'
     preflight_done=out/'.raws-toolbar-preflight-checkout'
     checkout=os.environ['CIRCLE_SHA1']
