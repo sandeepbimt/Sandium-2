@@ -23,6 +23,8 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+REVIEWED_1919_SOURCE = 'd9153a604adb3947d9c5665595331f2cb4bd9e69'
+REVIEWED_1916_SOURCE = 'e6005403851e1d6a112fa1fcc2e295d19288c769'
 REVIEWED_1914_SOURCE = '03b88665c2fd8262818eb1a5ccae5bb595e47cca'
 REVIEWED_1913_SOURCE = '80e99c9222b31e2660541b6675752aa638c4dbf2'
 PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 = 'eb37d273d4b8040c47a88a4b4b1e38cb88668c32103d42ec584e2010f187d50d'
@@ -45,7 +47,7 @@ DERIVED_ART_TARGET_DEX_SHA256 = {
 }
 DERIVED_ART_METHODS = 8721
 DERIVED_ART_CLASSES = 3046
-UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = '5c87593b5018febd6afac5369dc1352d428cf74488f88d204cf0ae06933d69da'
+UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 = 'a9d58ff77bff7cb21b27d36565f2577d7a94d82030a726ff574bc252674d27be'
 REVIEWED_1909_SOURCE = '7c06f958fdc2a223f21aa7c7640404cedb1a431a'
 REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
@@ -488,7 +490,9 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1914_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1919_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1919_SOURCE+'^') != REVIEWED_1916_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1916_SOURCE+'^') != REVIEWED_1914_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1914_SOURCE+'^') != REVIEWED_1913_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1913_SOURCE+'^') != REVIEWED_1912_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1912_SOURCE+'^') != REVIEWED_1910_SOURCE
@@ -550,7 +554,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1901 experiment as the immediate parent')
+        raise ValueError('Expected the exact reviewed #1919 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -1626,7 +1630,8 @@ def compile_apk():
         # Scan a bounded buffer; never unpack the full library into memory.
         ubo_markers = {b'SandiumUboStartupGate.Deferred',
                        b'SandiumUboStartupGate.Ready',
-                       b'SandiumUboStartupGate.Timeout'}
+                       b'SandiumUboStartupGate.Timeout',
+                       b'SandiumUbo.WebRequestHeadersScoped'}
         missing = set(ubo_markers)
         overlap = max(map(len, missing)) - 1
         tail = b''
