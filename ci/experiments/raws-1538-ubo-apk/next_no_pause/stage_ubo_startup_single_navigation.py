@@ -102,10 +102,16 @@ WebRequestEventRouter::GetActiveStartupListenerState(
   if (headers == active.end()) {
     return state;
   }
+  // The pinned 1.78 startup registers an early DNS-prefetch-control
+  // headers listener scoped to main_frame/sub_frame. Only the unrestricted
+  // later listener follows frameManager.start(), the real before-request
+  // delegate swap and unsuspend().
   for (const auto& listener : headers->second) {
     if (live_blocking(*listener) &&
         listener->id.render_process_id == *state.process &&
-        (listener->extra_info_spec & ExtraInfoSpec::RESPONSE_HEADERS)) {
+        (listener->extra_info_spec & ExtraInfoSpec::RESPONSE_HEADERS) &&
+        listener->filter.types.empty() &&
+        listener->filter.tab_id == -1 && listener->filter.window_id == -1) {
       state.ready = true;
       break;
     }
@@ -360,6 +366,10 @@ def transform(path, data):
         new = content + anchor if before else anchor + content
         text = replace(text, anchor, new)
         edits.append((new, anchor))
+    def rewrite(anchor, new):
+        nonlocal text
+        text = replace(text, anchor, new)
+        edits.append((new, anchor))
     if path == NAV:
         # RawS manager + options patches already modify this namespace and
         # include Bind/NavigationThrottle. Preserve their exact C++ behavior.
@@ -370,6 +380,33 @@ def transform(path, data):
         insert('  // Called when a BrowserContext is being destroyed.\n', ROUTER_DECL, before=True)
     elif path == ROUTER_CC:
         insert('void WebRequestEventRouter::AddListenerToList(\n', ROUTER_BODY, before=True)
+        rewrite(
+            "// For pinned uBO 1.77.4, onBeforeRequest is registered by the early wrapper;\n"
+            "// onHeadersReceived is registered after filters and the real delegate are ready.",
+            "// For pinned uBO 1.78, the early wrapper registers onBeforeRequest;\n"
+            "// scoped headers listeners can appear early; general headers follow readiness.")
+        # The earlier trace-only stage predates 1.78's DNS-prefetch marker.
+        # Differentiate registrations with the exact same predicate as the gate.
+        rewrite(
+            "int extra_info_spec,\n                             int web_view_instance_id) {",
+            "int extra_info_spec,\n                             int web_view_instance_id,\n"
+            "                             bool general_filter) {")
+        rewrite('    phase = "SandiumUbo.WebRequestReady";',
+                '    phase = general_filter ? "SandiumUbo.WebRequestReady"\n'
+                '                           : "SandiumUbo.WebRequestHeadersScoped";')
+        insert(
+            "  AddListenerToList(browser_context,\n"
+            "                    data_[browser_context_id].active_listeners[event_name],",
+            "#if BUILDFLAG(IS_ANDROID)\n"
+            "  const bool sandium_general_filter = listener->filter.types.empty() &&\n"
+            "      listener->filter.tab_id == -1 && listener->filter.window_id == -1;\n"
+            "#endif\n", before=True)
+        rewrite(
+            "  TraceSandiumUboListener(browser_context, extension_id, event_name,\n"
+            "                         extra_info_spec, web_view_instance_id);",
+            "  TraceSandiumUboListener(browser_context, extension_id, event_name,\n"
+            "                         extra_info_spec, web_view_instance_id,\n"
+            "                         sandium_general_filter);")
     else:
         raise ValueError(path)
     reverse = text
