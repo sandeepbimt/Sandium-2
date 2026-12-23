@@ -1,0 +1,9 @@
+{
+  "apk_sha256": "15faeabc877ff40f0184cd11924ec63b8e05f4480fb8b4930f177441607ff7a4",
+  "dex_sha256": {
+    "classes.dex": "3c16d041607e6792f38d4fba5a42f7bb9383ff776db1b5ff7bcf8cb190dc3d09",
+    "classes2.dex": "e29c3f49bb1846d761cd090aef90e7bb83251437c62ec41b1d63b16ee7cd060a"
+  },
+  "profile_sha256": "8ab57a6e2e175a8817b0575c083762fc55c2e55ea460b202a436f59fe68988d1",
+  "source_commit": "9cad78f6df404ebe75ddb710d48a420812c4f1f0"
+}
