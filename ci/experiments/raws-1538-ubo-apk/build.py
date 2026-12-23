@@ -481,12 +481,28 @@ def stage_sandium_combined_followup(src):
             raise ValueError('Sandium combined postimage drift: '+name)
 
 
+PINNED_UBO_CODE_CACHE_FIRST_LOAD_STAGE_SHA256 = '303289d9b76c72729bc8a554af7a129d01c3668d5d81cd62140121a025277041'
+FROSTED_FAILED_DIAGNOSTIC_SOURCE = '77ed043e4ba00073bc5f1d5c7a816c49a4a548a5'
 FROSTED_DIAGNOSTIC_PARENT = '28cbd75ab45936ea465a2367a4a816691e96fa25'
 FROSTED_CARD_POLISH_STAGE_SHA256 = 'f16b3a3b085706f63a5a41fbb74ed551a6dd4081ad63b928c309f6d1c0c34532'
 FROSTED_DIAGNOSTIC_SIGNER_SHA256 = '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
 FROSTED_DIAGNOSTIC_DEX_NAMES = (
     'classes.dex', 'classes2.dex', 'assets/webapk8.dex',
 )
+
+
+
+def verify_frosted_apk_signer(sdk, apk, expected):
+    # Use the APK verifier's authenticated signer certificates, not CLI prose.
+    import tempfile
+    jar = sdk/'lib/apksigner.jar'
+    if not jar.is_file():
+        raise ValueError('Android SDK apksig verifier library is missing')
+    with tempfile.TemporaryDirectory() as work:
+        verifier = Path(work)/'VerifyFrostedApkSigner.java'
+        verifier.write_text('import com.android.apksig.ApkVerifier;\nimport java.io.File;\nimport java.security.MessageDigest;\nimport java.util.HexFormat;\nimport java.util.List;\nimport java.security.cert.X509Certificate;\n\nclass VerifyFrostedApkSigner {\n  public static void main(String[] args) throws Exception {\n    var result = new ApkVerifier.Builder(new File(args[0])).build().verify();\n    if (!result.isVerified() || result.isVerifiedUsingV31Scheme()) {\n      throw new IllegalArgumentException("APK verification failed or unexpected signing rotation");\n    }\n    List<X509Certificate> certs = result.getSignerCertificates();\n    if (certs.size() != 1) {\n      throw new IllegalArgumentException("Wrong verified APK signer count: " + certs.size());\n    }\n    String actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")\n        .digest(certs.get(0).getEncoded()));\n    if (!actual.equals(args[1])) {\n      throw new IllegalArgumentException("Wrong verified APK signer SHA256: " + actual);\n    }\n    System.out.println("SANDIUM_VERIFIED_APK_SIGNER_SHA256=" + actual);\n  }\n}\n', encoding='ascii')
+        subprocess.run(['java', '--class-path', str(jar), str(verifier),
+                        str(apk), expected], check=True, timeout=120)
 
 
 def export_frosted_diagnostic_dex(z, apk, args):
@@ -512,7 +528,9 @@ def export_frosted_diagnostic_dex(z, apk, args):
     (dst/'receipt.json').write_text(json.dumps({
         'schema': 1, 'purpose': 'frosted-ui-exact-dex-rederivation-only',
         'checkout': git(ROOT,'rev-parse','HEAD'),
-        'reviewed_parent': FROSTED_DIAGNOSTIC_PARENT,
+        'reviewed_parent': FROSTED_FAILED_DIAGNOSTIC_SOURCE,
+        'reviewed_ui_source': FROSTED_DIAGNOSTIC_PARENT,
+        'apk_signer_verification': 'android_sdk_apksig_exact_one_cert',
         'base': BASE, 'recipe_sha256': RECIPE,
         'experimental_patch_sha256': PATCH, 'next_ui_manifest_sha256': UI_MANIFEST,
         'frosted_card_polish_stage_sha256': FROSTED_CARD_POLISH_STAGE_SHA256,
@@ -524,6 +542,8 @@ def export_frosted_diagnostic_dex(z, apk, args):
         'signer_certificate_sha256': FROSTED_DIAGNOSTIC_SIGNER_SHA256,
         'public_arm64_orderfile_verified': True,
         'sat_and_ubo_native_markers_verified': True,
+        'pinned_ubo_code_cache_first_load_stage_sha256': PINNED_UBO_CODE_CACHE_FIRST_LOAD_STAGE_SHA256,
+        'pinned_ubo_code_cache_first_load_native_marker_verified': True,
         'native_art_profile_present': False, 'native_art_profile_verified': False,
         'native_art_profile_runtime_observed_on_candidate': False,
         'official_release': False, 'regular_update': False,
@@ -544,7 +564,8 @@ def gate():
         raise ValueError('The Frosted DEX diagnostic is single-stage slice 1 only')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != FROSTED_DIAGNOSTIC_PARENT
+            or git(ROOT,'rev-parse','HEAD^') != FROSTED_FAILED_DIAGNOSTIC_SOURCE
+            or git(ROOT,'rev-parse',FROSTED_FAILED_DIAGNOSTIC_SOURCE+'^') != FROSTED_DIAGNOSTIC_PARENT
             or git(ROOT,'rev-parse',FROSTED_DIAGNOSTIC_PARENT+'^') != REVIEWED_1920_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1920_SOURCE+'^') != REVIEWED_1919_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1919_SOURCE+'^') != REVIEWED_1916_SOURCE
@@ -1530,6 +1551,8 @@ def compile_apk():
                              SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
                              GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
+    apply_no_pause_candidate(src, 'stage_pinned_ubo_code_cache_first_load.py',
+                             PINNED_UBO_CODE_CACHE_FIRST_LOAD_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1690,7 +1713,8 @@ def compile_apk():
         abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
         # Independently verify this candidate's native trace strings survived linking.
         # Scan a bounded buffer; never unpack the full library into memory.
-        ubo_markers = {b'SandiumUboStartupGate.Deferred',
+        ubo_markers = {b'SandiumUbo.CodeCacheFirstLoad',
+                       b'SandiumUboStartupGate.Deferred',
                        b'SandiumUboStartupGate.Ready',
                        b'SandiumUboStartupGate.Timeout',
                        b'SandiumUbo.WebRequestHeadersScoped',
@@ -1722,13 +1746,7 @@ def compile_apk():
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
-    signer = subprocess.check_output(
-        [str(sdk/'apksigner'), 'verify', '--print-certs', str(apk)],
-        text=True, timeout=120)
-    certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$",
-                       signer, re.M)
-    if [c.lower() for c in certs] != [FROSTED_DIAGNOSTIC_SIGNER_SHA256]:
-        raise ValueError('Unexpected signed diagnostic APK certificate')
+    verify_frosted_apk_signer(sdk, apk, FROSTED_DIAGNOSTIC_SIGNER_SHA256)
     with zipfile.ZipFile(apk) as z:
         export_frosted_diagnostic_dex(z, apk, args)
     # Intentionally do not publish an installable APK or a completed seed.
