@@ -26,6 +26,7 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1944_RUNTIME_SOURCE = 'fd52f783da9c2b0640808bd7acc0c8f8000a9e53'
 REVIEWED_LATEST_MAP_PROOF_SOURCE = 'b61db8d014e4bc06b6ef4509a1171c436efce953'
 REVIEWED_POPUP_MAP_PROOF_SOURCE = '78a4543fe7bbca3b0056da440ee7890e2e84d6ca'
 REVIEWED_SPEED_MAP_PROOF_SOURCE = '3bc0927fc7093e7dc1872e9b9e71d8c2af696a2c'
@@ -41,7 +42,7 @@ UBO_EXACT_ASSET_IDB_TRACE_STAGE_SHA256 = '9538b9232a33dec5e0176bdfcf8e1f92366e18
 UBO_EXACT_ASSET_IDB_TXN_FINISH_STAGE_SHA256 = '6fc31ea303119d76006ea3961f9d7a4eff4fa83af9271752e72e94fff4e3cc5b'
 UBO_PRIVATE_IDB_TRACEEVENT_STAGE_SHA256 = '360aa499a5aa0c802e733e0206be611ad697dcaf331d184ac68f385669f505d6'
 UBO_MODULE_CACHE_PRODUCE_TRACE_STAGE_SHA256 = '0c1b07f784b7e085af5955bf16cef15b038a2930effbd29a79968bb8a1ab2943'
-UBO_CACHE_RESPONSE_FENCE_TRACE_STAGE_SHA256 = 'a5e29c915ef7faf89588f0fb85ccafe4a21f1e86947a5d2106077e0d9d80e279'
+UBO_CACHE_RESPONSE_FENCE_TRACE_STAGE_SHA256 = '85ef4068c0763a8e011398141d8da2bbd26096d85c024c4f9c3ae66537527e9e'
 REVIEWED_1934_SOURCE = '6f0c568599017844afacf8c56f8ea4060c8e8803'
 REVIEWED_1933_SOURCE = '4e3fc4860c966040b7b26531cb37574f230ad4db'
 REVIEWED_1932_SOURCE = '45385aebbf23a366739011a1dd5044594690bf8e'
@@ -556,7 +557,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_LATEST_MAP_PROOF_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1944_RUNTIME_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1944_RUNTIME_SOURCE).split() != [REVIEWED_1944_RUNTIME_SOURCE, REVIEWED_LATEST_MAP_PROOF_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_LATEST_MAP_PROOF_SOURCE).split() != [REVIEWED_LATEST_MAP_PROOF_SOURCE, REVIEWED_POPUP_MAP_PROOF_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_POPUP_MAP_PROOF_SOURCE).split() != [REVIEWED_POPUP_MAP_PROOF_SOURCE, REVIEWED_SPEED_MAP_PROOF_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_SPEED_MAP_PROOF_SOURCE).split() != [REVIEWED_SPEED_MAP_PROOF_SOURCE, REVIEWED_1940_RUNTIME_SOURCE]
@@ -645,7 +647,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact #1940 runtime and reviewed map-proof-only predecessor ancestry')
+        raise ValueError('Expected exact #1944 runtime with corrected M158 GURL accessors')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
