@@ -23,6 +23,10 @@ from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
 BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
+UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
+PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1924_SOURCE = '974f130421211aa0fd9e026aa33cc6d89d84508d'
 REVIEWED_1922_SOURCE = '9cad78f6df404ebe75ddb710d48a420812c4f1f0'
 FAILED_DIAGNOSTIC_SOURCE = '77ed043e4ba00073bc5f1d5c7a816c49a4a548a5'
 REVIEWED_1921_SOURCE = '28cbd75ab45936ea465a2367a4a816691e96fa25'
@@ -509,7 +513,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1922_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1924_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1924_SOURCE+'^') != REVIEWED_1922_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1922_SOURCE+'^') != FAILED_DIAGNOSTIC_SOURCE
             or git(ROOT,'rev-parse',FAILED_DIAGNOSTIC_SOURCE+'^') != REVIEWED_1921_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1921_SOURCE+'^') != REVIEWED_1920_SOURCE
@@ -655,6 +660,13 @@ def save_completed():
             receipt.get('public_arm64_orderfile_cipd_token') != PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN or
             receipt.get('public_arm64_orderfile_link_flags_verified') is not True or
             receipt.get('public_arm64_orderfile_inputs_not_packaged') is not True or
+            receipt.get('pinned_ubo_code_cache_first_load_rolled_back') is not True or
+            receipt.get('ubo_defer_unlimited_dict_accounting_stage_sha256') != UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 or
+            receipt.get('ubo_defer_unlimited_dict_accounting_native_marker_verified') is not True or
+            receipt.get('ubo_storage_operation_kind_stage_sha256') != UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 or
+            receipt.get('ubo_storage_operation_kind_native_marker_verified') is not True or
+            receipt.get('pinned_ubo_modulepreload_stage_sha256') != PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 or
+            receipt.get('pinned_ubo_modulepreload_native_marker_verified') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1922_SOURCE or
@@ -1497,8 +1509,12 @@ def compile_apk():
                              SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
                              GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
-    apply_no_pause_candidate(src, 'stage_pinned_ubo_code_cache_first_load.py',
-                             PINNED_UBO_CODE_CACHE_FIRST_LOAD_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_ubo_defer_unlimited_dict_accounting.py',
+                             UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_ubo_storage_operation_kind.py',
+                             UBO_STORAGE_OPERATION_KIND_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_pinned_ubo_modulepreload.py',
+                             PINNED_UBO_MODULEPRELOAD_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1659,7 +1675,9 @@ def compile_apk():
         abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
         # Independently verify this candidate's native trace strings survived linking.
         # Scan a bounded buffer; never unpack the full library into memory.
-        ubo_markers = {b'SandiumUbo.CodeCacheFirstLoad',
+        ubo_markers = {b'SandiumUbo.ModulePreloadHeader',
+                       b'SandiumUbo.Storage.OperationKind',
+                       b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
                        b'SandiumUboStartupGate.Ready',
                        b'SandiumUboStartupGate.Timeout',
@@ -1669,14 +1687,18 @@ def compile_apk():
                        b'SandiumSATScopedPrepaintCommitted',
                        b'SandiumSATScopedPrepaintRollback'}
         missing = set(ubo_markers)
-        overlap = max(map(len, missing)) - 1
+        # Read the entire linked library to prove the rolled-back feature is absent.
+        forbidden_marker = b'SandiumUbo.CodeCacheFirstLoad'
+        overlap = max(len(forbidden_marker), max(map(len, missing))) - 1
         tail = b''
         with z.open('lib/arm64-v8a/libchrome.so') as lib:
-            while missing:
+            while True:
                 chunk = lib.read(1024 * 1024)
                 if not chunk:
                     break
                 buf = tail + chunk
+                if forbidden_marker in buf:
+                    raise ValueError('Unexpected rolled-back uBO first-load code-cache marker')
                 missing = {m for m in missing if m not in buf}
                 tail = buf[-overlap:]
         if missing:
@@ -1723,6 +1745,13 @@ def compile_apk():
         'public_arm64_orderfile_inputs':orderfile_inputs,
         'public_arm64_orderfile_link_flags_verified':True,
         'public_arm64_orderfile_inputs_not_packaged':True,
+        'pinned_ubo_code_cache_first_load_rolled_back':True,
+        'ubo_defer_unlimited_dict_accounting_stage_sha256':UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256,
+        'ubo_defer_unlimited_dict_accounting_native_marker_verified':True,
+        'ubo_storage_operation_kind_stage_sha256':UBO_STORAGE_OPERATION_KIND_STAGE_SHA256,
+        'ubo_storage_operation_kind_native_marker_verified':True,
+        'pinned_ubo_modulepreload_stage_sha256':PINNED_UBO_MODULEPRELOAD_STAGE_SHA256,
+        'pinned_ubo_modulepreload_native_marker_verified':True,
         'native_art_profile_verified':True,
         'native_art_profile_origin':DERIVED_ART_ORIGIN,
         'native_art_profile_target_dex_commit':REVIEWED_1922_SOURCE,
