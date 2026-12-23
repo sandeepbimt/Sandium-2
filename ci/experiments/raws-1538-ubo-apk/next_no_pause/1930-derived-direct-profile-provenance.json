@@ -1,0 +1,63 @@
+{
+  "audit_dependencies_sha256": {
+    "dexlib2-2.5.2.jar": "5a5c8982d8bd7d6e3bb1a0713049e3c78b719ec32b20f6b619885cec30a0dd61",
+    "guava-27.1-android.jar": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef",
+    "jsr305-3.0.2.jar": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
+  },
+  "audit_source_sha256": "7ffce87227d329f807eac45f80fae32feda9333d5c5e4fd151da3a2cf308a605",
+  "derived_profile_sha256": "0f5aa9d2b445951deca87c7310e0fdf55eeae1543ed4dd29e41bf459aadee638",
+  "diagnostic_args_sha256": "a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d",
+  "diagnostic_code_archive_sha256": "ce3e9ec52300857464690e2acefa0ba8f74cad1350f40c55003f51a3316e33cc",
+  "diagnostic_dex_markers_verified": true,
+  "diagnostic_full_dex_sha256": {
+    "assets/webapk8.dex": "09a7b738ad6703519cbe98347c1af67d3718cc78c0a8e329d7fee54f971f9260",
+    "classes.dex": "e463e11dc07b41bc12829a1ea2fc510c8cc0c785e3ab9e4d189671d101aeec9d",
+    "classes2.dex": "545dcf4b1a94720b612a287c73d24cf02d4494153060bf3dd645813429be760b"
+  },
+  "diagnostic_receipt_sha256": "40dd9bc24f926e273cf4e0fe85bb518c6bc2a0637e1b185ab0232197257579c5",
+  "diagnostic_signer_certificate_sha256": "32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0",
+  "inline_cache_annotations": 0,
+  "method_equivalence": {
+    "debug": "non-executable debug offsets/line/local entries omitted",
+    "descriptor": "exact matched method definition with actual code",
+    "instructions": "exact raw instruction bytes with only known reference-index operands normalized to typed resolved string/type/field/method/proto references; exact register/literal/branch/payload/code header/exception handlers",
+    "limit": "static bytecode identity is not a fresh measurement or global behavioural proof; JNI, reflection, dynamic dispatch, OS state and changed transitive execution may affect hotness",
+    "local_reference_classes": "entire directly referenced local class code+metadata matched; closed variant recursively requires all reachable local classes",
+    "owner_class": "all method bodies, access flags, hierarchy, field values, runtime annotations, parameter metadata matched",
+    "unknown_code": "unsupported classes excluded"
+  },
+  "methods": 8313,
+  "owner_classes": 2994,
+  "pinned_ubo_code_cache_first_load_rolled_back": true,
+  "private_urls_or_content": false,
+  "profile_origin": "derived_static_dex_equivalence_not_runtime_observed_on_candidate",
+  "rule_subset_of_source": true,
+  "schema": "sandium-derived-art-startup-profile-v1",
+  "selection": "direct",
+  "source_observed_sanitized_startup_profile_receipt": {
+    "apk_sha256": "d89df18b6fe178dac284f4f87f4d780e530d814b6cfcda0792a6ec2deed4eac1",
+    "dex_sha256": {
+      "classes.dex": "35b28f04f498790adfa60102a0710ab5eddd3240bd6becc2ddb0b483d9d6c108",
+      "classes2.dex": "116683ba83baecef3dd8a1c853d49e6735aa4088330986ec4a18d80e35be6281"
+    },
+    "profile_sha256": "dafa7f242dc55bea545595fb61722ebd4121d1f92abf5c049c9d0fb34c80d32d",
+    "source_commit": "c850598ee8eaacce34cdb26e027b7e45bc0d62c2"
+  },
+  "source_public_sanitized_profile_commit": "b93e04c1ffa2e38ae7eb341f853a91ea8a7aaa6b",
+  "source_public_sanitized_profile_rules_equal_to_local": true,
+  "source_public_sanitized_profile_sha256": "9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0",
+  "source_startup_methods": 8823,
+  "speed_omnibox_stage_sha256": "77a83ea97aa8b70c2727339bb4feb4c00ba2cd5283b5f8affafbbc55326853bc",
+  "synthetic_negative_control_result": "PASS shifted actual DEX string/method indices, changed literals, same-name changed direct callee",
+  "synthetic_negative_control_source_sha256": "d5f7a22a835a1ab6fafb93e806e8244d203470d75c9416644662c3dea2ecaf07",
+  "target_exact_dex_profile_input": {
+    "apk_sha256": "5ed88f9550fe3fcdaf4237f2a86c8b639027c6932b06d99fa5f213cbf0210c15",
+    "dex_sha256": {
+      "classes.dex": "e463e11dc07b41bc12829a1ea2fc510c8cc0c785e3ab9e4d189671d101aeec9d",
+      "classes2.dex": "545dcf4b1a94720b612a287c73d24cf02d4494153060bf3dd645813429be760b"
+    },
+    "profile_sha256": "0f5aa9d2b445951deca87c7310e0fdf55eeae1543ed4dd29e41bf459aadee638",
+    "source_commit": "8c220c0e4e812386aec562f21feb0bbd3d85b3e4"
+  },
+  "transitive_audit_methods": 973
+}
