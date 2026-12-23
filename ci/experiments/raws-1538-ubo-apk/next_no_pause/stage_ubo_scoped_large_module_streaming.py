@@ -361,7 +361,8 @@ RBGNEW='''ScriptResource::MaybeCreateBackgroundResponseProcessorFactory() {
 # Independent witness at the actual module compiler, after streamer acceptance
 # and a successful CompileModule. No JS source, URL, args or cache data traced.
 VINC='#include "build/build_config.h"\n'
-VINCNEW=VINC+'''#include "base/strings/stringprintf.h"
+VINCNEW=VINC+'''#include "base/containers/span.h"
+#include "base/strings/stringprintf.h"
 #if BUILDFLAG(IS_ANDROID)
 #include <android/trace.h>
 #endif
@@ -387,20 +388,17 @@ VGUARDNEW='''  ScriptStreamer* streamer = params.GetScriptStreamer();
     // fallback if the URL, decoder width, or source does not match.
     const ParkableString& source = params.GetSourceText();
     int ordinal = 0;
-    const uint8_t* expected_digest = nullptr;
+    base::span<const uint8_t> expected_digest;
 '''+''.join(f'    if (params.SourceURL().GetString() ==\n        "chrome-extension://{ID}/{p}") {{\n      ordinal = {o};\n'+
    (f'      static constexpr uint8_t kLatin1[] =\n          {digest_initializer(h8)};\n' if h8 else '')+
-   f'      static constexpr uint8_t kUtf16[] =\n          {digest_initializer(h16)};\n      if (!source.IsNull()) {{\n        expected_digest = source.Is8Bit() ? '+('kLatin1' if h8 else 'nullptr')+' : kUtf16;\n      }\n    }\n' for o,(p,n),(h8,h16) in zip(ORDINALS,LARGE,SOURCE_DIGESTS))+'''    if (ordinal != 0) {
-      bool digest_matches = expected_digest != nullptr;
-      if (digest_matches) {
+   f'      static constexpr uint8_t kUtf16[] =\n          {digest_initializer(h16)};\n      if (!source.IsNull()) {{\n        expected_digest = source.Is8Bit() ? '+('base::span<const uint8_t>(kLatin1)' if h8 else 'base::span<const uint8_t>()')+' : base::span<const uint8_t>(kUtf16);\n      }\n    }\n' for o,(p,n),(h8,h16) in zip(ORDINALS,LARGE,SOURCE_DIGESTS))+'''    if (ordinal != 0) {
+      bool digest_matches = false;
+      if (expected_digest.size() == kSha256Bytes) {
         const auto digest_holder = source.Digest();
         const auto& actual_digest = digest_holder.Get();
-        for (size_t i = 0; i < kSha256Bytes; ++i) {
-          if (actual_digest[i] != expected_digest[i]) {
-            digest_matches = false;
-            break;
-          }
-        }
+        // Both sizes are checked; the WTF Vector-to-span conversion keeps
+        // the exact source digest's storage lifetime and bounds.
+        digest_matches = base::span(actual_digest) == expected_digest;
       }
       if (digest_matches) {
         sandium_verified_stream_ordinal = ordinal;
@@ -487,6 +485,8 @@ def main():
     need(FC.encode() in post[FEATURE_CC],'global nonHTTP feature changed')
     # Streaming only changes scope/transport, never resource verification or CSP.
     need(PJOB.encode() in post[PROTOCOL],'stock verifier job not retained')
+    need(b'base::span(actual_digest) == expected_digest' in post[V8] and b'expected_digest.size() == kSha256Bytes' in post[V8] and b'expected_digest[i]' not in post[V8] and b'const uint8_t* expected_digest' not in post[V8],'unbounded digest comparison')
+    need(post[V8].count(b'base::span<const uint8_t>(kUtf16)')==13 and post[V8].count(b'base::span<const uint8_t>(kLatin1)')==11 and post[V8].count(b'base::span<const uint8_t>()')==2,'digest span width coverage changed')
     for marker in (b'SandiumUbo.ModuleStream.Header',b'SandiumUbo.ModuleStream.Pipe',b'SandiumUbo.ModuleStream.Taken',b'SandiumUbo.ModuleStream.Compile',b'SandiumUbo.ModuleStream.DigestRejected'):
         need(any(marker in b for b in post.values()),'missing marker')
     if args.self_test:

@@ -27,8 +27,9 @@ UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c527
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
 PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 = 'c33ba605e0bbab2a107db6950af412e70354dedac17a88b4b73b58a74c60e3c0'
-PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 = 'cd494d4aa8c59021bc74ae8322057709fecd1cb4b4a13bcc7c141a2664b5871b'
-DNS_NUMERIC_WITNESS_STAGE_SHA256 = 'd62064a0ed0484ae66fccd3d7222f999e534e029e899bf8978dc9f95f78c0b1d'
+PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 = 'e14e50e8debbe207d5e05c4c5cb0232555086116802ddb9b666a9d3caaac5838'
+DNS_NUMERIC_WITNESS_STAGE_SHA256 = '845cabb4828ffbfea2cf39a3770a1d191c49e0a580a8a68a9f958b188a3ec3ac'
+REVIEWED_1927_SOURCE = 'cd8903db6e0ba11ce7ecdde8b58fb868c33562f3'
 REVIEWED_1926_SOURCE = '564e277015f6847e5e0102b94abd9abc0333044d'
 PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 = 'f327ae79cd02c3ab60effe7cef3d330262d4a669fe38cdc3bc719b16a561a982'
 REVIEWED_1925_SOURCE = '5bc1e4f312e46eb72979f33098137415e5e792cf'
@@ -519,7 +520,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1926_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1927_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1927_SOURCE+'^') != REVIEWED_1926_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1926_SOURCE+'^') != REVIEWED_1925_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1925_SOURCE+'^') != REVIEWED_1924_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1924_SOURCE+'^') != REVIEWED_1922_SOURCE
@@ -590,7 +592,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1926 experiment and pinned ancestry')
+        raise ValueError('Expected the exact reviewed #1927 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
