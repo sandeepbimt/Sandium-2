@@ -10,7 +10,7 @@ import argparse, json, zipfile
 
 CHROME = 'chrome/browser/chrome_content_browser_client.cc'
 PIN = 'extensions/browser/raws_pinned_ubo.h'
-PRE = '9bcb393d9ee657c8a7afa7ccca8dbe81b660906734ddb7bc34ec7fa5dba93c40'
+PRE = '5560e7b9b36133369e80040c9ccc4afc18b6a5efe7a5c9aad9f5b404bb1e65b6'
 PIN_SHA = 'b3a286d2e47716a0420daeafa051f37b3eb33f42533734552b49cf226ddba5cc'
 CRX_SHA = 'c72ff916ad89b734a95c9b958306a2433c70456dacc0665036939904e7815590'
 RESOURCES = {
