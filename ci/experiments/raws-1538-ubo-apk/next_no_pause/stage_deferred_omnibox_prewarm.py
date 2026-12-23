@@ -4,7 +4,8 @@
 Leaves mediator/native startup, actual session-triggered LazyConstructionPropertyMcp,
 and explicit synchronous getSuggestionsContainer() unchanged. No filtering/network edits.
 One best-effort fallback at 1500ms only when the selected tab is not loading.
-Exact reviewed source guard includes the pre-existing native paste overlay.
+Exact reviewed source guard includes the production AC postimage (Sandium IME)
+and the pre-existing native paste overlay for LocationBarCoordinator.
 """
 import argparse
 from hashlib import sha1, sha256
@@ -17,6 +18,9 @@ PRE = {
     AUTO: "3e135892eb811c19c66b8b1c6024b07be7da4a5d",
     LOCATION: "4ad5a22a044645d33c8d7452f9decfd77c6d2327",
 }
+AC_PRODUCTION_SHA = "a83be1f1925902979cf65d0324399ac9efafbabd0df4102cad0ff2982cadbd07"
+AC_PRODUCTION_BLOB = "340e7f020b8dbc33fd002d08f29887eea89813d3"
+# From exact #1925 raws-adblock/production-restore-recipe.json and production-postimages.
 PASTE = """    @Override
     public void pasteIntoFocusedUrlBar() {
         if (mUrlCoordinator != null) mUrlCoordinator.pasteIntoFocusedUrlBar();
@@ -132,6 +136,8 @@ def once(s, old, new):
 def transform(rel, raw):
     t = raw.decode("utf-8")
     pinned = git_blob(raw) == PRE[rel]
+    if rel == AUTO and not pinned:
+        pinned = sha256(raw).hexdigest() == AC_PRODUCTION_SHA and git_blob(raw) == AC_PRODUCTION_BLOB
     if rel == LOCATION and not pinned and t.count(PASTE + PASTE_ANCHOR) == 1:
         pinned = git_blob(once(t, PASTE + PASTE_ANCHOR, PASTE_ANCHOR).encode("utf-8")) == PRE[rel]
     if not pinned:
@@ -174,6 +180,17 @@ def selftest(folder):
             prior = once(data.decode("utf-8"), PASTE_ANCHOR, PASTE+PASTE_ANCHOR).encode()
             assert PASTE.encode() in transform(rel, prior)
         print("Reviewed source",rel,git_blob(data),sha256(data).hexdigest(),sha256(output).hexdigest())
+    actual = (folder / "AutocompleteCoordinator-production.java").read_bytes()
+    assert sha256(actual).hexdigest() == AC_PRODUCTION_SHA and git_blob(actual) == AC_PRODUCTION_BLOB
+    actual_out = transform(AUTO, actual)
+    # The exact existing IME observer and demand paths must remain byte-for-byte.
+    start = actual.index(b"        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {")
+    stop = actual.index(b"        LazyConstructionPropertyMcp.create(", start)
+    assert actual[start:stop] in actual_out
+    print("Reviewed production AutocompleteCoordinator", AC_PRODUCTION_SHA, sha256(actual_out).hexdigest())
+    initial_location = (folder / LOCATION.name).read_bytes()
+    post_paste = once(initial_location.decode("utf-8"), PASTE_ANCHOR, PASTE+PASTE_ANCHOR).encode()
+    print("Reviewed native-paste LocationBarCoordinator", sha256(post_paste).hexdigest(), sha256(transform(LOCATION, post_paste)).hexdigest())
     # Model only the new optional work predicates. The actual production demand path is untouched.
     class State:
         def __init__(self):

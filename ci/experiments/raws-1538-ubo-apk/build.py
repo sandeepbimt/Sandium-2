@@ -26,11 +26,12 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+FAILED_1929_SOURCE = '3972788503fb185335b561fe023a01aa1f130883'
 REVIEWED_1928_SOURCE = 'a13951ffc4625bda7f89f835440cd02213e3035b'
 REVIEWED_1927_SOURCE = 'cd8903db6e0ba11ce7ecdde8b58fb868c33562f3'
 REVIEWED_1926_SOURCE = '564e277015f6847e5e0102b94abd9abc0333044d'
 REVIEWED_1925_SOURCE = '5bc1e4f312e46eb72979f33098137415e5e792cf'
-SPEED_OMNIBOX_STAGE_SHA256 = '7378ca9821a6a7b35422edd3e4a585e56c4beca3b8058d9bcf3bf7f023d43aee'
+SPEED_OMNIBOX_STAGE_SHA256 = '77a83ea97aa8b70c2727339bb4feb4c00ba2cd5283b5f8affafbbc55326853bc'
 REVIEWED_1924_SOURCE = '974f130421211aa0fd9e026aa33cc6d89d84508d'
 REVIEWED_1922_SOURCE = '9cad78f6df404ebe75ddb710d48a420812c4f1f0'
 FAILED_DIAGNOSTIC_SOURCE = '77ed043e4ba00073bc5f1d5c7a816c49a4a548a5'
@@ -518,7 +519,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1928_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != FAILED_1929_SOURCE
+            or git(ROOT,'rev-parse',FAILED_1929_SOURCE+'^') != REVIEWED_1928_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1928_SOURCE+'^') != REVIEWED_1927_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1927_SOURCE+'^') != REVIEWED_1926_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1926_SOURCE+'^') != REVIEWED_1925_SOURCE
@@ -880,7 +882,7 @@ def export_speed_diagnostic_dex(z, apk, args):
     (dst/'receipt.json').write_text(json.dumps({
         'schema': 1, 'purpose': 'speed-omnibox-exact-dex-rederivation-only',
         'checkout': git(ROOT,'rev-parse','HEAD'),
-        'reviewed_parent': REVIEWED_1928_SOURCE,
+        'reviewed_parent': FAILED_1929_SOURCE,
         'reviewed_ui_source': REVIEWED_1925_SOURCE,
         'apk_signer_verification': 'android_sdk_apksig_exact_one_cert',
         'base': BASE, 'recipe_sha256': RECIPE,
