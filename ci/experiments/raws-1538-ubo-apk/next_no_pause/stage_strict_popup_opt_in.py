@@ -14,6 +14,7 @@ BASE='234d252'
 NATIVE_PINS={
  'content/browser/renderer_host/render_frame_host_impl.cc':'7c3253715df3b07619848d0b7daa1210c3554b4b6876c3ed9b6aa483f49aa908',
  'content/public/browser/content_browser_client.h':'16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af',
+ 'content/public/browser/content_browser_client.cc':'4872bcd769c1bb791f55864ac51d447d07b120f98aa90972804581275b1fd7ac',
  'chrome/browser/chrome_content_browser_client.h':'c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9',
  'chrome/browser/chrome_content_browser_client.cc':'4623d250cfbd7a8e694e297cda3534c21982e0c0275dac5fe6dace8cf1fde10d',
 }
@@ -228,7 +229,10 @@ def transform(path, b):
         s=once(s,a,RFH+a)
     elif path.endswith('/content_browser_client.h'):
         a='  virtual void OnSandiumScriptedPopupCreated(RenderFrameHost*, WebContents*) {}\n'
-        s=once(s,a,a+'  virtual bool ShouldBlockSandiumStrictPopup(RenderFrameHost*) {\n    return false;\n  }\n')
+        s=once(s,a,a+'  virtual bool ShouldBlockSandiumStrictPopup(RenderFrameHost*);\n')
+    elif path.endswith('/content_browser_client.cc'):
+        a='void ContentBrowserClient::OnWebContentsCreated(WebContents* web_contents) {}\n'
+        s=once(s,a,a+'\n#if BUILDFLAG(IS_ANDROID)\nbool ContentBrowserClient::ShouldBlockSandiumStrictPopup(RenderFrameHost*) {\n  return false;\n}\n#endif\n')
     elif path.endswith('/chrome_content_browser_client.h'):
         a='  void OnSandiumScriptedPopupCreated(content::RenderFrameHost*,content::WebContents*) override;\n'
         s=once(s,a,a+'  bool ShouldBlockSandiumStrictPopup(content::RenderFrameHost*) override;\n')
@@ -301,7 +305,7 @@ def model_tests():
 
 # Strictly post-#1940 late await preload / prior popup controls source stage.
 # A candidate build must additionally pin every resulting postimage.
-POST_PINS = {'content/browser/renderer_host/render_frame_host_impl.cc': 'e9b848263ade6398a9d0fe655e9b8c450b5e12914b76339f82884410ab8f1ef5', 'content/public/browser/content_browser_client.h': '28dd8dd1323ee756b7554c5a4c20571423f1fdf260ea1bc38cb99c415fbff80d', 'chrome/browser/chrome_content_browser_client.h': 'e2840bc22bbcc40a23c7ad1a245ed993824c6855b47504c28e30ceb18f03bfbb', 'chrome/browser/chrome_content_browser_client.cc': 'd0f1ef1d064758d9551ad1399a736b6996cbde3731b458cd4bdc63e18f200d30', 'chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java': '6362e5b062fb6eb3afe58699a60fd9d631b313987dfa50d768aacce55223db4e', 'chrome/android/java/res/values/raws_global_shield_strings.xml': 'c2a275ff3a417805dae2c2ea87911777cd4b2d55a75a8700f56070a7e0d4e35f', 'components/browser_ui/site_settings/android/website_preference_bridge.cc': 'db6b987dfce1846bb2b0567c6aabae5edbba30030eef7d2a4f4b751baee1186b', 'components/content_settings/core/browser/sandium_strict_popup_policy.h': 'e556bff7dec2ab70bc8cef4839e2f921681d7ba4b0f1c9e106021252402f35a2'}
+POST_PINS = {'content/browser/renderer_host/render_frame_host_impl.cc': 'e9b848263ade6398a9d0fe655e9b8c450b5e12914b76339f82884410ab8f1ef5', 'content/public/browser/content_browser_client.h': '15a1ec0cb10c4c3f906b980645730c44050e8e67b346e0d1fe47d2f9fe7171fd', 'content/public/browser/content_browser_client.cc': 'e72ece046fd7379fdd12f065ca51218207a20d3e66575bd0759f49355135f9a0', 'chrome/browser/chrome_content_browser_client.h': 'e2840bc22bbcc40a23c7ad1a245ed993824c6855b47504c28e30ceb18f03bfbb', 'chrome/browser/chrome_content_browser_client.cc': 'd0f1ef1d064758d9551ad1399a736b6996cbde3731b458cd4bdc63e18f200d30', 'chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java': '6362e5b062fb6eb3afe58699a60fd9d631b313987dfa50d768aacce55223db4e', 'chrome/android/java/res/values/raws_global_shield_strings.xml': 'c2a275ff3a417805dae2c2ea87911777cd4b2d55a75a8700f56070a7e0d4e35f', 'components/browser_ui/site_settings/android/website_preference_bridge.cc': 'db6b987dfce1846bb2b0567c6aabae5edbba30030eef7d2a4f4b751baee1186b', 'components/content_settings/core/browser/sandium_strict_popup_policy.h': 'e556bff7dec2ab70bc8cef4839e2f921681d7ba4b0f1c9e106021252402f35a2'}
 def stage(src, check=False):
     src=Path(src).resolve()
     if not (src/'content/browser').is_dir():
