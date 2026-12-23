@@ -26,6 +26,13 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1933_SOURCE = '4e3fc4860c966040b7b26531cb37574f230ad4db'
+POPUP_RUNTIME_QA_DIAGNOSTIC_CODE_SHA256 = '1dd1cb61cc47394acdfa5c89434aadda4278fd1b590d24fb0276d5a843d175eb'
+POPUP_RUNTIME_QA_DIAGNOSTIC_RECEIPT_SHA256 = '365bfce0bafb6cd95a59060f821db8efa47a8cab763ea0bff84e290df9761fcd'
+POPUP_RUNTIME_QA_DIAGNOSTIC_APK_SHA256 = 'fd7ed4fab5e570de63fdf075f83fdb9736db8df5ac54911b8c007eb68a9f5404'
+POPUP_RUNTIME_QA_DIAGNOSTIC_FULL_DEX_SHA256 = {'classes.dex': 'e6186b6568a0d4c22fccc6bc4a65ac7cf2e13c019e01355684987f72a37bdb9c', 'classes2.dex': 'f3afe1e1d7b7d8961866baad1892879d7fedf707734e8215c875c60debbfa8f9', 'assets/webapk8.dex': '09a7b738ad6703519cbe98347c1af67d3718cc78c0a8e329d7fee54f971f9260'}
+POPUP_RUNTIME_QA_ARTIFACT_NAME = 'Sandium-Popup-UNPROFILED-RUNTIME-QA-DO-NOT-KEEP.apk'
+POPUP_RUNTIME_QA_ARTIFACT_DIRECTORY = 'popup-runtime-profile-QA-only'
 REVIEWED_1932_SOURCE = '45385aebbf23a366739011a1dd5044594690bf8e'
 POPUP_SITE_CONTROLS_STAGE_SHA256 = '2c4733d84c22c12c475359bf705ec0e2974d4e46c6d3f2e4a157df3807a748f9'
 POPUP_TARGET_EVENT_STAGE_SHA256 = 'c8ed40597b93429e7458c953054c457df2a2b389f058f27c22b6eaf23434351b'
@@ -540,7 +547,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1932_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1933_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1933_SOURCE+'^') != REVIEWED_1932_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1932_SOURCE+'^') != REVIEWED_1931_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1931_SOURCE+'^') != REVIEWED_1930_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1930_SOURCE+'^') != REVIEWED_1929_SOURCE
@@ -617,7 +625,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact reviewed #1932 popup DEX-only successor and pinned ancestry')
+        raise ValueError('Expected exact reviewed #1933 popup runtime-capture QA-only successor and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -801,7 +809,7 @@ def checkpoint_compile_slice(out, target, n, log_name):
     print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
 
 
-def export_popup_diagnostic_dex(apk, args):
+def export_popup_runtime_profile_qa(apk, args):
     import zipfile
     import zlib
     dex_order = ('classes.dex', 'classes2.dex', 'assets/webapk8.dex')
@@ -824,6 +832,8 @@ def export_popup_diagnostic_dex(apk, args):
                     and int.from_bytes(data[8:12], 'little') == zlib.adler32(data[12:])):
                 raise ValueError('Invalid diagnostic DEX header/integrity: '+name)
             dex[name] = hashlib.sha256(data).hexdigest()
+            if dex[name] != POPUP_RUNTIME_QA_DIAGNOSTIC_FULL_DEX_SHA256[name]:
+                raise ValueError('Runtime QA DEX differs from exact #1933 diagnostic: '+name)
             if name in dex_order[:2]:
                 expected = {m for m in expected if m not in data}
         if expected:
@@ -836,17 +846,24 @@ def export_popup_diagnostic_dex(apk, args):
         for marker in resource_markers:
             if not any(marker.encode(enc) in resources for enc in ('utf-8', 'utf-16le')):
                 raise ValueError('Missing popup resource label: '+marker)
-        dst = ART/'popup-diagnostic-dex'
-        dst.mkdir(exist_ok=False)
-        archive = dst/'code-only-dex.zip'
-        with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as code:
-            for name in dex_order:
-                code.writestr(name, z.read(name))
+    # Runtime capture requires an installable QA-only APK. Never populate normal
+    # .ubo-apk artifact paths, nor create a completed/restore seed. Preserve
+    # existing signed QA identity and all compiled #1933 DEX bytes.
+    import shutil
     if (APK_ART/APK_NAME).exists() or (APK_ART/'apk-receipt.json').exists():
-        raise ValueError('Unexpected APK publication in code-only popup diagnostic')
-    (dst/'receipt.json').write_text(json.dumps({
-        'schema': 1, 'purpose': 'popup-controls-target-event-exact-dex-rederivation-only',
-        'checkout': git(ROOT,'rev-parse','HEAD'), 'reviewed_parent': REVIEWED_1932_SOURCE,
+        raise ValueError('Unexpected normal APK publication in runtime QA')
+    dst = ART/POPUP_RUNTIME_QA_ARTIFACT_DIRECTORY
+    dst.mkdir(exist_ok=False)
+    target = dst/POPUP_RUNTIME_QA_ARTIFACT_NAME
+    staged = dst/'.qa-apk.tmp'
+    shutil.copyfile(apk, staged)
+    actual_sha = file_sha(apk)
+    if file_sha(staged) != actual_sha:
+        raise ValueError('Runtime QA artifact transfer checksum mismatch')
+    (dst/'qa-receipt.json').write_text(json.dumps({
+        'schema': 1, 'purpose': 'exact-popup-runtime-profile-capture-QA-only',
+        'checkout': git(ROOT,'rev-parse','HEAD'),
+        'reviewed_parent': REVIEWED_1933_SOURCE,
         'reviewed_ui_source': REVIEWED_1932_SOURCE,
         'base': BASE, 'recipe_sha256': RECIPE,
         'experimental_patch_sha256': PATCH, 'next_ui_manifest_sha256': UI_MANIFEST,
@@ -869,9 +886,14 @@ def export_popup_diagnostic_dex(apk, args):
         'ubo_publisher_source_commit': REVIEWED_UBO_1782_SOURCE_COMMIT,
         'ubo_1782_webui_native_key_verified': True,
         'args_sha256': hashlib.sha256(args).hexdigest(),
-        'code_only_zip_sha256': file_sha(archive), 'dex_sha256': dex,
-        'source_apk_sha256': file_sha(apk),
-        'apk_signature_verified': True, 'apk_published': False,
+        'original_popup_diagnostic_code_sha256': POPUP_RUNTIME_QA_DIAGNOSTIC_CODE_SHA256,
+        'original_popup_diagnostic_receipt_sha256': POPUP_RUNTIME_QA_DIAGNOSTIC_RECEIPT_SHA256,
+        'original_popup_diagnostic_apk_sha256': POPUP_RUNTIME_QA_DIAGNOSTIC_APK_SHA256,
+        'qa_apk_byte_identical_to_diagnostic': actual_sha == POPUP_RUNTIME_QA_DIAGNOSTIC_APK_SHA256,
+        'dex_sha256': dex,
+        'exact_popup_diagnostic_dex_unchanged': True,
+        'apk_sha256': actual_sha, 'apk_bytes': apk.stat().st_size,
+        'apk_signature_verified': True,
         'apk_signer_verification': 'android_sdk_apksig_exact_one_cert',
         'signer_certificate_sha256': '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0',
         'public_arm64_orderfile_verified': True,
@@ -879,8 +901,12 @@ def export_popup_diagnostic_dex(apk, args):
         'native_art_profile_present': False, 'native_art_profile_verified': False,
         'native_art_profile_runtime_observed_on_candidate': False,
         'official_release': False, 'regular_update': False,
+        'normal_apk_published': False, 'qa_apk_artifact_published': True,
+        'completed_seed_published': False, 'runtime_profile_capture_required': True,
+        'qa_only_do_not_keep_as_daily_driver': True,
     }, indent=2, sort_keys=True)+'\n')
-    print('SANDIUM_POPUP_DIAGNOSTIC_DEX_EXPORTED_NO_APK_NO_ART_PROFILE', flush=True)
+    staged.replace(target)
+    emit('UNPROFILED RUNTIME QA READY', 'Only disposable popup profile capture. Never daily-driver. No normal APK, no restore seed, runtime not verified.', 'success')
 
 
 def compile_apk():
@@ -1769,8 +1795,8 @@ def compile_apk():
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
-    export_popup_diagnostic_dex(apk, args)
-    # No APK, ART profile, completed seed or output slice may be published.
+    export_popup_runtime_profile_qa(apk, args)
+    # Dedicated QA-only path above. No production APK, ART, or completed seed.
 
 
 if __name__ == '__main__':
