@@ -26,6 +26,11 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1931_SOURCE = '2e901d50f86e961a640b394c4fba990c0c7e58cd'
+REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256 = 'b45e8483ae0aba929dd266ccdd02c38a690fb6a037179fa16ead96c6e964ce9a'
+REVIEWED_UBO_1782_CRX_SHA256 = 'c72ff916ad89b734a95c9b958306a2433c70456dacc0665036939904e7815590'
+REVIEWED_UBO_1782_MANIFEST_SHA256 = '80b4be9b2a809cee03231baf427e6515b588187d9f0f01f776c8d6020441b89c'
+REVIEWED_UBO_1782_SOURCE_COMMIT = '6e0acf8de00de87d8982f14ae58a4fdcab258b19'
 REVIEWED_1930_SOURCE = '8c220c0e4e812386aec562f21feb0bbd3d85b3e4'
 REVIEWED_1929_SOURCE = '3972788503fb185335b561fe023a01aa1f130883'
 REVIEWED_1928_SOURCE = 'a13951ffc4625bda7f89f835440cd02213e3035b'
@@ -531,7 +536,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1930_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1931_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1931_SOURCE+'^') != REVIEWED_1930_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1930_SOURCE+'^') != REVIEWED_1929_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1929_SOURCE+'^') != REVIEWED_1928_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1928_SOURCE+'^') != REVIEWED_1927_SOURCE
@@ -606,7 +612,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1920 experiment and pinned ancestry')
+        raise ValueError('Expected exact reviewed #1931 successor and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -669,12 +675,19 @@ def save_completed():
     art_report = validate_derived_art_report(receipt.get('native_art_profile_verification'),receipt.get('apk_sha256'))
     if (art_report.get('profile_origin') != DERIVED_ART_ORIGIN
             or art_report.get('derivation_provenance_sha256') != DERIVED_ART_INPUTS['1930-derived-direct-profile-provenance.json']
-            or art_report.get('target_dex_commit') != REVIEWED_1922_SOURCE
+            or art_report.get('target_dex_commit') != REVIEWED_1930_SOURCE
             or art_report.get('observed_source_commit') != REVIEWED_1908_SOURCE
             or art_report.get('device_runtime_observed_on_candidate') is not False):
         raise ValueError('Missing exact derived ART report lineage')
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
+            receipt.get('ubo_1782_migration_stage_sha256') != REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256 or
+            receipt.get('ubo_1782_native_migration_marker_verified') is not True or
+            receipt.get('ubo_publisher_version') != '1.78.2' or
+            receipt.get('ubo_publisher_crx_sha256') != REVIEWED_UBO_1782_CRX_SHA256 or
+            receipt.get('ubo_publisher_manifest_sha256') != REVIEWED_UBO_1782_MANIFEST_SHA256 or
+            receipt.get('ubo_publisher_source_commit') != REVIEWED_UBO_1782_SOURCE_COMMIT or
+            receipt.get('ubo_1782_native_only_dex_unchanged') is not True or
             receipt.get('ubo_startup_single_navigation_gate_stage_sha256') != UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256 or
             receipt.get('ubo_startup_single_navigation_gate_native_markers_verified') is not True or
             receipt.get('sat_scoped_prepaint_retry_stage_sha256') != SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256 or
@@ -903,11 +916,11 @@ def compile_apk():
         raise ValueError('Wrong reviewed bundle input: manifest.json')
     if file_sha(KIT/'sandium_bundle/payload/LICENSE-uBlock-Origin.txt') != 'e73d33841f942fa73aa5a63d4a6399cc39a29564db1dbca0915485842fcb236d':
         raise ValueError('Wrong reviewed bundle input: payload/LICENSE-uBlock-Origin.txt')
-    if file_sha(KIT/'sandium_bundle/payload/NOTICE-uBlock-Origin.txt') != '05fbb5b100d8b70d80ae9162c4c93938cebb497f49322cab4061b7a8b8b4799f':
+    if file_sha(KIT/'sandium_bundle/payload/NOTICE-uBlock-Origin.txt') != '0ad7d999b0443d963c783d2df54aa428fdf217336b5d325ad296d17d017fe843':
         raise ValueError('Wrong reviewed bundle input: payload/NOTICE-uBlock-Origin.txt')
     if file_sha(KIT/'sandium_bundle/prepare_asset.py') != '1b184ef3a183d9218ead2ca40fd14ea0d03a1be3288a3d78240cdb5a3eafdd22':
         raise ValueError('Wrong reviewed bundle input: prepare_asset.py')
-    if file_sha(KIT/'sandium_bundle/reviewed-release.json') != 'a952cd3566b2fc898e4b97c96db74a24c8137e2d0f90844a0aa7deb782c3d891':
+    if file_sha(KIT/'sandium_bundle/reviewed-release.json') != '0ecabb70a7772ee8367ccdbd6c0be32dc0017e6eb0a7dff3911e7f6288ef067d':
         raise ValueError('Wrong reviewed bundle input: reviewed-release.json')
     if file_sha(KIT/'sandium_bundle/verify_bundled_apk.py') != '2103d5be615b6a9528c5c17a1a90e8f05c1d6ff7c8eb5b369a5f9884d716c987':
         raise ValueError('Wrong reviewed bundle input: verify_bundled_apk.py')
@@ -1546,6 +1559,8 @@ def compile_apk():
                              UBO_STORAGE_OPERATION_KIND_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_pinned_ubo_modulepreload.py',
                              PINNED_UBO_MODULEPRELOAD_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_reviewed_ubo_1782_migration.py',
+                             REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256, '--crx', str(resolved_crx))
     apply_no_pause_candidate(src, 'stage_deferred_omnibox_prewarm.py', SPEED_OMNIBOX_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
@@ -1709,7 +1724,8 @@ def compile_apk():
         abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
         # Independently verify this candidate's native trace strings survived linking.
         # Scan a bounded buffer; never unpack the full library into memory.
-        ubo_markers = {b'SandiumUbo.ModulePreloadHeader',
+        ubo_markers = {b'SandiumUboStartupGate.Prior1780',
+                       b'SandiumUbo.ModulePreloadHeader',
                        b'SandiumUbo.Storage.OperationKind',
                        b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
@@ -1790,6 +1806,13 @@ def compile_apk():
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
+        'ubo_1782_migration_stage_sha256':REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256,
+        'ubo_1782_native_migration_marker_verified':True,
+        'ubo_publisher_version':'1.78.2',
+        'ubo_publisher_crx_sha256':REVIEWED_UBO_1782_CRX_SHA256,
+        'ubo_publisher_manifest_sha256':REVIEWED_UBO_1782_MANIFEST_SHA256,
+        'ubo_publisher_source_commit':REVIEWED_UBO_1782_SOURCE_COMMIT,
+        'ubo_1782_native_only_dex_unchanged':True,
         'ubo_startup_single_navigation_gate_native_markers_verified':True,
         'public_arm64_orderfile_stage_sha256':PUBLIC_ARM64_ORDERFILE_STAGE_SHA256,
         'public_arm64_orderfile_compiler_gn_post_sha256':PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256,
