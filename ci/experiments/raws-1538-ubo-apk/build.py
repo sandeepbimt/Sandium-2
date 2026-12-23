@@ -481,6 +481,56 @@ def stage_sandium_combined_followup(src):
             raise ValueError('Sandium combined postimage drift: '+name)
 
 
+FROSTED_DIAGNOSTIC_PARENT = '28cbd75ab45936ea465a2367a4a816691e96fa25'
+FROSTED_CARD_POLISH_STAGE_SHA256 = 'f16b3a3b085706f63a5a41fbb74ed551a6dd4081ad63b928c309f6d1c0c34532'
+FROSTED_DIAGNOSTIC_SIGNER_SHA256 = '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
+FROSTED_DIAGNOSTIC_DEX_NAMES = (
+    'classes.dex', 'classes2.dex', 'assets/webapk8.dex',
+)
+
+
+def export_frosted_diagnostic_dex(z, apk, args):
+    import zipfile
+
+    names = z.namelist()
+    if any(name.endswith(('.prof', '.profm')) for name in names):
+        raise ValueError('Unexpected ART profile in deliberately unprofiled Frosted diagnostic')
+    dex_names = [name for name in names if name.endswith('.dex')]
+    if sorted(dex_names) != sorted(FROSTED_DIAGNOSTIC_DEX_NAMES):
+        raise ValueError('Unexpected diagnostic DEX membership')
+    dst = ART/'frosted-diagnostic-dex'
+    dst.mkdir(exist_ok=False)
+    archive = dst/'code-only-dex.zip'
+    dex = {}
+    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as code:
+        for name in FROSTED_DIAGNOSTIC_DEX_NAMES:
+            data = z.read(name)
+            if len(data) < 112 or not data.startswith(b'dex\n'):
+                raise ValueError('Invalid diagnostic DEX header: '+name)
+            dex[name] = hashlib.sha256(data).hexdigest()
+            code.writestr(name, data)
+    (dst/'receipt.json').write_text(json.dumps({
+        'schema': 1, 'purpose': 'frosted-ui-exact-dex-rederivation-only',
+        'checkout': git(ROOT,'rev-parse','HEAD'),
+        'reviewed_parent': FROSTED_DIAGNOSTIC_PARENT,
+        'base': BASE, 'recipe_sha256': RECIPE,
+        'experimental_patch_sha256': PATCH, 'next_ui_manifest_sha256': UI_MANIFEST,
+        'frosted_card_polish_stage_sha256': FROSTED_CARD_POLISH_STAGE_SHA256,
+        'args_sha256': hashlib.sha256(args).hexdigest(),
+        'code_only_zip_sha256': file_sha(archive),
+        'dex_sha256': dex,
+        'source_apk_sha256': file_sha(apk),
+        'apk_signature_verified': True, 'apk_published': False,
+        'signer_certificate_sha256': FROSTED_DIAGNOSTIC_SIGNER_SHA256,
+        'public_arm64_orderfile_verified': True,
+        'sat_and_ubo_native_markers_verified': True,
+        'native_art_profile_present': False, 'native_art_profile_verified': False,
+        'native_art_profile_runtime_observed_on_candidate': False,
+        'official_release': False, 'regular_update': False,
+    }, indent=2, sort_keys=True)+'\n')
+    print('FROSTED_DIAGNOSTIC_DEX_EXPORTED_NO_APK_NO_ART_PROFILE', flush=True)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -490,9 +540,12 @@ def gate():
     if any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING'))
            for k in os.environ):
         raise ValueError('Experiment must not receive RawS signing credentials')
+    if not single_stage() or slice_index() != 1:
+        raise ValueError('The Frosted DEX diagnostic is single-stage slice 1 only')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1920_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != FROSTED_DIAGNOSTIC_PARENT
+            or git(ROOT,'rev-parse',FROSTED_DIAGNOSTIC_PARENT+'^') != REVIEWED_1920_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1920_SOURCE+'^') != REVIEWED_1919_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1919_SOURCE+'^') != REVIEWED_1916_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1916_SOURCE+'^') != REVIEWED_1914_SOURCE
@@ -1361,6 +1414,8 @@ def compile_apk():
                              'fe2e54a917cd5d65c04edc4e9876e47ff589998b1c16248e4a94ed2a59450c37')
     apply_no_pause_candidate(src, 'stage_subtle_navigation_haptics.py',
                              'ef203d19c3210089b0739d09ab1eeb30c9fb1b41304c8e649f5898a636d60067')
+    apply_no_pause_candidate(src, 'stage_frosted_card_polish.py',
+                             FROSTED_CARD_POLISH_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_precommit_deamp.py',
                              '943f01a79b9fbd1af8148a1741bd7e747e71b175c61ac6fb4b6df92106d3d24b')
     apply_no_pause_candidate(src, 'stage_response_deamp.py',
@@ -1483,7 +1538,7 @@ def compile_apk():
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
     install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
-    art_inputs = stage_derived_art_profile(src)
+    # The previous derived ART profile identifies a different DEX; never stage it here.
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
@@ -1667,67 +1722,16 @@ def compile_apk():
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],text=True,timeout=120)
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
-    art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
-    import shutil
-    APK_ART.mkdir(exist_ok=False)
-    shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
-    staged_apk = APK_ART/'.apk.tmp'
-    shutil.copyfile(apk,staged_apk)
-    (APK_ART/'apk-receipt.json').write_text(json.dumps({
-        'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
-        'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
-        'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
-        'navigation_blur_slow_paint_stage_sha256':NAV_BLUR_SLOW_PAINT_STAGE_SHA256,
-        'navigation_blur_extra_hold_ms':2000,
-        'sat_main_hydration_rebind_stage_sha256':SAT_MAIN_HYDRATION_STAGE_SHA256,
-        'sat_main_hydration_rebind':True,
-        'sat_legacy_hydration_rebind_stage_sha256':SAT_LEGACY_HYDRATION_STAGE_SHA256,
-        'sat_legacy_hydration_rebind':True,
-        'sat_scoped_article_schema_stage_sha256':SAT_SCOPED_SCHEMA_STAGE_SHA256,
-        'sat_scoped_article_schema':True,
-        'sat_scoped_prepaint_retry_stage_sha256':SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256,
-        'sat_scoped_prepaint_retry_native_markers_verified':True,
-        'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
-        'guarded_tab_preconnect':True,
-        'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
-        'ubo_startup_single_navigation_gate_native_markers_verified':True,
-        'public_arm64_orderfile_stage_sha256':PUBLIC_ARM64_ORDERFILE_STAGE_SHA256,
-        'public_arm64_orderfile_compiler_gn_post_sha256':PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256,
-        'public_arm64_orderfile_cipd_token':PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN,
-        'public_arm64_orderfile_inputs':orderfile_inputs,
-        'public_arm64_orderfile_link_flags_verified':True,
-        'public_arm64_orderfile_inputs_not_packaged':True,
-        'native_art_profile_verified':True,
-        'native_art_profile_origin':DERIVED_ART_ORIGIN,
-        'native_art_profile_target_dex_commit':REVIEWED_1910_SOURCE,
-        'native_art_profile_observed_source_commit':REVIEWED_1908_SOURCE,
-        'native_art_profile_target_apk_sha256':DERIVED_ART_TARGET_APK_SHA256,
-        'native_art_profile_input_sha256':DERIVED_ART_INPUTS,
-        'native_art_profile_derivation_sha256':DERIVED_ART_INPUTS['1910-derived-direct-profile-provenance.json'],
-        'native_art_profile_dex_unchanged':True,
-        'native_art_profile_runtime_observed_on_candidate':False,
-        'native_art_profile_verification':art_report,
-        'secure_dns_default':'automatic',
-        'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
-        'happy_eyeballs_v3_android_default':True,
-        'tcp_based_attempt_delay_behavior':'first_job',
-        'he3_first_job_stage_sha256':HE3_FIRST_JOB_STAGE_SHA256,
-        'he3_tcp_release_when_no_quic_route':True,
-        'he3_no_quic_route_stage_sha256':HE3_NO_QUIC_ROUTE_STAGE_SHA256,
-        'page_speed_stage_sha256':{'stage_deamp_ordinary_html_original_pipe_r1.py': 'c81bd72b8c1ee7bdecdbf63a10ee317db137e61a9193be057e1f030abcc1e64b', 'stage_peek_defaults_out_of_line_r2.py': '5ba742fff8e000700a747e210e927c35f590e3381a24cd587af4bd500d85e209'},
-        'archives_h2_qa_patch_sha256':ARCHIVES_H2_QA_PATCH_SHA256,
-        'archives_h2_qa_scope':ARCHIVES_H2_QA_SCOPE,
-        'archives_h2_qa_mode':ARCHIVES_H2_QA_MODE,
-        'apk_sha256':file_sha(apk),
-        'apk_signature_verified':True,'android_runtime_verified':False,
-        'official_release':False,'regular_update':False,
-    }, indent=2)+'\n')
-    proof = slice_identity(n)
-    proof.update(output_dir=out.as_posix(), args_sha256=hashlib.sha256(args).hexdigest())
-    with checkpoint('Saving the handoff before the APK upload.'):
-        slice_state.save(out,target,proof,'done',WORK)
-    staged_apk.replace(APK_ART/APK_NAME)
-    emit('BUILD SUCCEEDED', 'Signed APK verified and ready for CircleCI upload. Device tests not run.', 'success')
+    signer = subprocess.check_output(
+        [str(sdk/'apksigner'), 'verify', '--print-certs', str(apk)],
+        text=True, timeout=120)
+    certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$",
+                       signer, re.M)
+    if [c.lower() for c in certs] != [FROSTED_DIAGNOSTIC_SIGNER_SHA256]:
+        raise ValueError('Unexpected signed diagnostic APK certificate')
+    with zipfile.ZipFile(apk) as z:
+        export_frosted_diagnostic_dex(z, apk, args)
+    # Intentionally do not publish an installable APK or a completed seed.
 
 
 if __name__ == '__main__':
