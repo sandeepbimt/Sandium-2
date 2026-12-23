@@ -27,6 +27,9 @@ UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c527
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
 PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 = 'c33ba605e0bbab2a107db6950af412e70354dedac17a88b4b73b58a74c60e3c0'
+PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 = 'cd494d4aa8c59021bc74ae8322057709fecd1cb4b4a13bcc7c141a2664b5871b'
+DNS_NUMERIC_WITNESS_STAGE_SHA256 = 'd62064a0ed0484ae66fccd3d7222f999e534e029e899bf8978dc9f95f78c0b1d'
+REVIEWED_1926_SOURCE = '564e277015f6847e5e0102b94abd9abc0333044d'
 PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 = 'f327ae79cd02c3ab60effe7cef3d330262d4a669fe38cdc3bc719b16a561a982'
 REVIEWED_1925_SOURCE = '5bc1e4f312e46eb72979f33098137415e5e792cf'
 REVIEWED_1924_SOURCE = '974f130421211aa0fd9e026aa33cc6d89d84508d'
@@ -516,7 +519,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1925_SOURCE
+            or git(ROOT,'rev-parse','HEAD^') != REVIEWED_1926_SOURCE
+            or git(ROOT,'rev-parse',REVIEWED_1926_SOURCE+'^') != REVIEWED_1925_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1925_SOURCE+'^') != REVIEWED_1924_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1924_SOURCE+'^') != REVIEWED_1922_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1922_SOURCE+'^') != FAILED_DIAGNOSTIC_SOURCE
@@ -586,7 +590,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected the exact reviewed #1925 experiment and pinned ancestry')
+        raise ValueError('Expected the exact reviewed #1926 experiment and pinned ancestry')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -674,6 +678,13 @@ def save_completed():
             receipt.get('pinned_ubo_full_modulegraph_stage_sha256') != PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256 or
             receipt.get('pinned_ubo_full_modulegraph_graph_sha256') != PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256 or
             receipt.get('pinned_ubo_full_modulegraph_native_markers_verified') is not True or
+            receipt.get('pinned_ubo_scoped_module_streaming_stage_sha256') != PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256 or
+            receipt.get('pinned_ubo_scoped_module_streaming_native_markers_verified') is not True or
+            receipt.get('pinned_ubo_scoped_module_streaming_large_modules') != 13 or
+            receipt.get('pinned_ubo_scoped_module_streaming_source_digest_gate_staged') is not True or
+            receipt.get('dns_numeric_witness_stage_sha256') != DNS_NUMERIC_WITNESS_STAGE_SHA256 or
+            receipt.get('dns_numeric_witness_native_markers_verified') is not True or
+            receipt.get('dns_numeric_witness_atrace_only') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1922_SOURCE or
@@ -1524,6 +1535,10 @@ def compile_apk():
                              PINNED_UBO_MODULEPRELOAD_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_ubo_full_modulegraph_preload.py',
                              PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_ubo_scoped_large_module_streaming.py',
+                             PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_dns_numeric_witness.py',
+                             DNS_NUMERIC_WITNESS_STAGE_SHA256)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1689,6 +1704,34 @@ def compile_apk():
                        b'SandiumUbo.ModuleInfo.Enqueue',
                        b'SandiumUbo.ModuleInfo.Worker.%03d',
                        b'SandiumUbo.ModuleInfo.Reply',
+                       b'SandiumUbo.ModuleStream.Header',
+                       b'SandiumUbo.ModuleStream.Pipe',
+                       b'SandiumUbo.ModuleStream.Taken',
+                       b'SandiumUbo.ModuleStream.Compile.%03d',
+                       b'SandiumUbo.ModuleStream.DigestRejected.%03d',
+                       b'SandiumPinnedUboScopedModuleStreaming',
+                       b'SandiumDnsWitness.AttemptManagerPreconnect',
+                       b'SandiumDnsWitness.AttemptManagerRequest',
+                       b'SandiumDnsWitness.DnsTaskStart',
+                       b'SandiumDnsWitness.EndpointsFinished',
+                       b'SandiumDnsWitness.EndpointsStart',
+                       b'SandiumDnsWitness.EndpointsUpdate',
+                       b'SandiumDnsWitness.ExistingStream',
+                       b'SandiumDnsWitness.HttpsGraceBounds',
+                       b'SandiumDnsWitness.HttpsGraceChoice',
+                       b'SandiumDnsWitness.HttpsGracePolicy',
+                       b'SandiumDnsWitness.MainDocumentRequest',
+                       b'SandiumDnsWitness.OptionalHttpsTimeout',
+                       b'SandiumDnsWitness.Overflow',
+                       b'SandiumDnsWitness.ResolverRequestAttached',
+                       b'SandiumDnsWitness.ResolverRequestDetached',
+                       b'SandiumDnsWitness.StreamDelivered',
+                       b'SandiumDnsWitness.SystemTaskComplete',
+                       b'SandiumDnsWitness.SystemTaskStart',
+                       b'SandiumDnsWitness.TaskTransactionsFinished',
+                       b'SandiumDnsWitness.TransactionReply',
+                       b'SandiumDnsWitness.TransactionResults',
+                       b'SandiumDnsWitness.WinningStream',
                        b'SandiumUbo.Storage.OperationKind',
                        b'SandiumUbo.UnlimitedDictSet.DeferredAccounting',
                        b'SandiumUboStartupGate.Deferred',
@@ -1768,6 +1811,13 @@ def compile_apk():
         'pinned_ubo_full_modulegraph_stage_sha256':PINNED_UBO_FULL_MODULEGRAPH_STAGE_SHA256,
         'pinned_ubo_full_modulegraph_graph_sha256':PINNED_UBO_FULL_MODULEGRAPH_GRAPH_SHA256,
         'pinned_ubo_full_modulegraph_native_markers_verified':True,
+        'pinned_ubo_scoped_module_streaming_stage_sha256':PINNED_UBO_SCOPED_STREAMING_STAGE_SHA256,
+        'pinned_ubo_scoped_module_streaming_native_markers_verified':True,
+        'pinned_ubo_scoped_module_streaming_large_modules':13,
+        'pinned_ubo_scoped_module_streaming_source_digest_gate_staged':True,
+        'dns_numeric_witness_stage_sha256':DNS_NUMERIC_WITNESS_STAGE_SHA256,
+        'dns_numeric_witness_native_markers_verified':True,
+        'dns_numeric_witness_atrace_only':True,
         'native_art_profile_verified':True,
         'native_art_profile_origin':DERIVED_ART_ORIGIN,
         'native_art_profile_target_dex_commit':REVIEWED_1922_SOURCE,
