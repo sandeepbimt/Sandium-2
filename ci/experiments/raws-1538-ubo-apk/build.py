@@ -78,6 +78,12 @@ PINNED_UBO_FRONTIER_STAGE_SHA256 = '28edcdaf31fcca73289838a54a1b5619e1761e96e715
 PINNED_UBO_FRONTIER_SOURCE_PRE_SHA256 = '4623d250cfbd7a8e694e297cda3534c21982e0c0275dac5fe6dace8cf1fde10d'
 PINNED_UBO_FRONTIER_SOURCE_POST_SHA256 = '870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b'
 PINNED_UBO_FRONTIER_BYTES = 73950
+REVIEWED_1961_UBO_HUB_LEAVES_PARENT = 'ff005ab6c7f1b67c78d2b6313784d945362d7b61'
+PINNED_UBO_HUB_LEAVES_STAGE_SHA256 = '3a08dd4b287cbd4fe9647e16961c91be676878a3f0393a0abfb7fd577d6ad31a'
+PINNED_UBO_HUB_LEAVES_SOURCE_PRE_SHA256 = '870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b'
+PINNED_UBO_HUB_LEAVES_SOURCE_POST_SHA256 = 'b40bf864c9ae4e8f815c949fdab99566da4cb4b1438fc82fb9bb2ac582e1bbbf'
+PINNED_UBO_HUB_LEAVES_EXTRA_BYTES = 77418
+PINNED_UBO_FIVE_FRONTIER_BYTES = 151368
 REVIEWED_1931_SOURCE = '2e901d50f86e961a640b394c4fba990c0c7e58cd'
 REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256 = 'b45e8483ae0aba929dd266ccdd02c38a690fb6a037179fa16ead96c6e964ce9a'
 REVIEWED_UBO_1782_CRX_SHA256 = 'c72ff916ad89b734a95c9b958306a2433c70456dacc0665036939904e7815590'
@@ -590,14 +596,21 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1960_UBO_FRONTIER_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1961_UBO_HUB_LEAVES_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1961_UBO_HUB_LEAVES_PARENT).split() != [REVIEWED_1961_UBO_HUB_LEAVES_PARENT, REVIEWED_1960_UBO_FRONTIER_PARENT]
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1961_UBO_HUB_LEAVES_PARENT,head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_hub_leaves.py'}
+            or git(ROOT,'rev-parse',REVIEWED_1961_UBO_HUB_LEAVES_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != '6c85b22a04c810960843dd902cfad82dd4fe2eaa'
+            or git(ROOT,'rev-parse',REVIEWED_1961_UBO_HUB_LEAVES_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_two_parent.py') != '33cc8562aa5151ae9d006950b85a1b366bc34909'
+            or file_sha(KIT/'next_no_pause'/'stage_ubo_critical_two_parent.py') != PINNED_UBO_FRONTIER_STAGE_SHA256
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1960_UBO_FRONTIER_PARENT).split() != [REVIEWED_1960_UBO_FRONTIER_PARENT, REVIEWED_SAFE_1959_FRONTIER_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_SAFE_1959_FRONTIER_SOURCE).split() != [REVIEWED_SAFE_1959_FRONTIER_SOURCE, REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT]
-            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1960_UBO_FRONTIER_PARENT,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1960_UBO_FRONTIER_PARENT,REVIEWED_1961_UBO_HUB_LEAVES_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_short_latin1_map_key.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_two_parent.py'}
-            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_SAFE_1959_FRONTIER_SOURCE,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_SAFE_1959_FRONTIER_SOURCE,REVIEWED_1961_UBO_HUB_LEAVES_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_two_parent.py'}
             or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_SAFE_1959_FRONTIER_SOURCE,REVIEWED_1960_UBO_FRONTIER_PARENT).splitlines()) != {
@@ -835,6 +848,14 @@ def save_completed():
             receipt.get('pinned_ubo_frontier_runtime_verified') is not False or
             receipt.get('pinned_ubo_frontier_safe_source') != REVIEWED_SAFE_1959_FRONTIER_SOURCE or
             receipt.get('rejected_1960_latin1_stage_absent') is not True or
+            receipt.get('pinned_ubo_hub_leaves_exact_parent') != REVIEWED_1961_UBO_HUB_LEAVES_PARENT or
+            receipt.get('pinned_ubo_hub_leaves_stage_sha256') != PINNED_UBO_HUB_LEAVES_STAGE_SHA256 or
+            receipt.get('pinned_ubo_hub_leaves_source_pre_sha256') != PINNED_UBO_HUB_LEAVES_SOURCE_PRE_SHA256 or
+            receipt.get('pinned_ubo_hub_leaves_source_post_sha256') != PINNED_UBO_HUB_LEAVES_SOURCE_POST_SHA256 or
+            receipt.get('pinned_ubo_hub_leaves_extra_bytes') != PINNED_UBO_HUB_LEAVES_EXTRA_BYTES or
+            receipt.get('pinned_ubo_five_frontier_bytes') != PINNED_UBO_FIVE_FRONTIER_BYTES or
+            receipt.get('pinned_ubo_hub_leaves_native_marker_verified') is not True or
+            receipt.get('pinned_ubo_hub_leaves_runtime_verified') is not False or
             receipt.get('ubo_numeric_owner_trace_stage_sha256') != UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256 or
             receipt.get('ubo_numeric_host_owner_trace_stage_sha256') != UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256 or
             receipt.get('ubo_numeric_owner_trace_native_markers_verified') is not True or
@@ -1739,6 +1760,18 @@ def compile_apk():
     if file_sha(frontier_source) != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256:
         raise ValueError('Wrong exact critical-frontier postimage')
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED=stage_ubo_critical_two_parent.py', flush=True)
+    hub_stage = KIT/'next_no_pause'/'stage_ubo_critical_hub_leaves.py'
+    if (hub_stage.is_symlink() or not hub_stage.is_file()
+            or file_sha(hub_stage) != PINNED_UBO_HUB_LEAVES_STAGE_SHA256
+            or file_sha(frontier_source) != PINNED_UBO_HUB_LEAVES_SOURCE_PRE_SHA256):
+        raise ValueError('Wrong exact #1961 hub-leaves input')
+    subprocess.run([sys.executable, str(hub_stage), '--src', str(src),
+                    '--crx', str(resolved_crx), '--check'], check=True)
+    subprocess.run([sys.executable, str(hub_stage), '--src', str(src),
+                    '--crx', str(resolved_crx)], check=True)
+    if file_sha(frontier_source) != PINNED_UBO_HUB_LEAVES_SOURCE_POST_SHA256:
+        raise ValueError('Wrong exact hub-leaves postimage')
+    print('SANDIUM_REVIEWED_CANDIDATE_STAGED=stage_ubo_critical_hub_leaves.py', flush=True)
     for name, digest in (
         ('stage_ubo_numeric_owner_trace.py', UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256),
         ('stage_ubo_numeric_host_owner_trace.py', UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256),
@@ -1940,6 +1973,7 @@ def compile_apk():
                        b'SandiumUbo.ModulePreloadHeader',
                        b'SandiumUbo.LateAwaitPreloadHeader',
                        b'SandiumUbo.CriticalFrontierHeader.002',
+                       b'SandiumUbo.CriticalFrontierHeader.005',
                        b'SandiumUbo.LateAwait.TemplateBegin.Load',
                        b'SandiumUbo.LateAwait.TemplateCore.Load',
                        b'SandiumUbo.LateAwait.TemplateEnd.Load',
@@ -2039,8 +2073,8 @@ def compile_apk():
     rejected_stage = KIT/'next_no_pause'/'stage_v8_short_latin1_map_key.py'
     if rejected_stage.exists() or rejected_stage.is_symlink():
         raise ValueError('Rejected #1960 Latin1 stage remains present')
-    if file_sha(safe_path(src, 'chrome/browser/chrome_content_browser_client.cc')) != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256:
-        raise ValueError('Final critical-frontier source drift')
+    if file_sha(safe_path(src, 'chrome/browser/chrome_content_browser_client.cc')) != PINNED_UBO_HUB_LEAVES_SOURCE_POST_SHA256:
+        raise ValueError('Final five-frontier source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
     shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
@@ -2118,6 +2152,14 @@ def compile_apk():
         'pinned_ubo_frontier_runtime_verified':False,
         'pinned_ubo_frontier_safe_source':REVIEWED_SAFE_1959_FRONTIER_SOURCE,
         'rejected_1960_latin1_stage_absent':True,
+        'pinned_ubo_hub_leaves_exact_parent':REVIEWED_1961_UBO_HUB_LEAVES_PARENT,
+        'pinned_ubo_hub_leaves_stage_sha256':PINNED_UBO_HUB_LEAVES_STAGE_SHA256,
+        'pinned_ubo_hub_leaves_source_pre_sha256':PINNED_UBO_HUB_LEAVES_SOURCE_PRE_SHA256,
+        'pinned_ubo_hub_leaves_source_post_sha256':PINNED_UBO_HUB_LEAVES_SOURCE_POST_SHA256,
+        'pinned_ubo_hub_leaves_extra_bytes':PINNED_UBO_HUB_LEAVES_EXTRA_BYTES,
+        'pinned_ubo_five_frontier_bytes':PINNED_UBO_FIVE_FRONTIER_BYTES,
+        'pinned_ubo_hub_leaves_native_marker_verified':True,
+        'pinned_ubo_hub_leaves_runtime_verified':False,
         'ubo_numeric_owner_trace_stage_sha256':UBO_NUMERIC_OWNER_TRACE_STAGE_SHA256,
         'ubo_numeric_host_owner_trace_stage_sha256':UBO_NUMERIC_HOST_OWNER_TRACE_STAGE_SHA256,
         'ubo_numeric_owner_trace_native_markers_verified':True,
