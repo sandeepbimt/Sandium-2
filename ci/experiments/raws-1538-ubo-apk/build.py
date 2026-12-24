@@ -26,6 +26,7 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1953_RUNTIME_SOURCE = 'e306c78c259d54222be5e7cc220edcb0bbcba53e'
 REVIEWED_1952_RUNTIME_SOURCE = '2d6d2580975fd151b4c5ead41ddf91443c5fcff8'
 REVIEWED_1951_QA_SOURCE = '1e05660b0494034dcdb4c7e2bd5d4208fb32ef51'
 REVIEWED_1949_QA_SOURCE = 'a2a0d879929ae22474157d5232c3de15675e504e'
@@ -51,6 +52,10 @@ UBO_MODULE_CACHE_PRODUCE_TRACE_STAGE_SHA256 = '34d869b7210b0f7e794f497b74986f5ac
 UBO_CACHE_RESPONSE_FENCE_TRACE_STAGE_SHA256 = '546bfccfda6682e25ce687dc8fbfe435558b4bb944453f327848e222759a3443'
 V8_COLLECTION_DESERIALIZATION_STAGE_SHA256 = '9155398f7aced033c679c54e861c0b18093704a8e5c595c0cba9f2e4ab92aebb'
 V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 = 'fa726a8259b7921b4d6187cd768fb9560d92067193cac10f2c93813e2b84c33b'
+# Source-only diagnostic: timing attribution, not a verified performance improvement.
+UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
+UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 = {'extensions/renderer/shared_l10n_map.cc': 'ae27aed5e48f831f6a981f0213e4dfd878ef92a849c37306da95a159c409470c', 'extensions/browser/renderer_startup_helper.cc': '1af99f2c421afe2888442f21be72add2b4d111424230c78c2aac64feb4c89f0d', 'third_party/blink/renderer/bindings/core/v8/v8_script_runner.cc': 'd0e071bc0d4a0bb5b340e0654ef14ff2e82c8c4519b0a3752250c19f82c36bfe'}
+UBO_EARLY_STARTUP_NUMERIC_SCOPE = 'diagnostic_only_no_behavior_or_speed_claim'
 REVIEWED_1934_SOURCE = '6f0c568599017844afacf8c56f8ea4060c8e8803'
 REVIEWED_1933_SOURCE = '4e3fc4860c966040b7b26531cb37574f230ad4db'
 REVIEWED_1932_SOURCE = '45385aebbf23a366739011a1dd5044594690bf8e'
@@ -565,7 +570,8 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1952_RUNTIME_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1953_RUNTIME_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1953_RUNTIME_SOURCE).split() != [REVIEWED_1953_RUNTIME_SOURCE, REVIEWED_1952_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1952_RUNTIME_SOURCE).split() != [REVIEWED_1952_RUNTIME_SOURCE, REVIEWED_1951_QA_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1951_QA_SOURCE).split() != [REVIEWED_1951_QA_SOURCE, REVIEWED_1949_QA_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1949_QA_SOURCE).split() != [REVIEWED_1949_QA_SOURCE, REVIEWED_1947_RUNTIME_SOURCE]
@@ -661,7 +667,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact #1952 runtime parent with canonical V8 string keys and unchanged primary protections')
+        raise ValueError('Expected exact #1953 runtime parent; early-startup numeric diagnostic only; unchanged primary protections')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -774,6 +780,10 @@ def save_completed():
             receipt.get('ubo_private_track_event_native_markers_verified') is not True or
             receipt.get('v8_collection_deserialization_stage_sha256') != V8_COLLECTION_DESERIALIZATION_STAGE_SHA256 or
             receipt.get('v8_collection_deserialization_source_sha256') != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 or
+            receipt.get('ubo_early_startup_numeric_stage_sha256') != UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 or
+            receipt.get('ubo_early_startup_numeric_source_sha256') != UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 or
+            receipt.get('ubo_early_startup_numeric_scope') != UBO_EARLY_STARTUP_NUMERIC_SCOPE or
+            receipt.get('ubo_early_startup_numeric_native_markers_verified') is not True or
             receipt.get('native_art_profile_verified') is not True or
             receipt.get('native_art_profile_origin') != DERIVED_ART_ORIGIN or
             receipt.get('native_art_profile_target_dex_commit') != REVIEWED_1930_SOURCE or
@@ -1653,6 +1663,15 @@ def compile_apk():
                              V8_COLLECTION_DESERIALIZATION_STAGE_SHA256)
     if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256:
         raise ValueError('Unexpected V8 collection source postimage')
+    # The preceding fence stage has already checked the exact signed CRX graph.
+    # Keep that immutable package and registry; stage only three verified .cc.
+    if file_sha(resolved_crx) != REVIEWED_UBO_1782_CRX_SHA256:
+        raise ValueError('Wrong signed uBO CRX for early-startup numeric diagnostics')
+    apply_no_pause_candidate(src, 'stage_ubo_early_startup_numeric.py',
+                             UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256)
+    for rel, digest in UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256.items():
+        if file_sha(safe_path(src, rel)) != digest:
+            raise ValueError('Unexpected early-startup diagnostic source postimage: '+rel)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1844,6 +1863,11 @@ def compile_apk():
                        b'SandiumUbo.CacheFence.Reply',
                        b'SandiumUbo.CacheFence.Delivery',
                        b'SandiumUbo.CacheFence.CompleteWait',
+                       b'SandiumUbo.L10nSync',
+                       b'SandiumUbo.L10nMapInstall',
+                       b'SandiumUbo.L10nBrowser',
+                       b'SandiumUbo.ModuleCompile',
+                       b'SandiumUbo.ModuleEvaluate',
                        b'SandiumUbo.CacheFence.Complete',
                        b'SandiumUbo.CacheFence.Redirect',
                        b'SandiumUbo.CacheFence.Canceled',
@@ -1972,6 +1996,10 @@ def compile_apk():
         'ubo_private_track_event_native_markers_verified':True,
         'v8_collection_deserialization_stage_sha256':V8_COLLECTION_DESERIALIZATION_STAGE_SHA256,
         'v8_collection_deserialization_source_sha256':V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256,
+        'ubo_early_startup_numeric_stage_sha256':UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256,
+        'ubo_early_startup_numeric_source_sha256':UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256,
+        'ubo_early_startup_numeric_scope':UBO_EARLY_STARTUP_NUMERIC_SCOPE,
+        'ubo_early_startup_numeric_native_markers_verified':True,
         'native_art_profile_verified':True,
         'native_art_profile_origin':DERIVED_ART_ORIGIN,
         'native_art_profile_target_dex_commit':REVIEWED_1930_SOURCE,
