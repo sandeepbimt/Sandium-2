@@ -59,6 +59,10 @@ UBO_MODULE_CACHE_PRODUCE_TRACE_STAGE_SHA256 = '34d869b7210b0f7e794f497b74986f5ac
 UBO_CACHE_RESPONSE_FENCE_TRACE_STAGE_SHA256 = '546bfccfda6682e25ce687dc8fbfe435558b4bb944453f327848e222759a3443'
 V8_COLLECTION_DESERIALIZATION_STAGE_SHA256 = '9155398f7aced033c679c54e861c0b18093704a8e5c595c0cba9f2e4ab92aebb'
 V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 = 'fa726a8259b7921b4d6187cd768fb9560d92067193cac10f2c93813e2b84c33b'
+# Exact native-only successor; preserve the reviewed primitive pass as preimage.
+REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT = '2bf23ec91b28500f43dedc13b22ab8fb9fc320d1'
+V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256 = '774057d3dd7c9e173768002c61e5b330a1f812a9bbef0572e04e4c964868db41'
+V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256 = 'ff0ce50c1bb9b2271115d9198e4475a9d373eb971ba5eb4504ad95ba6c38c10e'
 # Source-only diagnostic: timing attribution, not a verified performance improvement.
 UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
 UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 = {'extensions/renderer/shared_l10n_map.cc': 'ae27aed5e48f831f6a981f0213e4dfd878ef92a849c37306da95a159c409470c', 'extensions/browser/renderer_startup_helper.cc': '1af99f2c421afe2888442f21be72add2b4d111424230c78c2aac64feb4c89f0d', 'third_party/blink/renderer/bindings/core/v8/v8_script_runner.cc': 'd0e071bc0d4a0bb5b340e0654ef14ff2e82c8c4519b0a3752250c19f82c36bfe'}
@@ -579,7 +583,11 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1957_SAT_FAST_PATH_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT).split() != [REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT, REVIEWED_1957_SAT_FAST_PATH_PARENT]
+            or set(git(ROOT,'diff','--name-only',REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT,head).splitlines()) != {
+                'ci/experiments/raws-1538-ubo-apk/build.py',
+                'ci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_collection_single_lookup.py'}
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1957_SAT_FAST_PATH_PARENT).split() != [REVIEWED_1957_SAT_FAST_PATH_PARENT, REVIEWED_1956_MANUAL_FRAME_QA_PARENT]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1956_MANUAL_FRAME_QA_PARENT).split() != [REVIEWED_1956_MANUAL_FRAME_QA_PARENT, REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE).split() != [REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE, REVIEWED_1954_RUNTIME_SOURCE]
@@ -680,7 +688,7 @@ def gate():
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~42') != REVIEWED_COMBINED_RETRY
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~43') != REVIEWED_SIGNED_1752
             or git(ROOT,'rev-parse',REVIEWED_1858_SOURCE+'~214') != BASE):
-        raise ValueError('Expected exact optional omnibox DEX-only parent and #1954 runtime lineage; exact fresh ART required')
+        raise ValueError('Expected exact native-only #1958 V8 single-lookup successor and unchanged reviewed lineage')
     if fingerprint() != ro.FINGERPRINT or ro.full.fresh():
         raise ValueError('Unexpected baseline fingerprint or fresh seed')
     if ro.active_feature().identity != RECIPE:
@@ -806,6 +814,11 @@ def save_completed():
             receipt.get('ubo_private_track_event_native_markers_verified') is not True or
             receipt.get('v8_collection_deserialization_stage_sha256') != V8_COLLECTION_DESERIALIZATION_STAGE_SHA256 or
             receipt.get('v8_collection_deserialization_source_sha256') != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 or
+            receipt.get('v8_collection_single_lookup_exact_parent') != REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT or
+            receipt.get('v8_collection_single_lookup_stage_sha256') != V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256 or
+            receipt.get('v8_collection_single_lookup_source_pre_sha256') != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 or
+            receipt.get('v8_collection_single_lookup_source_sha256') != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256 or
+            receipt.get('v8_collection_single_lookup_runtime_verified') is not False or
             receipt.get('ubo_early_startup_numeric_stage_sha256') != UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 or
             receipt.get('ubo_early_startup_numeric_source_sha256') != UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 or
             receipt.get('ubo_early_startup_numeric_scope') != UBO_EARLY_STARTUP_NUMERIC_SCOPE or
@@ -1700,6 +1713,10 @@ def compile_apk():
                              V8_COLLECTION_DESERIALIZATION_STAGE_SHA256)
     if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256:
         raise ValueError('Unexpected V8 collection source postimage')
+    apply_no_pause_candidate(src, 'stage_v8_collection_single_lookup.py',
+                             V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256)
+    if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256:
+        raise ValueError('Unexpected V8 collection single-lookup source postimage')
     # The preceding fence stage has already checked the exact signed CRX graph.
     # Keep that immutable package and registry; stage only three verified .cc.
     if file_sha(resolved_crx) != REVIEWED_UBO_1782_CRX_SHA256:
@@ -1968,6 +1985,8 @@ def compile_apk():
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
     art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
+    if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256:
+        raise ValueError('Final V8 collection single-lookup source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
     shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
@@ -2048,6 +2067,11 @@ def compile_apk():
         'ubo_private_track_event_native_markers_verified':True,
         'v8_collection_deserialization_stage_sha256':V8_COLLECTION_DESERIALIZATION_STAGE_SHA256,
         'v8_collection_deserialization_source_sha256':V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256,
+        'v8_collection_single_lookup_exact_parent':REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT,
+        'v8_collection_single_lookup_stage_sha256':V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256,
+        'v8_collection_single_lookup_source_pre_sha256':V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256,
+        'v8_collection_single_lookup_source_sha256':V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256,
+        'v8_collection_single_lookup_runtime_verified':False,
         'ubo_early_startup_numeric_stage_sha256':UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256,
         'ubo_early_startup_numeric_source_sha256':UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256,
         'ubo_early_startup_numeric_scope':UBO_EARLY_STARTUP_NUMERIC_SCOPE,
