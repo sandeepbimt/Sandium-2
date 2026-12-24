@@ -26,6 +26,8 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1956_MANUAL_FRAME_QA_PARENT = 'a82e9a6b9b2a912557e9b221db154d8bc7d32a89'
+MANUAL_BEGIN_FRAME_QA_STAGE_SHA256 = '98b24c333bb014f2710f97a3803547288cc06dc75608dcf8cdb3236a02c5c885'
 REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE = '40cb4f996f79c0d050e1de29aa59a4ce55293aaa'
 REVIEWED_1954_RUNTIME_SOURCE = '4b18c61aa2a36d570b4d7c6c1e210045123b5384'
 OMNIBOX_OPTIONAL_FALLBACK_STAGE_SHA256 = '85c54c2c75f64cbcea3d52239120a2709003975954c06b8ac966935029c4c86f'
@@ -568,9 +570,12 @@ def gate():
     if any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING'))
            for k in os.environ):
         raise ValueError('Experiment must not receive RawS signing credentials')
+    if not single_stage():
+        raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1956_MANUAL_FRAME_QA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1956_MANUAL_FRAME_QA_PARENT).split() != [REVIEWED_1956_MANUAL_FRAME_QA_PARENT, REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE).split() != [REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE, REVIEWED_1954_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1954_RUNTIME_SOURCE).split() != [REVIEWED_1954_RUNTIME_SOURCE, REVIEWED_1953_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1953_RUNTIME_SOURCE).split() != [REVIEWED_1953_RUNTIME_SOURCE, REVIEWED_1952_RUNTIME_SOURCE]
@@ -756,6 +761,11 @@ def save_completed():
             receipt.get('public_arm64_orderfile_inputs_not_packaged') is not True or
             receipt.get('pinned_ubo_code_cache_first_load_rolled_back') is not True or
             receipt.get('speed_omnibox_stage_sha256') != SPEED_OMNIBOX_STAGE_SHA256 or
+            receipt.get('manual_begin_frame_qa_stage_sha256') != MANUAL_BEGIN_FRAME_QA_STAGE_SHA256 or
+            receipt.get('manual_begin_frame_qa_default_enabled') is not False or
+            receipt.get('manual_begin_frame_qa_native_marker_verified') is not True or
+            receipt.get('manual_begin_frame_qa_runtime_verified') is not False or
+            receipt.get('manual_begin_frame_qa_exact_parent') != REVIEWED_1956_MANUAL_FRAME_QA_PARENT or
             receipt.get('optional_omnibox_fallback_stage_sha256') != OMNIBOX_OPTIONAL_FALLBACK_STAGE_SHA256 or
             receipt.get('optional_omnibox_fallback_source_sha256') != OMNIBOX_OPTIONAL_FALLBACK_SOURCE_SHA256 or
             receipt.get('speed_omnibox_diagnostic_code_sha256') != SPEED_OMNIBOX_DIAGNOSTIC_CODE_SHA256 or
@@ -1500,6 +1510,9 @@ def compile_apk():
     # QA-only runtime A/B; leave the Chromium feature disabled by default.
     apply_no_pause_candidate(src, 'stage_android_gpu_invitation_ab.py',
                              'ffb71cc07a3ad1d204d464d6d5071741752c582eff8be252ffe027dbbad9c98d')
+    # QA-only ManualBeginFrame exposure: upstream default remains disabled.
+    apply_no_pause_candidate(src, 'stage_android_manual_begin_frame_ab.py',
+                             MANUAL_BEGIN_FRAME_QA_STAGE_SHA256)
     # Only the exact local benchmark URL activates this one-draw A/B.
     waitskip = KIT/'next_no_pause'/'waitskip.java.in'
     if waitskip.is_symlink() or file_sha(waitskip) != '46bc2f4e38d9b36ff005fadb4a234fe9ce455396eb63fb3e0e877cc50ff8f0b4':
@@ -1889,7 +1902,8 @@ def compile_apk():
                        b'SandiumSATScopedPrepaintCandidate',
                        b'SandiumSATScopedPrepaintPlanned',
                        b'SandiumSATScopedPrepaintCommitted',
-                       b'SandiumSATScopedPrepaintRollback'}
+                       b'SandiumSATScopedPrepaintRollback',
+                       b'sandium-qa-manual-begin-frame'}
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -1979,6 +1993,11 @@ def compile_apk():
         'optional_omnibox_fallback_stage_sha256':OMNIBOX_OPTIONAL_FALLBACK_STAGE_SHA256,
         'optional_omnibox_fallback_source_sha256':OMNIBOX_OPTIONAL_FALLBACK_SOURCE_SHA256,
         'optional_omnibox_fallback_runtime_speed_verified':False,
+        'manual_begin_frame_qa_stage_sha256':MANUAL_BEGIN_FRAME_QA_STAGE_SHA256,
+        'manual_begin_frame_qa_default_enabled':False,
+        'manual_begin_frame_qa_native_marker_verified':True,
+        'manual_begin_frame_qa_runtime_verified':False,
+        'manual_begin_frame_qa_exact_parent':REVIEWED_1956_MANUAL_FRAME_QA_PARENT,
         'speed_omnibox_diagnostic_code_sha256':SPEED_OMNIBOX_DIAGNOSTIC_CODE_SHA256,
         'speed_omnibox_diagnostic_receipt_sha256':SPEED_OMNIBOX_DIAGNOSTIC_RECEIPT_SHA256,
         'speed_omnibox_diagnostic_full_dex_sha256':SPEED_OMNIBOX_DIAGNOSTIC_FULL_DEX_SHA256,
