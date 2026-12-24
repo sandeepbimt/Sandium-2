@@ -26,6 +26,7 @@ BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
+REVIEWED_1957_SAT_FAST_PATH_PARENT = '5c9275515c6907b3c5296906bbcb78d2d2424e3c'
 REVIEWED_1956_MANUAL_FRAME_QA_PARENT = 'a82e9a6b9b2a912557e9b221db154d8bc7d32a89'
 MANUAL_BEGIN_FRAME_QA_STAGE_SHA256 = '98b24c333bb014f2710f97a3803547288cc06dc75608dcf8cdb3236a02c5c885'
 REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE = '40cb4f996f79c0d050e1de29aa59a4ce55293aaa'
@@ -110,6 +111,10 @@ REVIEWED_1908_SOURCE = 'c850598ee8eaacce34cdb26e027b7e45bc0d62c2'
 SAT_LEGACY_HYDRATION_STAGE_SHA256 = '8b96f3b2a2b0b843c28e413253707aa233aa4cb9c464a5db1700421c8b79e3a6'
 SAT_SCOPED_SCHEMA_STAGE_SHA256 = '9b4f653f34643507b68ca45577888f553a78a79e549e7392063febae0ce79745'
 SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256 = '26e94afe82356352f5c7c69f0361428953c2a325a8b2c83d4e8c175af7a3774c'
+SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256 = '716463220bb6eb2f63cd20891060600d090288923dcbe8f147c6bdf933edb128'
+SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256 = 'b2b0ea8485495c6a1e1e3274ec06c64e809db4be9fdc6b27642175731331aab2'
+SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256 = '66ae06a55c731c20c46d4e6b193e4083a412170c235bcffe4b9ed38cb0100e84'
+SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256 = '15aadf7b5e5981adfa60c0e397461bfc65d6839822d0cab9fc78382812624bfd'
 GUARDED_TAB_PRECONNECT_STAGE_SHA256 = '6f8d3639d23a41d81834492f7c871169fe6c0a0259810c2445fde6733f0169c2'
 REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
 SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
@@ -574,7 +579,8 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1956_MANUAL_FRAME_QA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1957_SAT_FAST_PATH_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1957_SAT_FAST_PATH_PARENT).split() != [REVIEWED_1957_SAT_FAST_PATH_PARENT, REVIEWED_1956_MANUAL_FRAME_QA_PARENT]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1956_MANUAL_FRAME_QA_PARENT).split() != [REVIEWED_1956_MANUAL_FRAME_QA_PARENT, REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE).split() != [REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE, REVIEWED_1954_RUNTIME_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1954_RUNTIME_SOURCE).split() != [REVIEWED_1954_RUNTIME_SOURCE, REVIEWED_1953_RUNTIME_SOURCE]
@@ -754,6 +760,12 @@ def save_completed():
             receipt.get('ubo_startup_single_navigation_gate_native_markers_verified') is not True or
             receipt.get('sat_scoped_prepaint_retry_stage_sha256') != SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256 or
             receipt.get('sat_scoped_prepaint_retry_native_markers_verified') is not True or
+            receipt.get('sat_fast_path_exact_parent') != REVIEWED_1957_SAT_FAST_PATH_PARENT or
+            receipt.get('sat_negative_head_guard_stage_sha256') != SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256 or
+            receipt.get('sat_unused_editorial_path_guard_stage_sha256') != SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256 or
+            receipt.get('sat_negative_head_guard_function_post_sha256') != SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256 or
+            receipt.get('sat_unused_editorial_path_guard_function_post_sha256') != SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256 or
+            receipt.get('sat_fast_path_runtime_verified') is not False or
             receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
             receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
             receipt.get('public_arm64_orderfile_cipd_token') != PUBLIC_ARM64_ORDERFILE_CIPD_TOKEN or
@@ -1641,6 +1653,10 @@ def compile_apk():
                              SAT_SCOPED_SCHEMA_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_sat_scoped_schema_prepaint_retry_r1.py',
                              SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_negative_head_guard.py',
+                             SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256)
+    apply_no_pause_candidate(src, 'stage_sat_unused_editorial_path_guard.py',
+                             SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
                              GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
     apply_no_pause_candidate(src, 'stage_ubo_defer_unlimited_dict_accounting.py',
@@ -1971,6 +1987,12 @@ def compile_apk():
         'sat_scoped_article_schema':True,
         'sat_scoped_prepaint_retry_stage_sha256':SAT_SCOPED_PREPAINT_RETRY_STAGE_SHA256,
         'sat_scoped_prepaint_retry_native_markers_verified':True,
+        'sat_fast_path_exact_parent':REVIEWED_1957_SAT_FAST_PATH_PARENT,
+        'sat_negative_head_guard_stage_sha256':SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256,
+        'sat_unused_editorial_path_guard_stage_sha256':SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256,
+        'sat_negative_head_guard_function_post_sha256':SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256,
+        'sat_unused_editorial_path_guard_function_post_sha256':SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256,
+        'sat_fast_path_runtime_verified':False,
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
