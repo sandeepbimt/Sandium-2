@@ -21,7 +21,12 @@ import tempfile
 
 import stage_v8_upstream_onebyte_map_key as source
 
-PARENT = "feb468bf555ec96b6000bab043d83cfdb04e07ef"
+PARENT = "73c42215a3f59c4b68a610770d6484191aac35b5"
+FAILED_C69_PARENT = "feb468bf555ec96b6000bab043d83cfdb04e07ef"
+FAILED_C70_PREFLIGHT_LOG_SHA256 = "409c8efc3c4e62ca6945157d0258357cf544393acbf20aa339dcb2f0e94e2d89"
+FAILED_C70_HOST_COMMAND_LOG_SHA256 = "7a8fe6f80792b0540fc99d0d1fee8dd77a75335a622335f0f41e9e0b1c29bb6e"
+FAILED_C70_PREFLIGHT_RECEIPT_SHA256 = "fe4d000dc847de48283007c6ed90a572d07737327ecdd88665200a39eedc3616"
+FAILED_C70_FULL_BUILD_LOG_SHA256 = "7c9bca022779896fd00e917ffb6e89b39cb4f56b2449eb52515ce30cdba7c5d6"
 SAFE_SOURCE_PARENT = "8c873ca12bba57cf88d1f6bb7661863f8ca579aa"
 FAILED_C69_PREFLIGHT_LOG_SHA256 = "6ac2b123a9e12562f6eb095ce86f65077e1cb85de2d50d26fcf59bfdbc22e90c"
 FAILED_C69_COMMAND_LOG_SHA256 = "328da5f8b21d0a01d1fed9d275e82022fabbdc455263800accf967b2e446714e"
@@ -35,7 +40,10 @@ FAILED_C69_LLVM_TOOLS = {
 }
 MODULE_DUMMY_CACHE = "/not_exist_dummy_dir"
 MODULE_NAME = "//build/modules:system"
-PRIVATE_MODULE_NAME = "//v8:v8_base_without_compiler_Private"
+PRIVATE_MODULE_NAMES = {
+    "runtime_arm64": "//v8:v8_base_without_compiler_Private",
+    "snapshot_x64": "//v8:v8_base_without_compiler(//build/toolchain/linux:clang_x64_v8_arm64)_Private",
+}
 MODULE_POLICY_SCOPE = "exact_explicit_unified_system_pcm_no_implicit_modules_no_cache_writes"
 STAGE_SHA = "a31242424a9909153db056c797085cf1690e1a716c142ffec9ca1de63fe763fe"
 DEPOT_REV = "fed8b43f48c4f4c2ac0c34aafbf0ec07a4e600cb"
@@ -218,14 +226,16 @@ def module_contract(argv):
         "-fmodule","-fno-module","-fimplicit-module","-fno-implicit-module",
         "-fprebuilt-module"))]
     if not related:
-        return {"enabled":False}
+        raise ValueError("Exact C70 serializer targets require explicit system modules")
     if argv.count("-o")!=1:raise ValueError("Missing exact module consumer output")
     target=argv[argv.index("-o")+1]
     if target==TARGETS["runtime_arm64"][0]:
         prefix=""; os_name="android"; cpu="arm64"
+        private_module_name=PRIVATE_MODULE_NAMES["runtime_arm64"]
         sysroot="../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
     elif target==TARGETS["snapshot_x64"][0]:
         prefix="clang_x64_v8_arm64/"; os_name="linux"; cpu="x64"
+        private_module_name=PRIVATE_MODULE_NAMES["snapshot_x64"]
         sysroot="../../build/linux/debian_bullseye_amd64-sysroot"
     else:raise ValueError("Unreviewed module consumer target")
     modulemap=prefix+"gen/build/modules/module.modulemap"
@@ -238,7 +248,7 @@ def module_contract(argv):
         "-fmodules-disable-diagnostic-validation",
         "-fmodule-map-file="+modulemap,
         "-fmodule-file="+MODULE_NAME+"="+pcm,
-        "-fmodule-name="+PRIVATE_MODULE_NAME,
+        "-fmodule-name="+private_module_name,
     ]
     if sorted(related)!=sorted(expected) or any(argv.count(f)!=1 for f in expected):
         raise ValueError("Unreviewed explicit system module grammar")
@@ -254,7 +264,7 @@ def module_contract(argv):
         raise ValueError("Unexpected system module sysroot")
     return {"enabled":True,"target":target,"os":os_name,"cpu":cpu,
             "module_map":modulemap,"pcm":pcm,"module_name":MODULE_NAME,
-            "private_module_name":PRIVATE_MODULE_NAME,"sysroot":sysroot,
+            "private_module_name":private_module_name,"sysroot":sysroot,
             "dummy_cache":MODULE_DUMMY_CACHE,"flags":expected}
 
 def dummy_cache_absent():
@@ -510,6 +520,11 @@ def preflight(src,out,wrapper,result,checkout):
     logs.mkdir()
     report={"schema":"sandium-v8-native-map-key-graph-preflight-v3","status":"fail",
             "checkout":checkout,"parent":PARENT,"safe_source_parent":SAFE_SOURCE_PARENT,"stage_sha256":STAGE_SHA,
+            "failed_c69_parent":FAILED_C69_PARENT,
+            "failed_c70_preflight_log_sha256":FAILED_C70_PREFLIGHT_LOG_SHA256,
+            "failed_c70_host_command_log_sha256":FAILED_C70_HOST_COMMAND_LOG_SHA256,
+            "failed_c70_preflight_receipt_sha256":FAILED_C70_PREFLIGHT_RECEIPT_SHA256,
+            "failed_c70_full_build_log_sha256":FAILED_C70_FULL_BUILD_LOG_SHA256,
             "failed_c69_preflight_log_sha256":FAILED_C69_PREFLIGHT_LOG_SHA256,
             "failed_c69_command_log_sha256":FAILED_C69_COMMAND_LOG_SHA256,
             "failed_c69_preflight_receipt_sha256":FAILED_C69_PREFLIGHT_RECEIPT_SHA256,
@@ -524,8 +539,8 @@ def preflight(src,out,wrapper,result,checkout):
             phase=label+" exact generated edge"
             argv,digest=command_for(native,out,src,target,logs/(label+"-command.txt"))
             contract=module_contract(argv)
-            if label=="runtime_arm64" and not contract["enabled"]:
-                raise ValueError("Actual C69 runtime system module contract absent")
+            if not contract["enabled"]:
+                raise ValueError("Exact C70 system module contract absent")
             graph=module_graph(native,src,out,contract,logs,label)
             lto_flags=[x for x in argv if x in ("-flto","-flto=thin","-flto=full","-fno-lto")]
             kind="llvm-bitcode" if lto_flags and lto_flags[-1]!="-fno-lto" else "elf64"
@@ -551,6 +566,11 @@ def require_preflight(path,checkout,out=None):
       or report.get("status")!="pass" or report.get("checkout")!=checkout
       or report.get("parent")!=PARENT or report.get("safe_source_parent")!=SAFE_SOURCE_PARENT
       or report.get("stage_sha256")!=STAGE_SHA
+      or report.get("failed_c69_parent")!=FAILED_C69_PARENT
+      or report.get("failed_c70_preflight_log_sha256")!=FAILED_C70_PREFLIGHT_LOG_SHA256
+      or report.get("failed_c70_host_command_log_sha256")!=FAILED_C70_HOST_COMMAND_LOG_SHA256
+      or report.get("failed_c70_preflight_receipt_sha256")!=FAILED_C70_PREFLIGHT_RECEIPT_SHA256
+      or report.get("failed_c70_full_build_log_sha256")!=FAILED_C70_FULL_BUILD_LOG_SHA256
       or report.get("failed_c69_preflight_log_sha256")!=FAILED_C69_PREFLIGHT_LOG_SHA256
       or report.get("failed_c69_command_log_sha256")!=FAILED_C69_COMMAND_LOG_SHA256
       or report.get("failed_c69_preflight_receipt_sha256")!=FAILED_C69_PREFLIGHT_RECEIPT_SHA256
@@ -588,8 +608,8 @@ def require_preflight(path,checkout,out=None):
               or not all(re.fullmatch(r"[0-9a-f]{64}",graph.get(k,"")) for k in (
                          "modulemap_command_sha256","pcm_command_sha256"))):
                 raise ValueError("Wrong preflight explicit system module graph")
-        elif label=="runtime_arm64" or contract!={"enabled":False} or graph!={"enabled":False}:
-            raise ValueError("Wrong non-module host proof")
+        else:
+            raise ValueError("Exact C70 target lacks explicit system module proof")
     return report
 
 def inspect_object(obj,variant_expected,llvm,out,logbase):
@@ -676,6 +696,11 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
     llvm=src/"third_party/llvm-build/Release+Asserts/bin"
     report={"schema":"sandium-v8-native-map-key-frame-probe-v3","status":"fail",
             "checkout":checkout,"parent":PARENT,"safe_source_parent":SAFE_SOURCE_PARENT,"upstream":source.UPSTREAM,
+            "failed_c69_parent":FAILED_C69_PARENT,
+            "failed_c70_preflight_log_sha256":FAILED_C70_PREFLIGHT_LOG_SHA256,
+            "failed_c70_host_command_log_sha256":FAILED_C70_HOST_COMMAND_LOG_SHA256,
+            "failed_c70_preflight_receipt_sha256":FAILED_C70_PREFLIGHT_RECEIPT_SHA256,
+            "failed_c70_full_build_log_sha256":FAILED_C70_FULL_BUILD_LOG_SHA256,
             "failed_c69_preflight_log_sha256":FAILED_C69_PREFLIGHT_LOG_SHA256,
             "failed_c69_command_log_sha256":FAILED_C69_COMMAND_LOG_SHA256,
             "failed_c69_preflight_receipt_sha256":FAILED_C69_PREFLIGHT_RECEIPT_SHA256,
@@ -843,6 +868,11 @@ def validate_receipt(report,checkout,apk_sha,preflight_path):
     if (report.get("schema")!="sandium-v8-native-map-key-frame-probe-v3"
       or report.get("status")!="pass" or report.get("checkout")!=checkout
       or report.get("parent")!=PARENT or report.get("safe_source_parent")!=SAFE_SOURCE_PARENT
+      or report.get("failed_c69_parent")!=FAILED_C69_PARENT
+      or report.get("failed_c70_preflight_log_sha256")!=FAILED_C70_PREFLIGHT_LOG_SHA256
+      or report.get("failed_c70_host_command_log_sha256")!=FAILED_C70_HOST_COMMAND_LOG_SHA256
+      or report.get("failed_c70_preflight_receipt_sha256")!=FAILED_C70_PREFLIGHT_RECEIPT_SHA256
+      or report.get("failed_c70_full_build_log_sha256")!=FAILED_C70_FULL_BUILD_LOG_SHA256
       or report.get("failed_c69_preflight_log_sha256")!=FAILED_C69_PREFLIGHT_LOG_SHA256
       or report.get("failed_c69_command_log_sha256")!=FAILED_C69_COMMAND_LOG_SHA256
       or report.get("failed_c69_preflight_receipt_sha256")!=FAILED_C69_PREFLIGHT_RECEIPT_SHA256
@@ -888,8 +918,8 @@ def validate_receipt(report,checkout,apk_sha,preflight_path):
                     or x.get("module_map_sha256")!=before["module_map_sha256"]
                     or x.get("pcm_sha256")!=before["pcm_sha256"] for x in after)):
                 raise ValueError("Wrong immutable system PCM/map evidence")
-        elif before!={"enabled":False} or any(x!={"enabled":False} for x in after):
-            raise ValueError("Unexpected module snapshot in module-free variant")
+        else:
+            raise ValueError("Exact C70 target lacks immutable system module evidence")
         a,b=v["baseline"],v["candidate"]
         if a["architecture"]!=machine or b["architecture"]!=machine:
             raise ValueError("Wrong machine witness")
