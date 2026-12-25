@@ -69,11 +69,17 @@ REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_APK_SHA256 = '3ff24c52ef9cb0f0fd8f7fef3
 REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_PROOF_SHA256 = '29eefdd783aabcd94d8ebc0ab826d0680f58ab5c35239c75997885d5549640a7'
 V8_UPSTREAM_MAP_KEY_COMMIT = 'c2404127c152a3854a823fd0ab91ca1e1e3605b3'
 V8_UPSTREAM_MAP_KEY_STAGE_SHA256 = 'a31242424a9909153db056c797085cf1690e1a716c142ffec9ca1de63fe763fe'
-V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256 = '721fbc8154c3ced345ecf44cb45e7b5fd98d8b43fd46854d95d0a28270fc3f58'
+V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256 = '2752e127289828dfb98b81973d421ae6e1a92c1ace53aaee0d20a120b3f4b0df'
 V8_UPSTREAM_MAP_KEY_SOURCE_PRE_SHA256 = {'v8/src/objects/value-serializer.cc': 'ff0ce50c1bb9b2271115d9198e4475a9d373eb971ba5eb4504ad95ba6c38c10e', 'v8/src/objects/value-serializer.h': 'ba5094e679677962f299096896f53ec5dd403e6a51943e103297c3e71ddb0673'}
 V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256 = {'v8/src/objects/value-serializer.cc': 'd5b314d0d524cbba4d68cbce198ef62eea8fd926511f462a3fb592caa904b82b', 'v8/src/objects/value-serializer.h': '840667ded0409b1534826cd8c53ad764d98db8550051d4cc59dbcdd313b4d0ea'}
 V8_UPSTREAM_MAP_KEY_SCOPE = 'short_modern_latin1_map_key_internalize_before_value_no_new_policy'
-V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SCOPE = 'exact_generated_graph_preflight_immutable_apk_machine_frame_comparison_lto_surrogate_labeled'
+V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SCOPE = 'exact_generated_graph_preflight_immutable_system_pcm_apk_machine_frame_comparison_lto_surrogate_labeled'
+REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT = 'feb468bf555ec96b6000bab043d83cfdb04e07ef'
+FAILED_1969_V8_PREFLIGHT_LOG_SHA256 = '6ac2b123a9e12562f6eb095ce86f65077e1cb85de2d50d26fcf59bfdbc22e90c'
+FAILED_1969_V8_COMMAND_LOG_SHA256 = '328da5f8b21d0a01d1fed9d275e82022fabbdc455263800accf967b2e446714e'
+FAILED_1969_V8_PREFLIGHT_RECEIPT_SHA256 = '01f07a7b52145b57d5962315c1362943e6aa933fbdb9745564dfff96b48df941'
+FAILED_1969_V8_FULL_BUILD_LOG_SHA256 = '1e7e06b56882fd0b8e9ce9aea1c4753ce6972b2ae1303eb6718fc9f8861fec3a'
+V8_UPSTREAM_MAP_KEY_MODULE_POLICY_SCOPE = 'exact_explicit_unified_system_pcm_no_implicit_modules_no_cache_writes'
 # Source-only diagnostic: timing attribution, not a verified performance improvement.
 UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
 UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 = {'extensions/renderer/shared_l10n_map.cc': 'ae27aed5e48f831f6a981f0213e4dfd878ef92a849c37306da95a159c409470c', 'extensions/browser/renderer_startup_helper.cc': '1af99f2c421afe2888442f21be72add2b4d111424230c78c2aac64feb4c89f0d', 'third_party/blink/renderer/bindings/core/v8/v8_script_runner.cc': 'd0e071bc0d4a0bb5b340e0654ef14ff2e82c8c4519b0a3752250c19f82c36bfe'}
@@ -612,11 +618,19 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT).split() != [REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT, REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT]
+            or git(ROOT,'rev-parse',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT+'^{tree}') != '294d6d56fc7a73e5b632b3778fe75bbc04c9fde9'
+            or git(ROOT,'rev-parse',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != 'a78ec8a5e2dc27374f446336d8ef8b9fa79c095e'
+            or git(ROOT,'rev-parse',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py') != 'f90b39a1ec9b302579030587dac7b94378c48156'
+            or git(ROOT,'rev-parse',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py') != '2965847f201e8a88eb1beabd391763011a0c22e6'
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT,head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py'}
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT).split() != [REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT, REVIEWED_1967_READY_ROLLBACK_PARENT]
             or git(ROOT,'rev-parse',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT+'^{tree}') != '8c3b7c088971c230b517ef83e9aaa5d48245b6d4'
             or git(ROOT,'rev-parse',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != 'f28311d51715a6cfae8f88a777fc74ecf72eab29'
-            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT,REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py'}
@@ -961,6 +975,13 @@ def save_completed():
             receipt.get('v8_upstream_map_key_native_machine_frame_gate_verified') is not True or
             receipt.get('v8_upstream_map_key_native_graph_preflight_verified') is not True or
             receipt.get('v8_upstream_map_key_production_apk_unchanged') is not True or
+            receipt.get('v8_upstream_map_key_failed_preflight_parent') != REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT or
+            receipt.get('v8_upstream_map_key_failed_preflight_log_sha256') != FAILED_1969_V8_PREFLIGHT_LOG_SHA256 or
+            receipt.get('v8_upstream_map_key_failed_command_log_sha256') != FAILED_1969_V8_COMMAND_LOG_SHA256 or
+            receipt.get('v8_upstream_map_key_failed_preflight_receipt_sha256') != FAILED_1969_V8_PREFLIGHT_RECEIPT_SHA256 or
+            receipt.get('v8_upstream_map_key_failed_full_build_log_sha256') != FAILED_1969_V8_FULL_BUILD_LOG_SHA256 or
+            receipt.get('v8_upstream_map_key_module_policy_scope') != V8_UPSTREAM_MAP_KEY_MODULE_POLICY_SCOPE or
+            receipt.get('v8_upstream_map_key_system_modules_unchanged') is not True or
             receipt.get('v8_upstream_map_key_final_link_frame_equality_verified') is not False or
             receipt.get('v8_upstream_map_key_runtime_verified') is not False or
             receipt.get('ubo_early_startup_numeric_stage_sha256') != UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 or
@@ -2362,6 +2383,13 @@ def compile_apk():
         'v8_upstream_map_key_native_graph_preflight_sha256':native_graph_preflight_sha256,
         'v8_upstream_map_key_native_graph_preflight_verified':True,
         'v8_upstream_map_key_production_apk_unchanged':True,
+        'v8_upstream_map_key_failed_preflight_parent':REVIEWED_1969_FAILED_V8_PREFLIGHT_PARENT,
+        'v8_upstream_map_key_failed_preflight_log_sha256':FAILED_1969_V8_PREFLIGHT_LOG_SHA256,
+        'v8_upstream_map_key_failed_command_log_sha256':FAILED_1969_V8_COMMAND_LOG_SHA256,
+        'v8_upstream_map_key_failed_preflight_receipt_sha256':FAILED_1969_V8_PREFLIGHT_RECEIPT_SHA256,
+        'v8_upstream_map_key_failed_full_build_log_sha256':FAILED_1969_V8_FULL_BUILD_LOG_SHA256,
+        'v8_upstream_map_key_module_policy_scope':V8_UPSTREAM_MAP_KEY_MODULE_POLICY_SCOPE,
+        'v8_upstream_map_key_system_modules_unchanged':True,
         'v8_upstream_map_key_final_link_frame_equality_verified':False,
         'v8_upstream_map_key_runtime_verified':False,
         'ubo_early_startup_numeric_stage_sha256':UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256,

@@ -21,7 +21,22 @@ import tempfile
 
 import stage_v8_upstream_onebyte_map_key as source
 
-PARENT = "8c873ca12bba57cf88d1f6bb7661863f8ca579aa"
+PARENT = "feb468bf555ec96b6000bab043d83cfdb04e07ef"
+SAFE_SOURCE_PARENT = "8c873ca12bba57cf88d1f6bb7661863f8ca579aa"
+FAILED_C69_PREFLIGHT_LOG_SHA256 = "6ac2b123a9e12562f6eb095ce86f65077e1cb85de2d50d26fcf59bfdbc22e90c"
+FAILED_C69_COMMAND_LOG_SHA256 = "328da5f8b21d0a01d1fed9d275e82022fabbdc455263800accf967b2e446714e"
+FAILED_C69_PREFLIGHT_RECEIPT_SHA256 = "01f07a7b52145b57d5962315c1362943e6aa933fbdb9745564dfff96b48df941"
+FAILED_C69_NATIVE_NINJA_SHA = "09f0e5a8a2cf762b24b4d3ed464ffb2529e650d2efc36bab31da36aa93791efc"
+FAILED_C69_LLVM_TOOLS = {
+    "clang++":"39b2e8892e0dccc9618a2d5fc21d912a86917111078fb30cd024098896f670d8",
+    "llvm-nm":"f57d7e2071b0b9eb3b4725a49a82e0692fc266839c4ded01d6421151126be75c",
+    "llvm-objdump":"64902d08cd9babd692aee5c1033895089fd79aef71032a346010d37f200e336d",
+    "llvm-readobj":"7c79feda58da4c4e17f2659c920db38f193591c13d289bcf692dfde1797c8424",
+}
+MODULE_DUMMY_CACHE = "/not_exist_dummy_dir"
+MODULE_NAME = "//build/modules:system"
+PRIVATE_MODULE_NAME = "//v8:v8_base_without_compiler_Private"
+MODULE_POLICY_SCOPE = "exact_explicit_unified_system_pcm_no_implicit_modules_no_cache_writes"
 STAGE_SHA = "a31242424a9909153db056c797085cf1690e1a716c142ffec9ca1de63fe763fe"
 DEPOT_REV = "fed8b43f48c4f4c2ac0c34aafbf0ec07a4e600cb"
 DEPOT_NINJA_SH_SHA = "a94fb711f465c2bea82eaaa0b17167e2cd4e3ee1bd3465f623286df7eeca9de0"
@@ -193,14 +208,69 @@ EXTRA_OUTPUT_OR_CACHE_FLAGS = (
     "-fsave-optimization-record","-ftime-trace","-save-temps","-save-stats",
     "-stats-file","-fstack-usage","-fcallgraph-info","-gsplit-dwarf-output",
     "-split-dwarf-file","-fprofile-generate","-fprofile-instr-generate",
+    "-emit-module","-emit-module-interface","-emit-pch",
 )
+
+def module_contract(argv):
+    # C69 intentionally carries one read-only unified system PCM. Admit only
+    # this exact M158 GN grammar, not arbitrary modules/maps/implicit caches.
+    related=[f for f in argv if f.startswith((
+        "-fmodule","-fno-module","-fimplicit-module","-fno-implicit-module",
+        "-fprebuilt-module"))]
+    if not related:
+        return {"enabled":False}
+    if argv.count("-o")!=1:raise ValueError("Missing exact module consumer output")
+    target=argv[argv.index("-o")+1]
+    if target==TARGETS["runtime_arm64"][0]:
+        prefix=""; os_name="android"; cpu="arm64"
+        sysroot="../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+    elif target==TARGETS["snapshot_x64"][0]:
+        prefix="clang_x64_v8_arm64/"; os_name="linux"; cpu="x64"
+        sysroot="../../build/linux/debian_bullseye_amd64-sysroot"
+    else:raise ValueError("Unreviewed module consumer target")
+    modulemap=prefix+"gen/build/modules/module.modulemap"
+    pcm=prefix+"obj/build/modules/system/module.pcm"
+    expected=[
+        "-fmodule-file-home-is-cwd",
+        "-fmodules-cache-path="+MODULE_DUMMY_CACHE,
+        "-fmodules","-fno-implicit-module-maps","-fno-implicit-modules",
+        "-fmodules-local-submodule-visibility",
+        "-fmodules-disable-diagnostic-validation",
+        "-fmodule-map-file="+modulemap,
+        "-fmodule-file="+MODULE_NAME+"="+pcm,
+        "-fmodule-name="+PRIVATE_MODULE_NAME,
+    ]
+    if sorted(related)!=sorted(expected) or any(argv.count(f)!=1 for f in expected):
+        raise ValueError("Unreviewed explicit system module grammar")
+    for f in expected[:2]+expected[5:7]:
+        i=argv.index(f)
+        if i==0 or argv[i-1]!="-Xclang":
+            raise ValueError("Wrong cc1 module flag routing")
+    if not (argv.index("-fmodules")<argv.index("-fno-implicit-module-maps")
+            and argv.index("-fmodules")<argv.index("-fno-implicit-modules")):
+        raise ValueError("Implicit system module/cache protection order")
+    sysroot_flags=[f for f in argv if f=="--sysroot" or f.startswith("--sysroot=")]
+    if sysroot_flags!=["--sysroot="+sysroot]:
+        raise ValueError("Unexpected system module sysroot")
+    return {"enabled":True,"target":target,"os":os_name,"cpu":cpu,
+            "module_map":modulemap,"pcm":pcm,"module_name":MODULE_NAME,
+            "private_module_name":PRIVATE_MODULE_NAME,"sysroot":sysroot,
+            "dummy_cache":MODULE_DUMMY_CACHE,"flags":expected}
+
+def dummy_cache_absent():
+    p=Path(MODULE_DUMMY_CACHE)
+    if p.exists() or p.is_symlink():
+        raise ValueError("Dummy system module cache path unexpectedly exists")
 
 def validate_output_flags(argv):
     if argv.count("-o")!=1 or argv.count("-MF")!=1 or argv.count("-c")!=1:
         raise ValueError("Unexpected generated CXX output arguments")
     if sum(argv.count(f) for f in ("-MD","-MMD"))!=1:
         raise ValueError("Unexpected generated dependency mode")
+    contract=module_contract(argv)
+    admitted=set(contract.get("flags",[]))
     for f in argv:
+        if f in admitted:continue
         if (f.startswith("-MJ") or (f.startswith("-MF") and f!="-MF")
             or (f.startswith("-o") and f!="-o")
             or any(f==p or f.startswith(p+"=") for p in EXTRA_OUTPUT_OR_CACHE_FLAGS)):
@@ -273,12 +343,162 @@ def native_tool_identity(src,wrapper,logs):
     for n in ("clang++","llvm-readobj","llvm-nm","llvm-objdump"):
         exact_file(llvm/n,within=src,allow_symlink=True)
         tools[n]=file_sha(llvm/n)
+    if file_sha(native)!=FAILED_C69_NATIVE_NINJA_SHA or tools!=FAILED_C69_LLVM_TOOLS:
+        raise ValueError("Native Ninja/LLVM tools differ from exact failed C69 identity")
     return native,{"depot_revision":rev,"depot_ninja_shell_sha256":DEPOT_NINJA_SH_SHA,
                    "depot_ninja_py_sha256":DEPOT_NINJA_PY_SHA,
                    "native_ninja_path":"third_party/ninja/ninja",
                    "native_ninja_cipd_version":NATIVE_NINJA_CIPD_VERSION,
                    "native_ninja_version":text.strip(),"native_ninja_sha256":file_sha(native),
                    "llvm_tools_sha256":tools}
+
+def graph_edge(ninja,out,src,target,log):
+    text,err=run([ninja,"-C",out,"-t","commands","-s",target],cwd=src,timeout=50,log=log)
+    lines=[l for l in text.splitlines() if l.strip() and not l.startswith("ninja: Entering directory")]
+    if err or len(lines)!=1:raise ValueError("Ambiguous system module graph edge: "+target)
+    argv=shlex.split(lines[0],posix=True)
+    if not argv or any(f in (";","&&","||","|",">","<") or f.startswith("@") for f in argv):
+        raise ValueError("Unreviewed system module graph command")
+    return argv,sha_bytes(lines[0].encode())
+
+def option_values(args,name):
+    values=[]
+    for i,f in enumerate(args):
+        if f==name:
+            if i+1>=len(args) or args[i+1].startswith("-"):
+                raise ValueError("Missing module graph option "+name)
+            values.append(args[i+1])
+        elif f.startswith(name+"="):
+            values.append(f.split("=",1)[1])
+    return values
+
+def expect_path(out,actual,expected):
+    if (out/actual).resolve() != expected.resolve():
+        raise ValueError("Unexpected system module graph path: "+actual)
+
+def module_graph(ninja,src,out,contract,logs,label):
+    if not contract["enabled"]:return {"enabled":False}
+    dummy_cache_absent()
+    map_path=out/contract["module_map"]; pcm_path=out/contract["pcm"]
+    map_path.resolve().relative_to(out); pcm_path.resolve().relative_to(out)
+    clang=(src/"third_party/llvm-build/Release+Asserts/bin/clang++").resolve(strict=True)
+    argv,mapsha=graph_edge(ninja,out,src,contract["module_map"],logs/(label+"-modulemap-edge.txt"))
+    script=(src/"build/modules/unified/generate_system_modulemap.py").resolve(strict=True)
+    if sum((out/x).resolve()==script for x in argv if not x.startswith("-"))!=1:
+        raise ValueError("System modulemap is not generated by reviewed source")
+    args=argv[:argv.index("--")] if "--" in argv else argv
+    opts={p:option_values(args,p) for p in ("--output","--module-name","--modulemap","--clang","--os","--cpu","--sysroot")}
+    if (len(opts["--output"])!=1 or opts["--module-name"]!=[MODULE_NAME] or len(opts["--modulemap"])!=2
+      or len(opts["--clang"])!=1 or opts["--os"]!=[contract["os"]]
+      or opts["--cpu"]!=[contract["cpu"]] or len(opts["--sysroot"])>1):
+        raise ValueError("Unreviewed system modulemap generator arguments")
+    expect_path(out,opts["--output"][0],map_path)
+    expect_path(out,opts["--clang"][0],clang)
+    maps={(out/x).resolve() for x in opts["--modulemap"]}
+    if maps!={ (src/"third_party/libc++/src/include/module.modulemap.in").resolve(),
+                (src/"third_party/llvm-build/Release+Asserts/lib/clang/24/include/module.modulemap").resolve()}:
+        raise ValueError("Unreviewed modulemap source inputs")
+    if opts["--sysroot"]:expect_path(out,opts["--sysroot"][0],out/contract["sysroot"])
+    elif "--" not in argv or "--sysroot="+contract["sysroot"] not in argv[argv.index("--")+1:]:
+        raise ValueError("System modulemap generator lacks exact sysroot")
+    argv,pcmsha=graph_edge(ninja,out,src,contract["pcm"],logs/(label+"-system-pcm-edge.txt"))
+    if (Path(out,argv[0]).resolve(strict=True)!=clang or argv.count("-o")!=1 or argv.count("-c")!=1
+      or argv.count("-fmodule-name="+MODULE_NAME)!=1 or argv.count("-emit-module")!=1
+      or argv[argv.index("-emit-module")-1]!="-Xclang"
+      or any(x=="-fmodule-file" or x.startswith("-fmodule-file=") for x in argv)):
+        raise ValueError("System PCM graph edge is not the reviewed standalone module")
+    expect_path(out,argv[argv.index("-c")+1],map_path)
+    expect_path(out,argv[argv.index("-o")+1],pcm_path)
+    return {"enabled":True,"modulemap_command_sha256":mapsha,"pcm_command_sha256":pcmsha,
+            "module_map":contract["module_map"],"pcm":contract["pcm"],"module_name":MODULE_NAME}
+
+def allowed_system_path(path,src,out,contract,map_path):
+    # Check both literal/resolved paths against specific system header roots.
+    # The module map itself is the one generated input outside those roots.
+    path=Path(path).resolve()
+    if not path.is_relative_to(src):return False
+    if path==map_path.resolve():return True
+    exact_wrappers={(src/"buildtools/third_party/libc++"/n).resolve()
+                    for n in ("__config_site","__assertion_handler")}
+    if path in exact_wrappers:return True
+    roots=(src/"third_party/libc++/src/include",src/"third_party/libc++abi/src/include",
+           src/"third_party/llvm-build/Release+Asserts/lib/clang/24/include",
+           (out/contract["sysroot"]).resolve()/"usr/include")
+    return any(path.is_relative_to(p.resolve()) for p in roots)
+
+def map_headers(raw):
+    # Preserve quoted strings while removing comments, including // in the
+    # quoted system module name. Reject external/umbrella directory modules.
+    text=re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/',
+                lambda m:m.group(1) or "",raw,flags=re.S)
+    if not re.match(r'\s*module\s+"//build/modules:system"\s+\[system\]\s*\{',text):
+        raise ValueError("Generated root module is not the unified system module")
+    if re.search(r'\bextern\s+module\b|\bumbrella\s+"',text):
+        raise ValueError("Unreviewed external/umbrella module root")
+    paths=re.findall(r'\bheader\s+"([^"\r\n]+)"',text)
+    if not paths:raise ValueError("Generated system modulemap has no headers")
+    return paths
+
+def resolve_pcm_path(raw,src,out,map_path,contract):
+    if not raw or "\\" in raw or "\x00" in raw:
+        raise ValueError("Unreviewed PCM input path")
+    p=Path(raw)
+    candidates=[p] if p.is_absolute() else [out/p,map_path.parent/p]
+    matches={q.resolve(strict=True) for q in candidates if q.is_file()}
+    if len(matches)!=1:raise ValueError("Unresolved/ambiguous system PCM input: "+raw)
+    path=next(iter(matches))
+    if not allowed_system_path(path,src,out,contract,map_path):
+        raise ValueError("System PCM contains non-system input: "+raw)
+    return path
+
+def inspect_module_snapshot(src,out,llvm,contract,logs,label):
+    if not contract["enabled"]:return {"enabled":False}
+    dummy_cache_absent()
+    map_path=exact_file(out/contract["module_map"],within=out)
+    pcm_path=exact_file(out/contract["pcm"],within=out)
+    raw=map_path.read_text()
+    headers=map_headers(raw)
+    for name in headers:
+        if "\\" in name or "\x00" in name or not allowed_system_path(
+                map_path.parent/name,src,out,contract,map_path):
+            raise ValueError("Generated system map has non-system header: "+name)
+    # Official pinned Clang frontend DumpModuleInfoAction lists the exact
+    # inputs and imports. No input path outside the declared system roots.
+    detail,err=run([llvm/"clang++","-cc1","-module-file-info",pcm_path],
+                   cwd=out,timeout=45,log=logs/(label+"-system-pcm-info.txt"))
+    if err:raise ValueError("Censored system PCM metadata")
+    names=re.findall(r'^\s*Module name:\s*(\S+)\s*$',detail,re.M)
+    maps=re.findall(r'^\s*Module map file:\s*(.+?)\s*$',detail,re.M)
+    imports=re.findall(r"^\s*Imports module '(.+?)':",detail,re.M)
+    inputs=re.findall(r'^\s*Input file:\s*(.+?)\s*$',detail,re.M)
+    if names!=[MODULE_NAME] or len(maps)!=1 or imports or not inputs:
+        raise ValueError("Unreviewed system PCM identity/imports/input coverage")
+    if resolve_pcm_path(maps[0],src,out,map_path,contract)!=map_path:
+        raise ValueError("System PCM metadata modulemap mismatch")
+    resolved=set()
+    for value in inputs:
+        if "[Overridden" in value or re.search(r'\[[^\]]*\bOverridden\b[^\]]*]',value):
+            raise ValueError("Unexpected overridden system PCM input")
+        raw_path=re.sub(r' \[(?:System|ExplicitModule)(?:, (?:System|ExplicitModule))*\]$','',value)
+        resolved.add(resolve_pcm_path(raw_path,src,out,map_path,contract))
+    dummy_cache_absent()
+    return {"enabled":True,"module_map":contract["module_map"],"pcm":contract["pcm"],
+            "module_name":MODULE_NAME,"module_map_sha256":file_sha(map_path),
+            "pcm_sha256":file_sha(pcm_path),"map_header_count":len(headers),
+            "pcm_input_count":len(inputs),"pcm_unique_inputs":len(resolved),"pcm_import_count":0,
+            "module_info_sha256":sha_bytes(detail.encode()),
+            "system_inputs_only":True,"dummy_cache_absent":True}
+
+def check_module_snapshot_unchanged(out,contract,before):
+    if not contract["enabled"]:return {"enabled":False}
+    dummy_cache_absent()
+    after={"enabled":True,"module_map_sha256":file_sha(exact_file(out/contract["module_map"],within=out)),
+           "pcm_sha256":file_sha(exact_file(out/contract["pcm"],within=out)),
+           "dummy_cache_absent":True}
+    if (after["module_map_sha256"]!=before["module_map_sha256"]
+            or after["pcm_sha256"]!=before["pcm_sha256"]):
+        raise ValueError("Production module map or PCM changed during isolated probe")
+    return after
 
 def preflight(src,out,wrapper,result,checkout):
     src=src.resolve(strict=True);out=out.resolve(strict=True);out.relative_to(src)
@@ -288,8 +508,12 @@ def preflight(src,out,wrapper,result,checkout):
     if result.exists() or result.is_symlink() or logs.exists() or logs.is_symlink():
         raise ValueError("Unexpected existing preflight proof/logs")
     logs.mkdir()
-    report={"schema":"sandium-v8-native-map-key-graph-preflight-v2","status":"fail",
-            "checkout":checkout,"parent":PARENT,"stage_sha256":STAGE_SHA,
+    report={"schema":"sandium-v8-native-map-key-graph-preflight-v3","status":"fail",
+            "checkout":checkout,"parent":PARENT,"safe_source_parent":SAFE_SOURCE_PARENT,"stage_sha256":STAGE_SHA,
+            "failed_c69_preflight_log_sha256":FAILED_C69_PREFLIGHT_LOG_SHA256,
+            "failed_c69_command_log_sha256":FAILED_C69_COMMAND_LOG_SHA256,
+            "failed_c69_preflight_receipt_sha256":FAILED_C69_PREFLIGHT_RECEIPT_SHA256,
+            "module_policy_scope":MODULE_POLICY_SCOPE,
             "source_post_sha256":source.POST,"generated_args_sha256":file_sha(out/"args.gn"),
             "variants":{}}
     phase="project native Ninja and exact tools"
@@ -299,6 +523,10 @@ def preflight(src,out,wrapper,result,checkout):
         for label,(target,machine) in TARGETS.items():
             phase=label+" exact generated edge"
             argv,digest=command_for(native,out,src,target,logs/(label+"-command.txt"))
+            contract=module_contract(argv)
+            if label=="runtime_arm64" and not contract["enabled"]:
+                raise ValueError("Actual C69 runtime system module contract absent")
+            graph=module_graph(native,src,out,contract,logs,label)
             lto_flags=[x for x in argv if x in ("-flto","-flto=thin","-flto=full","-fno-lto")]
             kind="llvm-bitcode" if lto_flags and lto_flags[-1]!="-fno-lto" else "elf64"
             _,flags=machine_argv(argv,kind,logs/(label+".unused.o"),logs/(label+".unused.d"))
@@ -306,6 +534,7 @@ def preflight(src,out,wrapper,result,checkout):
                 "generated_command_sha256":digest,"pgo_inputs":pgo(argv,out),
                 "inferred_compile_kind":kind,"probe_flags_if_kind_matches":flags,
                 "original_depfile":argv[argv.index("-MF")+1],
+                "system_module_contract":contract,"system_module_graph":graph,
                 "isolated_output_redirections":["-o","-MF"]+(
                   ["-fcrash-diagnostics-dir"] if validate_output_flags(argv) else [])}
         report["status"]="pass"
@@ -318,9 +547,14 @@ def preflight(src,out,wrapper,result,checkout):
 def require_preflight(path,checkout,out=None):
     exact_file(path)
     report=json.loads(path.read_text())
-    if (report.get("schema")!="sandium-v8-native-map-key-graph-preflight-v2"
+    if (report.get("schema")!="sandium-v8-native-map-key-graph-preflight-v3"
       or report.get("status")!="pass" or report.get("checkout")!=checkout
-      or report.get("parent")!=PARENT or report.get("stage_sha256")!=STAGE_SHA
+      or report.get("parent")!=PARENT or report.get("safe_source_parent")!=SAFE_SOURCE_PARENT
+      or report.get("stage_sha256")!=STAGE_SHA
+      or report.get("failed_c69_preflight_log_sha256")!=FAILED_C69_PREFLIGHT_LOG_SHA256
+      or report.get("failed_c69_command_log_sha256")!=FAILED_C69_COMMAND_LOG_SHA256
+      or report.get("failed_c69_preflight_receipt_sha256")!=FAILED_C69_PREFLIGHT_RECEIPT_SHA256
+      or report.get("module_policy_scope")!=MODULE_POLICY_SCOPE
       or report.get("source_post_sha256")!=source.POST
       or set(report.get("variants",{}))!=set(TARGETS)):
         raise ValueError("Wrong native graph preflight proof")
@@ -330,12 +564,32 @@ def require_preflight(path,checkout,out=None):
     if (ti.get("depot_revision")!=DEPOT_REV or ti.get("depot_ninja_shell_sha256")!=DEPOT_NINJA_SH_SHA
       or ti.get("depot_ninja_py_sha256")!=DEPOT_NINJA_PY_SHA
       or ti.get("native_ninja_path")!="third_party/ninja/ninja"
-      or ti.get("native_ninja_cipd_version")!=NATIVE_NINJA_CIPD_VERSION):
+      or ti.get("native_ninja_cipd_version")!=NATIVE_NINJA_CIPD_VERSION
+      or ti.get("native_ninja_sha256")!=FAILED_C69_NATIVE_NINJA_SHA
+      or ti.get("llvm_tools_sha256")!=FAILED_C69_LLVM_TOOLS):
         raise ValueError("Wrong preflight native Ninja ownership")
     for label,(target,machine) in TARGETS.items():
         v=report["variants"][label]
         if v.get("target")!=target or v.get("expected_machine")!=machine:
             raise ValueError("Wrong preflight native target")
+        contract=v.get("system_module_contract",{})
+        graph=v.get("system_module_graph",{})
+        if contract.get("enabled") is True:
+            # Reconstruct strict lexical contract from its own exact flags.
+            args=["-o",target,"--sysroot="+contract["sysroot"]]
+            for f in contract["flags"]:
+                if f in ("-fmodule-file-home-is-cwd","-fmodules-cache-path="+MODULE_DUMMY_CACHE,
+                         "-fmodules-local-submodule-visibility","-fmodules-disable-diagnostic-validation"):
+                    args.append("-Xclang")
+                args.append(f)
+            if (module_contract(args)!=contract or graph.get("enabled") is not True
+              or graph.get("module_map")!=contract["module_map"] or graph.get("pcm")!=contract["pcm"]
+              or graph.get("module_name")!=MODULE_NAME
+              or not all(re.fullmatch(r"[0-9a-f]{64}",graph.get(k,"")) for k in (
+                         "modulemap_command_sha256","pcm_command_sha256"))):
+                raise ValueError("Wrong preflight explicit system module graph")
+        elif label=="runtime_arm64" or contract!={"enabled":False} or graph!={"enabled":False}:
+            raise ValueError("Wrong non-module host proof")
     return report
 
 def inspect_object(obj,variant_expected,llvm,out,logbase):
@@ -420,8 +674,12 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
         raise ValueError("Unexpected existing native proof/logs")
     logs.mkdir()
     llvm=src/"third_party/llvm-build/Release+Asserts/bin"
-    report={"schema":"sandium-v8-native-map-key-frame-probe-v2","status":"fail",
-            "checkout":checkout,"parent":PARENT,"upstream":source.UPSTREAM,
+    report={"schema":"sandium-v8-native-map-key-frame-probe-v3","status":"fail",
+            "checkout":checkout,"parent":PARENT,"safe_source_parent":SAFE_SOURCE_PARENT,"upstream":source.UPSTREAM,
+            "failed_c69_preflight_log_sha256":FAILED_C69_PREFLIGHT_LOG_SHA256,
+            "failed_c69_command_log_sha256":FAILED_C69_COMMAND_LOG_SHA256,
+            "failed_c69_preflight_receipt_sha256":FAILED_C69_PREFLIGHT_RECEIPT_SHA256,
+            "module_policy_scope":MODULE_POLICY_SCOPE,
             "source_pre_sha256":source.PRE,"source_post_sha256":source.POST,
             "stage_sha256":STAGE_SHA,"compiler_sha256":file_sha(llvm/"clang++"),
             "llvm_readobj_sha256":file_sha(llvm/"llvm-readobj"),
@@ -434,6 +692,7 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
             "final_link_frame_equality_verified":False}
     original_objects={}
     original_deps={}
+    module_snapshots={}
     edges={}
     phase="edge discovery"
     try:
@@ -460,16 +719,24 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
             if (cmdsha!=pf["generated_command_sha256"] or profile!=pf["pgo_inputs"]
               or depname!=pf["original_depfile"] or original[0]!=pf["inferred_compile_kind"]):
                 raise ValueError("Generated edge/PGO/object mode changed after preflight")
-            edges[key]=(actual,original,argv,cmdsha,profile,depfile)
+            contract=module_contract(argv)
+            graph=module_graph(native,src,out,contract,logs,key)
+            if contract!=pf["system_module_contract"] or graph!=pf["system_module_graph"]:
+                raise ValueError("Generated system module graph changed after preflight")
+            snapshot=inspect_module_snapshot(src,out,llvm,contract,logs,key)
+            module_snapshots[key]=(contract,snapshot)
+            edges[key]=(actual,original,argv,cmdsha,profile,depfile,contract,graph,snapshot)
         with tempfile.TemporaryDirectory(prefix="sandium-v8-frame-probe-",dir=out) as td:
             temp=Path(td)
             for key,(target,expected) in TARGETS.items():
                 phase=key+" exact generated edge"
-                actual,original,argv,cmdsha,profile,depfile=edges[key]
+                actual,original,argv,cmdsha,profile,depfile,contract,graph,snapshot=edges[key]
                 record={"target":target,"expected_machine":expected,"production_object_kind":original[0],
                         "production_object_sha256":original_objects[actual],"generated_command_sha256":cmdsha,
                         "production_depfile_sha256":original_deps[depfile],
-                        "pgo_inputs":profile,"comparative_frame_gate_passed":False}
+                        "pgo_inputs":profile,"comparative_frame_gate_passed":False,
+                        "system_module_contract":contract,"system_module_graph":graph,
+                        "system_module_before":snapshot}
                 report["variants"][key]=record
                 for label,raw in (("baseline",baseline),("candidate",candidate)):
                     phase=key+" "+label+" machine compile"
@@ -487,7 +754,9 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
                     if record["isolated_output_redirections"]!=preflight_proof["variants"][key]["isolated_output_redirections"]:
                         raise ValueError("Changed isolated output redirections after preflight")
                     record["scope"]="translation_unit_machine_probe_no_lto_surrogate" if original[0]=="llvm-bitcode" else "production_flags_native_translation_unit_stack_metadata"
+                    dummy_cache_absent()
                     run(command,cwd=out,timeout=100,log=logs/(key+"-"+label+"-compile.txt"))
+                    record["system_module_after_"+label]=check_module_snapshot_unchanged(out,contract,snapshot)
                     source.read_exact(src,source.PRE if label=="baseline" else source.POST)
                     phase=key+" "+label+" static frame evidence"
                     record[label]=inspect_object(obj,expected,llvm,out,logs/(key+"-"+label))
@@ -519,6 +788,10 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
             raise ValueError("Production object changed during isolated probe")
         if any((file_sha(p) if p.is_file() else None)!=h or p.is_symlink() for p,h in original_deps.items()):
             raise ValueError("Production dependency file changed during isolated probe")
+        for key,(contract,snapshot) in module_snapshots.items():
+            report["variants"][key]["system_module_after_all_probes"]=check_module_snapshot_unchanged(out,contract,snapshot)
+        dummy_cache_absent()
+        report["production_system_modules_unchanged"]=True
         if file_sha(apk)!=original_apk_sha:
             raise ValueError("Actual compiled APK changed during isolated probe")
         phase="actual linked candidate witness"
@@ -547,6 +820,12 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
             restore_source(src,candidate,stamps)
             source.read_exact(src,source.POST)
             report["source_restored_exact"]=True
+            # A failed compiler must not silently leave a changed system PCM,
+            # map or dummy cache even while source restoration succeeds.
+            for key,(contract,snapshot) in module_snapshots.items():
+                check_module_snapshot_unchanged(out,contract,snapshot)
+            dummy_cache_absent()
+            report["system_module_inputs_unchanged_on_exit"]=True
             report["apk_sha256_after_probe"]=file_sha(apk) if apk.is_file() else None
             report["production_apk_unchanged"]=(report["apk_sha256_after_probe"]==original_apk_sha)
             if not report["production_apk_unchanged"]:
@@ -561,9 +840,14 @@ def probe(src,out,ninja,apk,result,checkout,preflight_path):
 
 def validate_receipt(report,checkout,apk_sha,preflight_path):
     preflight=require_preflight(preflight_path,checkout)
-    if (report.get("schema")!="sandium-v8-native-map-key-frame-probe-v2"
+    if (report.get("schema")!="sandium-v8-native-map-key-frame-probe-v3"
       or report.get("status")!="pass" or report.get("checkout")!=checkout
-      or report.get("parent")!=PARENT or report.get("source_pre_sha256")!=source.PRE
+      or report.get("parent")!=PARENT or report.get("safe_source_parent")!=SAFE_SOURCE_PARENT
+      or report.get("failed_c69_preflight_log_sha256")!=FAILED_C69_PREFLIGHT_LOG_SHA256
+      or report.get("failed_c69_command_log_sha256")!=FAILED_C69_COMMAND_LOG_SHA256
+      or report.get("failed_c69_preflight_receipt_sha256")!=FAILED_C69_PREFLIGHT_RECEIPT_SHA256
+      or report.get("module_policy_scope")!=MODULE_POLICY_SCOPE
+      or report.get("source_pre_sha256")!=source.PRE
       or report.get("source_post_sha256")!=source.POST or report.get("stage_sha256")!=STAGE_SHA
       or report.get("apk_sha256")!=apk_sha or report.get("apk_sha256_before_probe")!=apk_sha
       or report.get("apk_sha256_after_probe")!=apk_sha or report.get("production_apk_unchanged") is not True
@@ -572,6 +856,8 @@ def validate_receipt(report,checkout,apk_sha,preflight_path):
       or report.get("tool_identity")!=preflight.get("tool_identity")
       or report.get("generated_args_sha256")!=preflight.get("generated_args_sha256")
       or report.get("production_objects_unchanged") is not True
+      or report.get("production_system_modules_unchanged") is not True
+      or report.get("system_module_inputs_unchanged_on_exit") is not True
       or report.get("candidate_runtime_verified") is not False
       or report.get("final_link_frame_equality_verified") is not False
       or set(report.get("variants",{}))!=set(TARGETS)):
@@ -583,9 +869,27 @@ def validate_receipt(report,checkout,apk_sha,preflight_path):
           or v.get("pgo_inputs")!=pf.get("pgo_inputs")
           or v.get("isolated_probe_extra_flags")!=pf.get("probe_flags_if_kind_matches")
           or v.get("isolated_output_redirections")!=pf.get("isolated_output_redirections")
+          or v.get("system_module_contract")!=pf.get("system_module_contract")
+          or v.get("system_module_graph")!=pf.get("system_module_graph")
           or v.get("target")!=target or v.get("expected_machine")!=machine
           or v.get("comparative_frame_gate_passed") is not True or v.get("regressions")!=[]):
             raise ValueError("Wrong native variant comparative proof")
+        contract=v["system_module_contract"]; before=v["system_module_before"]
+        after=[v["system_module_after_"+label] for label in ("baseline","candidate","all_probes")]
+        if contract["enabled"]:
+            if (before.get("enabled") is not True or before.get("module_name")!=MODULE_NAME
+              or before.get("module_map")!=contract["module_map"] or before.get("pcm")!=contract["pcm"]
+              or before.get("system_inputs_only") is not True or before.get("dummy_cache_absent") is not True
+              or before.get("pcm_import_count")!=0 or not before.get("pcm_input_count")
+              or not before.get("map_header_count") or not before.get("pcm_unique_inputs")
+              or not all(re.fullmatch(r"[0-9a-f]{64}",before.get(k,"")) for k in (
+                         "module_map_sha256","pcm_sha256","module_info_sha256"))
+              or any(x.get("enabled") is not True or x.get("dummy_cache_absent") is not True
+                    or x.get("module_map_sha256")!=before["module_map_sha256"]
+                    or x.get("pcm_sha256")!=before["pcm_sha256"] for x in after)):
+                raise ValueError("Wrong immutable system PCM/map evidence")
+        elif before!={"enabled":False} or any(x!={"enabled":False} for x in after):
+            raise ValueError("Unexpected module snapshot in module-free variant")
         a,b=v["baseline"],v["candidate"]
         if a["architecture"]!=machine or b["architecture"]!=machine:
             raise ValueError("Wrong machine witness")
