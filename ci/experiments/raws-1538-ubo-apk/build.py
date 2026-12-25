@@ -74,6 +74,18 @@ LOW_REVEAL_FIRST_CANDIDATE = '769e2b0ad94acac7ab1d284b0f18e5ede8094611'
 LOW_REVEAL_IDENTICAL_RETRY = '16c22bca727e1ecd78e7d3e4749d65061e01b519'
 LOW_REVEAL_IDENTICAL_TREE = 'd3071984471b197a39aeb745cf93523f800ef7fa'
 LOW_REVEAL_STAGE = 'stage_low_fast_ready_reveal_60ms.py'
+C76_EXACT_PARENT = '7bef6ada0cced373c52a158dd24451b163d3f301'
+C76_PARENT_TREE = 'bcbe6271c95153dfcbfb6bd85277645697f2493a'
+C76_PARENT_BUILD_BLOB = 'c5d850bc2e2ead30e8b45b66a9bd77cb8016029c'
+C76_STAGE = 'stage_sandium_owned_ad_async_priority.py'
+C76_STAGE_SHA256 = '6e0f8da01dea5eb3df25a8fb7867d4a39c1607e9f3d99a4347f31c41b731465d'
+C76_SOURCE_MANIFEST = {'third_party/blink/renderer/core/script/script_loader.cc': {'pre': 'a381893c48aafbf3bcb56dbdb1df8113a568ad37fb5f8fc1410c30ba55ee1572', 'post': 'a3a346d53ea1234eb6bf4b5caeb4cc7cdcc9d36413f3a7016f49fa66bb89614c'}, 'third_party/blink/renderer/core/script/classic_pending_script.cc': {'pre': 'eaf68892751a4f97f3957079be77784b6e82914e9a1fa32c3c2ea6748c52480f', 'post': '9b0726ad04a1b3b948050b320865b90e2479a56b90ba1c26af7d5794a27e6164'}, 'third_party/blink/renderer/core/script/classic_pending_script.h': {'pre': 'b5a2812bf3d346def46796f9ca57d28a284de03b896bdf99fd789976000c302b', 'post': '539f61091e8026191fa6922a903dd845c637a5c679f6590e0be850dbc4f90e51'}, 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h': {'pre': '77fd4951bab831938fa34e44dcd5f6481db725ba9b9071fe571d03d66a786d91', 'post': 'de24aac5f83fcb341f4158ce500839269119dcff17b40787d12bb75aad7fc9cb'}, 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc': {'pre': '281a9153e364a97c40bb7882d35c148a532865ca8acbf6833c64b36799c4cc0e', 'post': '61a9672bd9ebcecc90124b35015aab533e0919c720d6294ee742f9879587550c'}, 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc': {'pre': 'f40cad198f9d32c17cc69949532f53a0d74b90d42a82aed703c817b3293638f0', 'post': '67727c0d95f568582377b633386ddd2a594af4290aafadd380960c626baaa4a4'}, 'third_party/blink/renderer/platform/loader/fetch/resource.h': {'pre': '56de80c7026462f8f94de69bb946d2692600957b065d70352c19662aaab49d6f', 'post': '7f0a17f69e85eb34c125e5069b55b42612053f65e5d4c9b2f1f953c91601856a'}, 'third_party/blink/renderer/platform/loader/fetch/resource.cc': {'pre': '3cf4704e2ecd772255339d9389cf69b40debb925a28aeef739cd5523c1a8457b', 'post': 'c30921f81a1eb5105bba58e33cd7ff940d57e6c5c1c58978e0f9b46e328b5f0b'}, 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h': {'pre': '72e22177c5aec6335fbc8b519f11786630ff19890bfb5a420405a0517ee8a54d', 'post': '84b030ea9f154056becec8fdfa2671981a42c1b1e90196740ad28612bf46fbb2'}, 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc': {'pre': 'e693eb38f990865aa7bcf117b5b3fee4e6ab411a54f423b18e1e150ee9745691', 'post': 'f1fc7c3c801026f5188409134f6790f77d9391525e8a9183c686cd7323865e79'}}
+C76_SOURCE_PRE = {'third_party/blink/renderer/core/script/script_loader.cc': 'a381893c48aafbf3bcb56dbdb1df8113a568ad37fb5f8fc1410c30ba55ee1572', 'third_party/blink/renderer/core/script/classic_pending_script.cc': 'eaf68892751a4f97f3957079be77784b6e82914e9a1fa32c3c2ea6748c52480f', 'third_party/blink/renderer/core/script/classic_pending_script.h': 'b5a2812bf3d346def46796f9ca57d28a284de03b896bdf99fd789976000c302b', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h': '77fd4951bab831938fa34e44dcd5f6481db725ba9b9071fe571d03d66a786d91', 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc': '281a9153e364a97c40bb7882d35c148a532865ca8acbf6833c64b36799c4cc0e', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc': 'f40cad198f9d32c17cc69949532f53a0d74b90d42a82aed703c817b3293638f0', 'third_party/blink/renderer/platform/loader/fetch/resource.h': '56de80c7026462f8f94de69bb946d2692600957b065d70352c19662aaab49d6f', 'third_party/blink/renderer/platform/loader/fetch/resource.cc': '3cf4704e2ecd772255339d9389cf69b40debb925a28aeef739cd5523c1a8457b', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h': '72e22177c5aec6335fbc8b519f11786630ff19890bfb5a420405a0517ee8a54d', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc': 'e693eb38f990865aa7bcf117b5b3fee4e6ab411a54f423b18e1e150ee9745691'}
+C76_SOURCE_POST = {'third_party/blink/renderer/core/script/script_loader.cc': 'a3a346d53ea1234eb6bf4b5caeb4cc7cdcc9d36413f3a7016f49fa66bb89614c', 'third_party/blink/renderer/core/script/classic_pending_script.cc': '9b0726ad04a1b3b948050b320865b90e2479a56b90ba1c26af7d5794a27e6164', 'third_party/blink/renderer/core/script/classic_pending_script.h': '539f61091e8026191fa6922a903dd845c637a5c679f6590e0be850dbc4f90e51', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h': 'de24aac5f83fcb341f4158ce500839269119dcff17b40787d12bb75aad7fc9cb', 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc': '61a9672bd9ebcecc90124b35015aab533e0919c720d6294ee742f9879587550c', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc': '67727c0d95f568582377b633386ddd2a594af4290aafadd380960c626baaa4a4', 'third_party/blink/renderer/platform/loader/fetch/resource.h': '7f0a17f69e85eb34c125e5069b55b42612053f65e5d4c9b2f1f953c91601856a', 'third_party/blink/renderer/platform/loader/fetch/resource.cc': 'c30921f81a1eb5105bba58e33cd7ff940d57e6c5c1c58978e0f9b46e328b5f0b', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h': '84b030ea9f154056becec8fdfa2671981a42c1b1e90196740ad28612bf46fbb2', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc': 'f1fc7c3c801026f5188409134f6790f77d9391525e8a9183c686cd7323865e79'}
+C76_NATIVE_NINJA_SHA256 = '09f0e5a8a2cf762b24b4d3ed464ffb2529e650d2efc36bab31da36aa93791efc'
+C76_GRAPH_TARGETS = {'obj/third_party/blink/renderer/core/core/script_loader.o': {'source': 'third_party/blink/renderer/core/script/script_loader.cc', 'gn_label': '//third_party/blink/renderer/core:core', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/core/core/classic_pending_script.o': {'source': 'third_party/blink/renderer/core/script/classic_pending_script.cc', 'gn_label': '//third_party/blink/renderer/core:core', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/resource_request_utils.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/resource_fetcher.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/resource.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/resource_loader.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/fetch_parameters.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/platform/loader/loader/raw_resource.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/raw_resource.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/core/core/script_resource.o': {'source': 'third_party/blink/renderer/core/loader/resource/script_resource.cc', 'gn_label': '//third_party/blink/renderer/core:core', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/core/core/image_resource.o': {'source': 'third_party/blink/renderer/core/loader/resource/image_resource.cc', 'gn_label': '//third_party/blink/renderer/core:core', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/core/core/frame_fetch_context.o': {'source': 'third_party/blink/renderer/core/loader/frame_fetch_context.cc', 'gn_label': '//third_party/blink/renderer/core:core', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'obj/third_party/blink/renderer/core/core_hot/html_preload_scanner.o': {'source': 'third_party/blink/renderer/core/html/parser/html_preload_scanner.cc', 'gn_label': '//third_party/blink/renderer/core:core_hot', 'kind': 'runtime_arm64', 'sysroot': '--sysroot=../../third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core/script_loader.o': {'source': 'third_party/blink/renderer/core/script/script_loader.cc', 'gn_label': '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core/classic_pending_script.o': {'source': 'third_party/blink/renderer/core/script/classic_pending_script.cc', 'gn_label': '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/resource_request_utils.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/resource_fetcher.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/resource.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/resource_loader.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/fetch_parameters.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/platform/loader/loader/raw_resource.o': {'source': 'third_party/blink/renderer/platform/loader/fetch/raw_resource.cc', 'gn_label': '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core/script_resource.o': {'source': 'third_party/blink/renderer/core/loader/resource/script_resource.cc', 'gn_label': '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core/image_resource.o': {'source': 'third_party/blink/renderer/core/loader/resource/image_resource.cc', 'gn_label': '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core/frame_fetch_context.o': {'source': 'third_party/blink/renderer/core/loader/frame_fetch_context.cc', 'gn_label': '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}, 'clang_x64_v8_arm64/obj/third_party/blink/renderer/core/core_hot/html_preload_scanner.o': {'source': 'third_party/blink/renderer/core/html/parser/html_preload_scanner.cc', 'gn_label': '//third_party/blink/renderer/core:core_hot(//build/toolchain/linux:clang_x64_v8_arm64)', 'kind': 'snapshot_x64', 'sysroot': '--sysroot=../../build/linux/debian_bullseye_amd64-sysroot'}}
+C76_GRAPH_OWNER_SOURCES = {'//third_party/blink/renderer/core:core': ['third_party/blink/renderer/core/script/script_loader.cc', 'third_party/blink/renderer/core/script/classic_pending_script.cc', 'third_party/blink/renderer/core/loader/resource/script_resource.cc', 'third_party/blink/renderer/core/loader/resource/image_resource.cc', 'third_party/blink/renderer/core/loader/frame_fetch_context.cc', 'third_party/blink/renderer/core/script/classic_pending_script.h'], '//third_party/blink/renderer/platform/loader:loader': ['third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc', 'third_party/blink/renderer/platform/loader/fetch/resource.cc', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.cc', 'third_party/blink/renderer/platform/loader/fetch/raw_resource.cc', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h', 'third_party/blink/renderer/platform/loader/fetch/resource.h', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h'], '//third_party/blink/renderer/core:core_hot': ['third_party/blink/renderer/core/html/parser/html_preload_scanner.cc'], '//third_party/blink/renderer/core:core(//build/toolchain/linux:clang_x64_v8_arm64)': ['third_party/blink/renderer/core/script/script_loader.cc', 'third_party/blink/renderer/core/script/classic_pending_script.cc', 'third_party/blink/renderer/core/loader/resource/script_resource.cc', 'third_party/blink/renderer/core/loader/resource/image_resource.cc', 'third_party/blink/renderer/core/loader/frame_fetch_context.cc', 'third_party/blink/renderer/core/script/classic_pending_script.h'], '//third_party/blink/renderer/platform/loader:loader(//build/toolchain/linux:clang_x64_v8_arm64)': ['third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc', 'third_party/blink/renderer/platform/loader/fetch/resource.cc', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.cc', 'third_party/blink/renderer/platform/loader/fetch/raw_resource.cc', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h', 'third_party/blink/renderer/platform/loader/fetch/resource.h', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h'], '//third_party/blink/renderer/core:core_hot(//build/toolchain/linux:clang_x64_v8_arm64)': ['third_party/blink/renderer/core/html/parser/html_preload_scanner.cc']}
+C76_RECEIPT = {'c76_exact_parent': '7bef6ada0cced373c52a158dd24451b163d3f301', 'c76_parent_tree': 'bcbe6271c95153dfcbfb6bd85277645697f2493a', 'c76_parent_apk_sha256': 'a144f4a37c58ea374a1f453b7c9e8df89b6c4cabbce4c4809e876ec56f2db1cb', 'c76_parent_apk_receipt_sha256': 'bbefff59069cd06406a4affe2a7b85cbd53e7b8406e86a3fda63e879b8a370a5', 'c76_parent_independent_verifier_sha256': '1472034613e53b1adf6d92cd39a5a5fb166c501dfdd8b88b88feb2209139e18c', 'c76_parent_full_build_log_sha256': '8634264036d8ca866fcc2eec0f93bfb36c1c6a9cf3a98ad4e485889243d36163', 'c76_stage_sha256': '6e0f8da01dea5eb3df25a8fb7867d4a39c1607e9f3d99a4347f31c41b731465d', 'c76_held_patch_sha256': 'd5e4f3c0a5b9c7518cc39f534381841020dbdce3eaed22869f445bfe2de4f744', 'c76_held_source_manifest_sha256': 'a8e0fffacf9c5261c1fbd23eba0eab457b3eb5485e1f0b23b4e4466dd478fb3c', 'c76_source_pre_sha256': {'third_party/blink/renderer/core/script/script_loader.cc': 'a381893c48aafbf3bcb56dbdb1df8113a568ad37fb5f8fc1410c30ba55ee1572', 'third_party/blink/renderer/core/script/classic_pending_script.cc': 'eaf68892751a4f97f3957079be77784b6e82914e9a1fa32c3c2ea6748c52480f', 'third_party/blink/renderer/core/script/classic_pending_script.h': 'b5a2812bf3d346def46796f9ca57d28a284de03b896bdf99fd789976000c302b', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h': '77fd4951bab831938fa34e44dcd5f6481db725ba9b9071fe571d03d66a786d91', 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc': '281a9153e364a97c40bb7882d35c148a532865ca8acbf6833c64b36799c4cc0e', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc': 'f40cad198f9d32c17cc69949532f53a0d74b90d42a82aed703c817b3293638f0', 'third_party/blink/renderer/platform/loader/fetch/resource.h': '56de80c7026462f8f94de69bb946d2692600957b065d70352c19662aaab49d6f', 'third_party/blink/renderer/platform/loader/fetch/resource.cc': '3cf4704e2ecd772255339d9389cf69b40debb925a28aeef739cd5523c1a8457b', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h': '72e22177c5aec6335fbc8b519f11786630ff19890bfb5a420405a0517ee8a54d', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc': 'e693eb38f990865aa7bcf117b5b3fee4e6ab411a54f423b18e1e150ee9745691'}, 'c76_source_post_sha256': {'third_party/blink/renderer/core/script/script_loader.cc': 'a3a346d53ea1234eb6bf4b5caeb4cc7cdcc9d36413f3a7016f49fa66bb89614c', 'third_party/blink/renderer/core/script/classic_pending_script.cc': '9b0726ad04a1b3b948050b320865b90e2479a56b90ba1c26af7d5794a27e6164', 'third_party/blink/renderer/core/script/classic_pending_script.h': '539f61091e8026191fa6922a903dd845c637a5c679f6590e0be850dbc4f90e51', 'third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h': 'de24aac5f83fcb341f4158ce500839269119dcff17b40787d12bb75aad7fc9cb', 'third_party/blink/renderer/platform/loader/fetch/resource_request_utils.cc': '61a9672bd9ebcecc90124b35015aab533e0919c720d6294ee742f9879587550c', 'third_party/blink/renderer/platform/loader/fetch/resource_fetcher.cc': '67727c0d95f568582377b633386ddd2a594af4290aafadd380960c626baaa4a4', 'third_party/blink/renderer/platform/loader/fetch/resource.h': '7f0a17f69e85eb34c125e5069b55b42612053f65e5d4c9b2f1f953c91601856a', 'third_party/blink/renderer/platform/loader/fetch/resource.cc': 'c30921f81a1eb5105bba58e33cd7ff940d57e6c5c1c58978e0f9b46e328b5f0b', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.h': '84b030ea9f154056becec8fdfa2671981a42c1b1e90196740ad28612bf46fbb2', 'third_party/blink/renderer/platform/loader/fetch/resource_loader.cc': 'f1fc7c3c801026f5188409134f6790f77d9391525e8a9183c686cd7323865e79'}, 'c76_scope': 'experiment_owned_direct_ad_author_low_async_native_priority_only_preserve_existing_protection', 'c76_linked_markers': ['SandiumDirectAdLowAsyncDemoted', 'SandiumDirectAdLowAsyncRestored'], 'c76_actual_positive_device_admission_verified': False, 'c76_perf_device_verified': False, 'c76_native_unit_test_runtime_verified': False}
 LOW_REVEAL_RECEIPT = {'navigation_blur_low_fast_ready_exact_parent': '961cc44e993f8f13a0349d91cf64899c4eb977ad', 'navigation_blur_low_fast_ready_stage_sha256': '23e051b5d55a5de4008ace68177b64dee8abdb6fd5f2aecdd18f6775687ecdba', 'navigation_blur_low_fast_ready_source_pre_sha256': {'content/browser/navigation_transitions/blur_transition_animation_manager.cc': 'c4ee06e3528c8532e57ece24804b9a12e9268bef51632f5f968d88e3583eb934', 'content/browser/navigation_transitions/blur_transition_animation_manager.h': '070bb8688a67d92eaac00bd2204950ec74f3a9b98d8b53d5948f0890c9a1cf2f', 'content/browser/navigation_transitions/blur_transition_animation_manager_unittest.cc': 'bea9d22555e3dd844e5b682a75f5d2850217bd5f9a40f530e9f8e5c0af70f722'}, 'navigation_blur_low_fast_ready_source_post_sha256': {'content/browser/navigation_transitions/blur_transition_animation_manager.cc': '9d99e9bf7f9f51ac4960a55da8a8cddc8d7879efc45ba138f49cd71114263a27', 'content/browser/navigation_transitions/blur_transition_animation_manager.h': '46fa20db3abca13da4b54a7a0be5e3280d06f8ebfc9a62ce952c312a638a04b3', 'content/browser/navigation_transitions/blur_transition_animation_manager_unittest.cc': 'd69b960676e26804d11bdfaf12844d09701c742d2d9a4ddd6811a37e58710afa'}, 'navigation_blur_low_fast_ready_preset_guards_sha256': {'chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java': '86254d729327dfd9ca29a67c47a615836efa69d619155aba0cae21c381f925e1', 'content/public/common/content_features.cc': 'ced3cf16094960d6377f935846104c17c29a593e7280b8191fb2d01728c4dd4a', 'testing/variations/fieldtrial_testing_config.json': 'dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6'}, 'navigation_blur_low_fast_ready_source_receipt_sha256': 'c44221103ead55df3df7bb29e88ece7bb201f183ec2e79bc5e4a6d532f2d20b4', 'navigation_blur_low_fast_ready_local_check_proof_sha256': 'c9e001e1802623325002d7dceecf970081b5d3cf6b19d323cbae200c95c88b04', 'navigation_blur_low_fast_ready_duration_ms': 60, 'navigation_blur_low_fast_ready_scope': 'stock_low_350ms_150ms_sigma3_committed_live_held_fast_ready_reveal_60ms_only_fallback_other_presets_input_release_unchanged', 'navigation_blur_low_fast_ready_parent_apk_sha256': '4d65656710dd1575a27f84c1e617116d2009d5121fb65d2b07bd2dd0b28e4cda', 'navigation_blur_low_fast_ready_parent_receipt_sha256': 'f878b37140c561838447d7ffeb0c06fc8be48e22b9f46e969dd1ea35ae7b80a7', 'navigation_blur_low_fast_ready_parent_independent_proof_sha256': '8ba9348c321af5f5545134fae5834bb1c18ce67baf78d2777b0207b340609df6', 'navigation_blur_low_fast_ready_native_compile_target': 'obj/content/browser/browser/blur_transition_animation_manager.o', 'navigation_blur_low_fast_ready_source_post_compile_verified': True, 'navigation_blur_low_fast_ready_production_compile_verified': True, 'navigation_blur_low_fast_ready_runtime_verified': False, 'navigation_blur_low_fast_ready_native_unit_runtime_verified': False}
 # Source-only diagnostic: timing attribution, not a verified performance improvement.
 UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
@@ -600,6 +612,132 @@ def stage_sandium_combined_followup(src):
             raise ValueError('Sandium combined postimage drift: '+name)
 
 
+
+def c76_require_source(src, expected):
+    for name, digest in expected.items():
+        path = safe_path(src, name)
+        if path.is_symlink() or not path.is_file() or file_sha(path) != digest:
+            raise ValueError('C76 exact source drift: '+name)
+
+
+def c76_graph(src, out, depot):
+    """Read-only exact active graph proof, batch Ninja and distinct GN owners."""
+    import shlex
+    ninja = src/'third_party/ninja/ninja'
+    if (not ninja.is_file() or not ninja.resolve(strict=True).is_relative_to(src.resolve(strict=True))
+            or file_sha(ninja) != C76_NATIVE_NINJA_SHA256):
+        raise ValueError('C76 exact project Native Ninja unavailable')
+    def capture(argv):
+        result = subprocess.run([str(x) for x in argv], cwd=src,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=90, check=True)
+        if result.stderr:
+            raise ValueError('Unexpected exact C76 graph-tool stderr')
+        return result.stdout.decode('utf-8', errors='strict')
+    if not re.fullmatch(r'1\.12\.1(?:[.a-zA-Z0-9-]*)', capture([ninja,'--version']).strip()):
+        raise ValueError('C76 pinned graph-tool version drift')
+    gn = depot/'gn'
+    clang = (src/'third_party/llvm-build/Release+Asserts/bin/clang++').resolve(strict=True)
+    if not clang.is_file() or not clang.is_relative_to(src.resolve(strict=True)):
+        raise ValueError('C76 expected compiler unavailable')
+    deps = capture([gn,'desc',out,'//chrome/android:chrome_public_apk','deps','--all'])
+    deps_labels={line.strip() for line in deps.splitlines()}
+    owner_sources={}
+    for label, sources in C76_GRAPH_OWNER_SOURCES.items():
+        # GN supports abbreviated labels when target == basename. Accept
+        # only the canonical full label or its equivalent abbreviation.
+        owner,sep,toolchain=label.partition('(')
+        base,name=owner.rsplit(':',1)
+        aliases={label}
+        if base.rsplit('/',1)[-1]==name:
+            aliases.add(base+sep+toolchain)
+        if not sep:
+            aliases.update(x+'(//build/toolchain/android:android_clang_arm64)' for x in tuple(aliases))
+        if not aliases.intersection(deps_labels):
+            raise ValueError('C76 owner absent from actual APK dependency graph: '+label)
+        listing=capture([gn,'desc',out,label,'sources'])
+        observed=[line.strip() for line in listing.splitlines()]
+        if any(observed.count('//'+source)!=1 for source in sources):
+            raise ValueError('C76 GN sources missing or ambiguous: '+label)
+        owner_sources[label]=hashlib.sha256(listing.encode()).hexdigest()
+    proof = {'schema': 'sandium-c76-actual-native-source-edges-v1',
+             'native_ninja_sha256': file_sha(ninja),
+             'compiler_sha256': file_sha(clang),
+             'gn_apk_dependency_sha256': hashlib.sha256(deps.encode()).hexdigest(),
+             'args_sha256': file_sha(out/'args.gn'),
+             'owner_source_list_sha256': owner_sources,
+             'edges': {}}
+    graph_commands=capture([ninja,'-C',out,'-t','commands','-s',*C76_GRAPH_TARGETS])
+    lines=[l for l in graph_commands.splitlines()
+           if l.strip() and not l.startswith("ninja: Entering directory")]
+    if len(lines)!=len(C76_GRAPH_TARGETS):
+        raise ValueError('C76 ambiguous batch direct source commands')
+    by_output={(out/target).resolve():target for target in C76_GRAPH_TARGETS}
+    if len(by_output)!=len(C76_GRAPH_TARGETS):
+        raise ValueError('C76 target aliases collide')
+    for line in lines:
+        argv=shlex.split(line,posix=True)
+        if (not argv or any(x in (';','&&','||','|','>','<') or x.startswith('@') for x in argv)
+                or Path(out, argv[0]).resolve(strict=True)!=clang
+                or any(argv.count(x)!=1 for x in ('-o','-c','-MF'))):
+            raise ValueError('C76 generated direct source edge has unexpected grammar')
+        dest=Path(out,argv[argv.index('-o')+1]).resolve()
+        if dest not in by_output:
+            raise ValueError('C76 unreviewed generated target')
+        target=by_output.pop(dest)
+        spec=C76_GRAPH_TARGETS[target]
+        source=safe_path(src,spec['source'])
+        if (Path(out,argv[argv.index('-c')+1]).resolve(strict=True)!=source.resolve(strict=True)
+                or [x for x in argv if x.startswith('--sysroot=')]!=[spec['sysroot']]):
+            raise ValueError('C76 generated compile source/toolchain drift: '+target)
+        if spec['kind']=='runtime_arm64' and not any(re.fullmatch(r'--target=aarch64-linux-android[0-9]+',x) for x in argv):
+            raise ValueError('C76 runtime generated edge not Android ARM64')
+        proof['edges'][target]={'source':spec['source'],'gn_label':spec['gn_label'],
+                                'source_sha256':file_sha(source),
+                                'generated_command_sha256':hashlib.sha256(line.encode()).hexdigest()}
+    if by_output or set(proof['edges'])!=set(C76_GRAPH_TARGETS):
+        raise ValueError('C76 generated edge set is incomplete')
+    return proof
+
+
+def c76_objects(out):
+    result={}
+    for target in C76_GRAPH_TARGETS:
+        path=out/target
+        if (path.is_symlink() or not path.is_file() or path.stat().st_size<=0
+                or not path.resolve(strict=True).is_relative_to(out.resolve(strict=True))):
+            raise ValueError('Missing compiled direct C76 object: '+target)
+        result[target]={'bytes':path.stat().st_size,'sha256':file_sha(path)}
+    return result
+
+
+def c76_validate_receipt(receipt, out):
+    if any(receipt.get(k)!=v for k,v in C76_RECEIPT.items()):
+        raise ValueError('C76 exact source receipt drift')
+    graph=receipt.get('c76_native_graph')
+    if (not isinstance(graph,dict) or graph.get('schema')!='sandium-c76-actual-native-source-edges-v1'
+            or graph.get('native_ninja_sha256')!=C76_NATIVE_NINJA_SHA256
+            or graph.get('args_sha256')!=SPEED_OMNIBOX_DIAGNOSTIC_ARGS_SHA256
+            or not all(re.fullmatch(r'[0-9a-f]{64}', graph.get(k,'')) for k in
+                       ('compiler_sha256','gn_apk_dependency_sha256'))
+            or set(graph.get('owner_source_list_sha256',{}))!=set(C76_GRAPH_OWNER_SOURCES)
+            or not all(re.fullmatch(r'[0-9a-f]{64}',v) for v in graph['owner_source_list_sha256'].values())
+            or set(graph.get('edges',{}))!=set(C76_GRAPH_TARGETS)
+            or receipt.get('c76_native_objects')!=c76_objects(out)
+            or receipt.get('c76_native_compile_verified') is not True
+            or receipt.get('c76_source_post_compile_verified') is not True
+            or receipt.get('c76_linked_markers_verified') is not True
+            or receipt.get('c76_runtime_verified') is not False):
+        raise ValueError('C76 graph or output object receipt drift')
+    for target,spec in C76_GRAPH_TARGETS.items():
+        edge=graph['edges'][target]
+        if (edge.get('source')!=spec['source'] or edge.get('gn_label')!=spec['gn_label']
+                or not all(re.fullmatch(r'[0-9a-f]{64}',edge.get(k,'')) for k in
+                           ('source_sha256','generated_command_sha256'))
+                or (spec['source'] in C76_SOURCE_POST and edge['source_sha256']!=C76_SOURCE_POST[spec['source']])):
+            raise ValueError('C76 generated source-edge receipt drift: '+target)
+
+
 def gate():
     if (os.environ.get('CIRCLE_BRANCH'), os.environ.get('CIRCLE_JOB'),
         os.environ.get('CIRCLE_PROJECT_REPONAME')) not in (
@@ -612,8 +750,21 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
+    c76_stage = KIT/'next_no_pause'/C76_STAGE
+    c76_build_path='ci/experiments/raws-1538-ubo-apk/build.py'
+    c76_stage_path='ci/experiments/raws-1538-ubo-apk/next_no_pause/'+C76_STAGE
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, LOW_REVEAL_IDENTICAL_RETRY]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, C76_EXACT_PARENT]
+            or git(ROOT,'rev-parse',C76_EXACT_PARENT+'^{tree}') != C76_PARENT_TREE
+            or git(ROOT,'rev-parse',C76_EXACT_PARENT+':'+c76_build_path) != C76_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',C76_EXACT_PARENT+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
+            or set(git(ROOT,'diff','--no-renames','--name-status',C76_EXACT_PARENT,head).splitlines()) != {'M\t'+c76_build_path,'A\t'+c76_stage_path}
+            or git(ROOT,'diff','--no-ext-diff',head,'--',c76_build_path,c76_stage_path)
+            or c76_stage.is_symlink() or not c76_stage.is_file()
+            or file_sha(c76_stage) != C76_STAGE_SHA256):
+        raise ValueError('Expected only the exact reviewed C76 direct-ad async stage on C75')
+    if (head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',C76_EXACT_PARENT).split() != [C76_EXACT_PARENT, LOW_REVEAL_IDENTICAL_RETRY]
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_IDENTICAL_RETRY).split() != [LOW_REVEAL_IDENTICAL_RETRY, LOW_REVEAL_FIRST_CANDIDATE]
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_FIRST_CANDIDATE).split() != [LOW_REVEAL_FIRST_CANDIDATE, LOW_REVEAL_PARENT]
             or any(git(ROOT,'rev-parse',c+'^{tree}') != LOW_REVEAL_IDENTICAL_TREE for c in (LOW_REVEAL_FIRST_CANDIDATE, LOW_REVEAL_IDENTICAL_RETRY))
@@ -621,11 +772,11 @@ def gate():
             or any(git(ROOT,'rev-parse',c+':ci/experiments/raws-1538-ubo-apk/next_no_pause/stage_low_fast_ready_reveal_60ms.py') != 'd17e5a024d29404706ba176123db7b244016fe87' for c in (LOW_REVEAL_FIRST_CANDIDATE, LOW_REVEAL_IDENTICAL_RETRY))
             or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_PARENT,LOW_REVEAL_FIRST_CANDIDATE).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_low_fast_ready_reveal_60ms.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_FIRST_CANDIDATE,LOW_REVEAL_IDENTICAL_RETRY)
-            or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_IDENTICAL_RETRY,head).splitlines()) != {'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_IDENTICAL_RETRY,C76_EXACT_PARENT).splitlines()) != {'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_PARENT).split() != [LOW_REVEAL_PARENT, DEFAULTS_PREV_1971]
             or git(ROOT,'rev-parse',LOW_REVEAL_PARENT+'^{tree}') != '95fe6b950298e8c12a392fc2c305598222acc2a9'
             or git(ROOT,'rev-parse',LOW_REVEAL_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != 'f9b6534d4e25988c09b1ee2321867b22020b903e'
-            or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_PARENT,head).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_low_fast_ready_reveal_60ms.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_PARENT,C76_EXACT_PARENT).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_low_fast_ready_reveal_60ms.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or (KIT/'next_no_pause'/LOW_REVEAL_STAGE).is_symlink() or not (KIT/'next_no_pause'/LOW_REVEAL_STAGE).is_file()
             or file_sha(KIT/'next_no_pause'/LOW_REVEAL_STAGE) != LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256']
             or git(ROOT,'rev-list','--parents','-n','1',DEFAULTS_PREV_1971).split() != [DEFAULTS_PREV_1971, DEFAULTS_FAILED_1970]
@@ -1003,6 +1154,7 @@ def save_completed():
             receipt.get('apk_sha256') != file_sha(apk)):
         raise ValueError('Completed checkpoint APK provenance mismatch')
     out = (WORK/'src'/OUTPUT).parent
+    c76_validate_receipt(receipt,out)
     # The verified slice wrote the effective GN-args digest and same output
     # path as the APK. Required before publishing cross-workflow cache.
     if out.as_posix() != proof.get('output_dir'):
@@ -1952,6 +2104,23 @@ def compile_apk():
     if any(file_sha(safe_path(src,name))!=h for name,h in low_post.items()):
         raise ValueError('Exact C72 Low reveal source postimage drift')
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+LOW_REVEAL_STAGE,flush=True)
+    c76_stage=KIT/'next_no_pause'/C76_STAGE
+    if c76_stage.is_symlink() or not c76_stage.is_file() or file_sha(c76_stage)!=C76_STAGE_SHA256:
+        raise ValueError('Wrong exact C76 stage script')
+    c76_require_source(src,C76_SOURCE_PRE)
+    check_result=subprocess.check_output([sys.executable,'-B',str(c76_stage),'--src',str(src),'--check'],text=True,timeout=120)
+    if json.loads(check_result)!=C76_SOURCE_MANIFEST:
+        raise ValueError('C76 source/inverse proof differs from exact reviewed stage')
+    c76_require_source(src,C76_SOURCE_PRE)
+    apply_result=subprocess.check_output([sys.executable,'-B',str(c76_stage),'--src',str(src),'--apply'],text=True,timeout=120)
+    if json.loads(apply_result)!=C76_SOURCE_MANIFEST:
+        raise ValueError('C76 apply proof differs from reviewed source manifest')
+    c76_require_source(src,C76_SOURCE_POST)
+    subprocess.run([sys.executable,'-B',str(c76_stage),'--src',str(src),'--verify-post'],check=True,timeout=120)
+    c76_require_source(src,C76_SOURCE_POST)
+    if file_sha(resolved_crx)!=REVIEWED_UBO_1782_CRX_SHA256:
+        raise ValueError('Signed CRX changed by C76 native stage')
+    print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+C76_STAGE,flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -1995,6 +2164,8 @@ def compile_apk():
                cwd=src,env=env,check=True)
     if (out/'args.gn').read_bytes() != args:
         raise ValueError('Native orderfile GN verification changed restored args')
+    c76_pre_graph=c76_graph(src,out,depot)
+    print('SANDIUM_C76_EXACT_GENERATED_GRAPH_VERIFIED='+str(len(c76_pre_graph['edges'])),flush=True)
     target=HANDOFF/f'stage-{n}'
     preflight_done=out/'.raws-toolbar-preflight-checkout'
     checkout=os.environ['CIRCLE_SHA1']
@@ -2071,6 +2242,7 @@ def compile_apk():
         'obj/third_party/blink/renderer/core/core/text_painter.o',
         'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
     ]
+    toolbar_targets.extend(C76_GRAPH_TARGETS)
     if not short_candidate and not preflight_done.is_file():
         # Full mode can checkpoint the focused gate separately.
         preflight, preflight_log = run_remote_slice(
@@ -2169,6 +2341,7 @@ def compile_apk():
                        b'SandiumSATScopedPrepaintCommitted',
                        b'SandiumSATScopedPrepaintRollback',
                        b'sandium-qa-manual-begin-frame'}
+        ubo_markers.update(marker.encode('ascii') for marker in C76_RECEIPT['c76_linked_markers'])
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -2221,6 +2394,21 @@ def compile_apk():
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
     art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
     # Publication requires exact source after the successful Android native graph.
+    if c76_stage.is_symlink() or not c76_stage.is_file() or file_sha(c76_stage)!=C76_STAGE_SHA256:
+        raise ValueError('Final exact C76 stage drift')
+    subprocess.run([sys.executable,'-B',str(c76_stage),'--src',str(src),'--verify-post'],check=True,timeout=120)
+    c76_require_source(src,C76_SOURCE_POST)
+    if c76_graph(src,out,depot)!=c76_pre_graph:
+        raise ValueError('C76 generated source-edge graph or input source changed after full native graph')
+    c76_native_receipt={**C76_RECEIPT,
+                        'c76_native_graph':c76_pre_graph,
+                        'c76_native_objects':c76_objects(out),
+                        'c76_native_compile_verified':True,
+                        'c76_source_post_compile_verified':True,
+                        'c76_linked_markers_verified':True,
+                        'c76_runtime_verified':False}
+    c76_validate_receipt(c76_native_receipt,out)
+    print('SANDIUM_C76_EXACT_NATIVE_APK_GRAPH_VERIFIED='+checkout,flush=True)
     low_object=out/LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_native_compile_target']
     if low_object.is_symlink() or not low_object.is_file() or low_object.stat().st_size <= 0:
         raise ValueError('Missing compiled C72 Low reveal production object')
@@ -2263,6 +2451,7 @@ def compile_apk():
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
+        **c76_native_receipt,
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
