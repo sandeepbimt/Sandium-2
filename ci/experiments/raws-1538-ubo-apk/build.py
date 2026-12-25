@@ -45,6 +45,11 @@ C80_MULTITARGET_PARENT_TREE = 'b14e2aec22abfd36431c264e635e7e0ebc1aa396'
 C80_MULTITARGET_PARENT_BUILD_BLOB = '8d92524ab07cb163126e21fb5e0ccf51cf476a1e'
 C80_MULTITARGET_PARENT_CONFIG_BLOB = 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
 C80_MULTITARGET_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
+C80_CACHE_RETRY_PARENT = '425652d668ac997d211dab92fbd00d043a08b74e'
+C80_CACHE_RETRY_PARENT_TREE = '887e532f7eb75afb42e98afff85dcb079e5a2942'
+C80_CACHE_RETRY_PARENT_BUILD_BLOB = '8b78c88089da1e1899f6de1b6c8638b447ecd411'
+C80_CACHE_RETRY_PARENT_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
+C80_CACHE_RETRY_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
 C80_MULTITARGET_PARENT_APK = 'f8cd37fe0193e56d2a89be3e47b44abaf65f394368c607ec665ef4b21b9bf891'
 C80_MULTITARGET_PARENT_PROOF = '5753e836f9adbac063dbc8cd931def374f317caaefb169be33955a53956fedfa'
 C80_MULTITARGET_STAGE = 'stage_c80_multitarget_direct_nav.py'
@@ -669,13 +674,23 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
+    # Cache-only retry of exact failed pre-archive C80. No native stage change.
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C80_MULTITARGET_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C80_CACHE_RETRY_PARENT]
+            or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+'^{tree}') != C80_CACHE_RETRY_PARENT_TREE
+            or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C80_CACHE_RETRY_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+':.circleci/config.yml') != C80_CACHE_RETRY_PARENT_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C80_CACHE_RETRY_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C80_CACHE_RETRY_PARENT,head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\t.circleci/config.yml'}):
+        raise ValueError('Exact C80 cache-key-only retry identity mismatch')
+    if (git(ROOT,'rev-list','--parents','-n','1',C80_CACHE_RETRY_PARENT).split() != [C80_CACHE_RETRY_PARENT,C80_MULTITARGET_PARENT]
             or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+'^{tree}') != C80_MULTITARGET_PARENT_TREE
             or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C80_MULTITARGET_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':.circleci/config.yml') != C80_MULTITARGET_PARENT_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C80_MULTITARGET_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',C80_MULTITARGET_PARENT,head).splitlines()) != {
+            or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+':.circleci/config.yml') != C80_MULTITARGET_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C80_MULTITARGET_PARENT,C80_CACHE_RETRY_PARENT).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+C80_MULTITARGET_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\t.circleci/config.yml'}

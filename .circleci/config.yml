@@ -48,7 +48,7 @@ jobs:
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
-            - raws-final-receipt-v1-js7LHD1Ci4w/UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
+            - raws-final-receipt-v1-js7LHD1Ci4w_UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
       - run:
           name: Validate the #1980 baseline receipt
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
