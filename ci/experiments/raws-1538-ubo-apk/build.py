@@ -74,10 +74,10 @@ REVIEWED_APPEARANCE_RETRY_PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
 REVIEWED_COMBINED_RETRY = 'a7dafb2c63fa4d1da9d34599419580c95c197e16'
 REVIEWED_SIGNED_1752 = '360c092f23508eb65c1fdb78f5aae5758a6ed140'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
-RECOVERY_SOURCE = 'dc686eb51a15d33756815875140f27d0db768b87'
-RECOVERY_WORKFLOW = '74b5bf99-dfc5-4292-abe4-aa910ca3a65d'
-RECOVERY_RECEIPT = '2c1ae9e10f674a401663c875e3ecfa3e1f77dbb736d83e9ccd1c6b6f95496b30'
-RECOVERY_RECEIPT_SHA = 'c16966cd46cb9f56b7da383a7f9ae097ec64783fa9af54a321d1fc3959e90658'
+RECOVERY_SOURCE = '7def8562ae5ed622c61b48dc0fdbd58e6a2bbade'
+RECOVERY_WORKFLOW = '857c49c4-3e39-4010-a2c0-4e76d7463f53'
+RECOVERY_RECEIPT = 'bc400c10a82d893dbcd96093b01cac0f6111348e1e4ae1d3bafcdcadfa46bcc3'
+RECOVERY_RECEIPT_SHA = '8ececb1c3d428b8c3f53326151840cdf159a1467300c6f955a271bd4746188b0'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
 COMPLETED_PRODUCER = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
@@ -605,17 +605,17 @@ def check_recovery_receipt(receipt):
     base = plan['base']
     if (receipt['id'] != RECOVERY_RECEIPT
             or payload['source'] != RECOVERY_SOURCE
-            or payload['workflow'] != RECOVERY_WORKFLOW or payload['pipeline'] != 1837
+            or payload['workflow'] != RECOVERY_WORKFLOW or payload['pipeline'] != 1980
             or payload.get('apk_verified') is not True or payload.get('apk_sha256') != ro.OLD_APK
             or plan['layers'] or plan['head'] != RECOVERY_BASE or base['id'] != RECOVERY_BASE
             or base['manifest_sha256'] != RECOVERY_MANIFEST_SHA):
-        raise ValueError('Only the exact, verified #1837 final archive is admitted')
+        raise ValueError('Only the exact, verified #1980 final archive is admitted')
 
 
 def select():
     receipt = ro.FINAL/'receipt.json'
     if receipt.is_symlink() or not receipt.is_file() or file_sha(receipt) != RECOVERY_RECEIPT_SHA:
-        raise ValueError('Exact verified RawS #1837 receipt is unavailable')
+        raise ValueError('Exact verified RawS #1980 receipt is unavailable')
     d = ro.full.D
     check_recovery_receipt(d.c.read(receipt))
     raw_proof = d.c.read(ro.FINAL/'archived-apk-proof.json')
