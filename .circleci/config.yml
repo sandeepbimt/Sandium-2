@@ -59,7 +59,7 @@ jobs:
     - restore_cache:
         name: Restore exact read-only RawS baseline receipt
         keys:
-        - raws-final-receipt-v1-js7LHD1Ci4w/UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
+        - raws-final-receipt-v1-js7LHD1Ci4w_UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
     - run:
         name: Validate the
         command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select
@@ -208,7 +208,7 @@ jobs:
     - restore_cache:
         name: 'Restore exact verified #1980 receipt'
         keys:
-        - raws-final-receipt-v1-js7LHD1Ci4w/UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
+        - raws-final-receipt-v1-js7LHD1Ci4w_UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
     - run:
         name: 'Validate exact #1980 receipt and resolve native archive key'
         command: 'mkdir -p artifacts/recovery-steps
