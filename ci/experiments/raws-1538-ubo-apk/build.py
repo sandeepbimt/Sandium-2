@@ -40,6 +40,24 @@ OWNED_DNS_QA_OBJECTS = {'obj/net/net/http_network_transaction.o': 'net/http/http
 OWNED_DNS_QA_MARKERS = (b'SandiumConnQA.%d.%u.%u.%lld.%d.%d.%d.%d.%d.%u.%d.%d', b'SandiumDnsQA.%d.%u.%u.%u.%lld.%lld.%lld.%lld')
 OWNED_DNS_QA_URL = 'https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=8dbca34b7c25-3-0-cold'
 OWNED_DNS_QA_SCOPE = 'exact_main_GET_fresh_transport_manager_fresh_resolver_job_numeric_markers_only_policy_unchanged'
+C80_MULTITARGET_PARENT = '4ca9b621d3430d9d72e1fbe9493b34dacbc2bc00'
+C80_MULTITARGET_PARENT_TREE = 'b14e2aec22abfd36431c264e635e7e0ebc1aa396'
+C80_MULTITARGET_PARENT_BUILD_BLOB = '8d92524ab07cb163126e21fb5e0ccf51cf476a1e'
+C80_MULTITARGET_PARENT_CONFIG_BLOB = 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
+C80_MULTITARGET_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
+C80_MULTITARGET_PARENT_APK = 'f8cd37fe0193e56d2a89be3e47b44abaf65f394368c607ec665ef4b21b9bf891'
+C80_MULTITARGET_PARENT_PROOF = '5753e836f9adbac063dbc8cd931def374f317caaefb169be33955a53956fedfa'
+C80_MULTITARGET_STAGE = 'stage_c80_multitarget_direct_nav.py'
+C80_MULTITARGET_STAGE_SHA256 = 'e5c055e8f86ee47a1fb8bd04125257c53cbded4a2d3bfccfbde8a11eed9c3c47'
+C80_MULTITARGET_PRE = {'content/browser/renderer_host/navigation_request.cc': 'ad2c65d941fc0df1d742ec1b91db9e09c9dee36f098319e0ce870a5dcfd2ea23', 'net/http/http_network_transaction.cc': '9358e056c30ba22acfd272db0058f0f022be301726e619e76d983c22e0930f1e', 'net/http/sandium_owned_connection_qa.h': 'f32d579503415040312251477d2e74b170f25f66ece0e7e62e9fbf6391de767a'}
+C80_MULTITARGET_POST = {'content/browser/renderer_host/navigation_request.cc': '3475bbdf665c4829e5aece507b4555732d6d22cdbd995317696f977eec607c5f', 'net/http/http_network_transaction.cc': '62fc301240b54fa44c3d9cea4e65816963221afc1ce6265ccaffa015f98187f2', 'net/http/sandium_owned_connection_qa.h': '21710e37c55a125b82afa32baafc78d75fea1a1ce00307789740d9719b89a723'}
+C80_MULTITARGET_GUARDS = {'net/dns/dns_task_results_manager.cc': '72bd4db2e5bd237188e4b5f022dadcaf7b147c6776fe102e56ae6ceec9512ba8', 'net/dns/host_resolver_dns_task.cc': 'cb919a95b458d4db4c29be14bc446f01815fcc549372fd098dec953bed8ec78b', 'net/dns/host_resolver_manager_job.cc': '57ed1f3dbeda0a66de2820d3bb7252f78deb41484bb117a90166314589e9ed9b', 'net/http/http_stream_pool_attempt_manager.cc': 'e2c91c362e3d34c840f0b6661c74f7a82cffd14890cc180464d896b8622e6783'}
+C80_MULTITARGET_EXACT_SLOTS = ['https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=697fa5f1c9164c5f-c80-1-cold', 'https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=f55f7c7079f51d14-c80-2-cold', 'https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=1836064268aad3cd-c80-3-cold', 'https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=815c83a27af0de39-c80-4-cold']
+C80_MULTITARGET_MARKERS = (b'SandiumConnQA2.%u.%d.%u.%u.%lld.%d.%d.%d.%d.%d.%u.%d.%d', b'SandiumDnsQA2.%u.%d.%u.%u.%u.%lld.%lld.%lld.%lld', b'SandiumNavQA2.%u.%d.%lld.%lld')
+C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53605944893389f5a773d7b2fe'
+C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
+C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
+C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
 BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
@@ -251,10 +269,10 @@ REVIEWED_APPEARANCE_RETRY_PARENT = 'a457beb9f1770d09c3d46ec9df8aaba1b12623ce'
 REVIEWED_COMBINED_RETRY = 'a7dafb2c63fa4d1da9d34599419580c95c197e16'
 REVIEWED_SIGNED_1752 = '360c092f23508eb65c1fdb78f5aae5758a6ed140'
 REVIEWED_COMBINED_SOURCE = 'b2dd1b42ab4e6726ab1d1833a39162cfbc95e2bb'
-RECOVERY_SOURCE = 'dc686eb51a15d33756815875140f27d0db768b87'
-RECOVERY_WORKFLOW = '74b5bf99-dfc5-4292-abe4-aa910ca3a65d'
-RECOVERY_RECEIPT = '2c1ae9e10f674a401663c875e3ecfa3e1f77dbb736d83e9ccd1c6b6f95496b30'
-RECOVERY_RECEIPT_SHA = 'c16966cd46cb9f56b7da383a7f9ae097ec64783fa9af54a321d1fc3959e90658'
+RECOVERY_SOURCE = '7def8562ae5ed622c61b48dc0fdbd58e6a2bbade'
+RECOVERY_WORKFLOW = '857c49c4-3e39-4010-a2c0-4e76d7463f53'
+RECOVERY_RECEIPT = 'bc400c10a82d893dbcd96093b01cac0f6111348e1e4ae1d3bafcdcadfa46bcc3'
+RECOVERY_RECEIPT_SHA = '8ececb1c3d428b8c3f53326151840cdf159a1467300c6f955a271bd4746188b0'
 RECOVERY_BASE = 'e5afd51287b8e07a684675124b6d17441a20b14d9d2eeeaf22df5bf2a8307038'
 RECOVERY_MANIFEST_SHA = '30455bc8892d9744df4d8ee0e4de96772ff63c642d5e3220525078b62d36a06b'
 COMPLETED_PRODUCER = 'cee5ab1795d7f90886cad4ce947947566dc9fced'
@@ -652,12 +670,25 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, OWNED_DNS_QA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C80_MULTITARGET_PARENT]
+            or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+'^{tree}') != C80_MULTITARGET_PARENT_TREE
+            or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C80_MULTITARGET_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':.circleci/config.yml') != C80_MULTITARGET_PARENT_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C80_MULTITARGET_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C80_MULTITARGET_PARENT,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+C80_MULTITARGET_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\t.circleci/config.yml'}
+            or (KIT/'next_no_pause'/C80_MULTITARGET_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/C80_MULTITARGET_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/C80_MULTITARGET_STAGE) != C80_MULTITARGET_STAGE_SHA256):
+        raise ValueError('Exact C80 diagnostic child / synchronised #1980 cache pin leaf mismatch')
+    if (git(ROOT,'rev-list','--parents','-n','1',C80_MULTITARGET_PARENT).split() != [C80_MULTITARGET_PARENT, OWNED_DNS_QA_PARENT]
             or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+'^{tree}') != OWNED_DNS_QA_PARENT_TREE
             or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != OWNED_DNS_QA_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+':.circleci/config.yml') != OWNED_DNS_QA_PARENT_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != OWNED_DNS_QA_PARENT_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',OWNED_DNS_QA_PARENT,head).splitlines()) != {
+            or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':.circleci/config.yml') != OWNED_DNS_QA_PARENT_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',OWNED_DNS_QA_PARENT,C80_MULTITARGET_PARENT).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+OWNED_DNS_QA_BASE_STAGE,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+OWNED_DNS_QA_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
@@ -826,7 +857,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1934_SOURCE).split() != [REVIEWED_1934_SOURCE, REVIEWED_1933_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1933_SOURCE).split() != [REVIEWED_1933_SOURCE, REVIEWED_1932_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1932_SOURCE).split() != [REVIEWED_1932_SOURCE, REVIEWED_1931_SOURCE]
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
+            or git(ROOT,'rev-parse',C80_MULTITARGET_PARENT+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
             or git(ROOT,'rev-parse',REVIEWED_1931_SOURCE+'^') != REVIEWED_1930_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1930_SOURCE+'^') != REVIEWED_1929_SOURCE
             or git(ROOT,'rev-parse',REVIEWED_1929_SOURCE+'^') != REVIEWED_1928_SOURCE
@@ -1153,13 +1184,36 @@ def stage_owned_dns_qa(src):
     print('SANDIUM_OWNED_DNS_QA_STAGES_SOURCE_VERIFIED',flush=True)
 
 
-def owned_dns_qa_native_proof(src, out, apk):
-    _, addon=owned_dns_qa_inputs()
-    subprocess.run([sys.executable,'-B',str(addon),str(src),'--verify'],check=True,timeout=120)
-    owned_dns_qa_source_check(src, OWNED_DNS_QA_POST)
+def c80_multitarget_stage_input():
+    stage=KIT/'next_no_pause'/C80_MULTITARGET_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=C80_MULTITARGET_STAGE_SHA256:
+        raise ValueError('Exact C80 diagnostic stage drift')
+    return stage
+
+
+def stage_c80_multitarget(src):
+    stage=c80_multitarget_stage_input()
+    owned_dns_qa_inputs()
+    if ({**C80_MULTITARGET_GUARDS, **{k:v for k,v in C80_MULTITARGET_PRE.items()
+           if k in OWNED_DNS_QA_POST}} != OWNED_DNS_QA_POST):
+        raise ValueError('C80 source inverse does not target exact C79 postimage')
+    owned_dns_qa_source_check(src,{**OWNED_DNS_QA_POST, **C80_MULTITARGET_PRE})
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--check'],check=True,timeout=120)
+    owned_dns_qa_source_check(src,{**OWNED_DNS_QA_POST, **C80_MULTITARGET_PRE})
+    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True,timeout=120)
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True,timeout=120)
+    owned_dns_qa_source_check(src,C80_MULTITARGET_FINAL_POST)
+    print('SANDIUM_C80_MULTITARGET_DIRECT_NAV_STAGES_SOURCE_VERIFIED',flush=True)
+
+
+def c80_multitarget_native_proof(src, out, apk):
+    stage=c80_multitarget_stage_input()
+    owned_dns_qa_inputs()
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True,timeout=120)
+    owned_dns_qa_source_check(src,C80_MULTITARGET_FINAL_POST)
     import zipfile
     obj_proof={}
-    for target, source_rel in OWNED_DNS_QA_OBJECTS.items():
+    for target, source_rel in C80_MULTITARGET_OBJECTS.items():
         obj=safe_path(out,target)
         if obj.is_symlink() or not obj.is_file() or obj.stat().st_size<16:
             raise ValueError('Missing compiled exact owned DNS QA production object: '+target)
@@ -1193,22 +1247,26 @@ def owned_dns_qa_native_proof(src, out, apk):
             raise ValueError('Exact owned DNS QA production source edge was not unique: '+target)
         graph,graph_hash,edge_hash=hits[0]
         obj_proof[target]={
-            'source':source_rel,'source_sha256':OWNED_DNS_QA_POST[source_rel],
+            'source':source_rel,'source_sha256':C80_MULTITARGET_FINAL_POST[source_rel],
             'source_edge_verified':True,'ninja_graph':graph,
             'ninja_graph_sha256':graph_hash,'ninja_edge_sha256':edge_hash,
             'object_sha256':file_sha(obj),'object_bytes':obj.stat().st_size,'object_format':format}
-    missing=set(OWNED_DNS_QA_MARKERS)
-    overlap=max(map(len,OWNED_DNS_QA_MARKERS))-1
+    missing=set(C80_MULTITARGET_MARKERS)
+    forbidden=set(OWNED_DNS_QA_MARKERS)|{OWNED_DNS_QA_URL.encode('ascii')}
+    overlap=max(map(len,tuple(missing|forbidden)))-1
     tail=b''
     with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
         while chunk:=stream.read(1024*1024):
             buf=tail+chunk
+            if any(x in buf for x in forbidden):
+                raise ValueError('Historical C79 fixed URL or marker unexpectedly linked')
             missing={x for x in missing if x not in buf}
             tail=buf[-overlap:]
     if missing:
-        raise ValueError('Missing exact linked owned DNS QA numeric marker')
-    return {'objects':obj_proof,'linked_markers_verified':True,'final_source_post_sha256':OWNED_DNS_QA_POST,
-            'policy_unchanged':True,'runtime_verified':False,'source_inverse_exact':True}
+        raise ValueError('Missing exact linked C80 numeric marker')
+    return {'objects':obj_proof,'linked_markers_verified':True,'final_source_post_sha256':C80_MULTITARGET_FINAL_POST,
+            'policy_unchanged':True,'runtime_verified':False,'source_inverse_exact':True,
+            'historical_c79_source_inverse_exact':True,'old_c79_markers_absent':True}
 
 
 def save_completed():
@@ -1242,7 +1300,22 @@ def save_completed():
             receipt.get('sandium_owned_connection_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE] or
             receipt.get('sandium_owned_dns_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE] or
             receipt.get('sandium_owned_dns_qa_source_post_sha256') != OWNED_DNS_QA_POST or
-            receipt.get('sandium_owned_dns_qa_native_markers_verified') is not True or
+            receipt.get('sandium_owned_dns_qa_native_markers_verified') is not False or
+            receipt.get('sandium_owned_dns_qa_native_source_object_proof') is not None or
+            receipt.get('sandium_c80_multitarget_exact_parent') != C80_MULTITARGET_PARENT or
+            receipt.get('sandium_c80_multitarget_parent_apk_sha256') != C80_MULTITARGET_PARENT_APK or
+            receipt.get('sandium_c80_multitarget_parent_proof_sha256') != C80_MULTITARGET_PARENT_PROOF or
+            receipt.get('sandium_c80_multitarget_stage_sha256') != C80_MULTITARGET_STAGE_SHA256 or
+            receipt.get('sandium_c80_multitarget_source_post_sha256') != C80_MULTITARGET_FINAL_POST or
+            receipt.get('sandium_c80_multitarget_exact_slots') != C80_MULTITARGET_EXACT_SLOTS or
+            receipt.get('sandium_c80_multitarget_native_markers_verified') is not True or
+            receipt.get('sandium_c80_multitarget_policy_unchanged') is not True or
+            receipt.get('sandium_c80_multitarget_device_verified') is not False or
+            receipt.get('sandium_c80_multitarget_scope') != C80_MULTITARGET_SCOPE or
+            receipt.get('sandium_c80_multitarget_recovery_pin_plan_sha256') != C80_MULTITARGET_RECOVERY_PLAN_SHA256 or
+            receipt.get('sandium_c80_multitarget_recovery_receipt_id') != RECOVERY_RECEIPT or
+            receipt.get('sandium_c80_multitarget_recovery_receipt_sha256') != RECOVERY_RECEIPT_SHA or
+            receipt.get('sandium_c80_multitarget_recovery_pipeline') != 1980 or
             receipt.get('sandium_owned_dns_qa_policy_unchanged') is not True or
             receipt.get('sandium_owned_dns_qa_device_verified') is not False or
             receipt.get('sandium_owned_dns_qa_scope') != OWNED_DNS_QA_SCOPE or
@@ -1374,8 +1447,8 @@ def save_completed():
     built = out/'apks/ChromePublic.apk'
     if built.is_symlink() or not built.is_file() or file_sha(built) != receipt['apk_sha256']:
         raise ValueError('Compile output diverged from published APK')
-    if owned_dns_qa_native_proof(WORK/'src',out,built) != receipt.get('sandium_owned_dns_qa_native_source_object_proof'):
-        raise ValueError('Final owned DNS completion source/object/linked marker proof mismatch')
+    if c80_multitarget_native_proof(WORK/'src',out,built) != receipt.get('sandium_c80_multitarget_source_native_proof'):
+        raise ValueError('Final C80 completion source/object/linked marker proof mismatch')
     sat_native = receipt['sat_late_editorial_scope_source_native_proof']['native_source_object']
     sat_obj = out / SAT_LATE_SCOPE_COMPILE_TARGET
     sat_graph = out / sat_native['ninja_graph']
@@ -1433,17 +1506,17 @@ def check_recovery_receipt(receipt):
     base = plan['base']
     if (receipt['id'] != RECOVERY_RECEIPT
             or payload['source'] != RECOVERY_SOURCE
-            or payload['workflow'] != RECOVERY_WORKFLOW or payload['pipeline'] != 1837
+            or payload['workflow'] != RECOVERY_WORKFLOW or payload['pipeline'] != 1980
             or payload.get('apk_verified') is not True or payload.get('apk_sha256') != ro.OLD_APK
             or plan['layers'] or plan['head'] != RECOVERY_BASE or base['id'] != RECOVERY_BASE
             or base['manifest_sha256'] != RECOVERY_MANIFEST_SHA):
-        raise ValueError('Only the exact, verified #1837 final archive is admitted')
+        raise ValueError('Only the exact, verified #1980 final archive is admitted')
 
 
 def select():
     receipt = ro.FINAL/'receipt.json'
     if receipt.is_symlink() or not receipt.is_file() or file_sha(receipt) != RECOVERY_RECEIPT_SHA:
-        raise ValueError('Exact verified RawS #1837 receipt is unavailable')
+        raise ValueError('Exact verified RawS #1980 receipt is unavailable')
     d = ro.full.D
     check_recovery_receipt(d.c.read(receipt))
     raw_proof = d.c.read(ro.FINAL/'archived-apk-proof.json')
@@ -2397,6 +2470,7 @@ def compile_apk():
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
     # Exact owned diagnostic: no network policy changes.
     stage_owned_dns_qa(src)
+    stage_c80_multitarget(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2496,7 +2570,7 @@ def compile_apk():
         'obj/chrome/browser/core/chrome_content_browser_client.o',
         'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
         DEAMP_BADGE_OBJECT,
-        *OWNED_DNS_QA_OBJECTS,
+        *C80_MULTITARGET_OBJECTS,
         'obj/third_party/blink/renderer/core/core_hot/document.o',
         'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
         'obj/third_party/blink/renderer/core/core/image_painter.o',
@@ -2550,7 +2624,7 @@ def compile_apk():
         raise ValueError('Exact SAT production TU not in combined compile targets')
     if apk_targets.count(DEAMP_BADGE_OBJECT) != 1:
         raise ValueError('Exact De-AMP badge production TU not in combined compile targets')
-    if any(apk_targets.count(t) != 1 for t in OWNED_DNS_QA_OBJECTS):
+    if any(apk_targets.count(t) != 1 for t in C80_MULTITARGET_OBJECTS):
         raise ValueError('Exact owned DNS diagnostic production compile targets absent/duplicated')
     result, compile_log = run_remote_slice(
         apk_targets, 'compile', 'ubo-apk', full_compile_cap,
@@ -2626,7 +2700,7 @@ def compile_apk():
                        b'sandium-qa-multiple-swaps-per-vsync',
                        b'const googleBadgeByAnchor = new WeakMap();',
                        b'concealGoogleAmpBadge(a, logo, dst.href);',
-                       *OWNED_DNS_QA_MARKERS}
+                       *C80_MULTITARGET_MARKERS}
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -2638,7 +2712,7 @@ def compile_apk():
                              b'SandiumUbo.ModuleStream.',
                              b'SandiumDnsWitness.',
                              b'SandiumDirectAdLowAsyncDemoted',
-                             b'SandiumDirectAdLowAsyncRestored'}
+                             b'SandiumDirectAdLowAsyncRestored', *OWNED_DNS_QA_MARKERS, OWNED_DNS_QA_URL.encode('ascii')}
         overlap = max(max(map(len, forbidden_markers)), max(map(len, missing))) - 1
         tail = b''
         with z.open('lib/arm64-v8a/libchrome.so') as lib:
@@ -2688,8 +2762,8 @@ def compile_apk():
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
-    owned_dns_qa_final=owned_dns_qa_native_proof(src,out,apk)
-    print('SANDIUM_OWNED_DNS_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    c80_multitarget_final=c80_multitarget_native_proof(src,out,apk)
+    print('SANDIUM_C80_MULTITARGET_DIRECT_NAV_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     check_sat_late_scope_inputs()
     sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
     if (not valid_sat_late_scope_proof(sat_final_proof, native=True)
@@ -2774,8 +2848,24 @@ def compile_apk():
         'sandium_owned_connection_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE],
         'sandium_owned_dns_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE],
         'sandium_owned_dns_qa_source_post_sha256':OWNED_DNS_QA_POST,
-        'sandium_owned_dns_qa_native_source_object_proof':owned_dns_qa_final,
-        'sandium_owned_dns_qa_native_markers_verified':True,
+        # Historical C79 source lineage is retained, but its linked markers are
+        # deliberately replaced and must never be claimed present in C80.
+        'sandium_owned_dns_qa_native_markers_verified':False,
+        'sandium_c80_multitarget_exact_parent':C80_MULTITARGET_PARENT,
+        'sandium_c80_multitarget_parent_apk_sha256':C80_MULTITARGET_PARENT_APK,
+        'sandium_c80_multitarget_parent_proof_sha256':C80_MULTITARGET_PARENT_PROOF,
+        'sandium_c80_multitarget_stage_sha256':C80_MULTITARGET_STAGE_SHA256,
+        'sandium_c80_multitarget_source_post_sha256':C80_MULTITARGET_FINAL_POST,
+        'sandium_c80_multitarget_exact_slots':C80_MULTITARGET_EXACT_SLOTS,
+        'sandium_c80_multitarget_source_native_proof':c80_multitarget_final,
+        'sandium_c80_multitarget_native_markers_verified':True,
+        'sandium_c80_multitarget_policy_unchanged':True,
+        'sandium_c80_multitarget_device_verified':False,
+        'sandium_c80_multitarget_scope':C80_MULTITARGET_SCOPE,
+        'sandium_c80_multitarget_recovery_pin_plan_sha256':C80_MULTITARGET_RECOVERY_PLAN_SHA256,
+        'sandium_c80_multitarget_recovery_receipt_id':RECOVERY_RECEIPT,
+        'sandium_c80_multitarget_recovery_receipt_sha256':RECOVERY_RECEIPT_SHA,
+        'sandium_c80_multitarget_recovery_pipeline':1980,
         'sandium_owned_dns_qa_policy_unchanged':True,
         'sandium_owned_dns_qa_device_verified':False,
         'sandium_owned_dns_qa_scope':OWNED_DNS_QA_SCOPE,

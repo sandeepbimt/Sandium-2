@@ -48,9 +48,9 @@ jobs:
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
-            - raws-final-receipt-v1-wWlmzUbLn1a32jg6f5rgl+xkeD+pr1SjIdH8OVnpBlg=
+            - raws-final-receipt-v1-js7LHD1Ci4w/UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
       - run:
-          name: Validate the #1837 baseline receipt
+          name: Validate the #1980 baseline receipt
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
       - when:
           condition:
@@ -71,11 +71,11 @@ jobs:
           keys:
             - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
       - run:
-          name: Extract and verify exact #1837 baseline
+          name: Extract and verify exact #1980 baseline
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
             python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1837"'
+            echo "RESTORED_RAWS_BASELINE=#1980"'
       - run:
           name: Apply corrected #1538 and build isolated ARM64 APK
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
