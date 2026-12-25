@@ -22,6 +22,24 @@ import slice_state
 from build_status import checkpoint, emit
 
 BASE = 'a274d3f2e250aad22c8ca4309ba75841f9db65dd'
+
+OWNED_DNS_QA_PARENT = 'a2744ff83de3f29d42d5c302ae0c6eabbd547d5e'
+OWNED_DNS_QA_PARENT_TREE = '888c71fed72a8da920027dc9813d712429d4a9b2'
+OWNED_DNS_QA_PARENT_BUILD_BLOB = '6c83c8e8e8d27399698e63a5ad4f6233f33097d8'
+OWNED_DNS_QA_PARENT_CONFIG_BLOB = 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
+OWNED_DNS_QA_PARENT_APK = 'd829fa65a160b6b2e2703b1cb1ab0cd99aeadbfee9f8b16423e2f1bccd43d294'
+OWNED_DNS_QA_PARENT_PROOF = '199ca76c1e12a4855c1220f47c0905ae27c64d6cf1119ad01da7ed348ff0a00c'
+OWNED_DNS_QA_ACTUAL_VARIATION_WITNESS_SHA = '7de0c58d7a5184576a84cd555f0db635c52b04d1a4710df11b85916b6f2113f6'
+OWNED_DNS_QA_BASE_STAGE = 'stage_owned_connection_qa.py'
+OWNED_DNS_QA_STAGE = 'stage_owned_dns_resolution_qa.py'
+OWNED_DNS_QA_STAGE_PINS = {'stage_owned_connection_qa.py': 'b5c9d59f31f984ad88c6127b65912c0ffcbb57ad02d7d8ce61170e053565d75b', 'stage_owned_dns_resolution_qa.py': 'f26ae427f5b4cfe7da64d04f6273c708d89dd6b6ee6b5b0c0cf4defee4a7eaec'}
+OWNED_DNS_QA_PRE = {'net/http/http_network_transaction.cc': 'f0f9bb5013359c22ab7e844ef1c2c10e89d6d92256dfed61621dcd9d89fc33a9', 'net/http/http_stream_pool_attempt_manager.cc': 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b', 'net/dns/dns_task_results_manager.cc': 'e8078016f6f5c2ad7cc2f58a7ae9efa9407c8be5f68e0c84d7663fa2ff986403', 'net/dns/host_resolver_dns_task.cc': 'e675c6a7da3e6b256c5552071cf83f5ace308b43aa363a12d11eed479d42f6b2', 'net/dns/host_resolver_manager_job.cc': '0c1cb9efe71f5874f42f8c7899bb1578c29d387edb274b82b225a5801d832de1'}
+OWNED_DNS_QA_INTERMEDIATE = {'net/http/http_network_transaction.cc': '9358e056c30ba22acfd272db0058f0f022be301726e619e76d983c22e0930f1e', 'net/http/http_stream_pool_attempt_manager.cc': '1ad1359baa2527613faf9fb9458195cc6ef37e376349672bbfdb266646099f58', 'net/http/sandium_owned_connection_qa.h': '01a36ae1bc951ea17c1b6ca28ca97ce063d7729ead9c48a0a6a3e9d8fe24ea3d'}
+OWNED_DNS_QA_POST = {'net/http/http_network_transaction.cc': '9358e056c30ba22acfd272db0058f0f022be301726e619e76d983c22e0930f1e', 'net/http/http_stream_pool_attempt_manager.cc': 'e2c91c362e3d34c840f0b6661c74f7a82cffd14890cc180464d896b8622e6783', 'net/http/sandium_owned_connection_qa.h': 'f32d579503415040312251477d2e74b170f25f66ece0e7e62e9fbf6391de767a', 'net/dns/dns_task_results_manager.cc': '72bd4db2e5bd237188e4b5f022dadcaf7b147c6776fe102e56ae6ceec9512ba8', 'net/dns/host_resolver_dns_task.cc': 'cb919a95b458d4db4c29be14bc446f01815fcc549372fd098dec953bed8ec78b', 'net/dns/host_resolver_manager_job.cc': '57ed1f3dbeda0a66de2820d3bb7252f78deb41484bb117a90166314589e9ed9b'}
+OWNED_DNS_QA_OBJECTS = {'obj/net/net/http_network_transaction.o': 'net/http/http_network_transaction.cc', 'obj/net/net/http_stream_pool_attempt_manager.o': 'net/http/http_stream_pool_attempt_manager.cc', 'obj/net/dns/dns/host_resolver_manager_job.o': 'net/dns/host_resolver_manager_job.cc', 'obj/net/dns/dns/host_resolver_dns_task.o': 'net/dns/host_resolver_dns_task.cc', 'obj/net/dns/dns/dns_task_results_manager.o': 'net/dns/dns_task_results_manager.cc'}
+OWNED_DNS_QA_MARKERS = (b'SandiumConnQA.%d.%u.%u.%lld.%d.%d.%d.%d.%d.%u.%d.%d', b'SandiumDnsQA.%d.%u.%u.%u.%lld.%lld.%lld.%lld')
+OWNED_DNS_QA_URL = 'https://doc.rust-lang.org/book/ch08-01-vectors.html?sandiumbench=8dbca34b7c25-3-0-cold'
+OWNED_DNS_QA_SCOPE = 'exact_main_GET_fresh_transport_manager_fresh_resolver_job_numeric_markers_only_policy_unchanged'
 BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
@@ -634,12 +652,24 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, SAT_LATE_SCOPE_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, OWNED_DNS_QA_PARENT]
+            or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+'^{tree}') != OWNED_DNS_QA_PARENT_TREE
+            or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != OWNED_DNS_QA_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',OWNED_DNS_QA_PARENT+':.circleci/config.yml') != OWNED_DNS_QA_PARENT_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != OWNED_DNS_QA_PARENT_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',OWNED_DNS_QA_PARENT,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+OWNED_DNS_QA_BASE_STAGE,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+OWNED_DNS_QA_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or any((KIT/'next_no_pause'/name).is_symlink() or not (KIT/'next_no_pause'/name).is_file()
+                or file_sha(KIT/'next_no_pause'/name) != digest for name,digest in OWNED_DNS_QA_STAGE_PINS.items())):
+        raise ValueError('Exact C78 owned DNS QA child identity or staged input mismatch')
+    if (git(ROOT,'rev-list','--parents','-n','1',OWNED_DNS_QA_PARENT).split() != [OWNED_DNS_QA_PARENT, SAT_LATE_SCOPE_PARENT]
             or git(ROOT,'rev-list','--parents','-n','1',SAT_LATE_SCOPE_PARENT).split() != [SAT_LATE_SCOPE_PARENT, '71384748a715f4bcbbfcbf4a098ac3e564350aa9']
             or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+'^{tree}') != SAT_LATE_SCOPE_PARENT_TREE
             or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != SAT_LATE_SCOPE_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
-            or set(git(ROOT,'diff','--no-renames','--name-status',SAT_LATE_SCOPE_PARENT,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',SAT_LATE_SCOPE_PARENT,OWNED_DNS_QA_PARENT).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SAT_LATE_SCOPE_STAGE,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SAT_LATE_SCOPE_VERIFIER,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+DEAMP_BADGE_STAGE,
@@ -1085,6 +1115,102 @@ def valid_deamp_badge_proof(proof, *, native=False):
             and all(ishex(n.get(k)) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')))
 
 
+def owned_dns_qa_inputs():
+    stages = [KIT/'next_no_pause'/name for name in (OWNED_DNS_QA_BASE_STAGE, OWNED_DNS_QA_STAGE)]
+    for stage in stages:
+        if (stage.is_symlink() or not stage.is_file()
+                or file_sha(stage) != OWNED_DNS_QA_STAGE_PINS[stage.name]):
+            raise ValueError('Exact owned DNS QA stage input drift')
+    return stages
+
+
+def owned_dns_qa_source_check(src, pins):
+    if any(file_sha(safe_path(src, rel)) != digest for rel, digest in pins.items()):
+        raise ValueError('Exact owned DNS QA source image mismatch')
+
+
+def stage_owned_dns_qa(src):
+    base, addon = owned_dns_qa_inputs()
+    owned_dns_qa_source_check(src, OWNED_DNS_QA_PRE)
+    header = src/'net/http/sandium_owned_connection_qa.h'
+    if header.exists() or header.is_symlink():
+        raise ValueError('Unexpected preexisting connection diagnostic header')
+    subprocess.run([sys.executable,'-B',str(base),str(src),'--check'],check=True,timeout=120)
+    owned_dns_qa_source_check(src, OWNED_DNS_QA_PRE)
+    if header.exists() or header.is_symlink():
+        raise ValueError('Read-only base connection diagnostic check wrote header')
+    subprocess.run([sys.executable,'-B',str(base),str(src)],check=True,timeout=120)
+    subprocess.run([sys.executable,'-B',str(base),str(src),'--verify'],check=True,timeout=120)
+    interim = {**OWNED_DNS_QA_PRE, **OWNED_DNS_QA_INTERMEDIATE}
+    owned_dns_qa_source_check(src, interim)
+    subprocess.run([sys.executable,'-B',str(addon),str(src),'--check'],check=True,timeout=120)
+    owned_dns_qa_source_check(src, interim)
+    subprocess.run([sys.executable,'-B',str(addon),str(src)],check=True,timeout=120)
+    # The addon verifies exact inverse to the base postimage. Re-running base
+    # --verify after addon is intentionally invalid (its AM/header were extended).
+    subprocess.run([sys.executable,'-B',str(addon),str(src),'--verify'],check=True,timeout=120)
+    owned_dns_qa_source_check(src, OWNED_DNS_QA_POST)
+    print('SANDIUM_OWNED_DNS_QA_STAGES_SOURCE_VERIFIED',flush=True)
+
+
+def owned_dns_qa_native_proof(src, out, apk):
+    _, addon=owned_dns_qa_inputs()
+    subprocess.run([sys.executable,'-B',str(addon),str(src),'--verify'],check=True,timeout=120)
+    owned_dns_qa_source_check(src, OWNED_DNS_QA_POST)
+    import zipfile
+    obj_proof={}
+    for target, source_rel in OWNED_DNS_QA_OBJECTS.items():
+        obj=safe_path(out,target)
+        if obj.is_symlink() or not obj.is_file() or obj.stat().st_size<16:
+            raise ValueError('Missing compiled exact owned DNS QA production object: '+target)
+        with obj.open('rb') as f:
+            magic=f.read(4)
+        if magic==b'\x7fELF':
+            format='elf'
+        elif magic in (b'BC\xc0\xde',b'\xde\xc0\x17\x0b'):
+            format='llvm_bitcode'
+        else:
+            raise ValueError('Unexpected compiled owned DNS QA object format')
+        directory=out/Path(target).parent.parent
+        if directory.is_symlink() or not directory.is_dir() or not directory.resolve().is_relative_to(out.resolve()):
+            raise ValueError('Exact owned DNS QA GN Ninja directory unavailable')
+        hits=[]
+        for path in sorted(directory.glob('*.ninja')):
+            graph=safe_path(out,path.relative_to(out))
+            if graph.stat().st_size>32*1024*1024:
+                raise ValueError('Unexpected owned DNS QA Ninja graph size')
+            graph_data=graph.read_bytes()
+            for line in re.sub(rb'\$\r?\n[ \t]*',b'',graph_data).splitlines():
+                if not line.startswith(b'build '+target.encode('ascii')+b':'):
+                    continue
+                parts=line.split()
+                if len(parts)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',parts[2]):
+                    raise ValueError('Not a direct production CXX compile edge: '+target)
+                if (out/parts[3].decode('utf-8')).resolve()!=(src/source_rel).resolve():
+                    raise ValueError('Compiled TU does not match reviewed owned DNS QA source: '+target)
+                hits.append((graph.relative_to(out).as_posix(),hashlib.sha256(graph_data).hexdigest(),hashlib.sha256(line).hexdigest()))
+        if len(hits)!=1:
+            raise ValueError('Exact owned DNS QA production source edge was not unique: '+target)
+        graph,graph_hash,edge_hash=hits[0]
+        obj_proof[target]={
+            'source':source_rel,'source_sha256':OWNED_DNS_QA_POST[source_rel],
+            'source_edge_verified':True,'ninja_graph':graph,
+            'ninja_graph_sha256':graph_hash,'ninja_edge_sha256':edge_hash,
+            'object_sha256':file_sha(obj),'object_bytes':obj.stat().st_size,'object_format':format}
+    missing=set(OWNED_DNS_QA_MARKERS)
+    overlap=max(map(len,OWNED_DNS_QA_MARKERS))-1
+    tail=b''
+    with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
+        while chunk:=stream.read(1024*1024):
+            buf=tail+chunk
+            missing={x for x in missing if x not in buf}
+            tail=buf[-overlap:]
+    if missing:
+        raise ValueError('Missing exact linked owned DNS QA numeric marker')
+    return {'objects':obj_proof,'linked_markers_verified':True,'final_source_post_sha256':OWNED_DNS_QA_POST,
+            'policy_unchanged':True,'runtime_verified':False,'source_inverse_exact':True}
+
+
 def save_completed():
     n = slice_index()
     proof = slice_state.receipt_at(HANDOFF/f'stage-{n}',slice_identity(n))
@@ -1109,6 +1235,17 @@ def save_completed():
         raise ValueError('Missing exact derived ART report lineage')
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
+            receipt.get('sandium_owned_dns_qa_exact_parent') != OWNED_DNS_QA_PARENT or
+            receipt.get('sandium_owned_dns_qa_parent_apk_sha256') != OWNED_DNS_QA_PARENT_APK or
+            receipt.get('sandium_owned_dns_qa_parent_proof_sha256') != OWNED_DNS_QA_PARENT_PROOF or
+            receipt.get('sandium_owned_dns_qa_variation_witness_sha256') != OWNED_DNS_QA_ACTUAL_VARIATION_WITNESS_SHA or
+            receipt.get('sandium_owned_connection_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE] or
+            receipt.get('sandium_owned_dns_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE] or
+            receipt.get('sandium_owned_dns_qa_source_post_sha256') != OWNED_DNS_QA_POST or
+            receipt.get('sandium_owned_dns_qa_native_markers_verified') is not True or
+            receipt.get('sandium_owned_dns_qa_policy_unchanged') is not True or
+            receipt.get('sandium_owned_dns_qa_device_verified') is not False or
+            receipt.get('sandium_owned_dns_qa_scope') != OWNED_DNS_QA_SCOPE or
             receipt.get('ubo_1782_migration_stage_sha256') != REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256 or
             receipt.get('ubo_1782_native_migration_marker_verified') is not True or
             receipt.get('ubo_publisher_version') != '1.78.2' or
@@ -1237,6 +1374,8 @@ def save_completed():
     built = out/'apks/ChromePublic.apk'
     if built.is_symlink() or not built.is_file() or file_sha(built) != receipt['apk_sha256']:
         raise ValueError('Compile output diverged from published APK')
+    if owned_dns_qa_native_proof(WORK/'src',out,built) != receipt.get('sandium_owned_dns_qa_native_source_object_proof'):
+        raise ValueError('Final owned DNS completion source/object/linked marker proof mismatch')
     sat_native = receipt['sat_late_editorial_scope_source_native_proof']['native_source_object']
     sat_obj = out / SAT_LATE_SCOPE_COMPILE_TARGET
     sat_graph = out / sat_native['ninja_graph']
@@ -2256,6 +2395,8 @@ def compile_apk():
     badge_source_proof,badge_old_payload,badge_new_payload=deamp_badge_source_proof(
         src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha)
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
+    # Exact owned diagnostic: no network policy changes.
+    stage_owned_dns_qa(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2355,6 +2496,7 @@ def compile_apk():
         'obj/chrome/browser/core/chrome_content_browser_client.o',
         'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
         DEAMP_BADGE_OBJECT,
+        *OWNED_DNS_QA_OBJECTS,
         'obj/third_party/blink/renderer/core/core_hot/document.o',
         'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
         'obj/third_party/blink/renderer/core/core/image_painter.o',
@@ -2408,6 +2550,8 @@ def compile_apk():
         raise ValueError('Exact SAT production TU not in combined compile targets')
     if apk_targets.count(DEAMP_BADGE_OBJECT) != 1:
         raise ValueError('Exact De-AMP badge production TU not in combined compile targets')
+    if any(apk_targets.count(t) != 1 for t in OWNED_DNS_QA_OBJECTS):
+        raise ValueError('Exact owned DNS diagnostic production compile targets absent/duplicated')
     result, compile_log = run_remote_slice(
         apk_targets, 'compile', 'ubo-apk', full_compile_cap,
         fast_test_apk=short_candidate)
@@ -2481,7 +2625,8 @@ def compile_apk():
                        b'sandium-qa-android-frame-deadlines',
                        b'sandium-qa-multiple-swaps-per-vsync',
                        b'const googleBadgeByAnchor = new WeakMap();',
-                       b'concealGoogleAmpBadge(a, logo, dst.href);'}
+                       b'concealGoogleAmpBadge(a, logo, dst.href);',
+                       *OWNED_DNS_QA_MARKERS}
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -2543,6 +2688,8 @@ def compile_apk():
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    owned_dns_qa_final=owned_dns_qa_native_proof(src,out,apk)
+    print('SANDIUM_OWNED_DNS_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     check_sat_late_scope_inputs()
     sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
     if (not valid_sat_late_scope_proof(sat_final_proof, native=True)
@@ -2620,6 +2767,18 @@ def compile_apk():
         'sandium_frame_deadline_qa_native_object_sha256':file_sha(frame_qa_object),
         'sandium_frame_deadline_qa_trial_default_unchanged':True,
         'sandium_frame_deadline_qa_device_verified':False,
+        'sandium_owned_dns_qa_exact_parent':OWNED_DNS_QA_PARENT,
+        'sandium_owned_dns_qa_parent_apk_sha256':OWNED_DNS_QA_PARENT_APK,
+        'sandium_owned_dns_qa_parent_proof_sha256':OWNED_DNS_QA_PARENT_PROOF,
+        'sandium_owned_dns_qa_variation_witness_sha256':OWNED_DNS_QA_ACTUAL_VARIATION_WITNESS_SHA,
+        'sandium_owned_connection_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE],
+        'sandium_owned_dns_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE],
+        'sandium_owned_dns_qa_source_post_sha256':OWNED_DNS_QA_POST,
+        'sandium_owned_dns_qa_native_source_object_proof':owned_dns_qa_final,
+        'sandium_owned_dns_qa_native_markers_verified':True,
+        'sandium_owned_dns_qa_policy_unchanged':True,
+        'sandium_owned_dns_qa_device_verified':False,
+        'sandium_owned_dns_qa_scope':OWNED_DNS_QA_SCOPE,
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
