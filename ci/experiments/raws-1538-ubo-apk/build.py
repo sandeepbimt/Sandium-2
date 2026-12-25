@@ -149,6 +149,27 @@ SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256 = '716463220bb6eb2f63cd20891060600d09028892
 SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256 = 'b2b0ea8485495c6a1e1e3274ec06c64e809db4be9fdc6b27642175731331aab2'
 SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256 = '66ae06a55c731c20c46d4e6b193e4083a412170c235bcffe4b9ed38cb0100e84'
 SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256 = '15aadf7b5e5981adfa60c0e397461bfc65d6839822d0cab9fc78382812624bfd'
+# Only late semantic scope adoption changes; historical SAT fixes stay pinned.
+SAT_LATE_SCOPE_PARENT = '4ea7b3924d82891397d51a82762dcfe7ebf1bfff'
+SAT_LATE_SCOPE_PARENT_TREE = 'ee54d21eb161148ed356613c84d188d0442abfb4'
+SAT_LATE_SCOPE_PARENT_BUILD_BLOB = '927c3afa1bf4fba3c008d13a2042418e5bed8d99'
+SAT_LATE_SCOPE_STAGE = 'stage_sat_late_editorial_scope.py'
+SAT_LATE_SCOPE_VERIFIER = 'verify_sat_late_editorial_scope_final.py'
+SAT_LATE_SCOPE_STAGE_SHA256 = '1f287f419dc693b7507c9ef17093c486c9e50b6a70b626f24aca2e7e307ef6cc'
+SAT_LATE_SCOPE_VERIFIER_SHA256 = 'b708c7a1b420606bf346a22838fa5340e30c4ba4efb3eada2e85b0cc63b8b2a0'
+SAT_LATE_SCOPE_FUNCTION_POST_SHA256 = '85df3312d0ee697980d47a9e6af5e12cdf2fecf53e2209c63add8bfbcfe46c99'
+SAT_LATE_SCOPE_OTHER_FUNCTION_SHA256 = {'bool Document::SandiumScopedBeforeFirstPaint() const {': '3d333853708c340e70f3c4bfde36df9c351bcf06137d30d89dd202fef714a083', 'void Document::MarkFirstPaint() {': '1aed9a28b74d5d0409682239b41ae6eeff5252b12acf84cafd0786895c817c98', 'bool SandiumPreflightEntry(': 'cb8ddb3f3f4c34299808a18d349738e27ea0e68de534133707d924c8bb8e1c06', 'unsigned Document::SandiumTypographyPixels(Element& element) {': '15aadf7b5e5981adfa60c0e397461bfc65d6839822d0cab9fc78382812624bfd', 'bool Document::SandiumKeepDeclaredLiveProseAuthored() {': 'fcac193736c77112e6c884c1423b55dde409fca94534b75768b777e5bae9834c', 'unsigned Document::SandiumLegacyTypographyPixels(Element& element) {': 'b793cb287f2823b2534538ebd8a67304babadf32f47d13edc0d88abd843b948e'}
+SAT_LATE_SCOPE_COMPILE_TARGET = 'obj/third_party/blink/renderer/core/core_hot/document.o'
+# Only owned Google Search/News badge layout changes, not native De-AMP navigation.
+DEAMP_BADGE_STAGE = 'stage_deamp_google_badge_owned_footprint.py'
+DEAMP_BADGE_STAGE_SHA256 = 'bb1f32ba931842db9a47e91f81d22b08b87d47a37be663e147340b1e16c088f0'
+DEAMP_BADGE_BLOCK_PRE = '33b7302b1062bf8355981ae0a13840c5f3d596d32f68086587710ea79c81d848'
+DEAMP_BADGE_BLOCK_POST = '71ab1fd7611f06e4f92bcfed1411f151f7c8a808bcc2a81ec462f65ab377a746'
+DEAMP_BADGE_SCRIPT_PRE = 'd163e72b5ce3615921422ae625a22bf53e1cb6e7a1f5d3e87f76cc1efd27359f'
+DEAMP_BADGE_SCRIPT_POST = 'f5e9b671edd5b9b131a52dbe8bdcc0e3281c17f8f3d89c336b3635f870b41dee'
+DEAMP_BADGE_OBJECT = 'obj/chrome/renderer/renderer/chrome_render_frame_observer.o'
+DEAMP_BADGE_NATIVE_SOURCE_PINS = {'chrome/browser/sandium_deamp/amp_head.h': 'd2774a0ac98e71e85688c316c94a36c5388306549cc1223f3c14ea859c8b4b67', 'chrome/browser/sandium_deamp/handler.cc': 'eb99aca63866a09f20b1c8e498853ee36f4fb1f74a8847f4e2553a6c6e90410b', 'chrome/browser/sandium_deamp/handler.h': '010d7a4a52cb583c44ca85813ad811a7515f11bf8057ffeb814c71574a9e1471', 'chrome/browser/sandium_deamp/body_sniffer_url_loader.cc': 'cba1ddfef21556f63add4f8cd65e9f3ceaa0977a3c6ce97b11aa9795f9d9ea70', 'chrome/browser/sandium_deamp/body_sniffer_url_loader.h': '0c5c35367918f6a425f910c0e483e0a04e7bc4df1c4ce8eead3e148c39e3e6e0', 'chrome/browser/sandium_deamp/body_sniffer_throttle.cc': 'f5ca9f2e3bcbde45ca94e45dcdd72eb242fe2cdb1b38e9b7366d04ba263798a1', 'chrome/browser/sandium_deamp/body_sniffer_throttle.h': 'e7f86461b5a5780c54d718173b86d0621fed769b356de715a16f9f2fd616b11c', 'chrome/browser/sandium_deamp/pending_url.h': '745680f3a341e3f3f528599f30772bf10f565e8743848ebcb3db4c6d051edf6e', 'chrome/browser/sandium_deamp/publisher_origin.h': '31236f16513cbd1a6d9e0b557d61c279565ac11e2a0b48a6b008c289d28ed45f'}
+DEAMP_BADGE_EVENT_PROOF = {'desktop_exact_stage_fixture_sha256': '4c21131ae0f2311172af3b75b3bfd7e1f97db5e20172d796f503bf212219f032', 'desktop_exact_stage_cases_passed': 15, 'search_and_news_source_shift_px': -92, 'search_and_news_candidate_shift_px': 0, 'controlled_preserved_badge_width_px': 88, 'controlled_accessibility_hidden_and_trusted_click_verified': True, 'controlled_spa_restore_cases_passed': 9, 'baseline_c75_oppo_public_monitor_sha256': '33ce5359b037eaba9917bcdbbb678a47c3207681c2af87adeaae19f2a6d5447c', 'baseline_c75_oppo_scored_visits': 5, 'baseline_c75_oppo_postpaint_amp_handoffs': 0, 'baseline_c75_oppo_deamp_setting_verified': False, 'scope': 'local_exact_script_desktop_proof_not_candidate_android_runtime'}
 GUARDED_TAB_PRECONNECT_STAGE_SHA256 = '6f8d3639d23a41d81834492f7c871169fe6c0a0259810c2445fde6733f0169c2'
 REVIEWED_1907_SOURCE = '81f496e9e31df802202d7f9265f605a3c402db8f'
 SAT_MAIN_HYDRATION_STAGE_SHA256 = 'ebb61c8d9754c55cbafba0fbcb86d49fad26b6005522f0f0ed8b2d1a436f4de2'
@@ -613,18 +634,32 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, '71384748a715f4bcbbfcbf4a098ac3e564350aa9']
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, SAT_LATE_SCOPE_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',SAT_LATE_SCOPE_PARENT).split() != [SAT_LATE_SCOPE_PARENT, '71384748a715f4bcbbfcbf4a098ac3e564350aa9']
+            or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+'^{tree}') != SAT_LATE_SCOPE_PARENT_TREE
+            or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != SAT_LATE_SCOPE_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',SAT_LATE_SCOPE_PARENT+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
+            or set(git(ROOT,'diff','--no-renames','--name-status',SAT_LATE_SCOPE_PARENT,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SAT_LATE_SCOPE_STAGE,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SAT_LATE_SCOPE_VERIFIER,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+DEAMP_BADGE_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or any((KIT/'next_no_pause'/name).is_symlink() or not (KIT/'next_no_pause'/name).is_file()
+                   or file_sha(KIT/'next_no_pause'/name) != digest for name,digest in
+                   {SAT_LATE_SCOPE_STAGE:SAT_LATE_SCOPE_STAGE_SHA256,
+                     SAT_LATE_SCOPE_VERIFIER:SAT_LATE_SCOPE_VERIFIER_SHA256,
+                     DEAMP_BADGE_STAGE:DEAMP_BADGE_STAGE_SHA256}.items())
             or git(ROOT,'rev-list','--parents','-n','1','71384748a715f4bcbbfcbf4a098ac3e564350aa9').split() != ['71384748a715f4bcbbfcbf4a098ac3e564350aa9', '7bef6ada0cced373c52a158dd24451b163d3f301']
             or git(ROOT,'rev-parse','71384748a715f4bcbbfcbf4a098ac3e564350aa9'+'^{tree}') != 'b1b1bb8763f27615d845f27147bccaff4a71ff9a'
             or git(ROOT,'rev-parse','7bef6ada0cced373c52a158dd24451b163d3f301'+'^{tree}') != 'bcbe6271c95153dfcbfb6bd85277645697f2493a'
             or git(ROOT,'rev-parse','71384748a715f4bcbbfcbf4a098ac3e564350aa9'+':ci/experiments/raws-1538-ubo-apk/build.py') != '17bfada43080c7354c23632d87cf0a31fbffe512'
             or git(ROOT,'rev-parse','7bef6ada0cced373c52a158dd24451b163d3f301'+':ci/experiments/raws-1538-ubo-apk/build.py') != 'c5d850bc2e2ead30e8b45b66a9bd77cb8016029c'
-            or set(git(ROOT,'diff','--no-renames','--name-status','7bef6ada0cced373c52a158dd24451b163d3f301',head).splitlines()) != set(['A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_about_pipeline_number.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_frame_deadline_qa.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'])
-            or set(git(ROOT,'diff','--no-renames','--name-status','71384748a715f4bcbbfcbf4a098ac3e564350aa9',head).splitlines()) != set(['A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_about_pipeline_number.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_frame_deadline_qa.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_sandium_owned_ad_async_priority.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'])
+            or set(git(ROOT,'diff','--no-renames','--name-status','7bef6ada0cced373c52a158dd24451b163d3f301',SAT_LATE_SCOPE_PARENT).splitlines()) != set(['A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_about_pipeline_number.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_frame_deadline_qa.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'])
+            or set(git(ROOT,'diff','--no-renames','--name-status','71384748a715f4bcbbfcbf4a098ac3e564350aa9',SAT_LATE_SCOPE_PARENT).splitlines()) != set(['A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_about_pipeline_number.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_frame_deadline_qa.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_sandium_owned_ad_async_priority.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'])
             or (KIT/'next_no_pause'/'stage_sandium_owned_ad_async_priority.py').exists() or (KIT/'next_no_pause'/'stage_sandium_owned_ad_async_priority.py').is_symlink()
             or any((KIT/'next_no_pause'/name).is_symlink() or not (KIT/'next_no_pause'/name).is_file()
                    or file_sha(KIT/'next_no_pause'/name) != digest for name,digest in {'stage_about_pipeline_number.py': 'b17f98405369f3ad9837470c4323e7e892994ea0d5ff95533f5894d5e336fec2', 'verify_about_build_binary_xml.py': 'cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5', 'stage_android_frame_deadline_qa.py': '2fc1e56a305c190769c429432bc94b5635e7b4b036a444acd285d4f772e60938'}.items())):
-        raise ValueError('Exact C75 behavior successor identity, rollback, or new candidate inputs mismatch')
+        raise ValueError('Exact C77 SAT+owned De-AMP badge successor identity, C75/C76 rollback lineage, or candidate inputs mismatch')
     if (head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1','7bef6ada0cced373c52a158dd24451b163d3f301').split() != ['7bef6ada0cced373c52a158dd24451b163d3f301', LOW_REVEAL_IDENTICAL_RETRY]
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_IDENTICAL_RETRY).split() != [LOW_REVEAL_IDENTICAL_RETRY, LOW_REVEAL_FIRST_CANDIDATE]
@@ -882,6 +917,174 @@ def preflight_completed_seed():
         raise ValueError('Exact completed compile seed is unavailable or has changed')
     print(f'RAWS_COMPLETED_SEED_PRESENT={producer}',flush=True)
 
+def valid_sat_late_scope_proof(proof, *, native=False):
+    if not isinstance(proof, dict) or (proof.get('stage_sha256') != SAT_LATE_SCOPE_STAGE_SHA256
+            or proof.get('function_pre_sha256') != SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256
+            or proof.get('function_post_sha256') != SAT_LATE_SCOPE_FUNCTION_POST_SHA256
+            or proof.get('function_other_sha256') != SAT_LATE_SCOPE_OTHER_FUNCTION_SHA256
+            or proof.get('inverse_exact') is not True or proof.get('runtime_verified') is not False):
+        return False
+    ishex = lambda x: isinstance(x, str) and re.fullmatch(r'[0-9a-f]{64}', x) is not None
+    if not all(ishex(proof.get(k)) for k in ('document_pre_sha256','document_post_sha256','header_sha256')) or proof['document_pre_sha256'] == proof['document_post_sha256']:
+        return False
+    n = proof.get('native_source_object')
+    if not native:
+        return n is None
+    return (isinstance(n, dict) and n.get('compile_target') == SAT_LATE_SCOPE_COMPILE_TARGET
+            and n.get('source_edge_verified') is True
+            and isinstance(n.get('object_bytes'), int) and n['object_bytes'] >= 16
+            and isinstance(n.get('ninja_graph'), str)
+            and re.fullmatch(r'obj/third_party/blink/renderer/core/[A-Za-z0-9_.-]+[.]ninja', n['ninja_graph']) is not None
+            and all(ishex(n.get(k)) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')))
+
+
+def deamp_badge_source_proof(src, stage, expected_pre, expected_post, expected_browser):
+    import runpy
+    if (stage.is_symlink() or not stage.is_file()
+            or file_sha(stage) != DEAMP_BADGE_STAGE_SHA256):
+        raise ValueError('Exact De-AMP badge stage input drift')
+    m = runpy.run_path(str(stage))
+    rr = safe_path(src, 'chrome/renderer/chrome_render_frame_observer.cc')
+    bb = safe_path(src, 'chrome/browser/chrome_content_browser_client.cc')
+    raw, browser = rr.read_bytes(), bb.read_bytes()
+    m['verify'](raw, browser)
+    a, b, post = m['enclosing_block'](raw)
+    pre = post.replace(m['NEW'], m['OLD'], 1).replace(m['HELPER'], b'', 1)
+    prior = raw[:a] + pre + raw[b:]
+    if m['transform'](prior, browser) != raw:
+        raise ValueError('De-AMP exact source inverse mismatch')
+    def payload(block):
+        if block.count(b'R"DISABLEAMP(') != 1 or not block.endswith(b')DISABLEAMP";'):
+            raise ValueError('Unexpected isolated script delimiter')
+        return block.split(b'R"DISABLEAMP(', 1)[1][:-len(b')DISABLEAMP";')]
+    old, new = payload(pre), payload(post)
+    sha = lambda x: hashlib.sha256(x).hexdigest()
+    if (sha(pre) != DEAMP_BADGE_BLOCK_PRE or sha(post) != DEAMP_BADGE_BLOCK_POST
+            or sha(old) != DEAMP_BADGE_SCRIPT_PRE or sha(new) != DEAMP_BADGE_SCRIPT_POST
+            or sha(prior) != expected_pre or sha(raw) != expected_post
+            or sha(browser) != expected_browser or expected_browser != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256):
+        raise ValueError('De-AMP exact renderer or browser source receipt drift')
+    if any(file_sha(safe_path(src, name)) != h for name, h in DEAMP_BADGE_NATIVE_SOURCE_PINS.items()):
+        raise ValueError('Native precommit De-AMP source pins changed')
+    proof = {
+        'stage_sha256': DEAMP_BADGE_STAGE_SHA256,
+        'block_pre_sha256': DEAMP_BADGE_BLOCK_PRE,
+        'block_post_sha256': DEAMP_BADGE_BLOCK_POST,
+        'script_pre_sha256': DEAMP_BADGE_SCRIPT_PRE,
+        'script_post_sha256': DEAMP_BADGE_SCRIPT_POST,
+        'renderer_pre_sha256': sha(prior),
+        'renderer_post_sha256': sha(raw),
+        'browser_sha256': sha(browser),
+        'native_deamp_source_pins': DEAMP_BADGE_NATIVE_SOURCE_PINS,
+        'source_inverse_exact': True,
+        'controlled_local_event_fixture': DEAMP_BADGE_EVENT_PROOF,
+        'runtime_verified': False,
+    }
+    if not valid_deamp_badge_proof(proof):
+        raise ValueError('De-AMP badge exact source proof invalid')
+    return proof, old, new
+
+
+def deamp_badge_native_proof(src, out, apk, old, new):
+    import zipfile
+    sha = lambda x: hashlib.sha256(x).hexdigest()
+    if sha(old) != DEAMP_BADGE_SCRIPT_PRE or sha(new) != DEAMP_BADGE_SCRIPT_POST:
+        raise ValueError('Exact isolated script bytes drift')
+    obj = safe_path(out, DEAMP_BADGE_OBJECT)
+    data = obj.read_bytes()
+    if len(data) < 16 or old in data:
+        raise ValueError('Empty or stale raw De-AMP renderer object')
+    if data.startswith(b'\x7fELF'):
+        kind = 'elf'
+        if new not in data:
+            raise ValueError('Exact isolated script absent in compiled ELF renderer object')
+    elif data.startswith((b'BC\xc0\xde', b'\xde\xc0\x17\x0b')):
+        kind = 'llvm_bitcode'
+    else:
+        raise ValueError('Unexpected compiled renderer object format')
+    graph_dir = out / 'obj/chrome/renderer'
+    if graph_dir.is_symlink() or not graph_dir.is_dir() or not graph_dir.resolve().is_relative_to(out.resolve()):
+        raise ValueError('Exact renderer GN Ninja directory absent')
+    hits = []
+    for path in sorted(graph_dir.glob('*.ninja')):
+        graph = safe_path(out,path.relative_to(out))
+        if graph.stat().st_size > 32*1024*1024:
+            raise ValueError('Unexpected renderer Ninja graph size')
+        graph_data = graph.read_bytes()
+        for line in re.sub(rb'\$\r?\n[ \t]*', b'', graph_data).splitlines():
+            if not line.startswith(b'build ' + DEAMP_BADGE_OBJECT.encode('ascii') + b':'):
+                continue
+            parts = line.split()
+            if len(parts) < 4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*', parts[2]):
+                raise ValueError('Not the expected direct renderer C++ compile edge')
+            if (out / parts[3].decode('utf-8')).resolve() != (src/'chrome/renderer/chrome_render_frame_observer.cc').resolve():
+                raise ValueError('Compiled renderer TU does not match reviewed source')
+            hits.append((graph,sha(graph_data),sha(line)))
+    if len(hits) != 1:
+        raise ValueError('Exact renderer production source edge was not unique')
+    graph, graph_hash, edge_hash = hits[0]
+    linked_new = False
+    linked_old = False
+    overlap = max(len(old),len(new)) - 1
+    tail = b''
+    with zipfile.ZipFile(apk) as z, z.open('lib/arm64-v8a/libchrome.so') as stream:
+        while chunk := stream.read(1024*1024):
+            buf = tail+chunk
+            linked_new |= new in buf
+            linked_old |= old in buf
+            tail = buf[-overlap:]
+    if not linked_new or linked_old:
+        raise ValueError('Linked APK does not contain exactly the revised De-AMP script')
+    return {
+        'compile_target': DEAMP_BADGE_OBJECT,
+        'source_edge_verified': True,
+        'ninja_graph': graph.relative_to(out).as_posix(),
+        'ninja_graph_sha256': graph_hash,
+        'ninja_edge_sha256': edge_hash,
+        'object_sha256': sha(data),
+        'object_bytes': len(data),
+        'object_format': kind,
+        'object_payload_exact': new in data,
+        'object_old_payload_absent': True,
+        'linked_payload_sha256': DEAMP_BADGE_SCRIPT_POST,
+        'linked_payload_exact': True,
+        'linked_old_payload_absent': True,
+    }
+
+
+def valid_deamp_badge_proof(proof, *, native=False):
+    if not isinstance(proof, dict) or (proof.get('stage_sha256') != DEAMP_BADGE_STAGE_SHA256
+            or proof.get('block_pre_sha256') != DEAMP_BADGE_BLOCK_PRE
+            or proof.get('block_post_sha256') != DEAMP_BADGE_BLOCK_POST
+            or proof.get('script_pre_sha256') != DEAMP_BADGE_SCRIPT_PRE
+            or proof.get('script_post_sha256') != DEAMP_BADGE_SCRIPT_POST
+            or proof.get('browser_sha256') != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256
+            or proof.get('native_deamp_source_pins') != DEAMP_BADGE_NATIVE_SOURCE_PINS
+            or proof.get('source_inverse_exact') is not True
+            or proof.get('controlled_local_event_fixture') != DEAMP_BADGE_EVENT_PROOF
+            or proof.get('runtime_verified') is not False):
+        return False
+    ishex = lambda x: isinstance(x,str) and re.fullmatch(r'[0-9a-f]{64}',x) is not None
+    if (not all(ishex(proof.get(k)) for k in ('renderer_pre_sha256','renderer_post_sha256'))
+            or proof['renderer_pre_sha256'] == proof['renderer_post_sha256']):
+        return False
+    n = proof.get('native_source_object')
+    if not native:
+        return n is None
+    return (isinstance(n,dict) and n.get('compile_target') == DEAMP_BADGE_OBJECT
+            and n.get('source_edge_verified') is True
+            and isinstance(n.get('object_bytes'),int) and n['object_bytes'] >= 16
+            and n.get('object_format') in ('elf','llvm_bitcode')
+            and isinstance(n.get('object_payload_exact'),bool)
+            and (n['object_format'] != 'elf' or n['object_payload_exact'] is True)
+            and n.get('object_old_payload_absent') is True
+            and n.get('linked_payload_sha256') == DEAMP_BADGE_SCRIPT_POST
+            and n.get('linked_payload_exact') is True and n.get('linked_old_payload_absent') is True
+            and isinstance(n.get('ninja_graph'),str)
+            and re.fullmatch(r'obj/chrome/renderer/[A-Za-z0-9_.-]+[.]ninja', n['ninja_graph']) is not None
+            and all(ishex(n.get(k)) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')))
+
+
 def save_completed():
     n = slice_index()
     proof = slice_state.receipt_at(HANDOFF/f'stage-{n}',slice_identity(n))
@@ -922,6 +1125,17 @@ def save_completed():
             receipt.get('sat_unused_editorial_path_guard_stage_sha256') != SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256 or
             receipt.get('sat_negative_head_guard_function_post_sha256') != SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256 or
             receipt.get('sat_unused_editorial_path_guard_function_post_sha256') != SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256 or
+            receipt.get('sat_late_editorial_scope_stage_sha256') != SAT_LATE_SCOPE_STAGE_SHA256 or
+            receipt.get('sat_late_editorial_scope_verifier_sha256') != SAT_LATE_SCOPE_VERIFIER_SHA256 or
+            receipt.get('sat_late_editorial_scope_exact_parent') != SAT_LATE_SCOPE_PARENT or
+            receipt.get('sat_late_editorial_scope_production_compile_verified') is not True or
+            receipt.get('sat_late_editorial_scope_runtime_verified') is not False or
+            not valid_sat_late_scope_proof(receipt.get('sat_late_editorial_scope_source_native_proof'), native=True) or
+            receipt.get('sandium_deamp_google_badge_exact_parent') != SAT_LATE_SCOPE_PARENT or
+            receipt.get('sandium_deamp_google_badge_stage_sha256') != DEAMP_BADGE_STAGE_SHA256 or
+            receipt.get('sandium_deamp_google_badge_production_compile_verified') is not True or
+            receipt.get('sandium_deamp_google_badge_runtime_verified') is not False or
+            not valid_deamp_badge_proof(receipt.get('sandium_deamp_google_badge_source_native_proof'), native=True) or
             receipt.get('sat_fast_path_runtime_verified') is not False or
             receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
             receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
@@ -1023,6 +1237,24 @@ def save_completed():
     built = out/'apks/ChromePublic.apk'
     if built.is_symlink() or not built.is_file() or file_sha(built) != receipt['apk_sha256']:
         raise ValueError('Compile output diverged from published APK')
+    sat_native = receipt['sat_late_editorial_scope_source_native_proof']['native_source_object']
+    sat_obj = out / SAT_LATE_SCOPE_COMPILE_TARGET
+    sat_graph = out / sat_native['ninja_graph']
+    if (sat_obj.is_symlink() or not sat_obj.is_file() or sat_obj.stat().st_size != sat_native['object_bytes']
+            or file_sha(sat_obj) != sat_native['object_sha256']
+            or sat_graph.is_symlink() or not sat_graph.is_file()
+            or file_sha(sat_graph) != sat_native['ninja_graph_sha256']):
+        raise ValueError('Final SAT completion native source/object proof mismatch')
+    badge_record = receipt['sandium_deamp_google_badge_source_native_proof']
+    badge_src=WORK/'src'
+    badge_stage=KIT/'next_no_pause'/DEAMP_BADGE_STAGE
+    badge_completed, badge_old, badge_new = deamp_badge_source_proof(
+        badge_src,badge_stage,badge_record['renderer_pre_sha256'],
+        badge_record['renderer_post_sha256'],badge_record['browser_sha256'])
+    badge_completed['native_source_object'] = deamp_badge_native_proof(
+        badge_src,out,built,badge_old,badge_new)
+    if badge_completed != badge_record:
+        raise ValueError('Final De-AMP badge completion source/object/linked script proof mismatch')
     args = (out/'args.gn').read_bytes()
     if hashlib.sha256(args).hexdigest() != proof.get('args_sha256'):
         raise ValueError('Completed checkpoint arguments mismatch')
@@ -1842,6 +2074,30 @@ def compile_apk():
                              SAT_NEGATIVE_HEAD_GUARD_STAGE_SHA256)
     apply_no_pause_candidate(src, 'stage_sat_unused_editorial_path_guard.py',
                              SAT_UNUSED_EDITORIAL_PATH_GUARD_STAGE_SHA256)
+    sat_stage = KIT/'next_no_pause'/SAT_LATE_SCOPE_STAGE
+    sat_verifier = KIT/'next_no_pause'/SAT_LATE_SCOPE_VERIFIER
+    def check_sat_late_scope_inputs():
+        for p, h in ((sat_stage, SAT_LATE_SCOPE_STAGE_SHA256), (sat_verifier, SAT_LATE_SCOPE_VERIFIER_SHA256)):
+            if p.is_symlink() or not p.is_file() or file_sha(p) != h:
+                raise ValueError('Exact SAT late scope stage/verifier drift')
+    check_sat_late_scope_inputs()
+    sat_doc = safe_path(src,'third_party/blink/renderer/core/dom/document.cc')
+    sat_header = safe_path(src,'third_party/blink/renderer/core/dom/document.h')
+    sat_pre_sha, sat_header_sha = file_sha(sat_doc), file_sha(sat_header)
+    subprocess.run([sys.executable,'-B',str(sat_stage),str(src),'--check'],check=True)
+    if file_sha(sat_doc) != sat_pre_sha or file_sha(sat_header) != sat_header_sha:
+        raise ValueError('Read-only SAT late scope check changed source')
+    subprocess.run([sys.executable,'-B',str(sat_stage),str(src)],check=True)
+    sat_post_sha = file_sha(sat_doc)
+    if file_sha(sat_header) != sat_header_sha or sat_pre_sha == sat_post_sha:
+        raise ValueError('Missing exact SAT source-only change')
+    sat_verify_argv = [sys.executable,'-B',str(sat_verifier),str(src),
+                       '--expected-pre',sat_pre_sha,'--expected-post',sat_post_sha,
+                       '--expected-header',sat_header_sha]
+    sat_source_proof = json.loads(subprocess.check_output(sat_verify_argv,text=True,timeout=120))
+    if not valid_sat_late_scope_proof(sat_source_proof):
+        raise ValueError('SAT late scope source inverse proof invalid')
+    print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+SAT_LATE_SCOPE_STAGE,flush=True)
     apply_no_pause_candidate(src, 'stage_guarded_tab_preconnect.py',
                              GUARDED_TAB_PRECONNECT_STAGE_SHA256, '--enable-default')
     apply_no_pause_candidate(src, 'stage_ubo_defer_unlimited_dict_accounting.py',
@@ -1983,6 +2239,23 @@ def compile_apk():
     subprocess.run([sys.executable,'-B',str(about_stage),'--src',str(src),'--pipeline-number',pipeline_number,'--mode','check'],check=True)
     subprocess.run([sys.executable,'-B',str(about_stage),'--src',str(src),'--pipeline-number',pipeline_number,'--mode','apply'],check=True)
     about_xml_sha=file_sha(safe_path(src,'chrome/android/java/res/xml/about_chrome_preferences.xml'))
+    badge_stage=KIT/'next_no_pause'/DEAMP_BADGE_STAGE
+    if (badge_stage.is_symlink() or not badge_stage.is_file()
+            or file_sha(badge_stage) != DEAMP_BADGE_STAGE_SHA256):
+        raise ValueError('Exact owned De-AMP badge stage input drift')
+    badge_renderer=safe_path(src,'chrome/renderer/chrome_render_frame_observer.cc')
+    badge_browser=safe_path(src,'chrome/browser/chrome_content_browser_client.cc')
+    badge_pre_sha,badge_browser_sha=file_sha(badge_renderer),file_sha(badge_browser)
+    subprocess.run([sys.executable,'-B',str(badge_stage),str(src),'--check'],check=True)
+    if file_sha(badge_renderer)!=badge_pre_sha or file_sha(badge_browser)!=badge_browser_sha:
+        raise ValueError('Read-only De-AMP badge stage changed source')
+    subprocess.run([sys.executable,'-B',str(badge_stage),str(src)],check=True)
+    badge_post_sha=file_sha(badge_renderer)
+    if badge_pre_sha==badge_post_sha or file_sha(badge_browser)!=badge_browser_sha:
+        raise ValueError('Exact renderer-only De-AMP badge change absent')
+    badge_source_proof,badge_old_payload,badge_new_payload=deamp_badge_source_proof(
+        src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha)
+    print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2081,6 +2354,7 @@ def compile_apk():
         # Cover the native appearance edits on the actual Android graph.
         'obj/chrome/browser/core/chrome_content_browser_client.o',
         'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
+        DEAMP_BADGE_OBJECT,
         'obj/third_party/blink/renderer/core/core_hot/document.o',
         'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
         'obj/third_party/blink/renderer/core/core/image_painter.o',
@@ -2130,6 +2404,10 @@ def compile_apk():
     if short_candidate:
         apk_targets.extend(toolbar_targets)
         print('RAWS_FAST_COMBINED_COMPILE_BUDGET_SECONDS='+str(budget),flush=True)
+    if SAT_LATE_SCOPE_COMPILE_TARGET not in apk_targets:
+        raise ValueError('Exact SAT production TU not in combined compile targets')
+    if apk_targets.count(DEAMP_BADGE_OBJECT) != 1:
+        raise ValueError('Exact De-AMP badge production TU not in combined compile targets')
     result, compile_log = run_remote_slice(
         apk_targets, 'compile', 'ubo-apk', full_compile_cap,
         fast_test_apk=short_candidate)
@@ -2201,7 +2479,9 @@ def compile_apk():
                        b'SandiumSATScopedPrepaintRollback',
                        b'sandium-qa-manual-begin-frame',
                        b'sandium-qa-android-frame-deadlines',
-                       b'sandium-qa-multiple-swaps-per-vsync'}
+                       b'sandium-qa-multiple-swaps-per-vsync',
+                       b'const googleBadgeByAnchor = new WeakMap();',
+                       b'concealGoogleAmpBadge(a, logo, dst.href);'}
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -2263,6 +2543,24 @@ def compile_apk():
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    check_sat_late_scope_inputs()
+    sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
+    if (not valid_sat_late_scope_proof(sat_final_proof, native=True)
+            or {k:v for k,v in sat_final_proof.items() if k!='native_source_object'} != sat_source_proof
+            or file_sha(sat_doc) != sat_post_sha or file_sha(sat_header) != sat_header_sha):
+        raise ValueError('Final exact SAT source/native object proof mismatch')
+    print('SANDIUM_SAT_LATE_EDITORIAL_SCOPE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    subprocess.run([sys.executable,'-B',str(badge_stage),str(src),'--verify'],check=True)
+    badge_final_proof,badge_final_old,badge_final_new=deamp_badge_source_proof(
+        src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha)
+    if (badge_final_proof != badge_source_proof or badge_final_old != badge_old_payload
+            or badge_final_new != badge_new_payload):
+        raise ValueError('Final exact De-AMP badge script source proof drift')
+    badge_final_proof['native_source_object']=deamp_badge_native_proof(
+        src,out,apk,badge_final_old,badge_final_new)
+    if not valid_deamp_badge_proof(badge_final_proof,native=True):
+        raise ValueError('Final exact De-AMP badge native source/object/linked proof invalid')
+    print('SANDIUM_DEAMP_GOOGLE_BADGE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     if file_sha(about_stage) != 'b17f98405369f3ad9837470c4323e7e892994ea0d5ff95533f5894d5e336fec2' or file_sha(about_verifier) != 'cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5':
         raise ValueError('About stage input drift after compilation')
     if file_sha(safe_path(src,'chrome/android/java/res/xml/about_chrome_preferences.xml')) != about_xml_sha:
@@ -2341,6 +2639,17 @@ def compile_apk():
         'sat_negative_head_guard_function_post_sha256':SAT_NEGATIVE_HEAD_GUARD_FUNCTION_POST_SHA256,
         'sat_unused_editorial_path_guard_function_post_sha256':SAT_UNUSED_EDITORIAL_PATH_GUARD_FUNCTION_POST_SHA256,
         'sat_fast_path_runtime_verified':False,
+        'sat_late_editorial_scope_exact_parent':SAT_LATE_SCOPE_PARENT,
+        'sat_late_editorial_scope_stage_sha256':SAT_LATE_SCOPE_STAGE_SHA256,
+        'sat_late_editorial_scope_verifier_sha256':SAT_LATE_SCOPE_VERIFIER_SHA256,
+        'sat_late_editorial_scope_source_native_proof':sat_final_proof,
+        'sat_late_editorial_scope_production_compile_verified':True,
+        'sat_late_editorial_scope_runtime_verified':False,
+        'sandium_deamp_google_badge_exact_parent':SAT_LATE_SCOPE_PARENT,
+        'sandium_deamp_google_badge_stage_sha256':DEAMP_BADGE_STAGE_SHA256,
+        'sandium_deamp_google_badge_source_native_proof':badge_final_proof,
+        'sandium_deamp_google_badge_production_compile_verified':True,
+        'sandium_deamp_google_badge_runtime_verified':False,
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
