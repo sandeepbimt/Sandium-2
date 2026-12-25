@@ -21,7 +21,14 @@ def check():
             or any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ)):
         raise ValueError('Wrong isolated no-signing refresh job')
     git = lambda *args: subprocess.check_output(['git','-C',str(ROOT),*args],text=True).strip()
-    if git('rev-parse','HEAD') != os.environ.get('CIRCLE_SHA1') or git('rev-parse','HEAD^') != 'dc686eb51a15d33756815875140f27d0db768b87':
+    # Exact reviewed maintenance-only child; refuse branch/lineage drift.
+    head = git('rev-parse','HEAD')
+    if (head != os.environ.get('CIRCLE_SHA1')
+            or git('rev-list','--parents','-n','1',head).split() != [head, '5507bb185627983dfa81c55d7505cbe149061533']
+            or git('rev-parse','HEAD^') != '5507bb185627983dfa81c55d7505cbe149061533'
+            or git('rev-parse','HEAD^^{tree}') != '6791dc2e8501182f0d1dc376f2a5c5d13f0682d3'
+            or set(git('diff','--no-renames','--name-status','HEAD^',head).splitlines()) != {
+                'M\t.circleci/config.yml', 'M\ttools/ci_refresh_1651.py'}):
         raise ValueError('Wrong exact checkpoint-only checkout')
     d.gate()
     return d

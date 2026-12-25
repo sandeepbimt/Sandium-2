@@ -5,13 +5,13 @@ parameters:
     default: false
   raws_ubo_single_stage:
     type: boolean
-    default: true
+    default: false
   raws_ubo_completed_seed:
     type: string
     default: cee5ab1795d7f90886cad4ce947947566dc9fced
   run_1651_refresh_only:
     type: boolean
-    default: false
+    default: true
 jobs:
   raws-1538-ubo-apk:
     parameters:
