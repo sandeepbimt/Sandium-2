@@ -69,6 +69,9 @@ DEFAULTS_PREV_1971 = 'db087f0802e76f140f7d1bcbf4b3ec04d4c104e4'
 DEFAULTS_EXACT_1968 = '8c873ca12bba57cf88d1f6bb7661863f8ca579aa'
 DEFAULTS_STAGES = [{'name': 'stage_android_trees_in_viz_default_disabled.py', 'sha256': '4311b42d510703e86a265026ae54ed4ac5e17342f83f574a05901c7fceb2af16', 'pre': {'testing/variations/fieldtrial_testing_config.json': 'f080043883bdaa5aaf5e68a10dc9428c68279d141e59a406163cb29c54cd89b7'}, 'post': {'testing/variations/fieldtrial_testing_config.json': 'dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6'}, 'check_args': ['@SRC@', '--check'], 'apply_args': ['@SRC@'], 'verify_args': ['@SRC@', '--verify']}, {'name': 'stage_ubo_fresh_suspension_default_off.py', 'sha256': '1a628acbe4762c75627feced90a909815a33a41704587a60360e3a32796fc887', 'pre': {'extensions/browser/crx_installer.cc': '19d84816f41199895237c6122b5fae731bb628188fd0b664d6639b978d8b4348'}, 'post': {'extensions/browser/crx_installer.cc': 'bb1ba98b23a73c8c9e762b2d3ef9d4a093d28545bb2e32fc0d326e95271c8aab'}, 'check_args': ['@SRC@', '--crx', '@CRX@', '--check'], 'apply_args': ['@SRC@', '--crx', '@CRX@'], 'verify_args': []}]
 DEFAULTS_RECEIPT = {'sandium_seven_defaults_exact_previous_checkout': 'db087f0802e76f140f7d1bcbf4b3ec04d4c104e4', 'sandium_seven_defaults_behavior_base': '8c873ca12bba57cf88d1f6bb7661863f8ca579aa', 'sandium_seven_defaults_policy': {'ublock_enabled_suspension': 'off_ublock_still_enabled', 'happy_eyeballs_v3': 'enabled_android_default', 'trees_in_viz': 'disabled_default', 'secure_dns': 'automatic_current_provider', 'http3_no_route': 'conditional_tcp_release', 'startup_1961': 'retained', 'ready_notification_1968': 'retained'}, 'sandium_seven_defaults_stage_sha256': {'stage_android_trees_in_viz_default_disabled.py': '4311b42d510703e86a265026ae54ed4ac5e17342f83f574a05901c7fceb2af16', 'stage_ubo_fresh_suspension_default_off.py': '1a628acbe4762c75627feced90a909815a33a41704587a60360e3a32796fc887'}, 'sandium_seven_defaults_source_pre_sha256': {'testing/variations/fieldtrial_testing_config.json': 'f080043883bdaa5aaf5e68a10dc9428c68279d141e59a406163cb29c54cd89b7', 'extensions/browser/crx_installer.cc': '19d84816f41199895237c6122b5fae731bb628188fd0b664d6639b978d8b4348'}, 'sandium_seven_defaults_source_post_sha256': {'testing/variations/fieldtrial_testing_config.json': 'dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6', 'extensions/browser/crx_installer.cc': 'bb1ba98b23a73c8c9e762b2d3ef9d4a093d28545bb2e32fc0d326e95271c8aab'}, 'sandium_seven_defaults_scope': 'fresh_verified_bundled_or_explicit_install_suspension_seed_false_existing_prefs_preserved_trees_in_viz_android_default_only_explicit_flags_preserved', 'sandium_seven_defaults_candidate_runtime_verified': False, 'sandium_seven_defaults_reviewed_test_decision': {'outcome': 'rollback1968', 'rejected_candidate_checkout': 'db087f0802e76f140f7d1bcbf4b3ec04d4c104e4', 'rejected_candidate_ci_run': 1971, 'rejected_candidate_job_id': 'ed245929-e19b-4857-a1dd-c8a4620115a6', 'reason': 'actual_native_machine_frame_regression_before_publication', 'failed_native_phase': 'runtime_arm64 compare machine frames', 'actual_machine_frame_regressions': [{'method': 'ReadOneByteString|', 'baseline': [32], 'candidate': [48]}, {'method': '_ZN2v88internal17ValueDeserializer16ReadDenseJSArrayEv', 'baseline': [96], 'candidate': [128]}], 'exact_failed_artifact_sha256': {'v8-map-key-native-stack-proof.json': 'f44e11c237fb9cc32c9e84f79e8c1dd797dd7699b2df4e1fc25c1485863f3224', 'v8-map-key-native-stack-gate.log': '9917830cd8ca044cc92f42665024cd71ca7a97429c39b2f07d9e6f56d2926b8f', 'v8-map-key-native-graph-preflight.json': '2c406e33551bb025850fa1d11989cc16592d924934b878148bcbe89ccaf632d9', 'full-build.log': 'f300396b7b16d560708aef0001ad2426322f195bea5422d455eff6780c24bb46'}, 'exact_rejected_candidate_source_tree_proof_sha256': 'd72a247354b8dd826f12d9056aff4ad32b037e1f864439e6f68ff2432561b50a', 'preflight_passed': True, 'source_restored_exact': True, 'candidate_apk_released': False, 'candidate_runtime_tested': False, 'safe_behavior_parent': '8c873ca12bba57cf88d1f6bb7661863f8ca579aa', 'safe_behavior_parent_independent_proof_sha256': '29eefdd783aabcd94d8ebc0ab826d0680f58ab5c35239c75997885d5549640a7', 'safe_behavior_parent_apk_sha256': '3ff24c52ef9cb0f0fd8f7fef35be83cb623b15c260a16516cfe9f0c04d284cb7', 'safe_behavior_parent_v8_final_source_sha256': {'v8/src/objects/value-serializer.cc': 'ff0ce50c1bb9b2271115d9198e4475a9d373eb971ba5eb4504ad95ba6c38c10e', 'v8/src/objects/value-serializer.h': 'ba5094e679677962f299096896f53ec5dd403e6a51943e103297c3e71ddb0673'}}, 'sandium_seven_defaults_exact_stage_source_proof_sha256': {'stage_android_trees_in_viz_default_disabled.py': 'c93bf79ce5d23483724b13f808268ba3c6931d583b3ee0baf5da9503ea7c29f3', 'stage_ubo_fresh_suspension_default_off.py': '6f5eafe3ac89fb094f158bbb3985a22e98fddf40f69eb48a2453db053d69b737'}, 'sandium_seven_defaults_v8_upstream_map_key_rejected': True, 'sandium_seven_defaults_fresh_install_runtime_verified': False, 'sandium_seven_defaults_explicit_existing_choices_runtime_verified': False, 'sandium_seven_defaults_ubo_signed_crx_unchanged': True}
+LOW_REVEAL_PARENT = '961cc44e993f8f13a0349d91cf64899c4eb977ad'
+LOW_REVEAL_STAGE = 'stage_low_fast_ready_reveal_60ms.py'
+LOW_REVEAL_RECEIPT = {'navigation_blur_low_fast_ready_exact_parent': '961cc44e993f8f13a0349d91cf64899c4eb977ad', 'navigation_blur_low_fast_ready_stage_sha256': '23e051b5d55a5de4008ace68177b64dee8abdb6fd5f2aecdd18f6775687ecdba', 'navigation_blur_low_fast_ready_source_pre_sha256': {'content/browser/navigation_transitions/blur_transition_animation_manager.cc': 'c4ee06e3528c8532e57ece24804b9a12e9268bef51632f5f968d88e3583eb934', 'content/browser/navigation_transitions/blur_transition_animation_manager.h': '070bb8688a67d92eaac00bd2204950ec74f3a9b98d8b53d5948f0890c9a1cf2f', 'content/browser/navigation_transitions/blur_transition_animation_manager_unittest.cc': 'bea9d22555e3dd844e5b682a75f5d2850217bd5f9a40f530e9f8e5c0af70f722'}, 'navigation_blur_low_fast_ready_source_post_sha256': {'content/browser/navigation_transitions/blur_transition_animation_manager.cc': '9d99e9bf7f9f51ac4960a55da8a8cddc8d7879efc45ba138f49cd71114263a27', 'content/browser/navigation_transitions/blur_transition_animation_manager.h': '46fa20db3abca13da4b54a7a0be5e3280d06f8ebfc9a62ce952c312a638a04b3', 'content/browser/navigation_transitions/blur_transition_animation_manager_unittest.cc': 'd69b960676e26804d11bdfaf12844d09701c742d2d9a4ddd6811a37e58710afa'}, 'navigation_blur_low_fast_ready_preset_guards_sha256': {'chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java': '86254d729327dfd9ca29a67c47a615836efa69d619155aba0cae21c381f925e1', 'content/public/common/content_features.cc': 'ced3cf16094960d6377f935846104c17c29a593e7280b8191fb2d01728c4dd4a', 'testing/variations/fieldtrial_testing_config.json': 'dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6'}, 'navigation_blur_low_fast_ready_source_receipt_sha256': 'c44221103ead55df3df7bb29e88ece7bb201f183ec2e79bc5e4a6d532f2d20b4', 'navigation_blur_low_fast_ready_local_check_proof_sha256': 'c9e001e1802623325002d7dceecf970081b5d3cf6b19d323cbae200c95c88b04', 'navigation_blur_low_fast_ready_duration_ms': 60, 'navigation_blur_low_fast_ready_scope': 'stock_low_350ms_150ms_sigma3_committed_live_held_fast_ready_reveal_60ms_only_fallback_other_presets_input_release_unchanged', 'navigation_blur_low_fast_ready_parent_apk_sha256': '4d65656710dd1575a27f84c1e617116d2009d5121fb65d2b07bd2dd0b28e4cda', 'navigation_blur_low_fast_ready_parent_receipt_sha256': 'f878b37140c561838447d7ffeb0c06fc8be48e22b9f46e969dd1ea35ae7b80a7', 'navigation_blur_low_fast_ready_parent_independent_proof_sha256': '8ba9348c321af5f5545134fae5834bb1c18ce67baf78d2777b0207b340609df6', 'navigation_blur_low_fast_ready_native_compile_target': 'obj/content/browser/browser/blur_transition_animation_manager.o', 'navigation_blur_low_fast_ready_source_post_compile_verified': True, 'navigation_blur_low_fast_ready_production_compile_verified': True, 'navigation_blur_low_fast_ready_runtime_verified': False, 'navigation_blur_low_fast_ready_native_unit_runtime_verified': False}
 # Source-only diagnostic: timing attribution, not a verified performance improvement.
 UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
 UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 = {'extensions/renderer/shared_l10n_map.cc': 'ae27aed5e48f831f6a981f0213e4dfd878ef92a849c37306da95a159c409470c', 'extensions/browser/renderer_startup_helper.cc': '1af99f2c421afe2888442f21be72add2b4d111424230c78c2aac64feb4c89f0d', 'third_party/blink/renderer/bindings/core/v8/v8_script_runner.cc': 'd0e071bc0d4a0bb5b340e0654ef14ff2e82c8c4519b0a3752250c19f82c36bfe'}
@@ -607,7 +610,13 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, DEFAULTS_PREV_1971]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, LOW_REVEAL_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_PARENT).split() != [LOW_REVEAL_PARENT, DEFAULTS_PREV_1971]
+            or git(ROOT,'rev-parse',LOW_REVEAL_PARENT+'^{tree}') != '95fe6b950298e8c12a392fc2c305598222acc2a9'
+            or git(ROOT,'rev-parse',LOW_REVEAL_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != 'f9b6534d4e25988c09b1ee2321867b22020b903e'
+            or set(git(ROOT,'diff','--no-renames','--name-status',LOW_REVEAL_PARENT,head).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_low_fast_ready_reveal_60ms.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or (KIT/'next_no_pause'/LOW_REVEAL_STAGE).is_symlink() or not (KIT/'next_no_pause'/LOW_REVEAL_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/LOW_REVEAL_STAGE) != LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256']
             or git(ROOT,'rev-list','--parents','-n','1',DEFAULTS_PREV_1971).split() != [DEFAULTS_PREV_1971, DEFAULTS_FAILED_1970]
             or git(ROOT,'rev-list','--parents','-n','1',DEFAULTS_FAILED_1970).split() != [DEFAULTS_FAILED_1970, DEFAULTS_FAILED_1969]
             or git(ROOT,'rev-parse',DEFAULTS_PREV_1971+'^{tree}') != 'bdd303a64e8fd37745b8d024a75576ae6ed131b0'
@@ -629,8 +638,8 @@ def gate():
             or git(ROOT,'rev-parse',DEFAULTS_FAILED_1969+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
             or git(ROOT,'rev-parse',DEFAULTS_EXACT_1968+':.circleci/config.yml') != 'bb1c28b129887afa10f71dc09128e7e49c452fc1'
             or set(git(ROOT,'diff','--no-renames','--name-status',DEFAULTS_EXACT_1968,DEFAULTS_FAILED_1969).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
-            or set(git(ROOT,'diff','--no-renames','--name-status',DEFAULTS_PREV_1971,head).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_trees_in_viz_default_disabled.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_fresh_suspension_default_off.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
-            or set(git(ROOT,'diff','--no-renames','--name-status',DEFAULTS_EXACT_1968,head).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_trees_in_viz_default_disabled.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_fresh_suspension_default_off.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',DEFAULTS_PREV_1971,LOW_REVEAL_PARENT).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_trees_in_viz_default_disabled.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_fresh_suspension_default_off.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py', 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',DEFAULTS_EXACT_1968,LOW_REVEAL_PARENT).splitlines()) != {'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_android_trees_in_viz_default_disabled.py', 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_fresh_suspension_default_off.py', 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or any((KIT/'next_no_pause'/x['name']).is_symlink() or not (KIT/'next_no_pause'/x['name']).is_file() or file_sha(KIT/'next_no_pause'/x['name']) != x['sha256'] for x in DEFAULTS_STAGES)
             or any((KIT/'next_no_pause'/n).exists() or (KIT/'next_no_pause'/n).is_symlink() for n in ('stage_v8_upstream_onebyte_map_key.py','verify_v8_map_key_native_stack.py'))
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1967_READY_ROLLBACK_PARENT).split() != [REVIEWED_1967_READY_ROLLBACK_PARENT, REVIEWED_1966_READY_ROLLBACK_PARENT]
@@ -933,6 +942,7 @@ def save_completed():
             receipt.get('diagnostic_1967_cold_stage_absent') is not True or
             receipt.get('ubo_ready_notification_stage_sha256') != UBO_READY_NOTIFICATION_STAGE_SHA256 or
             any(receipt.get(k)!=v for k,v in DEFAULTS_RECEIPT.items()) or
+            any(receipt.get(k)!=v for k,v in LOW_REVEAL_RECEIPT.items()) or
             receipt.get('ubo_ready_notification_source_pre_sha256') != UBO_READY_NOTIFICATION_SOURCE_PRE_SHA256 or
             receipt.get('ubo_ready_notification_source_post_sha256') != UBO_READY_NOTIFICATION_SOURCE_POST_SHA256 or
             receipt.get('ubo_ready_notification_scope') != UBO_READY_NOTIFICATION_SCOPE or
@@ -1916,6 +1926,21 @@ def compile_apk():
         if file_sha(resolved_crx)!=REVIEWED_UBO_1782_CRX_SHA256:
             raise ValueError('Signed CRX changed by defaults stage')
         print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+spec['name'],flush=True)
+    # Exact C72 warm-only delta; no settings, Java, defaults, or network changes.
+    low_stage = KIT/'next_no_pause'/LOW_REVEAL_STAGE
+    if low_stage.is_symlink() or not low_stage.is_file() or file_sha(low_stage) != LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256']:
+        raise ValueError('Wrong exact C72 Low reveal stage')
+    low_pre = {**LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_source_pre_sha256'], **LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_preset_guards_sha256']}
+    low_post = {**LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_source_post_sha256'], **LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_preset_guards_sha256']}
+    if any(file_sha(safe_path(src,name))!=h for name,h in low_pre.items()):
+        raise ValueError('Exact C72 Low reveal source preimage drift')
+    subprocess.run([sys.executable,'-B',str(low_stage),str(src),'--check'],check=True)
+    if any(file_sha(safe_path(src,name))!=h for name,h in low_pre.items()):
+        raise ValueError('Read-only Low reveal source check wrote bytes')
+    subprocess.run([sys.executable,'-B',str(low_stage),str(src)],check=True)
+    if any(file_sha(safe_path(src,name))!=h for name,h in low_post.items()):
+        raise ValueError('Exact C72 Low reveal source postimage drift')
+    print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+LOW_REVEAL_STAGE,flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2023,6 +2048,8 @@ def compile_apk():
         'obj/base/base/task_annotator.o',
         'obj/components/viz/service/service/display_scheduler.o',
         'obj/content/browser/browser/web_contents_impl.o',
+        # Explicit production object; the staged regression unit is not a test-run claim.
+        LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_native_compile_target'],
         'obj/third_party/blink/renderer/core/core/style_engine.o',
         'obj/third_party/blink/renderer/core/core/box_painter_base.o',
         'obj/third_party/blink/renderer/core/core/view_painter.o',
@@ -2182,6 +2209,16 @@ def compile_apk():
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
     art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
+    # Publication requires exact source after the successful Android native graph.
+    low_object=out/LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_native_compile_target']
+    if low_object.is_symlink() or not low_object.is_file() or low_object.stat().st_size <= 0:
+        raise ValueError('Missing compiled C72 Low reveal production object')
+    if low_stage.is_symlink() or not low_stage.is_file() or file_sha(low_stage) != LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256']:
+        raise ValueError('Final exact C72 Low reveal stage drift')
+    subprocess.run([sys.executable,'-B',str(low_stage),str(src),'--verify'],check=True)
+    if any(file_sha(safe_path(src,name))!=h for name,h in low_post.items()):
+        raise ValueError('Final exact Low reveal source drift')
+    print('SANDIUM_LOW_FAST_READY_REVEAL_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     for name,digest in DEFAULTS_RECEIPT['sandium_seven_defaults_source_post_sha256'].items():
         if file_sha(safe_path(src,name))!=digest:
             raise ValueError('Final exact default source drift: '+name)
@@ -2214,6 +2251,7 @@ def compile_apk():
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         **DEFAULTS_RECEIPT,
+        **LOW_REVEAL_RECEIPT,
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
