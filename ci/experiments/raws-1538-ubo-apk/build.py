@@ -63,6 +63,17 @@ V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 = 'fa726a8259b7921b4d6187cd768fb9560
 REVIEWED_1958_V8_SINGLE_LOOKUP_PARENT = '2bf23ec91b28500f43dedc13b22ab8fb9fc320d1'
 V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256 = '774057d3dd7c9e173768002c61e5b330a1f812a9bbef0572e04e4c964868db41'
 V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256 = 'ff0ce50c1bb9b2271115d9198e4475a9d373eb971ba5eb4504ad95ba6c38c10e'
+# Held direct one-byte Map-key intern stage; #1968 Ready-v4 and #1959 insertion semantics retained.
+REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT = '8c873ca12bba57cf88d1f6bb7661863f8ca579aa'
+REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_APK_SHA256 = '3ff24c52ef9cb0f0fd8f7fef35be83cb623b15c260a16516cfe9f0c04d284cb7'
+REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_PROOF_SHA256 = '29eefdd783aabcd94d8ebc0ab826d0680f58ab5c35239c75997885d5549640a7'
+V8_UPSTREAM_MAP_KEY_COMMIT = 'c2404127c152a3854a823fd0ab91ca1e1e3605b3'
+V8_UPSTREAM_MAP_KEY_STAGE_SHA256 = 'a31242424a9909153db056c797085cf1690e1a716c142ffec9ca1de63fe763fe'
+V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256 = '721fbc8154c3ced345ecf44cb45e7b5fd98d8b43fd46854d95d0a28270fc3f58'
+V8_UPSTREAM_MAP_KEY_SOURCE_PRE_SHA256 = {'v8/src/objects/value-serializer.cc': 'ff0ce50c1bb9b2271115d9198e4475a9d373eb971ba5eb4504ad95ba6c38c10e', 'v8/src/objects/value-serializer.h': 'ba5094e679677962f299096896f53ec5dd403e6a51943e103297c3e71ddb0673'}
+V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256 = {'v8/src/objects/value-serializer.cc': 'd5b314d0d524cbba4d68cbce198ef62eea8fd926511f462a3fb592caa904b82b', 'v8/src/objects/value-serializer.h': '840667ded0409b1534826cd8c53ad764d98db8550051d4cc59dbcdd313b4d0ea'}
+V8_UPSTREAM_MAP_KEY_SCOPE = 'short_modern_latin1_map_key_internalize_before_value_no_new_policy'
+V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SCOPE = 'exact_generated_graph_preflight_immutable_apk_machine_frame_comparison_lto_surrogate_labeled'
 # Source-only diagnostic: timing attribution, not a verified performance improvement.
 UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 = 'a9bcbee1014f9afaa389b6a0bee205c03b91dec59375f86bbbd5a121707dec7b'
 UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 = {'extensions/renderer/shared_l10n_map.cc': 'ae27aed5e48f831f6a981f0213e4dfd878ef92a849c37306da95a159c409470c', 'extensions/browser/renderer_startup_helper.cc': '1af99f2c421afe2888442f21be72add2b4d111424230c78c2aac64feb4c89f0d', 'third_party/blink/renderer/bindings/core/v8/v8_script_runner.cc': 'd0e071bc0d4a0bb5b340e0654ef14ff2e82c8c4519b0a3752250c19f82c36bfe'}
@@ -601,7 +612,19 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1967_READY_ROLLBACK_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head, REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT).split() != [REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT, REVIEWED_1967_READY_ROLLBACK_PARENT]
+            or git(ROOT,'rev-parse',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT+'^{tree}') != '8c3b7c088971c230b517ef83e9aaa5d48245b6d4'
+            or git(ROOT,'rev-parse',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != 'f28311d51715a6cfae8f88a777fc74ecf72eab29'
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT,head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_v8_upstream_onebyte_map_key.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/verify_v8_map_key_native_stack.py'}
+            or any((KIT/'next_no_pause'/name).is_symlink() or not (KIT/'next_no_pause'/name).is_file()
+                   or file_sha(KIT/'next_no_pause'/name) != digest
+                   for name,digest in (
+                    ('stage_v8_upstream_onebyte_map_key.py', V8_UPSTREAM_MAP_KEY_STAGE_SHA256),
+                    ('verify_v8_map_key_native_stack.py', V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256)))
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1967_READY_ROLLBACK_PARENT).split() != [REVIEWED_1967_READY_ROLLBACK_PARENT, REVIEWED_1966_READY_ROLLBACK_PARENT]
             or git(ROOT,'rev-parse',REVIEWED_1967_READY_ROLLBACK_PARENT+'^{tree}') != '9368685e168b5e8584e32f0cd16c70a9f4395c50'
             or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1966_READY_ROLLBACK_PARENT,REVIEWED_1967_READY_ROLLBACK_PARENT).splitlines()) != {
@@ -615,7 +638,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1963_READY_ROLLBACK_PARENT).split() != [REVIEWED_1963_READY_ROLLBACK_PARENT, REVIEWED_1962_READY_ROLLBACK_PARENT]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1962_READY_ROLLBACK_PARENT).split() != [REVIEWED_1962_READY_ROLLBACK_PARENT, REVIEWED_1961_READY_SAFE_SOURCE]
             or git(ROOT,'rev-list','--parents','-n','1',REVIEWED_1961_READY_SAFE_SOURCE).split() != [REVIEWED_1961_READY_SAFE_SOURCE, REVIEWED_1960_UBO_FRONTIER_PARENT]
-            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1967_READY_ROLLBACK_PARENT,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1967_READY_ROLLBACK_PARENT,REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_hub_leaves.py',
                 'D\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_scoped_file_pipeline_diagnostic.py',
@@ -632,7 +655,7 @@ def gate():
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_critical_hub_leaves.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_scoped_file_pipeline_diagnostic.py'}
-            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1961_READY_SAFE_SOURCE,head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1961_READY_SAFE_SOURCE,REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/stage_ubo_ready_notification_v4.py'}
             or set(git(ROOT,'diff','--no-renames','--name-status',REVIEWED_1962_READY_ROLLBACK_PARENT,REVIEWED_1963_READY_ROLLBACK_PARENT).splitlines()) != {
@@ -925,6 +948,21 @@ def save_completed():
             receipt.get('v8_collection_single_lookup_source_pre_sha256') != V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256 or
             receipt.get('v8_collection_single_lookup_source_sha256') != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256 or
             receipt.get('v8_collection_single_lookup_runtime_verified') is not False or
+            receipt.get('v8_upstream_map_key_exact_parent') != REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT or
+            receipt.get('v8_upstream_map_key_parent_apk_sha256') != REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_APK_SHA256 or
+            receipt.get('v8_upstream_map_key_parent_proof_sha256') != REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_PROOF_SHA256 or
+            receipt.get('v8_upstream_map_key_commit') != V8_UPSTREAM_MAP_KEY_COMMIT or
+            receipt.get('v8_upstream_map_key_scope') != V8_UPSTREAM_MAP_KEY_SCOPE or
+            receipt.get('v8_upstream_map_key_stage_sha256') != V8_UPSTREAM_MAP_KEY_STAGE_SHA256 or
+            receipt.get('v8_upstream_map_key_source_pre_sha256') != V8_UPSTREAM_MAP_KEY_SOURCE_PRE_SHA256 or
+            receipt.get('v8_upstream_map_key_source_post_sha256') != V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256 or
+            receipt.get('v8_upstream_map_key_native_gate_sha256') != V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256 or
+            receipt.get('v8_upstream_map_key_native_gate_scope') != V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SCOPE or
+            receipt.get('v8_upstream_map_key_native_machine_frame_gate_verified') is not True or
+            receipt.get('v8_upstream_map_key_native_graph_preflight_verified') is not True or
+            receipt.get('v8_upstream_map_key_production_apk_unchanged') is not True or
+            receipt.get('v8_upstream_map_key_final_link_frame_equality_verified') is not False or
+            receipt.get('v8_upstream_map_key_runtime_verified') is not False or
             receipt.get('ubo_early_startup_numeric_stage_sha256') != UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256 or
             receipt.get('ubo_early_startup_numeric_source_sha256') != UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256 or
             receipt.get('ubo_early_startup_numeric_scope') != UBO_EARLY_STARTUP_NUMERIC_SCOPE or
@@ -949,6 +987,18 @@ def save_completed():
             receipt.get('archives_h2_qa_scope') != ARCHIVES_H2_QA_SCOPE or
             receipt.get('apk_sha256') != file_sha(apk)):
         raise ValueError('Completed checkpoint APK provenance mismatch')
+    native_frame_gate = KIT/'next_no_pause'/'verify_v8_map_key_native_stack.py'
+    native_frame_proof = APK_ART/'v8-map-key-native-stack-proof.json'
+    native_graph_preflight = APK_ART/'v8-map-key-native-graph-preflight.json'
+    if (native_frame_gate.is_symlink() or file_sha(native_frame_gate) != V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256
+            or native_frame_proof.is_symlink() or not native_frame_proof.is_file()
+            or native_graph_preflight.is_symlink() or not native_graph_preflight.is_file()
+            or file_sha(native_graph_preflight) != receipt.get('v8_upstream_map_key_native_graph_preflight_sha256')
+            or file_sha(native_frame_proof) != receipt.get('v8_upstream_map_key_native_gate_proof_sha256')):
+        raise ValueError('Completed checkpoint native frame proof mismatch')
+    subprocess.run([sys.executable,'-B',str(native_frame_gate),'--result',str(native_frame_proof),
+                    '--checkout',os.environ['CIRCLE_SHA1'],'--validate-apk-sha',receipt['apk_sha256'],
+                    '--preflight-proof',str(native_graph_preflight)],check=True)
     out = (WORK/'src'/OUTPUT).parent
     # The verified slice wrote the effective GN-args digest and same output
     # path as the APK. Required before publishing cross-workflow cache.
@@ -1838,6 +1888,19 @@ def compile_apk():
                              V8_COLLECTION_SINGLE_LOOKUP_STAGE_SHA256)
     if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256:
         raise ValueError('Unexpected V8 collection single-lookup source postimage')
+    # Stage only exact V8 postimage and unchanged companion header.
+    for name,digest in V8_UPSTREAM_MAP_KEY_SOURCE_PRE_SHA256.items():
+        if file_sha(safe_path(src,name)) != digest:
+            raise ValueError('Unexpected upstream Map-key preimage: '+name)
+    intern_stage = KIT/'next_no_pause'/'stage_v8_upstream_onebyte_map_key.py'
+    if intern_stage.is_symlink() or file_sha(intern_stage) != V8_UPSTREAM_MAP_KEY_STAGE_SHA256:
+        raise ValueError('Wrong reviewed upstream Map-key stage')
+    subprocess.run([sys.executable,'-B',str(intern_stage),str(src),'--check'],check=True)
+    apply_no_pause_candidate(src,'stage_v8_upstream_onebyte_map_key.py',
+                             V8_UPSTREAM_MAP_KEY_STAGE_SHA256)
+    for name,digest in V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256.items():
+        if file_sha(safe_path(src,name)) != digest:
+            raise ValueError('Unexpected upstream Map-key postimage: '+name)
     # The preceding fence stage has already checked the exact signed CRX graph.
     # Keep that immutable package and registry; stage only three verified .cc.
     if file_sha(resolved_crx) != REVIEWED_UBO_1782_CRX_SHA256:
@@ -1905,6 +1968,21 @@ def compile_apk():
                cwd=src,env=env,check=True)
     if (out/'args.gn').read_bytes() != args:
         raise ValueError('Native orderfile GN verification changed restored args')
+    # Read-only exact generated CXX graph preflight before spending the
+    # expensive Android compile budget. Exact pinned project Ninja, not Siso
+    # or an unrelated PATH binary. The actual post-build probe must match.
+    native_frame_gate = KIT/'next_no_pause'/'verify_v8_map_key_native_stack.py'
+    native_graph_preflight = ART/'v8-map-key-native-graph-preflight.json'
+    if native_frame_gate.is_symlink() or file_sha(native_frame_gate) != V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256:
+        raise ValueError('Wrong reviewed native graph preflight')
+    run_logged(['timeout','--kill-after=10s','3m',sys.executable,'-B',str(native_frame_gate),
+                '--preflight','--src',str(src),'--out',str(out),'--ninja',str(depot/'ninja'),
+                '--result',str(native_graph_preflight),'--checkout',os.environ['CIRCLE_SHA1']],
+               ART/'v8-map-key-native-graph-preflight.log',phase='v8-native-map-key-graph-preflight',
+               cwd=src,env=env,check=True)
+    if native_graph_preflight.is_symlink() or not native_graph_preflight.is_file():
+        raise ValueError('Missing exact native graph preflight receipt')
+    native_graph_preflight_sha256 = file_sha(native_graph_preflight)
     target=HANDOFF/f'stage-{n}'
     preflight_done=out/'.raws-toolbar-preflight-checkout'
     checkout=os.environ['CIRCLE_SHA1']
@@ -1916,7 +1994,7 @@ def compile_apk():
         raise ValueError('Unexpected focused compile proof')
     started=d.c.read(d.STATE/'job-start.json')['epoch']
     def compile_budget():
-        return int(3300-(time.time()-started)-(250 if short_candidate else 850))
+        return int(3300-(time.time()-started)-(710 if short_candidate else 850))
 
     remote_retry_used = False
 
@@ -2017,6 +2095,27 @@ def compile_apk():
     if short_candidate:
         print('RAWS_FAST_COMBINED_COMPILE_VERIFIED='+checkout,flush=True)
     apk=out/'apks/ChromePublic.apk'
+    native_frame_gate = KIT/'next_no_pause'/'verify_v8_map_key_native_stack.py'
+    native_frame_proof = ART/'v8-map-key-native-stack-proof.json'
+    if native_frame_gate.is_symlink() or file_sha(native_frame_gate) != V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256:
+        raise ValueError('Wrong reviewed native frame gate')
+    run_logged(['timeout','--kill-after=30s','7m',sys.executable,'-B',str(native_frame_gate),
+                '--src',str(src),'--out',str(out),'--ninja',str(depot/'ninja'),
+                '--apk',str(apk),'--result',str(native_frame_proof),'--checkout',checkout,
+                '--preflight-proof',str(native_graph_preflight)],
+               ART/'v8-map-key-native-stack-gate.log',phase='v8-native-map-key-frame-gate',
+               cwd=src,env=env,check=True)
+    if native_frame_proof.is_symlink() or not native_frame_proof.is_file():
+        raise ValueError('Missing actual native comparative frame proof')
+    if file_sha(native_graph_preflight) != native_graph_preflight_sha256:
+        raise ValueError('Native graph preflight changed during actual compile')
+    subprocess.run([sys.executable,'-B',str(native_frame_gate),'--result',str(native_frame_proof),
+                    '--checkout',checkout,'--validate-apk-sha',file_sha(apk),
+                    '--preflight-proof',str(native_graph_preflight)],check=True)
+    native_frame_proof_sha256 = file_sha(native_frame_proof)
+    native_frame_report = json.loads(native_frame_proof.read_text())
+    native_frame_variant_scope = {name:value['scope'] for name,value in native_frame_report['variants'].items()}
+    print('SANDIUM_V8_UPSTREAM_MAP_KEY_NATIVE_FRAME_GATE_VERIFIED='+native_frame_proof_sha256,flush=True)
     import zipfile
     with zipfile.ZipFile(apk) as z:
         if z.testzip() or 'AndroidManifest.xml' not in z.namelist():
@@ -2128,8 +2227,12 @@ def compile_apk():
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
     art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
-    if file_sha(safe_path(src, 'v8/src/objects/value-serializer.cc')) != V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256:
-        raise ValueError('Final V8 collection single-lookup source drift')
+    for name,digest in V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256.items():
+        if file_sha(safe_path(src,name)) != digest:
+            raise ValueError('Final V8 upstream Map-key source drift: '+name)
+    if (file_sha(native_frame_proof) != native_frame_proof_sha256
+            or file_sha(native_graph_preflight) != native_graph_preflight_sha256):
+        raise ValueError('Native graph/frame proof drift before publication')
     rejected_stage = KIT/'next_no_pause'/'stage_v8_short_latin1_map_key.py'
     if rejected_stage.exists() or rejected_stage.is_symlink():
         raise ValueError('Rejected #1960 Latin1 stage remains present')
@@ -2138,6 +2241,8 @@ def compile_apk():
     import shutil
     APK_ART.mkdir(exist_ok=False)
     shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
+    shutil.copyfile(native_frame_proof,APK_ART/'v8-map-key-native-stack-proof.json')
+    shutil.copyfile(native_graph_preflight,APK_ART/'v8-map-key-native-graph-preflight.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
@@ -2241,6 +2346,24 @@ def compile_apk():
         'v8_collection_single_lookup_source_pre_sha256':V8_COLLECTION_DESERIALIZATION_SOURCE_SHA256,
         'v8_collection_single_lookup_source_sha256':V8_COLLECTION_SINGLE_LOOKUP_SOURCE_SHA256,
         'v8_collection_single_lookup_runtime_verified':False,
+        'v8_upstream_map_key_exact_parent':REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT,
+        'v8_upstream_map_key_parent_apk_sha256':REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_APK_SHA256,
+        'v8_upstream_map_key_parent_proof_sha256':REVIEWED_1968_V8_UPSTREAM_MAP_KEY_PARENT_PROOF_SHA256,
+        'v8_upstream_map_key_commit':V8_UPSTREAM_MAP_KEY_COMMIT,
+        'v8_upstream_map_key_scope':V8_UPSTREAM_MAP_KEY_SCOPE,
+        'v8_upstream_map_key_stage_sha256':V8_UPSTREAM_MAP_KEY_STAGE_SHA256,
+        'v8_upstream_map_key_source_pre_sha256':V8_UPSTREAM_MAP_KEY_SOURCE_PRE_SHA256,
+        'v8_upstream_map_key_source_post_sha256':V8_UPSTREAM_MAP_KEY_SOURCE_POST_SHA256,
+        'v8_upstream_map_key_native_gate_sha256':V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SHA256,
+        'v8_upstream_map_key_native_gate_scope':V8_UPSTREAM_MAP_KEY_NATIVE_GATE_SCOPE,
+        'v8_upstream_map_key_native_gate_proof_sha256':native_frame_proof_sha256,
+        'v8_upstream_map_key_native_gate_variant_scope':native_frame_variant_scope,
+        'v8_upstream_map_key_native_machine_frame_gate_verified':True,
+        'v8_upstream_map_key_native_graph_preflight_sha256':native_graph_preflight_sha256,
+        'v8_upstream_map_key_native_graph_preflight_verified':True,
+        'v8_upstream_map_key_production_apk_unchanged':True,
+        'v8_upstream_map_key_final_link_frame_equality_verified':False,
+        'v8_upstream_map_key_runtime_verified':False,
         'ubo_early_startup_numeric_stage_sha256':UBO_EARLY_STARTUP_NUMERIC_STAGE_SHA256,
         'ubo_early_startup_numeric_source_sha256':UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256,
         'ubo_early_startup_numeric_scope':UBO_EARLY_STARTUP_NUMERIC_SCOPE,
