@@ -50,6 +50,25 @@ C80_CACHE_RETRY_PARENT_TREE = '887e532f7eb75afb42e98afff85dcb079e5a2942'
 C80_CACHE_RETRY_PARENT_BUILD_BLOB = '8b78c88089da1e1899f6de1b6c8638b447ecd411'
 C80_CACHE_RETRY_PARENT_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
 C80_CACHE_RETRY_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
+C81_PARENT = '84fc7b68ae8c6c0c5b0d9bc46c51650984a4705a'
+C81_PARENT_TREE = '2c8edd90a1d7189422f4364d962214d049840a14'
+C81_PARENT_BUILD_BLOB = '815f25afefb9a757b56f4687f7d740b62c89f679'
+C81_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
+C81_PARENT_APK = None
+C81_PARENT_PROOF = None
+C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256 = 'ecaae229f5dfffc8a7efe5289a75da8a28511a9f892fb9850e7e0e8d4ac09108'
+C81_FAILED_DIAGNOSTIC_PARENT = {'status': 'failed', 'pipeline_number': 1982, 'pipeline_id': 'fb779383-02ca-43f7-930f-0ea209b5c123', 'workflow_id': '26719a65-dee0-4922-8fd7-9268cde5a7c7', 'job_number': 6034, 'job_id': 'ce99e493-cc3f-4af4-9bf4-617fe9dfb122', 'checkout': '84fc7b68ae8c6c0c5b0d9bc46c51650984a4705a', 'tree': '2c8edd90a1d7189422f4364d962214d049840a14', 'parent': '425652d668ac997d211dab92fbd00d043a08b74e', 'workflow_stopped_at': '2026-12-25T22:33:12.22Z', 'job_stopped_at': '2026-12-25T22:33:12.22Z', 'first_failed_phase': 'ubo-apk', 'first_failed_exit': 1, 'apk_published': False, 'exact_1980_restore_observed': True, 'files_sha256': {'pipeline.json': '8c4ececd481c9a5603092290ee298c15918152f6a19fd64e0b12178066d1c9ad', 'workflow.json': '4b0dd9e8182c5a129fa4a3a4b8a877c012b8dabcaf3d6e6895c082325e8a9e9f', 'workflow-jobs.json': '18d1872ebb35c76a640bab3d42033514bafd16c1b99354080c8e8950fa6e53b5', 'job.json': '175e013a13e67c967a84fa4078107bf759d3069e0d9274f9d0b6322960a7814a', 'artifact-list.json': '31108e48963cb54f27b9aacb666704087870f7d44c1fab80d065c3c56dd0e93c', 'full-build.log': '39196b6251802dbd9f2f71a75de2eaed4a6da1665e63d609cd4dfa47854c2532'}, 'scope': 'Official retained C80 terminal failure and source genealogy only; no signed APK/proof and no runtime claim'}
+C81_STABLE_BEHAVIOR_PARENT = 'a2744ff83de3f29d42d5c302ae0c6eabbd547d5e'
+C81_STABLE_BEHAVIOR_PARENT_APK = 'd829fa65a160b6b2e2703b1cb1ab0cd99aeadbfee9f8b16423e2f1bccd43d294'
+C81_STABLE_BEHAVIOR_PARENT_PROOF = '199ca76c1e12a4855c1220f47c0905ae27c64d6cf1119ad01da7ed348ff0a00c'
+C81_FACET_STAGE = 'stage_deamp_exact_facet_amp.py'
+C81_FACET_STAGE_SHA256 = '649b53ed69b18a6571489693b819be01366b3e3964b4b2d1ce1e72035db4d3cb'
+C81_FACET_SOURCE = 'chrome/browser/sandium_deamp/handler.cc'
+C81_FACET_PRE = 'eb99aca63866a09f20b1c8e498853ee36f4fb1f74a8847f4e2553a6c6e90410b'
+C81_FACET_POST = '89c5e0ad8e98d271d34ade04e72094221571e5e04bada1130504f2b45164a8d4'
+C81_FACET_OBJECT = 'obj/chrome/browser/sandium_deamp_response/handler.o'
+C81_FACET_MARKER = b'SandiumDeAmp.ExactFacetCanonicalQueued'
+C81_FACET_SCOPE = 'exact_positive_amp_document_singleton_facet_amp_same_canonical_url_except_original_query_and_fragment_preserve_existing_guards'
 C80_MULTITARGET_PARENT_APK = 'f8cd37fe0193e56d2a89be3e47b44abaf65f394368c607ec665ef4b21b9bf891'
 C80_MULTITARGET_PARENT_PROOF = '5753e836f9adbac063dbc8cd931def374f317caaefb169be33955a53956fedfa'
 C80_MULTITARGET_STAGE = 'stage_c80_multitarget_direct_nav.py'
@@ -674,14 +693,33 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
-    # Cache-only retry of exact failed pre-archive C80. No native stage change.
+    # Daily stable child after exact C80 diagnostic; no QA source stage calls.
     if (head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C80_CACHE_RETRY_PARENT]
+            or C81_PARENT_APK is not None or C81_PARENT_PROOF is not None
+            or not re.fullmatch(r'[0-9a-f]{64}', C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256)
+            or hashlib.sha256(json.dumps(C81_FAILED_DIAGNOSTIC_PARENT,sort_keys=True,separators=(',',':')).encode()).hexdigest() != C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256
+            or C81_FAILED_DIAGNOSTIC_PARENT.get('checkout') != C81_PARENT or C81_FAILED_DIAGNOSTIC_PARENT.get('tree') != C81_PARENT_TREE
+            or C81_FAILED_DIAGNOSTIC_PARENT.get('status') != 'failed' or C81_FAILED_DIAGNOSTIC_PARENT.get('apk_published') is not False
+            or C81_FAILED_DIAGNOSTIC_PARENT.get('exact_1980_restore_observed') is not True
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C81_PARENT]
+            or git(ROOT,'rev-parse',C81_PARENT+'^{tree}') != C81_PARENT_TREE
+            or git(ROOT,'rev-parse',C81_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C81_PARENT_BUILD_BLOB
+            or git(ROOT,'rev-parse',C81_PARENT+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C81_PARENT,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+C81_FACET_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or (KIT/'next_no_pause'/C81_FACET_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/C81_FACET_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/C81_FACET_STAGE) != C81_FACET_STAGE_SHA256):
+        raise ValueError('Exact C81 stable facet child / terminal failed C80 source identity mismatch')
+    # Cache-only retry of exact failed pre-archive C80. No native stage change.
+    if (git(ROOT,'rev-list','--parents','-n','1',C81_PARENT).split() != [C81_PARENT,C80_CACHE_RETRY_PARENT]
             or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+'^{tree}') != C80_CACHE_RETRY_PARENT_TREE
             or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C80_CACHE_RETRY_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',C80_CACHE_RETRY_PARENT+':.circleci/config.yml') != C80_CACHE_RETRY_PARENT_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C80_CACHE_RETRY_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',C80_CACHE_RETRY_PARENT,head).splitlines()) != {
+            or git(ROOT,'rev-parse',C81_PARENT+':.circleci/config.yml') != C80_CACHE_RETRY_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C80_CACHE_RETRY_PARENT,C81_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\t.circleci/config.yml'}):
         raise ValueError('Exact C80 cache-key-only retry identity mismatch')
@@ -1014,7 +1052,153 @@ def valid_sat_late_scope_proof(proof, *, native=False):
             and all(ishex(n.get(k)) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')))
 
 
-def deamp_badge_source_proof(src, stage, expected_pre, expected_post, expected_browser):
+def c81_facet_inputs():
+    import runpy
+    stage=KIT/'next_no_pause'/C81_FACET_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=C81_FACET_STAGE_SHA256:
+        raise ValueError('Exact C81 facet stage input drift')
+    m=runpy.run_path(str(stage))
+    if str(m['TARGET'].as_posix())!=C81_FACET_SOURCE or m['PRE']!=C81_FACET_PRE or m['POST']!=C81_FACET_POST:
+        raise ValueError('Exact C81 facet stage/source pins drift')
+    return stage,m
+
+
+def c81_badge_native_source_hash(src,name,facet_applied):
+    raw=safe_path(src,name).read_bytes()
+    if facet_applied and name==C81_FACET_SOURCE:
+        _,m=c81_facet_inputs()
+        prior=m['undo'](raw)
+        if hashlib.sha256(raw).hexdigest()!=C81_FACET_POST or hashlib.sha256(prior).hexdigest()!=C81_FACET_PRE or m['rewrite'](prior)!=raw:
+            raise ValueError('Exact C78 badge source could not be reconstructed from facet handler')
+        raw=prior
+    return hashlib.sha256(raw).hexdigest()
+
+
+def c81_no_diagnostics_source(src):
+    pins={**OWNED_DNS_QA_PRE, 'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
+    if any(file_sha(safe_path(src,name))!=digest for name,digest in pins.items()):
+        raise ValueError('Stable original C79/C80 pre-diagnostic transport/navigation source pin mismatch')
+    header=src/'net/http/sandium_owned_connection_qa.h'
+    if header.is_symlink() or header.exists():
+        raise ValueError('C79/C80 diagnostic header must be absent in stable source')
+    return {'original_source_sha256':pins,'diagnostic_header_absent':True}
+
+
+def c81_apply_facet(src):
+    stage,m=c81_facet_inputs()
+    target=safe_path(src,C81_FACET_SOURCE)
+    old=target.read_bytes()
+    if hashlib.sha256(old).hexdigest()!=C81_FACET_PRE or DEAMP_BADGE_NATIVE_SOURCE_PINS[C81_FACET_SOURCE]!=C81_FACET_PRE:
+        raise ValueError('Wrong exact prior C78 native handler')
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--check'],check=True)
+    if target.read_bytes()!=old:
+        raise ValueError('Read-only facet check wrote source')
+    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True)
+    if file_sha(target)!=C81_FACET_POST or m['undo'](target.read_bytes())!=old:
+        raise ValueError('C81 exact handler source inverse mismatch')
+    print('SANDIUM_C81_STABLE_DEAMP_FACET_SOURCE_VERIFIED',flush=True)
+
+
+def c81_forbidden_diagnostics():
+    return set(OWNED_DNS_QA_MARKERS)|set(C80_MULTITARGET_MARKERS)|{OWNED_DNS_QA_URL.encode('ascii'),*(u.encode('ascii') for u in C80_MULTITARGET_EXACT_SLOTS)}
+
+
+def c81_facet_native_proof(src,out,apk):
+    import zipfile
+    stage,m=c81_facet_inputs()
+    target=safe_path(src,C81_FACET_SOURCE)
+    raw=target.read_bytes();prior=m['undo'](raw)
+    sh=lambda raw:hashlib.sha256(raw).hexdigest()
+    if sh(raw)!=C81_FACET_POST or sh(prior)!=C81_FACET_PRE or m['rewrite'](prior)!=raw:
+        raise ValueError('Final exact facet source inverse failed')
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True)
+    if target.read_bytes()!=raw:
+        raise ValueError('Read-only final facet verifier wrote source')
+    obj=safe_path(out,C81_FACET_OBJECT);data=obj.read_bytes()
+    if len(data)<16:
+        raise ValueError('Missing facet handler production object')
+    if data.startswith(b'\x7fELF'):
+        kind='elf'
+        if C81_FACET_MARKER not in data:
+            raise ValueError('Exact facet marker missing from ELF handler object')
+    elif data.startswith((b'BC\xc0\xde',b'\xde\xc0\x17\x0b')):
+        kind='llvm_bitcode'
+    else:
+        raise ValueError('Unknown facet handler object format')
+    gd=out/'obj/chrome/browser'
+    if gd.is_symlink() or not gd.is_dir() or not gd.resolve().is_relative_to(out.resolve()):
+        raise ValueError('Exact facet handler Ninja graph directory absent')
+    hits=[]
+    for path in sorted(gd.glob('*.ninja')):
+        graph=safe_path(out,path.relative_to(out))
+        if graph.stat().st_size>32*1024*1024:
+            raise ValueError('Unexpected facet handler Ninja graph size')
+        graph_data=graph.read_bytes()
+        for line in re.sub(rb'\$\r?\n[ \t]*',b'',graph_data).splitlines():
+            if not line.startswith(b'build '+C81_FACET_OBJECT.encode('ascii')+b':'):
+                continue
+            parts=line.split()
+            if len(parts)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',parts[2]) or (out/parts[3].decode('utf-8')).resolve()!=target.resolve():
+                raise ValueError('Unexpected exact facet handler native source edge')
+            hits.append((graph,sh(graph_data),sh(line)))
+    if len(hits)!=1:
+        raise ValueError('Exact facet handler production source edge was not unique')
+    graph,graph_sha,edge_sha=hits[0]
+    absent=c81_forbidden_diagnostics();needles=absent|{C81_FACET_MARKER};tail=b'';linked=False;overlap=max(map(len,needles))-1
+    with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
+        while chunk:=stream.read(1024*1024):
+            buf=tail+chunk
+            if any(mark in buf for mark in absent):
+                raise ValueError('Stable APK unexpectedly retains C79/C80 linked diagnostics')
+            linked|=C81_FACET_MARKER in buf
+            tail=buf[-overlap:]
+    if not linked:
+        raise ValueError('Exact linked native De-AMP facet marker absent')
+    return {
+      'stage_sha256':C81_FACET_STAGE_SHA256,'handler_pre_sha256':C81_FACET_PRE,'handler_post_sha256':C81_FACET_POST,
+      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged':True,
+      'scope':C81_FACET_SCOPE,'runtime_verified':False,
+      'native_source_object':{'compile_target':C81_FACET_OBJECT,'source':C81_FACET_SOURCE,'source_edge_verified':True,
+        'ninja_graph':graph.relative_to(out).as_posix(),'ninja_graph_sha256':graph_sha,'ninja_edge_sha256':edge_sha,
+        'object_sha256':sh(data),'object_bytes':len(data),'object_format':kind,'object_marker_present':C81_FACET_MARKER in data,
+        'linked_marker_exact':True,'linked_c79_c80_markers_and_urls_absent':True}
+    }
+
+
+def c81_receipt_fields(source,native):
+    return {'sandium_c81_exact_git_parent':C81_PARENT,'sandium_c81_parent_apk_sha256':C81_PARENT_APK,'sandium_c81_parent_proof_sha256':C81_PARENT_PROOF,'sandium_c81_failed_diagnostic_parent_evidence_sha256':C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256,'sandium_c81_failed_diagnostic_parent':C81_FAILED_DIAGNOSTIC_PARENT,
+      'sandium_c81_stable_behavior_parent':C81_STABLE_BEHAVIOR_PARENT,'sandium_c81_stable_behavior_parent_apk_sha256':C81_STABLE_BEHAVIOR_PARENT_APK,
+      'sandium_c81_stable_behavior_parent_proof_sha256':C81_STABLE_BEHAVIOR_PARENT_PROOF,'sandium_c81_c79_c80_diagnostic_source_removed':source,
+      'sandium_c81_c79_c80_linked_diagnostic_markers_and_urls_absent':True,'sandium_c81_deamp_exact_facet_stage_sha256':C81_FACET_STAGE_SHA256,
+      'sandium_c81_deamp_exact_facet_source_native_proof':native,'sandium_c81_deamp_exact_facet_production_compile_verified':True,
+      'sandium_c81_deamp_exact_facet_runtime_verified':False,'sandium_c81_recovery_receipt_id':RECOVERY_RECEIPT,
+      'sandium_c81_recovery_receipt_sha256':RECOVERY_RECEIPT_SHA,'sandium_c81_recovery_pipeline':1980}
+
+
+def c81_valid_receipt(r):
+    src=r.get('sandium_c81_c79_c80_diagnostic_source_removed');native=r.get('sandium_c81_deamp_exact_facet_source_native_proof')
+    pins={**OWNED_DNS_QA_PRE,'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
+    if src!={'original_source_sha256':pins,'diagnostic_header_absent':True} or not isinstance(native,dict):
+        return False
+    static={'stage_sha256':C81_FACET_STAGE_SHA256,'handler_pre_sha256':C81_FACET_PRE,'handler_post_sha256':C81_FACET_POST,
+      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged':True,'scope':C81_FACET_SCOPE,'runtime_verified':False}
+    if {k:v for k,v in native.items() if k!='native_source_object'}!=static or not isinstance(native.get('native_source_object'),dict):
+        return False
+    n=native['native_source_object'];st={'compile_target':C81_FACET_OBJECT,'source':C81_FACET_SOURCE,'source_edge_verified':True,
+      'linked_marker_exact':True,'linked_c79_c80_markers_and_urls_absent':True}
+    if any(n.get(k)!=v for k,v in st.items()) or set(n)!=set(st)|{'ninja_graph','ninja_graph_sha256','ninja_edge_sha256','object_sha256','object_bytes','object_format','object_marker_present'}:
+        return False
+    if type(n.get('object_bytes')) is not int or n['object_bytes']<16 or n.get('object_format') not in ('elf','llvm_bitcode') or type(n.get('object_marker_present')) is not bool or (n['object_format']=='elf' and not n['object_marker_present']):
+        return False
+    if not isinstance(n.get('ninja_graph'),str) or not re.fullmatch(r'obj/chrome/browser/[A-Za-z0-9_.-]+[.]ninja',n['ninja_graph']):
+        return False
+    if not all(isinstance(n.get(k),str) and re.fullmatch(r'[0-9a-f]{64}',n[k]) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')):
+        return False
+    return C81_PARENT_APK is None and C81_PARENT_PROOF is None and C81_FAILED_DIAGNOSTIC_PARENT.get('apk_published') is False and C81_FAILED_DIAGNOSTIC_PARENT.get('status')=='failed' and all(k in r and r[k]==v for k,v in c81_receipt_fields(src,native).items()) and not any(k.startswith(('sandium_owned_dns_qa_','sandium_c80_multitarget_')) for k in r)
+
+
+
+def deamp_badge_source_proof(src, stage, expected_pre, expected_post, expected_browser, *, facet_applied=False):
     import runpy
     if (stage.is_symlink() or not stage.is_file()
             or file_sha(stage) != DEAMP_BADGE_STAGE_SHA256):
@@ -1040,8 +1224,9 @@ def deamp_badge_source_proof(src, stage, expected_pre, expected_post, expected_b
             or sha(prior) != expected_pre or sha(raw) != expected_post
             or sha(browser) != expected_browser or expected_browser != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256):
         raise ValueError('De-AMP exact renderer or browser source receipt drift')
-    if any(file_sha(safe_path(src, name)) != h for name, h in DEAMP_BADGE_NATIVE_SOURCE_PINS.items()):
-        raise ValueError('Native precommit De-AMP source pins changed')
+    for name,h in DEAMP_BADGE_NATIVE_SOURCE_PINS.items():
+        if c81_badge_native_source_hash(src,name,facet_applied) != h:
+            raise ValueError('Native precommit De-AMP source pins changed: '+name)
     proof = {
         'stage_sha256': DEAMP_BADGE_STAGE_SHA256,
         'block_pre_sha256': DEAMP_BADGE_BLOCK_PRE,
@@ -1161,127 +1346,16 @@ def valid_deamp_badge_proof(proof, *, native=False):
             and all(ishex(n.get(k)) for k in ('ninja_graph_sha256','ninja_edge_sha256','object_sha256')))
 
 
-def owned_dns_qa_inputs():
-    stages = [KIT/'next_no_pause'/name for name in (OWNED_DNS_QA_BASE_STAGE, OWNED_DNS_QA_STAGE)]
-    for stage in stages:
-        if (stage.is_symlink() or not stage.is_file()
-                or file_sha(stage) != OWNED_DNS_QA_STAGE_PINS[stage.name]):
-            raise ValueError('Exact owned DNS QA stage input drift')
-    return stages
 
 
-def owned_dns_qa_source_check(src, pins):
-    if any(file_sha(safe_path(src, rel)) != digest for rel, digest in pins.items()):
-        raise ValueError('Exact owned DNS QA source image mismatch')
 
 
-def stage_owned_dns_qa(src):
-    base, addon = owned_dns_qa_inputs()
-    owned_dns_qa_source_check(src, OWNED_DNS_QA_PRE)
-    header = src/'net/http/sandium_owned_connection_qa.h'
-    if header.exists() or header.is_symlink():
-        raise ValueError('Unexpected preexisting connection diagnostic header')
-    subprocess.run([sys.executable,'-B',str(base),str(src),'--check'],check=True,timeout=120)
-    owned_dns_qa_source_check(src, OWNED_DNS_QA_PRE)
-    if header.exists() or header.is_symlink():
-        raise ValueError('Read-only base connection diagnostic check wrote header')
-    subprocess.run([sys.executable,'-B',str(base),str(src)],check=True,timeout=120)
-    subprocess.run([sys.executable,'-B',str(base),str(src),'--verify'],check=True,timeout=120)
-    interim = {**OWNED_DNS_QA_PRE, **OWNED_DNS_QA_INTERMEDIATE}
-    owned_dns_qa_source_check(src, interim)
-    subprocess.run([sys.executable,'-B',str(addon),str(src),'--check'],check=True,timeout=120)
-    owned_dns_qa_source_check(src, interim)
-    subprocess.run([sys.executable,'-B',str(addon),str(src)],check=True,timeout=120)
-    # The addon verifies exact inverse to the base postimage. Re-running base
-    # --verify after addon is intentionally invalid (its AM/header were extended).
-    subprocess.run([sys.executable,'-B',str(addon),str(src),'--verify'],check=True,timeout=120)
-    owned_dns_qa_source_check(src, OWNED_DNS_QA_POST)
-    print('SANDIUM_OWNED_DNS_QA_STAGES_SOURCE_VERIFIED',flush=True)
 
 
-def c80_multitarget_stage_input():
-    stage=KIT/'next_no_pause'/C80_MULTITARGET_STAGE
-    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=C80_MULTITARGET_STAGE_SHA256:
-        raise ValueError('Exact C80 diagnostic stage drift')
-    return stage
 
 
-def stage_c80_multitarget(src):
-    stage=c80_multitarget_stage_input()
-    owned_dns_qa_inputs()
-    if ({**C80_MULTITARGET_GUARDS, **{k:v for k,v in C80_MULTITARGET_PRE.items()
-           if k in OWNED_DNS_QA_POST}} != OWNED_DNS_QA_POST):
-        raise ValueError('C80 source inverse does not target exact C79 postimage')
-    owned_dns_qa_source_check(src,{**OWNED_DNS_QA_POST, **C80_MULTITARGET_PRE})
-    subprocess.run([sys.executable,'-B',str(stage),str(src),'--check'],check=True,timeout=120)
-    owned_dns_qa_source_check(src,{**OWNED_DNS_QA_POST, **C80_MULTITARGET_PRE})
-    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True,timeout=120)
-    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True,timeout=120)
-    owned_dns_qa_source_check(src,C80_MULTITARGET_FINAL_POST)
-    print('SANDIUM_C80_MULTITARGET_DIRECT_NAV_STAGES_SOURCE_VERIFIED',flush=True)
 
 
-def c80_multitarget_native_proof(src, out, apk):
-    stage=c80_multitarget_stage_input()
-    owned_dns_qa_inputs()
-    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True,timeout=120)
-    owned_dns_qa_source_check(src,C80_MULTITARGET_FINAL_POST)
-    import zipfile
-    obj_proof={}
-    for target, source_rel in C80_MULTITARGET_OBJECTS.items():
-        obj=safe_path(out,target)
-        if obj.is_symlink() or not obj.is_file() or obj.stat().st_size<16:
-            raise ValueError('Missing compiled exact owned DNS QA production object: '+target)
-        with obj.open('rb') as f:
-            magic=f.read(4)
-        if magic==b'\x7fELF':
-            format='elf'
-        elif magic in (b'BC\xc0\xde',b'\xde\xc0\x17\x0b'):
-            format='llvm_bitcode'
-        else:
-            raise ValueError('Unexpected compiled owned DNS QA object format')
-        directory=out/Path(target).parent.parent
-        if directory.is_symlink() or not directory.is_dir() or not directory.resolve().is_relative_to(out.resolve()):
-            raise ValueError('Exact owned DNS QA GN Ninja directory unavailable')
-        hits=[]
-        for path in sorted(directory.glob('*.ninja')):
-            graph=safe_path(out,path.relative_to(out))
-            if graph.stat().st_size>32*1024*1024:
-                raise ValueError('Unexpected owned DNS QA Ninja graph size')
-            graph_data=graph.read_bytes()
-            for line in re.sub(rb'\$\r?\n[ \t]*',b'',graph_data).splitlines():
-                if not line.startswith(b'build '+target.encode('ascii')+b':'):
-                    continue
-                parts=line.split()
-                if len(parts)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',parts[2]):
-                    raise ValueError('Not a direct production CXX compile edge: '+target)
-                if (out/parts[3].decode('utf-8')).resolve()!=(src/source_rel).resolve():
-                    raise ValueError('Compiled TU does not match reviewed owned DNS QA source: '+target)
-                hits.append((graph.relative_to(out).as_posix(),hashlib.sha256(graph_data).hexdigest(),hashlib.sha256(line).hexdigest()))
-        if len(hits)!=1:
-            raise ValueError('Exact owned DNS QA production source edge was not unique: '+target)
-        graph,graph_hash,edge_hash=hits[0]
-        obj_proof[target]={
-            'source':source_rel,'source_sha256':C80_MULTITARGET_FINAL_POST[source_rel],
-            'source_edge_verified':True,'ninja_graph':graph,
-            'ninja_graph_sha256':graph_hash,'ninja_edge_sha256':edge_hash,
-            'object_sha256':file_sha(obj),'object_bytes':obj.stat().st_size,'object_format':format}
-    missing=set(C80_MULTITARGET_MARKERS)
-    forbidden=set(OWNED_DNS_QA_MARKERS)|{OWNED_DNS_QA_URL.encode('ascii')}
-    overlap=max(map(len,tuple(missing|forbidden)))-1
-    tail=b''
-    with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
-        while chunk:=stream.read(1024*1024):
-            buf=tail+chunk
-            if any(x in buf for x in forbidden):
-                raise ValueError('Historical C79 fixed URL or marker unexpectedly linked')
-            missing={x for x in missing if x not in buf}
-            tail=buf[-overlap:]
-    if missing:
-        raise ValueError('Missing exact linked C80 numeric marker')
-    return {'objects':obj_proof,'linked_markers_verified':True,'final_source_post_sha256':C80_MULTITARGET_FINAL_POST,
-            'policy_unchanged':True,'runtime_verified':False,'source_inverse_exact':True,
-            'historical_c79_source_inverse_exact':True,'old_c79_markers_absent':True}
 
 
 def save_completed():
@@ -1308,32 +1382,6 @@ def save_completed():
         raise ValueError('Missing exact derived ART report lineage')
     if (apk.is_symlink() or not apk.is_file() or
             receipt.get('apk_signature_verified') is not True or
-            receipt.get('sandium_owned_dns_qa_exact_parent') != OWNED_DNS_QA_PARENT or
-            receipt.get('sandium_owned_dns_qa_parent_apk_sha256') != OWNED_DNS_QA_PARENT_APK or
-            receipt.get('sandium_owned_dns_qa_parent_proof_sha256') != OWNED_DNS_QA_PARENT_PROOF or
-            receipt.get('sandium_owned_dns_qa_variation_witness_sha256') != OWNED_DNS_QA_ACTUAL_VARIATION_WITNESS_SHA or
-            receipt.get('sandium_owned_connection_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE] or
-            receipt.get('sandium_owned_dns_qa_stage_sha256') != OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE] or
-            receipt.get('sandium_owned_dns_qa_source_post_sha256') != OWNED_DNS_QA_POST or
-            receipt.get('sandium_owned_dns_qa_native_markers_verified') is not False or
-            receipt.get('sandium_owned_dns_qa_native_source_object_proof') is not None or
-            receipt.get('sandium_c80_multitarget_exact_parent') != C80_MULTITARGET_PARENT or
-            receipt.get('sandium_c80_multitarget_parent_apk_sha256') != C80_MULTITARGET_PARENT_APK or
-            receipt.get('sandium_c80_multitarget_parent_proof_sha256') != C80_MULTITARGET_PARENT_PROOF or
-            receipt.get('sandium_c80_multitarget_stage_sha256') != C80_MULTITARGET_STAGE_SHA256 or
-            receipt.get('sandium_c80_multitarget_source_post_sha256') != C80_MULTITARGET_FINAL_POST or
-            receipt.get('sandium_c80_multitarget_exact_slots') != C80_MULTITARGET_EXACT_SLOTS or
-            receipt.get('sandium_c80_multitarget_native_markers_verified') is not True or
-            receipt.get('sandium_c80_multitarget_policy_unchanged') is not True or
-            receipt.get('sandium_c80_multitarget_device_verified') is not False or
-            receipt.get('sandium_c80_multitarget_scope') != C80_MULTITARGET_SCOPE or
-            receipt.get('sandium_c80_multitarget_recovery_pin_plan_sha256') != C80_MULTITARGET_RECOVERY_PLAN_SHA256 or
-            receipt.get('sandium_c80_multitarget_recovery_receipt_id') != RECOVERY_RECEIPT or
-            receipt.get('sandium_c80_multitarget_recovery_receipt_sha256') != RECOVERY_RECEIPT_SHA or
-            receipt.get('sandium_c80_multitarget_recovery_pipeline') != 1980 or
-            receipt.get('sandium_owned_dns_qa_policy_unchanged') is not True or
-            receipt.get('sandium_owned_dns_qa_device_verified') is not False or
-            receipt.get('sandium_owned_dns_qa_scope') != OWNED_DNS_QA_SCOPE or
             receipt.get('ubo_1782_migration_stage_sha256') != REVIEWED_UBO_1782_MIGRATION_STAGE_SHA256 or
             receipt.get('ubo_1782_native_migration_marker_verified') is not True or
             receipt.get('ubo_publisher_version') != '1.78.2' or
@@ -1361,6 +1409,7 @@ def save_completed():
             receipt.get('sandium_deamp_google_badge_production_compile_verified') is not True or
             receipt.get('sandium_deamp_google_badge_runtime_verified') is not False or
             not valid_deamp_badge_proof(receipt.get('sandium_deamp_google_badge_source_native_proof'), native=True) or
+            not c81_valid_receipt(receipt) or
             receipt.get('sat_fast_path_runtime_verified') is not False or
             receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
             receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
@@ -1462,8 +1511,6 @@ def save_completed():
     built = out/'apks/ChromePublic.apk'
     if built.is_symlink() or not built.is_file() or file_sha(built) != receipt['apk_sha256']:
         raise ValueError('Compile output diverged from published APK')
-    if c80_multitarget_native_proof(WORK/'src',out,built) != receipt.get('sandium_c80_multitarget_source_native_proof'):
-        raise ValueError('Final C80 completion source/object/linked marker proof mismatch')
     sat_native = receipt['sat_late_editorial_scope_source_native_proof']['native_source_object']
     sat_obj = out / SAT_LATE_SCOPE_COMPILE_TARGET
     sat_graph = out / sat_native['ninja_graph']
@@ -1477,11 +1524,13 @@ def save_completed():
     badge_stage=KIT/'next_no_pause'/DEAMP_BADGE_STAGE
     badge_completed, badge_old, badge_new = deamp_badge_source_proof(
         badge_src,badge_stage,badge_record['renderer_pre_sha256'],
-        badge_record['renderer_post_sha256'],badge_record['browser_sha256'])
+        badge_record['renderer_post_sha256'],badge_record['browser_sha256'],facet_applied=True)
     badge_completed['native_source_object'] = deamp_badge_native_proof(
         badge_src,out,built,badge_old,badge_new)
     if badge_completed != badge_record:
         raise ValueError('Final De-AMP badge completion source/object/linked script proof mismatch')
+    if c81_receipt_fields(c81_no_diagnostics_source(badge_src),c81_facet_native_proof(badge_src,out,built)) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
+        raise ValueError('Final exact C81 source/native/QA-removal proof mismatch')
     args = (out/'args.gn').read_bytes()
     if hashlib.sha256(args).hexdigest() != proof.get('args_sha256'):
         raise ValueError('Completed checkpoint arguments mismatch')
@@ -2483,9 +2532,8 @@ def compile_apk():
     badge_source_proof,badge_old_payload,badge_new_payload=deamp_badge_source_proof(
         src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha)
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
-    # Exact owned diagnostic: no network policy changes.
-    stage_owned_dns_qa(src)
-    stage_c80_multitarget(src)
+    c81_stable_source=c81_no_diagnostics_source(src)
+    c81_apply_facet(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2585,7 +2633,7 @@ def compile_apk():
         'obj/chrome/browser/core/chrome_content_browser_client.o',
         'obj/chrome/renderer/renderer/chrome_content_renderer_client.o',
         DEAMP_BADGE_OBJECT,
-        *C80_MULTITARGET_OBJECTS,
+        C81_FACET_OBJECT,
         'obj/third_party/blink/renderer/core/core_hot/document.o',
         'obj/third_party/blink/renderer/core/core_hot/style_resolver.o',
         'obj/third_party/blink/renderer/core/core/image_painter.o',
@@ -2639,8 +2687,8 @@ def compile_apk():
         raise ValueError('Exact SAT production TU not in combined compile targets')
     if apk_targets.count(DEAMP_BADGE_OBJECT) != 1:
         raise ValueError('Exact De-AMP badge production TU not in combined compile targets')
-    if any(apk_targets.count(t) != 1 for t in C80_MULTITARGET_OBJECTS):
-        raise ValueError('Exact owned DNS diagnostic production compile targets absent/duplicated')
+    if apk_targets.count(C81_FACET_OBJECT) != 1:
+        raise ValueError('Exact De-AMP facet production TU not in combined compile targets')
     result, compile_log = run_remote_slice(
         apk_targets, 'compile', 'ubo-apk', full_compile_cap,
         fast_test_apk=short_candidate)
@@ -2714,8 +2762,7 @@ def compile_apk():
                        b'sandium-qa-android-frame-deadlines',
                        b'sandium-qa-multiple-swaps-per-vsync',
                        b'const googleBadgeByAnchor = new WeakMap();',
-                       b'concealGoogleAmpBadge(a, logo, dst.href);',
-                       *C80_MULTITARGET_MARKERS}
+                       b'concealGoogleAmpBadge(a, logo, dst.href);', C81_FACET_MARKER}
         missing = set(ubo_markers)
         # Read the entire linked library to prove the rolled-back feature is absent.
         forbidden_markers = {b'SandiumUbo.CodeCacheFirstLoad',
@@ -2727,7 +2774,7 @@ def compile_apk():
                              b'SandiumUbo.ModuleStream.',
                              b'SandiumDnsWitness.',
                              b'SandiumDirectAdLowAsyncDemoted',
-                             b'SandiumDirectAdLowAsyncRestored', *OWNED_DNS_QA_MARKERS, OWNED_DNS_QA_URL.encode('ascii')}
+                             b'SandiumDirectAdLowAsyncRestored'} | c81_forbidden_diagnostics()
         overlap = max(max(map(len, forbidden_markers)), max(map(len, missing))) - 1
         tail = b''
         with z.open('lib/arm64-v8a/libchrome.so') as lib:
@@ -2777,8 +2824,6 @@ def compile_apk():
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
-    c80_multitarget_final=c80_multitarget_native_proof(src,out,apk)
-    print('SANDIUM_C80_MULTITARGET_DIRECT_NAV_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     check_sat_late_scope_inputs()
     sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
     if (not valid_sat_late_scope_proof(sat_final_proof, native=True)
@@ -2788,7 +2833,7 @@ def compile_apk():
     print('SANDIUM_SAT_LATE_EDITORIAL_SCOPE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     subprocess.run([sys.executable,'-B',str(badge_stage),str(src),'--verify'],check=True)
     badge_final_proof,badge_final_old,badge_final_new=deamp_badge_source_proof(
-        src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha)
+        src,badge_stage,badge_pre_sha,badge_post_sha,badge_browser_sha,facet_applied=True)
     if (badge_final_proof != badge_source_proof or badge_final_old != badge_old_payload
             or badge_final_new != badge_new_payload):
         raise ValueError('Final exact De-AMP badge script source proof drift')
@@ -2797,6 +2842,10 @@ def compile_apk():
     if not valid_deamp_badge_proof(badge_final_proof,native=True):
         raise ValueError('Final exact De-AMP badge native source/object/linked proof invalid')
     print('SANDIUM_DEAMP_GOOGLE_BADGE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    if c81_no_diagnostics_source(src) != c81_stable_source:
+        raise ValueError('Stable original transport/navigation source drift')
+    c81_facet_final=c81_facet_native_proof(src,out,apk)
+    print('SANDIUM_DEAMP_EXACT_FACET_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     if file_sha(about_stage) != 'b17f98405369f3ad9837470c4323e7e892994ea0d5ff95533f5894d5e336fec2' or file_sha(about_verifier) != 'cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5':
         raise ValueError('About stage input drift after compilation')
     if file_sha(safe_path(src,'chrome/android/java/res/xml/about_chrome_preferences.xml')) != about_xml_sha:
@@ -2856,34 +2905,6 @@ def compile_apk():
         'sandium_frame_deadline_qa_native_object_sha256':file_sha(frame_qa_object),
         'sandium_frame_deadline_qa_trial_default_unchanged':True,
         'sandium_frame_deadline_qa_device_verified':False,
-        'sandium_owned_dns_qa_exact_parent':OWNED_DNS_QA_PARENT,
-        'sandium_owned_dns_qa_parent_apk_sha256':OWNED_DNS_QA_PARENT_APK,
-        'sandium_owned_dns_qa_parent_proof_sha256':OWNED_DNS_QA_PARENT_PROOF,
-        'sandium_owned_dns_qa_variation_witness_sha256':OWNED_DNS_QA_ACTUAL_VARIATION_WITNESS_SHA,
-        'sandium_owned_connection_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_BASE_STAGE],
-        'sandium_owned_dns_qa_stage_sha256':OWNED_DNS_QA_STAGE_PINS[OWNED_DNS_QA_STAGE],
-        'sandium_owned_dns_qa_source_post_sha256':OWNED_DNS_QA_POST,
-        # Historical C79 source lineage is retained, but its linked markers are
-        # deliberately replaced and must never be claimed present in C80.
-        'sandium_owned_dns_qa_native_markers_verified':False,
-        'sandium_c80_multitarget_exact_parent':C80_MULTITARGET_PARENT,
-        'sandium_c80_multitarget_parent_apk_sha256':C80_MULTITARGET_PARENT_APK,
-        'sandium_c80_multitarget_parent_proof_sha256':C80_MULTITARGET_PARENT_PROOF,
-        'sandium_c80_multitarget_stage_sha256':C80_MULTITARGET_STAGE_SHA256,
-        'sandium_c80_multitarget_source_post_sha256':C80_MULTITARGET_FINAL_POST,
-        'sandium_c80_multitarget_exact_slots':C80_MULTITARGET_EXACT_SLOTS,
-        'sandium_c80_multitarget_source_native_proof':c80_multitarget_final,
-        'sandium_c80_multitarget_native_markers_verified':True,
-        'sandium_c80_multitarget_policy_unchanged':True,
-        'sandium_c80_multitarget_device_verified':False,
-        'sandium_c80_multitarget_scope':C80_MULTITARGET_SCOPE,
-        'sandium_c80_multitarget_recovery_pin_plan_sha256':C80_MULTITARGET_RECOVERY_PLAN_SHA256,
-        'sandium_c80_multitarget_recovery_receipt_id':RECOVERY_RECEIPT,
-        'sandium_c80_multitarget_recovery_receipt_sha256':RECOVERY_RECEIPT_SHA,
-        'sandium_c80_multitarget_recovery_pipeline':1980,
-        'sandium_owned_dns_qa_policy_unchanged':True,
-        'sandium_owned_dns_qa_device_verified':False,
-        'sandium_owned_dns_qa_scope':OWNED_DNS_QA_SCOPE,
         'checkout':git(ROOT,'rev-parse','HEAD'),'base':BASE,'recipe_sha256':RECIPE,
         'experimental_patch_sha256':PATCH,'next_ui_manifest_sha256':UI_MANIFEST,
         'navigation_blur_gate_sha256':NAV_BLUR_PRESET_GATE_SHA256,
@@ -2914,6 +2935,7 @@ def compile_apk():
         'sandium_deamp_google_badge_source_native_proof':badge_final_proof,
         'sandium_deamp_google_badge_production_compile_verified':True,
         'sandium_deamp_google_badge_runtime_verified':False,
+        **c81_receipt_fields(c81_stable_source,c81_facet_final),
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
