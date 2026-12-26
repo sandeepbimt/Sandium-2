@@ -82,7 +82,13 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+BRANCH = 'experiment/sandium-welcome-profile-capture-dec26-r4'
+WELCOME_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
+WELCOME_BASE_TREE = '5b776ac11c7213a0591c4263b7c13fc3d9d1fe95'
+WELCOME_KIT_SHA = 'e291916845b21592ca8ae25c026abc6bd198162afd1422ed9e8309ac026ba844'
+WELCOME_KIT_BLOB = '1da35a41671bc26fdee241b9106a86e0e0387b51'
+WELCOME_CONFIG_BLOB = '543e0ca88ad816b73f6ac06cbc49263cc309d148'
+WELCOME_MANIFEST_SHA = 'c0e94b07870d59be327369b95b1610400b8d0415bcba3bb72c85c55f9b2ae1a7'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
@@ -693,6 +699,21 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
+    if (head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,WELCOME_BASE]
+            or git(ROOT,'rev-parse',WELCOME_BASE+'^{tree}') != WELCOME_BASE_TREE
+            or git(ROOT,'rev-parse',WELCOME_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != 'ebd79ada222262283a89c1379dcee0e004c3db33'
+            or git(ROOT,'rev-parse',WELCOME_BASE+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != WELCOME_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/welcome-real-capture-kit.zip') != WELCOME_KIT_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',WELCOME_BASE,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/welcome-real-capture-kit.zip',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\t.circleci/config.yml'}
+            or (KIT/'welcome-real-capture-kit.zip').is_symlink()
+            or not (KIT/'welcome-real-capture-kit.zip').is_file()
+            or file_sha(KIT/'welcome-real-capture-kit.zip') != WELCOME_KIT_SHA):
+        raise ValueError('Exact Welcome real-capture child identity mismatch')
     # Daily stable child after exact C80 diagnostic; no QA source stage calls.
     if (head != os.environ.get('CIRCLE_SHA1')
             or C81_PARENT_APK is not None or C81_PARENT_PROOF is not None
@@ -701,12 +722,12 @@ def gate():
             or C81_FAILED_DIAGNOSTIC_PARENT.get('checkout') != C81_PARENT or C81_FAILED_DIAGNOSTIC_PARENT.get('tree') != C81_PARENT_TREE
             or C81_FAILED_DIAGNOSTIC_PARENT.get('status') != 'failed' or C81_FAILED_DIAGNOSTIC_PARENT.get('apk_published') is not False
             or C81_FAILED_DIAGNOSTIC_PARENT.get('exact_1980_restore_observed') is not True
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C81_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',WELCOME_BASE).split() != [WELCOME_BASE,C81_PARENT]
             or git(ROOT,'rev-parse',C81_PARENT+'^{tree}') != C81_PARENT_TREE
             or git(ROOT,'rev-parse',C81_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C81_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',C81_PARENT+':.circleci/config.yml') != C81_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C81_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',C81_PARENT,head).splitlines()) != {
+            or git(ROOT,'rev-parse',WELCOME_BASE+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C81_PARENT,WELCOME_BASE).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+C81_FACET_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or (KIT/'next_no_pause'/C81_FACET_STAGE).is_symlink()
@@ -1359,6 +1380,7 @@ def valid_deamp_badge_proof(proof, *, native=False):
 
 
 def save_completed():
+    raise ValueError("Welcome profile-capture APK cannot publish a completed speed seed")
     n = slice_index()
     proof = slice_state.receipt_at(HANDOFF/f'stage-{n}',slice_identity(n))
     if proof['status'] == 'slice_expired':
@@ -1680,6 +1702,176 @@ def checkpoint_compile_slice(out, target, n, log_name):
     with checkpoint('The time slice ended cleanly; the next job will resume. No APK yet.'):
         slice_state.save(out,target,slice_identity(n),'slice_expired',WORK)
     print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
+
+
+def welcome_real_stage(src, mode, apk=None):
+    import tempfile, zipfile, stat
+    archive=KIT/'welcome-real-capture-kit.zip'
+    if archive.is_symlink() or not archive.is_file() or file_sha(archive)!=WELCOME_KIT_SHA:
+        raise ValueError('Reviewed Welcome capture kit changed')
+    cards=('speed','content','display','lens','glide','video','tools')
+    allowed={'exact-baseline/chrome_java_resources.gni','exact-baseline/raws_welcome_palette.xml',
+             'exact-baseline/RawSSetupFirstRunFragment.java','expected_source_proof.json',
+             'held-postimage/raws_welcome_palette.xml','held-postimage/RawSSetupFirstRunFragment.java',
+             'manifest.json','replay_gni.py','reviewed_capture_manifest.json',
+             'stage_welcome_deck.py','test_welcome_cards.py','welcome_cards.py'}
+    allowed.update(f'sandium_welcome_{card}_{kind}.{ext}' for card in cards
+                   for kind,ext in (('clip','webp'),('poster','png')))
+    with tempfile.TemporaryDirectory(prefix='sandium-welcome-') as tmp:
+        root=Path(tmp)
+        with zipfile.ZipFile(archive) as z:
+            entries=z.infolist()
+            if (len(entries)!=len(allowed) or {i.filename for i in entries}!=allowed
+                    or sum(i.file_size for i in entries)>6*1024*1024
+                    or any(i.is_dir() or stat.S_ISLNK(i.external_attr>>16) for i in entries)):
+                raise ValueError('Unexpected Welcome archive member')
+            z.extractall(root)
+        if file_sha(root/'reviewed_capture_manifest.json')!=WELCOME_MANIFEST_SHA:
+            raise ValueError('Welcome capture manifest drift')
+        for operation in (('check','apply','verify') if mode=='apply' else ('verify',)):
+            subprocess.run([sys.executable,'-B',str(root/'stage_welcome_deck.py'),
+                            str(src),'--kit',str(root),'--mode',operation],check=True)
+        proof=json.loads((root/'expected_source_proof.json').read_text())
+        result={'sandium_welcome_capture_kit_sha256':WELCOME_KIT_SHA,
+                'sandium_welcome_actual_capture_manifest_sha256':WELCOME_MANIFEST_SHA,
+                'sandium_welcome_source_proof':proof,
+                'sandium_welcome_real_cards':list(cards),
+                'sandium_welcome_device_verified':False}
+        if apk is not None:
+            expected={h for p,h in proof['media_sha256'].items() if p.endswith('.webp')}
+            # aapt2 can rename resources; check exact animated WebP payloads independent of path.
+            sizes={(root/f'sandium_welcome_{c}_clip.webp').stat().st_size for c in cards}
+            with zipfile.ZipFile(apk) as z:
+                found=set()
+                for item in z.infolist():
+                    if item.file_size in sizes and not item.is_dir():
+                        raw=z.read(item)
+                        if raw[:4]==b'RIFF' and raw[8:12]==b'WEBP':
+                            found.add(hashlib.sha256(raw).hexdigest())
+            if len(expected)!=7 or not expected.issubset(found):
+                raise ValueError('Signed APK missing reviewed Welcome animated WebP payload')
+            result['sandium_welcome_signed_apk_clips_verified']=True
+            (ART/'welcome-capture-proof.json').write_text(json.dumps(result,sort_keys=True,indent=2))
+            print('SANDIUM_WELCOME_SIGNED_APK_CLIPS_VERIFIED='+WELCOME_MANIFEST_SHA,flush=True)
+        return result
+
+
+def welcome_capture_profile_source(src):
+    """Test-only candidate for recording a fresh exact DEX startup profile.
+    Do not package an incompatible measured profile or change the existing signing graph.
+    The historical stage and its verifier remain fail-closed and unchanged.
+    """
+    absent=('build/android/gyp/sandium_art_profile.py',
+            'chrome/android/sandium_art_profile_derived.txt',
+            'chrome/android/sandium_art_profile_derived_exact_dex.json',
+            'chrome/android/sandium_art_profile_derivation.json')
+    if any((src/name).exists() or (src/name).is_symlink() for name in absent):
+        raise ValueError('Stale custom ART source present in capture-only candidate')
+    paths=('build/config/android/rules.gni','build/config/android/internal_rules.gni')
+    pins={}
+    for name in paths:
+        p=safe_path(src,name)
+        if p.is_symlink() or not p.is_file():
+            raise ValueError('Missing original Android packaging rules')
+        data=p.read_bytes()
+        if any(marker in data for marker in (b'_sandium_art_target',b'_sandium_art_derivation',
+                    b'sandium_art_profile_derived',b'invoker.extra_asset_inputs')):
+            raise ValueError('Stale custom ART packaging rule present')
+        pins[name]=hashlib.sha256(data).hexdigest()
+    return pins
+
+
+def prepare_welcome_capture_profile(src):
+    # Verify exact old inputs as historical evidence only, never apply stale obfuscated rules.
+    reviewed_derived_art_inputs()
+    pins=welcome_capture_profile_source(src)
+    print('SANDIUM_WELCOME_PROFILE_CAPTURE_ONLY_NO_STALE_PROFILE',flush=True)
+    return pins
+
+
+def verify_welcome_capture_profile(src, apk, pins):
+    import zipfile
+    if welcome_capture_profile_source(src)!=pins:
+        raise ValueError('Capture-only packaging rules changed after preflight')
+    with zipfile.ZipFile(apk) as z:
+        names=z.namelist()
+        if any(n.startswith('assets/art-profile/') for n in names):
+            raise ValueError('Stale custom native ART profile packaged')
+        dex_names=[n for n in names if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n)]
+        if 'classes.dex' not in dex_names or len(dex_names)!=len(set(dex_names)):
+            raise ValueError('Missing or duplicate DEX in capture-only APK')
+        dex={}
+        for name in sorted(dex_names):
+            data=z.read(name)
+            if len(data)<112 or not data.startswith(b'dex\n'):
+                raise ValueError('Invalid candidate DEX header')
+            dex[name]=hashlib.sha256(data).hexdigest()
+        if dex==DERIVED_ART_TARGET_DEX_SHA256:
+            raise ValueError('Unexpected old profile-compatible DEX in new Welcome build')
+        stock={n:hashlib.sha256(z.read(n)).hexdigest() for n in names
+               if n.startswith('assets/dexopt/') and n.endswith(('.prof','.profm'))}
+    proof={'scope':'welcome_test_only_fresh_exact_dex_profile_capture_required',
+           'profile_origin':'historical_derived_profile_not_packaged',
+           'apk_sha256':file_sha(apk),
+           'dex_sha256':dex,
+           'stock_profile_assets_sha256':stock,
+           'packaging_source_sha256':pins,
+           'historical_derived_target_dex_sha256':DERIVED_ART_TARGET_DEX_SHA256,
+           'stale_derived_profile_absent':True,
+           'custom_profile_verified':False,
+           'device_runtime_observed_on_candidate':False,
+           'not_for_daily_speed_comparison':True}
+    p=ART/'art-profile-capture-candidate.json'
+    p.write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
+    print('SANDIUM_WELCOME_FRESH_DEX_PROFILE_CAPTURE_REQUIRED='+proof['apk_sha256'],flush=True)
+    return proof,p
+
+
+def verify_welcome_capture_dex(z, r8_jar):
+    """Prove the new reviewed Java is the DEX actually packaged by this build.
+    Historical exact DEX identity remains evidence for old profiles, not the new tour.
+    Unrelated asset DEX and existing omnibox marker checks remain exact.
+    """
+    import zipfile
+    historical=SPEED_OMNIBOX_DIAGNOSTIC_FULL_DEX_SHA256
+    names=[n for n in z.namelist() if n.endswith('.dex')]
+    if sorted(names)!=sorted(historical) or len(names)!=len(set(names)):
+        raise ValueError('Unexpected DEX membership in Welcome capture candidate')
+    root_names=sorted(n for n in names if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n))
+    if root_names!=['classes.dex','classes2.dex']:
+        raise ValueError('Wrong expected root DEX membership')
+    if r8_jar.is_symlink() or not r8_jar.is_file():
+        raise ValueError('Missing actual R8 compiled DEX jar')
+    actual={}
+    markers={b'SandiumOmniboxDeferredPrewarm.NativeDeferred',
+             b'SandiumOmniboxDeferredPrewarm.InflateRequested',
+             b'SandiumOmniboxDeferredPrewarm.OptionalRequested',
+             b'sandium_welcome_card'}
+    with zipfile.ZipFile(r8_jar) as built:
+        members=[n for n in built.namelist() if n.endswith('.dex')]
+        if sorted(members)!=root_names or len(members)!=len(set(members)):
+            raise ValueError('Unexpected R8 compiled DEX membership')
+        for name in names:
+            data=z.read(name)
+            digest=hashlib.sha256(data).hexdigest()
+            actual[name]=digest
+            if name in root_names:
+                if len(data)<112 or not data.startswith(b'dex\n') or data!=built.read(name):
+                    raise ValueError('Packaged DEX differs from this build R8 compiler output: '+name)
+                markers={m for m in markers if m not in data}
+            elif digest!=historical[name]:
+                raise ValueError('Unrelated asset DEX changed: '+name)
+    if markers:
+        raise ValueError('Missing Welcome or existing omnibox compiled DEX markers: '+repr(sorted(markers)))
+    if actual==historical:
+        raise ValueError('Expected reviewed Welcome DEX to differ from historical profile')
+    return {'actual_full_dex_sha256':actual,
+            'historical_full_dex_sha256':historical,
+            'r8_jar_sha256':file_sha(r8_jar),
+            'compiled_root_dex_matches_signed_apk':True,
+            'unrelated_asset_dex_identical':True,
+            'existing_omnibox_and_welcome_dex_markers_verified':True,
+            'historical_derived_dex_identity_claimed':False}
 
 
 def compile_apk():
@@ -2534,6 +2726,7 @@ def compile_apk():
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
     c81_stable_source=c81_no_diagnostics_source(src)
     c81_apply_facet(src)
+    welcome_real_stage(src,'apply')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2544,7 +2737,7 @@ def compile_apk():
     env=dict(os.environ, PATH=str(depot)+os.pathsep+os.environ['PATH'], DEPOT_TOOLS_UPDATE='0')
     install_experiment_host_and_hooks(env)
     env=bootstrap_depot(depot,data['depot_tools']['revision'],env,ART,1)
-    art_inputs = stage_derived_art_profile(src)
+    welcome_capture_art_pins=prepare_welcome_capture_profile(src)
     env,_=configure(src,depot,env)
     out=(src/OUTPUT).parent
     n=slice_index()
@@ -2789,20 +2982,8 @@ def compile_apk():
                 tail = buf[-overlap:]
         if missing:
             raise ValueError('Missing native uBO/SAT candidate markers: '+repr(sorted(missing)))
-        dex_names = [name for name in z.namelist() if name.endswith('.dex')]
-        if sorted(dex_names) != sorted(SPEED_OMNIBOX_DIAGNOSTIC_FULL_DEX_SHA256):
-            raise ValueError('Final DEX membership differs from exact optional omnibox diagnostic')
-        linked_dex_markers = {b'SandiumOmniboxDeferredPrewarm.NativeDeferred',
-                              b'SandiumOmniboxDeferredPrewarm.InflateRequested',
-                              b'SandiumOmniboxDeferredPrewarm.OptionalRequested'}
-        for name in dex_names:
-            data = z.read(name)
-            if hashlib.sha256(data).hexdigest() != SPEED_OMNIBOX_DIAGNOSTIC_FULL_DEX_SHA256[name]:
-                raise ValueError('Final DEX differs from exact optional omnibox diagnostic: '+name)
-            if name in ('classes.dex', 'classes2.dex'):
-                linked_dex_markers = {marker for marker in linked_dex_markers if marker not in data}
-        if linked_dex_markers:
-            raise ValueError('Missing deferred omnibox DEX markers: '+repr(sorted(linked_dex_markers)))
+        welcome_dex_proof=verify_welcome_capture_dex(
+            z,out/'obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar')
     if abis != {'arm64-v8a'}:
         raise ValueError('Not a single-ABI Android test APK')
     sdk=sorted((src/'third_party/android_sdk/public/build-tools').glob('*/apksigner'))[-1].parent
@@ -2815,6 +2996,7 @@ def compile_apk():
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
+    welcome_receipt=welcome_real_stage(src,'verify',apk)
     frame_qa_object=out/'obj/chrome/browser/core/about_flags.o'
     if frame_qa_object.is_symlink() or not frame_qa_object.is_file() or frame_qa_object.stat().st_size <= 0:
         raise ValueError('Missing frame-deadline QA compiled object')
@@ -2852,7 +3034,11 @@ def compile_apk():
         raise ValueError('About staged resource drift after compilation')
     subprocess.run([sys.executable,'-B',str(about_stage),'--src',str(src),'--pipeline-number',pipeline_number,'--mode','verify'],check=True)
     subprocess.run([sys.executable,'-B',str(about_verifier),'--apk',str(apk),'--pipeline-number',pipeline_number],check=True,timeout=120)
-    art_report,art_verify = verify_derived_art_profile(src,apk,art_inputs)
+    art_report,art_verify=verify_welcome_capture_profile(src,apk,welcome_capture_art_pins)
+    if art_report['dex_sha256']!={k:v for k,v in welcome_dex_proof['actual_full_dex_sha256'].items() if k.startswith('classes')}:
+        raise ValueError('Profile capture proof and freshly compiled DEX proof differ')
+    (ART/'welcome-dex-proof.json').write_text(json.dumps(welcome_dex_proof,sort_keys=True,indent=2)+'\n')
+    print('SANDIUM_WELCOME_R8_DEX_PRODUCTION_VERIFIED='+checkout,flush=True)
     # Publication requires exact source after the successful Android native graph.
     low_object=out/LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_native_compile_target']
     if low_object.is_symlink() or not low_object.is_file() or low_object.stat().st_size <= 0:
@@ -2890,12 +3076,13 @@ def compile_apk():
         raise ValueError('Final critical-frontier source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
-    shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
+    shutil.copyfile(art_verify,APK_ART/'art-profile-capture-candidate.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
+        **welcome_receipt,
         'sandium_about_pipeline_number':int(pipeline_number),
         'sandium_about_source_xml_sha256':about_xml_sha,
         'sandium_about_signed_apk_xml_verified':True,
@@ -2966,6 +3153,8 @@ def compile_apk():
         'speed_omnibox_diagnostic_code_sha256':SPEED_OMNIBOX_DIAGNOSTIC_CODE_SHA256,
         'speed_omnibox_diagnostic_receipt_sha256':SPEED_OMNIBOX_DIAGNOSTIC_RECEIPT_SHA256,
         'speed_omnibox_diagnostic_full_dex_sha256':SPEED_OMNIBOX_DIAGNOSTIC_FULL_DEX_SHA256,
+        'speed_omnibox_diagnostic_dex_identity_verified':False,
+        'sandium_welcome_fresh_dex_proof':welcome_dex_proof,
         'speed_omnibox_diagnostic_args_sha256':SPEED_OMNIBOX_DIAGNOSTIC_ARGS_SHA256,
         'speed_omnibox_dex_markers_verified':True,
         'post_1925_native_experiments_rolled_back':True,
@@ -3021,16 +3210,13 @@ def compile_apk():
         'ubo_early_startup_numeric_source_sha256':UBO_EARLY_STARTUP_NUMERIC_SOURCE_SHA256,
         'ubo_early_startup_numeric_scope':UBO_EARLY_STARTUP_NUMERIC_SCOPE,
         'ubo_early_startup_numeric_native_markers_verified':True,
-        'native_art_profile_verified':True,
-        'native_art_profile_origin':DERIVED_ART_ORIGIN,
-        'native_art_profile_target_dex_commit':REVIEWED_OMNIBOX_FALLBACK_DIAGNOSTIC_SOURCE,
-        'native_art_profile_observed_source_commit':REVIEWED_1908_SOURCE,
-        'native_art_profile_target_apk_sha256':DERIVED_ART_TARGET_APK_SHA256,
-        'native_art_profile_input_sha256':DERIVED_ART_INPUTS,
-        'native_art_profile_derivation_sha256':DERIVED_ART_INPUTS['omnibox-fallback-derived-direct-profile-provenance.json'],
-        'native_art_profile_dex_unchanged':True,
+        'native_art_profile_verified':False,
+        'native_art_profile_origin':'historical_derived_profile_not_packaged',
+        'native_art_profile_dex_unchanged':False,
         'native_art_profile_runtime_observed_on_candidate':False,
         'native_art_profile_verification':art_report,
+        'sandium_welcome_profile_capture_candidate_only':True,
+        'sandium_welcome_daily_speed_approved':False,
         'secure_dns_default':'automatic',
         'secure_dns_default_stage_sha256':SECURE_DNS_DEFAULT_STAGE_SHA256,
         'happy_eyeballs_v3_android_default':True,
