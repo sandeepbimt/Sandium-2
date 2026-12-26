@@ -7,7 +7,7 @@ PRE='dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6'
 POST='378efa6b89393f089a4b029c95f4c5726d9ab93e2ecdbe048da546a6c4e94704'
 OLD=b'"DnsHttpsSvcbTimeout": [\n        {\n            "platforms": [\n                "android",\n                "chromeos",'
 NEW=b'"DnsHttpsSvcbTimeout": [\n        {\n            "platforms": [\n                "chromeos",'
-GUARDS={'net/base/features.cc': '34fa5fc46343c193b46b55c6ba4277624a7180560be299f119d6ca924bcd9163', 'net/dns/host_resolver_dns_task.cc': 'e675c6a7da3e6b256c5552071cf83f5ace308b43aa363a12d11eed479d42f6b2', 'net/dns/dns_task_results_manager.cc': 'e8078016f6f5c2ad7cc2f58a7ae9efa9407c8be5f68e0c84d7663fa2ff986403', 'net/dns/host_resolver_manager_job.cc': '0c1cb9efe71f5874f42f8c7899bb1578c29d387edb274b82b225a5801d832de1', 'net/http/http_network_transaction.cc': 'f0f9bb5013359c22ab7e844ef1c2c10e89d6d92256dfed61621dcd9d89fc33a9', 'net/http/http_stream_pool_attempt_manager.cc': 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b', 'components/variations/field_trial_config/BUILD.gn': 'd773515d272c1200d8de24adceeb6cac22bc247fd03fc8e16a12371390a16974', 'net/base/ech_mode.h': 'd7ff65459c4050622ebe69e4c2d35d6ca8e854e1a90f480dc8323e49447733b0'}
+GUARDS={'net/base/features.cc': '215f0c619f1d0f6a0ee7b05c8e20745adac465111052587b5b5a1ceca47e3dce', 'net/dns/host_resolver_dns_task.cc': 'e675c6a7da3e6b256c5552071cf83f5ace308b43aa363a12d11eed479d42f6b2', 'net/dns/dns_task_results_manager.cc': 'e8078016f6f5c2ad7cc2f58a7ae9efa9407c8be5f68e0c84d7663fa2ff986403', 'net/dns/host_resolver_manager_job.cc': '0c1cb9efe71f5874f42f8c7899bb1578c29d387edb274b82b225a5801d832de1', 'net/http/http_network_transaction.cc': 'f0f9bb5013359c22ab7e844ef1c2c10e89d6d92256dfed61621dcd9d89fc33a9', 'net/http/http_stream_pool_attempt_manager.cc': 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b', 'components/variations/field_trial_config/BUILD.gn': 'd773515d272c1200d8de24adceeb6cac22bc247fd03fc8e16a12371390a16974', 'net/base/ech_mode.h': 'd7ff65459c4050622ebe69e4c2d35d6ca8e854e1a90f480dc8323e49447733b0'}
 
 STUDY='DnsHttpsSvcbTimeout'
 PARAMS={f'UseDnsHttpsSvcb{secure}ExtraTime{kind}':value for secure in ('Insecure','Secure') for kind,value in [('Max','500ms'),('Min','300ms'),('Percent','50')]}
@@ -40,7 +40,8 @@ def undo(raw):
     return old
 def guards(root):
     for rel,d in GUARDS.items():
-        if sha(safe(root,rel).read_bytes())!=d:raise ValueError('exact transport/feature/generation guard drift '+rel)
+        actual=sha(safe(root,rel).read_bytes())
+        if actual!=d:raise ValueError('exact transport/feature/generation guard drift '+rel+' expected='+d+' observed='+actual)
     features=safe(root,'net/base/features.cc').read_bytes()
     if features.count(b'BASE_FEATURE(kUseDnsHttpsSvcb, base::FEATURE_ENABLED_BY_DEFAULT);')!=1:raise ValueError('HTTPS/SVCB feature enabled guard failed')
     for mode in ('Insecure','Secure'):

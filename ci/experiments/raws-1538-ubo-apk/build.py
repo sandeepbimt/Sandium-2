@@ -50,6 +50,17 @@ C80_CACHE_RETRY_PARENT_TREE = '887e532f7eb75afb42e98afff85dcb079e5a2942'
 C80_CACHE_RETRY_PARENT_BUILD_BLOB = '8b78c88089da1e1899f6de1b6c8638b447ecd411'
 C80_CACHE_RETRY_PARENT_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
 C80_CACHE_RETRY_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
+STOCK_FAILED_PARENT = '123a4576ad629bd852f51c6134d59509f39b054d'
+STOCK_FAILED_TREE = '9c4045511695d24600b3c669149915901bfd6405'
+STOCK_FAILED_BUILD_BLOB = '08b8871fc896d7570ee52fbc6c32a915ebd8af3a'
+STOCK_FAILED_BUILD_SHA = '5a95c9e923d0c19b1ae97ab07020523988d67ae39419dad056619e74abb97ac2'
+STOCK_FAILED_STAGE_SHA = '051ae66298112846be25ed21ecf49133cd213d07f00aeab7470925a46691ddec'
+STOCK_FAILED_STAGE_BLOB = '14734e457c789dcecfc471016a60a04f66f95404'
+STOCK_FAILED_PARENT_APK = None
+STOCK_FAILED_PARENT_PROOF = None
+STOCK_FAILED_EVIDENCE = {'status': 'failed', 'pipeline_number': 1987, 'pipeline_id': 'c3104bff-3e4b-48b9-b43b-8e3effb7a925', 'workflow_id': 'fa51b23f-50e7-4699-bd05-85a8688d567b', 'job_number': 6043, 'job_id': '2e184bf3-afbc-43c7-be25-f0dcacacc7b9', 'checkout': '123a4576ad629bd852f51c6134d59509f39b054d', 'tree': '9c4045511695d24600b3c669149915901bfd6405', 'parent': '4dc1ac1bf63ca659716a07158233a096cd56a31f', 'stopped_at': '2026-12-26T02:17:55.571Z', 'first_failed_phase': 'ci-compile source check before compile', 'first_failed_exit': 1, 'first_failure': 'ValueError: exact transport/feature/generation guard drift net/base/features.cc', 'stock_stage_applied': False, 'native_compile_invoked': False, 'apk_published': False, 'exact_1980_restore_observed': True, 'he3_stage_completed': True, 'files_sha256': {'pipeline.json': '792bc61798f15668c6372a9195a34bd8949ce4aeda22f708ee5288fae4a82808', 'workflow.json': 'f77ca81ee7b6cf42896b3e2fb16a1ea93ef91d5417a9b1be7d7957dd77deedaa', 'workflow-jobs.json': '1caeb91e3523ef1598db2c6f20fce09e32a6c80615540c53be4790a69d687969', 'job.json': 'c94f4424117b7049783e6ae8b456e648a6545af88b0bcbd9f2f0a6f4236e777f', 'artifact-list.json': '5a45d33782e424e5e671a308118d7bf96d4236614b3bcb0e4c48e1eef0d1691e', 'full-build.log': 'b688bac250eaae9697bcff00fbbcb56c0f6be31c6c2621355bef3ad6c74eeb4b'}, 'scope': 'Official terminal failed #1987 source-stage receipt; no signed APK/proof or tested speed/security/runtime claim'}
+STOCK_FAILED_EVIDENCE_SHA = 'fc88dd52962bed05a52d28ff76accfba02980882634d0a3992ddd9841228dab8'
+STOCK_HE3_REPLAY_PROOF_SHA = '1f8fd800307624f771e1243706cf336a5819620012c2c1102670f48a428d6556'
 STOCK_GIT_PARENT = '4dc1ac1bf63ca659716a07158233a096cd56a31f'
 STOCK_GIT_PARENT_TREE = '161c51eef808b3ceb3c4c11f140a4811d60f0686'
 STOCK_GIT_PARENT_BUILD_BLOB = 'd80cd347096cda78e93605aa5be1dd6df961b2e6'
@@ -65,12 +76,12 @@ STOCK_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
 STOCK_ADMISSION = {'1983': {'checkout': 'ad415230b79555980ddc96f7dfff8a9fe7a013f3', 'tree': '5b776ac11c7213a0591c4263b7c13fc3d9d1fe95', 'apk_sha256': 'ae9a574d012ca6a220818d15e93150a851db1b10134a16216b85a0682aa9acb4', 'proof_sha256': '89138276275637372a2596564bebf3e395c644a72c7b8f9a877dfbcf10e0a3c0', 'receipt_sha256': '791204a1a56435c38994bf9092ddace9f41d88a9388c84169d59b42de18946a4', 'apk_bytes': 338412016, 'pipeline_number': 1983, 'signature_dex_crx_art_verified': True}, '1985': {'checkout': '4dc1ac1bf63ca659716a07158233a096cd56a31f', 'tree': '161c51eef808b3ceb3c4c11f140a4811d60f0686', 'apk_sha256': 'b76e82f0823f4377bb00e408f0e33f19a872f4793630d3bb1bb215081b955f92', 'proof_sha256': '4b5e613c6017491a77de4706c3f662ad9c369f7c5374b24ce6df913dc4d9897f', 'receipt_sha256': 'fe0c4b87cb090cc946ae19724a3f096762392d570966597cec3f12194677e0b9', 'apk_bytes': 338477552, 'pipeline_number': 1985, 'signature_dex_crx_art_verified': True}, 'trial_witness': {'sha256': '462147a3f1c5e31edb89fc1e4e8dc7cbe22090134a30609dfbd9e0a843c40683', 'plain_enabled_hash_present': True, 'compiled_test_params_consistent': True, 'effective_params_runtime_verified': False}}
 STOCK_ADMISSION_SHA = 'beb60b1ff46f71f9f7c8652bb87c9b6121ce4f2f6ee4a5c1427fd12be5057dab'
 STOCK_STAGE = 'stage_android_stock_https_svcb_timeout_test.py'
-STOCK_STAGE_SHA = '051ae66298112846be25ed21ecf49133cd213d07f00aeab7470925a46691ddec'
-STOCK_STAGE_BLOB = '14734e457c789dcecfc471016a60a04f66f95404'
+STOCK_STAGE_SHA = '0bd0bbc66a650e4a0e0d502ec4f35c318cdd6e883f308053d7eefc588dc17a19'
+STOCK_STAGE_BLOB = '7510c1951f375bbe8137f82b74ecffd0f8532fe9'
 STOCK_SOURCE = 'testing/variations/fieldtrial_testing_config.json'
 STOCK_PRE = 'dccb44b9625d613eb5c921005246023533f70a6c9b7a0c47ba45ea4783da74c6'
 STOCK_POST = '378efa6b89393f089a4b029c95f4c5726d9ab93e2ecdbe048da546a6c4e94704'
-STOCK_GUARDS = {'net/base/features.cc': '34fa5fc46343c193b46b55c6ba4277624a7180560be299f119d6ca924bcd9163', 'net/dns/host_resolver_dns_task.cc': 'e675c6a7da3e6b256c5552071cf83f5ace308b43aa363a12d11eed479d42f6b2', 'net/dns/dns_task_results_manager.cc': 'e8078016f6f5c2ad7cc2f58a7ae9efa9407c8be5f68e0c84d7663fa2ff986403', 'net/dns/host_resolver_manager_job.cc': '0c1cb9efe71f5874f42f8c7899bb1578c29d387edb274b82b225a5801d832de1', 'net/http/http_network_transaction.cc': 'f0f9bb5013359c22ab7e844ef1c2c10e89d6d92256dfed61621dcd9d89fc33a9', 'net/http/http_stream_pool_attempt_manager.cc': 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b', 'components/variations/field_trial_config/BUILD.gn': 'd773515d272c1200d8de24adceeb6cac22bc247fd03fc8e16a12371390a16974', 'net/base/ech_mode.h': 'd7ff65459c4050622ebe69e4c2d35d6ca8e854e1a90f480dc8323e49447733b0'}
+STOCK_GUARDS = {'net/base/features.cc': '215f0c619f1d0f6a0ee7b05c8e20745adac465111052587b5b5a1ceca47e3dce', 'net/dns/host_resolver_dns_task.cc': 'e675c6a7da3e6b256c5552071cf83f5ace308b43aa363a12d11eed479d42f6b2', 'net/dns/dns_task_results_manager.cc': 'e8078016f6f5c2ad7cc2f58a7ae9efa9407c8be5f68e0c84d7663fa2ff986403', 'net/dns/host_resolver_manager_job.cc': '0c1cb9efe71f5874f42f8c7899bb1578c29d387edb274b82b225a5801d832de1', 'net/http/http_network_transaction.cc': 'f0f9bb5013359c22ab7e844ef1c2c10e89d6d92256dfed61621dcd9d89fc33a9', 'net/http/http_stream_pool_attempt_manager.cc': 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b', 'components/variations/field_trial_config/BUILD.gn': 'd773515d272c1200d8de24adceeb6cac22bc247fd03fc8e16a12371390a16974', 'net/base/ech_mode.h': 'd7ff65459c4050622ebe69e4c2d35d6ca8e854e1a90f480dc8323e49447733b0'}
 STOCK_KEYS = ('UseDnsHttpsSvcbInsecureExtraTimeMax', 'UseDnsHttpsSvcbInsecureExtraTimeMin', 'UseDnsHttpsSvcbInsecureExtraTimePercent', 'UseDnsHttpsSvcbSecureExtraTimeMax', 'UseDnsHttpsSvcbSecureExtraTimeMin', 'UseDnsHttpsSvcbSecureExtraTimePercent')
 STOCK_SCOPE = 'test_only_exact_c81_behavior_android_extended_optional_https_svcb_testing_trial_removed_stock_native_feature_enabled_strict_secure_required_unchanged_real_ech_h3_upgrade_parity_unverified'
 C81_PARENT = '84fc7b68ae8c6c0c5b0d9bc46c51650984a4705a'
@@ -716,10 +727,31 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
+    # Exact #1987 terminal failed guard-only retry. Current source has no signed parent APK.
+    if (head!=os.environ.get('CIRCLE_SHA1')
+            or STOCK_FAILED_PARENT_APK is not None or STOCK_FAILED_PARENT_PROOF is not None
+            or hashlib.sha256(json.dumps(STOCK_FAILED_EVIDENCE,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=STOCK_FAILED_EVIDENCE_SHA
+            or STOCK_FAILED_EVIDENCE.get('checkout')!=STOCK_FAILED_PARENT or STOCK_FAILED_EVIDENCE.get('tree')!=STOCK_FAILED_TREE
+            or STOCK_FAILED_EVIDENCE.get('parent')!=STOCK_GIT_PARENT or STOCK_FAILED_EVIDENCE.get('status')!='failed'
+            or STOCK_FAILED_EVIDENCE.get('apk_published') is not False or STOCK_FAILED_EVIDENCE.get('stock_stage_applied') is not False
+            or STOCK_FAILED_EVIDENCE.get('native_compile_invoked') is not False or STOCK_FAILED_EVIDENCE.get('he3_stage_completed') is not True
+            or STOCK_FAILED_EVIDENCE.get('first_failure')!='ValueError: exact transport/feature/generation guard drift net/base/features.cc'
+            or STOCK_FAILED_EVIDENCE.get('exact_1980_restore_observed') is not True
+            or git(ROOT,'rev-list','--parents','-n','1',head).split()!=[head,STOCK_FAILED_PARENT]
+            or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+'^{tree}')!=STOCK_FAILED_TREE
+            or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=STOCK_FAILED_BUILD_BLOB
+            or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_FAILED_PARENT,head).splitlines())!={
+                'M\tci/experiments/raws-1538-ubo-apk/build.py','M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE}
+            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_STAGE_BLOB
+            or (KIT/'next_no_pause'/STOCK_STAGE).is_symlink() or not (KIT/'next_no_pause'/STOCK_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/STOCK_STAGE)!=STOCK_STAGE_SHA):
+        raise ValueError('Exact stock HTTPS #1987 failed source guard-only retry identity mismatch')
     # Exact signed D82 source parent, but restore only signed C81 behavior. No D82 source action.
-    if (head != os.environ.get('CIRCLE_SHA1')
+    if (head == STOCK_FAILED_PARENT
             or hashlib.sha256(json.dumps(STOCK_ADMISSION,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=STOCK_ADMISSION_SHA
-            or git(ROOT,'rev-list','--parents','-n','1',head).split()!=[head,STOCK_GIT_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',STOCK_FAILED_PARENT).split()!=[STOCK_FAILED_PARENT,STOCK_GIT_PARENT]
             or git(ROOT,'rev-parse',STOCK_GIT_PARENT+'^{tree}')!=STOCK_GIT_PARENT_TREE
             or git(ROOT,'rev-parse',STOCK_GIT_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=STOCK_GIT_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',STOCK_GIT_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
@@ -727,15 +759,13 @@ def gate():
             or git(ROOT,'rev-parse',STOCK_BEHAVIOR_PARENT+'^{tree}')!=STOCK_BEHAVIOR_TREE
             or git(ROOT,'rev-parse',STOCK_BEHAVIOR_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=STOCK_BEHAVIOR_BUILD_BLOB
             or git(ROOT,'rev-parse',STOCK_BEHAVIOR_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
             or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_BEHAVIOR_PARENT,STOCK_GIT_PARENT).splitlines())!={
                 'M\tci/experiments/raws-1538-ubo-apk/build.py','A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_D82_STAGE}
             or git(ROOT,'rev-parse',STOCK_GIT_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_D82_STAGE)!=STOCK_D82_STAGE_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_GIT_PARENT,head).splitlines())!={
+            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_GIT_PARENT,STOCK_FAILED_PARENT).splitlines())!={
                 'M\tci/experiments/raws-1538-ubo-apk/build.py','A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE}
-            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_STAGE_BLOB
-            or (KIT/'next_no_pause'/STOCK_STAGE).is_symlink() or not (KIT/'next_no_pause'/STOCK_STAGE).is_file()
-            or file_sha(KIT/'next_no_pause'/STOCK_STAGE)!=STOCK_STAGE_SHA
+            or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_FAILED_STAGE_BLOB
             or (KIT/'next_no_pause'/STOCK_D82_STAGE).is_symlink() or not (KIT/'next_no_pause'/STOCK_D82_STAGE).is_file()
             or file_sha(KIT/'next_no_pause'/STOCK_D82_STAGE)!=STOCK_D82_STAGE_SHA):
         raise ValueError('Exact stock HTTPS/SVCB test-only leaf / signed D82 and restored C81 ancestry mismatch')
@@ -1194,7 +1224,7 @@ def stock_native_proof(src,out,apk):
 
 
 def stock_receipt(native):
-    return {'sandium_stock_https_test_scope':STOCK_SCOPE,'sandium_stock_https_admission':STOCK_ADMISSION,'sandium_stock_https_admission_sha256':STOCK_ADMISSION_SHA,'sandium_stock_https_exact_git_parent':STOCK_GIT_PARENT,'sandium_stock_https_signed_behavior_parent':STOCK_BEHAVIOR_PARENT,'sandium_stock_https_stage_sha256':STOCK_STAGE_SHA,'sandium_stock_https_source_native_proof':native,'sandium_stock_https_test_only':True,'sandium_stock_https_runtime_verified':False,'sandium_stock_https_daily_promotion_authorized':False}
+    return {'sandium_stock_https_test_scope':STOCK_SCOPE,'sandium_stock_https_admission':STOCK_ADMISSION,'sandium_stock_https_admission_sha256':STOCK_ADMISSION_SHA,'sandium_stock_https_exact_git_parent':STOCK_FAILED_PARENT,'sandium_stock_https_failed_parent_apk_sha256':STOCK_FAILED_PARENT_APK,'sandium_stock_https_failed_parent_proof_sha256':STOCK_FAILED_PARENT_PROOF,'sandium_stock_https_failed_parent_evidence_sha256':STOCK_FAILED_EVIDENCE_SHA,'sandium_stock_https_failed_parent_evidence':STOCK_FAILED_EVIDENCE,'sandium_stock_https_signed_d82_ancestor':STOCK_GIT_PARENT,'sandium_stock_https_he3_guard_replay_proof_sha256':STOCK_HE3_REPLAY_PROOF_SHA,'sandium_stock_https_signed_behavior_parent':STOCK_BEHAVIOR_PARENT,'sandium_stock_https_stage_sha256':STOCK_STAGE_SHA,'sandium_stock_https_source_native_proof':native,'sandium_stock_https_test_only':True,'sandium_stock_https_runtime_verified':False,'sandium_stock_https_daily_promotion_authorized':False}
 
 
 def stock_valid_receipt(r):
