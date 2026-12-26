@@ -50,6 +50,15 @@ C80_CACHE_RETRY_PARENT_TREE = '887e532f7eb75afb42e98afff85dcb079e5a2942'
 C80_CACHE_RETRY_PARENT_BUILD_BLOB = '8b78c88089da1e1899f6de1b6c8638b447ecd411'
 C80_CACHE_RETRY_PARENT_CONFIG_BLOB = '12373762c84955512c6e261da9373329c88e42d0'
 C80_CACHE_RETRY_CONFIG_BLOB = '2e84940624acaa823911f884704d40c61115f965'
+STOCK_FRAME_FAILED_PARENT = '1c5390d3753b059ac70dbddf4feea3f58044a106'
+STOCK_FRAME_FAILED_TREE = 'dc9de4050782de3f51d0c98dbb50a4ea3ab0dfa2'
+STOCK_FRAME_FAILED_RECIPE_BLOB = '847b366383fa1972e6b6993776e42382f306bdeb'
+STOCK_FRAME_FAILED_RECIPE_SHA = '96127a4d561f9e2c98225ae541a15561693014c15b6069f11c645c6219c43024'
+STOCK_FRAME_FAILED_PARENT_APK = None
+STOCK_FRAME_FAILED_PARENT_PROOF = None
+STOCK_FRAME_FAILED_EVIDENCE = {'status': 'failed', 'pipeline_number': 1988, 'pipeline_id': 'd08adb63-65b5-43b0-a102-fde9602018bf', 'workflow_id': '885e841c-9e67-45ec-9fa5-ad110df1248b', 'job_number': 6044, 'job_id': 'fef5e94c-c98e-4064-9b4b-752a99e78c34', 'checkout': '1c5390d3753b059ac70dbddf4feea3f58044a106', 'tree': 'dc9de4050782de3f51d0c98dbb50a4ea3ab0dfa2', 'parent': '123a4576ad629bd852f51c6134d59509f39b054d', 'stopped_at': '2026-12-26T03:10:45.922Z', 'first_failed_phase': 'ci-compile post-native compile/sign-check frame QA source verifier', 'first_failed_exit': 1, 'first_failure': 'ValueError: Exact native/trial source guard drift: testing/variations/fieldtrial_testing_config.json', 'failed_verifier': 'stage_android_frame_deadline_qa.py --verify', 'stock_stage_check_apply_passed': True, 'exact_1980_restore_observed': True, 'native_compile_invoked': True, 'native_compile_completed': True, 'native_compile_exit': 0, 'native_compile_seconds': 1145, 'ci_compile_exit': 1, 'ci_compile_seconds': 1854, 'ci_signer_check_passed': True, 'ci_signer_sha256': '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0', 'actual_android_generated_object_completed': 'obj/components/variations/field_trial_config/field_trial_config/fieldtrial_testing_config.o', 'apk_published': False, 'apk_receipt_published': False, 'independent_signed_artifact_verified': False, 'artifact_basenames': ['LICENSE-Bare-extensions.txt', 'art-profile-derivation.json', 'compile.log', 'depot-bootstrap-1.log', 'full-build.log', 'gn.log', 'metrics.json', 'prepare-1.log', 'public-arm64-orderfile-gn.log', 'public-arm64-orderfile-inputs.json'], 'files_sha256': {'pipeline.json': '1acf5c775ac2e00857023702b4ad08527ba3fa51961537250db9bd4df1a9e388', 'workflow.json': '4394fe0bf080e7ae6d16194e1212ed31587f867f8794cf18f59383e9db0e3fb8', 'workflow-jobs.json': '76fde3cd2fe44b7a402dab0a3e8503ab06a0f875670529ffa1d66e72d2186004', 'job.json': 'e084e747ab23fd0fb91154b72e90d27a20cb5c99e2632aa2eccba7d4bb92d667', 'artifact-list.json': 'b365e23770074da931d9916690fcdaee72c4c2654677985b3c9e4b5403a0b1e8', 'full-build.log': 'ee45ce3ef18da5055aff58b3b4b86846b543bd9d795af341539b9be6cbf79d97'}, 'full_build_log_bytes': 9990082, 'scope': 'Official terminal failed #1988 after native compile and CI signer checks, historical full-JSON frame QA verifier rejected intentional stock trial removal; no published APK/receipt or independent signed artifact/runtime/performance/security claim'}
+STOCK_FRAME_FAILED_EVIDENCE_SHA = '15ca84078196a4d6cfa1b78e107b384b309cabfd80c056f49e787e28f8c6c1d5'
+STOCK_FRAME_QA_STAGE_SHA = '2fc1e56a305c190769c429432bc94b5635e7b4b036a444acd285d4f772e60938'
 STOCK_FAILED_PARENT = '123a4576ad629bd852f51c6134d59509f39b054d'
 STOCK_FAILED_TREE = '9c4045511695d24600b3c669149915901bfd6405'
 STOCK_FAILED_BUILD_BLOB = '08b8871fc896d7570ee52fbc6c32a915ebd8af3a'
@@ -727,8 +736,32 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
-    # Exact #1987 terminal failed guard-only retry. Current source has no signed parent APK.
+    # Exact #1988 terminal failed postcompile verifier retry. No published/signed artifact.
     if (head!=os.environ.get('CIRCLE_SHA1')
+            or STOCK_FRAME_FAILED_PARENT_APK is not None or STOCK_FRAME_FAILED_PARENT_PROOF is not None
+            or hashlib.sha256(json.dumps(STOCK_FRAME_FAILED_EVIDENCE,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=STOCK_FRAME_FAILED_EVIDENCE_SHA
+            or STOCK_FRAME_FAILED_EVIDENCE.get('checkout')!=STOCK_FRAME_FAILED_PARENT or STOCK_FRAME_FAILED_EVIDENCE.get('tree')!=STOCK_FRAME_FAILED_TREE
+            or STOCK_FRAME_FAILED_EVIDENCE.get('parent')!=STOCK_FAILED_PARENT or STOCK_FRAME_FAILED_EVIDENCE.get('status')!='failed'
+            or STOCK_FRAME_FAILED_EVIDENCE.get('apk_published') is not False or STOCK_FRAME_FAILED_EVIDENCE.get('apk_receipt_published') is not False
+            or STOCK_FRAME_FAILED_EVIDENCE.get('independent_signed_artifact_verified') is not False
+            or STOCK_FRAME_FAILED_EVIDENCE.get('native_compile_invoked') is not True or STOCK_FRAME_FAILED_EVIDENCE.get('native_compile_completed') is not True
+            or STOCK_FRAME_FAILED_EVIDENCE.get('native_compile_exit')!=0 or STOCK_FRAME_FAILED_EVIDENCE.get('ci_compile_exit')!=1
+            or STOCK_FRAME_FAILED_EVIDENCE.get('ci_signer_check_passed') is not True
+            or STOCK_FRAME_FAILED_EVIDENCE.get('stock_stage_check_apply_passed') is not True or STOCK_FRAME_FAILED_EVIDENCE.get('exact_1980_restore_observed') is not True
+            or STOCK_FRAME_FAILED_EVIDENCE.get('first_failure')!='ValueError: Exact native/trial source guard drift: testing/variations/fieldtrial_testing_config.json'
+            or STOCK_FRAME_FAILED_EVIDENCE.get('failed_verifier')!='stage_android_frame_deadline_qa.py --verify'
+            or git(ROOT,'rev-list','--parents','-n','1',head).split()!=[head,STOCK_FRAME_FAILED_PARENT]
+            or git(ROOT,'rev-parse',STOCK_FRAME_FAILED_PARENT+'^{tree}')!=STOCK_FRAME_FAILED_TREE
+            or git(ROOT,'rev-parse',STOCK_FRAME_FAILED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=STOCK_FRAME_FAILED_RECIPE_BLOB
+            or git(ROOT,'rev-parse',STOCK_FRAME_FAILED_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_FRAME_FAILED_PARENT,head).splitlines())!={'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_STAGE_BLOB
+            or (KIT/'next_no_pause'/STOCK_STAGE).is_symlink() or not (KIT/'next_no_pause'/STOCK_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/STOCK_STAGE)!=STOCK_STAGE_SHA):
+        raise ValueError('Exact stock HTTPS #1988 failed frame verifier retry identity mismatch')
+    # Exact #1987 terminal failed guard-only retry. Current source has no signed parent APK.
+    if (head==STOCK_FRAME_FAILED_PARENT
             or STOCK_FAILED_PARENT_APK is not None or STOCK_FAILED_PARENT_PROOF is not None
             or hashlib.sha256(json.dumps(STOCK_FAILED_EVIDENCE,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=STOCK_FAILED_EVIDENCE_SHA
             or STOCK_FAILED_EVIDENCE.get('checkout')!=STOCK_FAILED_PARENT or STOCK_FAILED_EVIDENCE.get('tree')!=STOCK_FAILED_TREE
@@ -737,14 +770,14 @@ def gate():
             or STOCK_FAILED_EVIDENCE.get('native_compile_invoked') is not False or STOCK_FAILED_EVIDENCE.get('he3_stage_completed') is not True
             or STOCK_FAILED_EVIDENCE.get('first_failure')!='ValueError: exact transport/feature/generation guard drift net/base/features.cc'
             or STOCK_FAILED_EVIDENCE.get('exact_1980_restore_observed') is not True
-            or git(ROOT,'rev-list','--parents','-n','1',head).split()!=[head,STOCK_FAILED_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',STOCK_FRAME_FAILED_PARENT).split()!=[STOCK_FRAME_FAILED_PARENT,STOCK_FAILED_PARENT]
             or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+'^{tree}')!=STOCK_FAILED_TREE
             or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=STOCK_FAILED_BUILD_BLOB
             or git(ROOT,'rev-parse',STOCK_FAILED_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_FAILED_PARENT,head).splitlines())!={
+            or git(ROOT,'rev-parse',STOCK_FRAME_FAILED_PARENT+':.circleci/config.yml')!=STOCK_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',STOCK_FAILED_PARENT,STOCK_FRAME_FAILED_PARENT).splitlines())!={
                 'M\tci/experiments/raws-1538-ubo-apk/build.py','M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE}
-            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_STAGE_BLOB
+            or git(ROOT,'rev-parse',STOCK_FRAME_FAILED_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+STOCK_STAGE)!=STOCK_STAGE_BLOB
             or (KIT/'next_no_pause'/STOCK_STAGE).is_symlink() or not (KIT/'next_no_pause'/STOCK_STAGE).is_file()
             or file_sha(KIT/'next_no_pause'/STOCK_STAGE)!=STOCK_STAGE_SHA):
         raise ValueError('Exact stock HTTPS #1987 failed source guard-only retry identity mismatch')
@@ -1162,16 +1195,20 @@ def stock_verify_historical_stage(src,stage,kind):
     # production source is never rewritten back after compile.
     import tempfile,runpy
     _,m=stock_inputs();orig=safe_path(src,STOCK_SOURCE).read_bytes();inverse=m['undo'](orig)
-    low=kind=='low';tree=kind=='trees'
-    if not (low or tree):raise ValueError('Unknown historical verifier')
-    expected=LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256'] if low else DEFAULTS_STAGES[0]['sha256']
-    if file_sha(stage)!=expected:raise ValueError('Wrong historical verifier pin')
+    low=kind=='low';tree=kind=='trees';frame=kind=='frame_qa'
+    if not (low or tree or frame):raise ValueError('Unknown historical verifier')
+    expected=STOCK_FRAME_QA_STAGE_SHA if frame else (LOW_REVEAL_RECEIPT['navigation_blur_low_fast_ready_stage_sha256'] if low else DEFAULTS_STAGES[0]['sha256'])
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=expected:raise ValueError('Wrong historical verifier pin')
     sm=runpy.run_path(str(stage))
-    if low:
+    if low or frame:
         sources=set(sm['GUARDS'])|set(sm['POST'])
     else:
         sources={sm['TARGET'],'cc/base/features.cc','chrome/browser/about_flags.cc',*sm['UPSTREAM_GUARDS']}
     if STOCK_SOURCE not in sources:raise ValueError('Historical variation guard missing')
+    if frame and (sources!={STOCK_SOURCE,'chrome/browser/about_flags.cc','chrome/browser/flag-metadata.json','components/viz/common/features.cc','components/viz/common/features.h','components/variations/field_trial_config/field_trial_util.cc'}
+                  or sm['GUARDS'].get(STOCK_SOURCE)!=STOCK_PRE or inverse!=m['undo'](orig)):
+        raise ValueError('Wrong exact frame QA historical mirror source roster')
+    frame_live={name:file_sha(safe_path(src,name)) for name in sources} if frame else None
     with tempfile.TemporaryDirectory(prefix='sandium-stock-inverse-') as tmp:
         mirror=Path(tmp);before={}
         for name in sources:
@@ -1181,6 +1218,7 @@ def stock_verify_historical_stage(src,stage,kind):
         subprocess.run([sys.executable,'-B',str(stage),str(mirror),'--verify'],check=True)
         if any(file_sha(safe_path(mirror,k))!=v for k,v in before.items()):raise ValueError('Historical read-only verification changed its mirror')
     if safe_path(src,STOCK_SOURCE).read_bytes()!=orig:raise ValueError('Historical verification changed production source')
+    if frame and any(file_sha(safe_path(src,name))!=h for name,h in frame_live.items()):raise ValueError('Frame historical verification changed production source')
 
 
 def stock_native_proof(src,out,apk):
@@ -1224,7 +1262,7 @@ def stock_native_proof(src,out,apk):
 
 
 def stock_receipt(native):
-    return {'sandium_stock_https_test_scope':STOCK_SCOPE,'sandium_stock_https_admission':STOCK_ADMISSION,'sandium_stock_https_admission_sha256':STOCK_ADMISSION_SHA,'sandium_stock_https_exact_git_parent':STOCK_FAILED_PARENT,'sandium_stock_https_failed_parent_apk_sha256':STOCK_FAILED_PARENT_APK,'sandium_stock_https_failed_parent_proof_sha256':STOCK_FAILED_PARENT_PROOF,'sandium_stock_https_failed_parent_evidence_sha256':STOCK_FAILED_EVIDENCE_SHA,'sandium_stock_https_failed_parent_evidence':STOCK_FAILED_EVIDENCE,'sandium_stock_https_signed_d82_ancestor':STOCK_GIT_PARENT,'sandium_stock_https_he3_guard_replay_proof_sha256':STOCK_HE3_REPLAY_PROOF_SHA,'sandium_stock_https_signed_behavior_parent':STOCK_BEHAVIOR_PARENT,'sandium_stock_https_stage_sha256':STOCK_STAGE_SHA,'sandium_stock_https_source_native_proof':native,'sandium_stock_https_test_only':True,'sandium_stock_https_runtime_verified':False,'sandium_stock_https_daily_promotion_authorized':False}
+    return {'sandium_stock_https_test_scope':STOCK_SCOPE,'sandium_stock_https_admission':STOCK_ADMISSION,'sandium_stock_https_admission_sha256':STOCK_ADMISSION_SHA,'sandium_stock_https_exact_git_parent':STOCK_FRAME_FAILED_PARENT,'sandium_stock_https_failed_1987_ancestor':STOCK_FAILED_PARENT,'sandium_stock_https_frame_verify_failed_parent_apk_sha256':STOCK_FRAME_FAILED_PARENT_APK,'sandium_stock_https_frame_verify_failed_parent_proof_sha256':STOCK_FRAME_FAILED_PARENT_PROOF,'sandium_stock_https_frame_verify_failed_parent_evidence_sha256':STOCK_FRAME_FAILED_EVIDENCE_SHA,'sandium_stock_https_frame_verify_failed_parent_evidence':STOCK_FRAME_FAILED_EVIDENCE,'sandium_stock_https_frame_qa_historical_mirror_stage_sha256':STOCK_FRAME_QA_STAGE_SHA,'sandium_stock_https_frame_qa_historical_mirror_verified':True,'sandium_stock_https_failed_parent_apk_sha256':STOCK_FAILED_PARENT_APK,'sandium_stock_https_failed_parent_proof_sha256':STOCK_FAILED_PARENT_PROOF,'sandium_stock_https_failed_parent_evidence_sha256':STOCK_FAILED_EVIDENCE_SHA,'sandium_stock_https_failed_parent_evidence':STOCK_FAILED_EVIDENCE,'sandium_stock_https_signed_d82_ancestor':STOCK_GIT_PARENT,'sandium_stock_https_he3_guard_replay_proof_sha256':STOCK_HE3_REPLAY_PROOF_SHA,'sandium_stock_https_signed_behavior_parent':STOCK_BEHAVIOR_PARENT,'sandium_stock_https_stage_sha256':STOCK_STAGE_SHA,'sandium_stock_https_source_native_proof':native,'sandium_stock_https_test_only':True,'sandium_stock_https_runtime_verified':False,'sandium_stock_https_daily_promotion_authorized':False}
 
 
 def stock_valid_receipt(r):
@@ -3008,9 +3046,10 @@ def compile_apk():
         raise ValueError('Missing frame-deadline QA compiled object')
     if file_sha(frame_qa_stage)!=frame_qa_stage_sha:
         raise ValueError('Frame-deadline QA stage drift after compilation')
-    subprocess.run([sys.executable,'-B',str(frame_qa_stage),str(src),'--verify'],check=True)
+    stock_verify_historical_stage(src,frame_qa_stage,'frame_qa')
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
+    print('SANDIUM_STOCK_FRAME_QA_HISTORICAL_MIRROR_VERIFIED='+STOCK_FRAME_QA_STAGE_SHA+' '+STOCK_PRE+' '+STOCK_POST,flush=True)
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     check_sat_late_scope_inputs()
     sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
