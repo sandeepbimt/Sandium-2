@@ -82,7 +82,13 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+BRANCH = 'experiment/sandium-welcome-real-dec26-r1'
+WELCOME_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
+WELCOME_BASE_TREE = '5b776ac11c7213a0591c4263b7c13fc3d9d1fe95'
+WELCOME_KIT_SHA = '4d0c5c6042fb4558af98b9acfc8df0b79857705b440faf0b094eac3a57ff66ea'
+WELCOME_KIT_BLOB = '371d23b22e061b5fe05ea3f6c86baaabcd4bd7e4'
+WELCOME_CONFIG_BLOB = 'f8b051ef24a2fd0b2e244ecac0e8b7ef86a660ed'
+WELCOME_MANIFEST_SHA = 'c0e94b07870d59be327369b95b1610400b8d0415bcba3bb72c85c55f9b2ae1a7'
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
@@ -693,6 +699,21 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     head = git(ROOT,'rev-parse','HEAD')
+    if (head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,WELCOME_BASE]
+            or git(ROOT,'rev-parse',WELCOME_BASE+'^{tree}') != WELCOME_BASE_TREE
+            or git(ROOT,'rev-parse',WELCOME_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != 'ebd79ada222262283a89c1379dcee0e004c3db33'
+            or git(ROOT,'rev-parse',WELCOME_BASE+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != WELCOME_CONFIG_BLOB
+            or git(ROOT,'rev-parse',head+':ci/experiments/raws-1538-ubo-apk/welcome-real-capture-kit.zip') != WELCOME_KIT_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',WELCOME_BASE,head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/welcome-real-capture-kit.zip',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\t.circleci/config.yml'}
+            or (KIT/'welcome-real-capture-kit.zip').is_symlink()
+            or not (KIT/'welcome-real-capture-kit.zip').is_file()
+            or file_sha(KIT/'welcome-real-capture-kit.zip') != WELCOME_KIT_SHA):
+        raise ValueError('Exact Welcome real-capture child identity mismatch')
     # Daily stable child after exact C80 diagnostic; no QA source stage calls.
     if (head != os.environ.get('CIRCLE_SHA1')
             or C81_PARENT_APK is not None or C81_PARENT_PROOF is not None
@@ -701,12 +722,12 @@ def gate():
             or C81_FAILED_DIAGNOSTIC_PARENT.get('checkout') != C81_PARENT or C81_FAILED_DIAGNOSTIC_PARENT.get('tree') != C81_PARENT_TREE
             or C81_FAILED_DIAGNOSTIC_PARENT.get('status') != 'failed' or C81_FAILED_DIAGNOSTIC_PARENT.get('apk_published') is not False
             or C81_FAILED_DIAGNOSTIC_PARENT.get('exact_1980_restore_observed') is not True
-            or git(ROOT,'rev-list','--parents','-n','1',head).split() != [head,C81_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',WELCOME_BASE).split() != [WELCOME_BASE,C81_PARENT]
             or git(ROOT,'rev-parse',C81_PARENT+'^{tree}') != C81_PARENT_TREE
             or git(ROOT,'rev-parse',C81_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != C81_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',C81_PARENT+':.circleci/config.yml') != C81_CONFIG_BLOB
-            or git(ROOT,'rev-parse',head+':.circleci/config.yml') != C81_CONFIG_BLOB
-            or set(git(ROOT,'diff','--no-renames','--name-status',C81_PARENT,head).splitlines()) != {
+            or git(ROOT,'rev-parse',WELCOME_BASE+':.circleci/config.yml') != C81_CONFIG_BLOB
+            or set(git(ROOT,'diff','--no-renames','--name-status',C81_PARENT,WELCOME_BASE).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+C81_FACET_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or (KIT/'next_no_pause'/C81_FACET_STAGE).is_symlink()
@@ -1682,6 +1703,58 @@ def checkpoint_compile_slice(out, target, n, log_name):
     print(f'SAVED_EXPERIMENT_SLICE={n} phase={log_name}',flush=True)
 
 
+def welcome_real_stage(src, mode, apk=None):
+    import tempfile, zipfile, stat
+    archive=KIT/'welcome-real-capture-kit.zip'
+    if archive.is_symlink() or not archive.is_file() or file_sha(archive)!=WELCOME_KIT_SHA:
+        raise ValueError('Reviewed Welcome capture kit changed')
+    cards=('speed','content','display','lens','glide','video','tools')
+    allowed={'exact-baseline/chrome_java_resources.gni','exact-baseline/raws_welcome_palette.xml',
+             'exact-baseline/RawSSetupFirstRunFragment.java','expected_source_proof.json',
+             'held-postimage/raws_welcome_palette.xml','held-postimage/RawSSetupFirstRunFragment.java',
+             'manifest.json','replay_gni.py','reviewed_capture_manifest.json',
+             'stage_welcome_deck.py','test_welcome_cards.py','welcome_cards.py'}
+    allowed.update(f'sandium_welcome_{card}_{kind}.{ext}' for card in cards
+                   for kind,ext in (('clip','webp'),('poster','png')))
+    with tempfile.TemporaryDirectory(prefix='sandium-welcome-') as tmp:
+        root=Path(tmp)
+        with zipfile.ZipFile(archive) as z:
+            entries=z.infolist()
+            if (len(entries)!=len(allowed) or {i.filename for i in entries}!=allowed
+                    or sum(i.file_size for i in entries)>6*1024*1024
+                    or any(i.is_dir() or stat.S_ISLNK(i.external_attr>>16) for i in entries)):
+                raise ValueError('Unexpected Welcome archive member')
+            z.extractall(root)
+        if file_sha(root/'reviewed_capture_manifest.json')!=WELCOME_MANIFEST_SHA:
+            raise ValueError('Welcome capture manifest drift')
+        for operation in (('check','apply','verify') if mode=='apply' else ('verify',)):
+            subprocess.run([sys.executable,'-B',str(root/'stage_welcome_deck.py'),
+                            str(src),'--kit',str(root),'--mode',operation],check=True)
+        proof=json.loads((root/'expected_source_proof.json').read_text())
+        result={'sandium_welcome_capture_kit_sha256':WELCOME_KIT_SHA,
+                'sandium_welcome_actual_capture_manifest_sha256':WELCOME_MANIFEST_SHA,
+                'sandium_welcome_source_proof':proof,
+                'sandium_welcome_real_cards':list(cards),
+                'sandium_welcome_device_verified':False}
+        if apk is not None:
+            expected={h for p,h in proof['media_sha256'].items() if p.endswith('.webp')}
+            # aapt2 can rename resources; check exact animated WebP payloads independent of path.
+            sizes={(root/f'sandium_welcome_{c}_clip.webp').stat().st_size for c in cards}
+            with zipfile.ZipFile(apk) as z:
+                found=set()
+                for item in z.infolist():
+                    if item.file_size in sizes and not item.is_dir():
+                        raw=z.read(item)
+                        if raw[:4]==b'RIFF' and raw[8:12]==b'WEBP':
+                            found.add(hashlib.sha256(raw).hexdigest())
+            if len(expected)!=7 or not expected.issubset(found):
+                raise ValueError('Signed APK missing reviewed Welcome animated WebP payload')
+            result['sandium_welcome_signed_apk_clips_verified']=True
+            (ART/'welcome-capture-proof.json').write_text(json.dumps(result,sort_keys=True,indent=2))
+            print('SANDIUM_WELCOME_SIGNED_APK_CLIPS_VERIFIED='+WELCOME_MANIFEST_SHA,flush=True)
+        return result
+
+
 def compile_apk():
     d=ro.full.D
     from ci_restore_probe import validate_restore
@@ -2534,6 +2607,7 @@ def compile_apk():
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
     c81_stable_source=c81_no_diagnostics_source(src)
     c81_apply_facet(src)
+    welcome_real_stage(src,'apply')
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2815,6 +2889,7 @@ def compile_apk():
     if not re.search(r"^package: name='io.github.sandeepbimt.raws'",badging,re.M):
         raise ValueError('Wrong package identity')
     verify_frosted_apk_signer(sdk, apk, '32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0')
+    welcome_receipt=welcome_real_stage(src,'verify',apk)
     frame_qa_object=out/'obj/chrome/browser/core/about_flags.o'
     if frame_qa_object.is_symlink() or not frame_qa_object.is_file() or frame_qa_object.stat().st_size <= 0:
         raise ValueError('Missing frame-deadline QA compiled object')
@@ -2896,6 +2971,7 @@ def compile_apk():
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
+        **welcome_receipt,
         'sandium_about_pipeline_number':int(pipeline_number),
         'sandium_about_source_xml_sha256':about_xml_sha,
         'sandium_about_signed_apk_xml_verified':True,
