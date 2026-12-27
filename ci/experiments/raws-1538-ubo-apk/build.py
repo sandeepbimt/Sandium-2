@@ -96,14 +96,19 @@ FIREFOX_UA_CANDIDATE_CONFIG = '475d0260412326a17d9187d4641c9b1e74aa82a2'
 FIREFOX_UA_FAILED_CONFIG_PARENT = 'cc1b8138358d0e571fb86dafb5fe9d5288a20908'
 FIREFOX_UA_FAILED_CONFIG_TREE = 'a716c7439567b1db361fee9672ee94723f2777db'
 FIREFOX_UA_FIXED_CONFIG = '5988d9ba29f5d95b3ea6d526e03010721f19bb77'
-FIREFOX_UA_STAGE = 'stage_global_firefox_ua_r1.py'
-FIREFOX_UA_STAGE_SHA = '42a79b41585788a8f68a0b88e854334b37cce35457bae54213faad41746862b8'
-FIREFOX_UA_PRE = {'components/embedder_support/user_agent_utils.h': '8ca0d6ed4f9af92817e63b1861688125c30ee6f6054715c5193c97d10adb99cb', 'components/embedder_support/user_agent_utils.cc': 'b3eb390912deec66b1f56117e3164f25365938fc8b8748972b73403ecd5b1365', 'chrome/browser/android/content/content_utils.cc': '8e5b978b1498058147989cc61f2bc46f2d2b081d5fbddccf7fb453996d6a0e7a', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': 'dc511ecdad56778133003291e3500ac626f81e66ffa8eb9be06a49f86ea9b641'}
-FIREFOX_UA_POST = {'components/embedder_support/user_agent_utils.h': 'b57997e917b6d8289b5ccd281ae131e9088fd02b792f78cd7ae35a0edceb3ba0', 'components/embedder_support/user_agent_utils.cc': '0f24d58ceafa2e06b981643a838390f6a248c938df8ada25f948f5ab6627037f', 'chrome/browser/android/content/content_utils.cc': '5baf1c70343b912f7aacff7f6e7106540d9ffd2e3b62a45fc28486484cbe01be', 'content/browser/client_hints/client_hints.cc': 'ee37a7db865da977d4772eca4e1b57b1b0182fda33cc264c1fe6ea124abdef39', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': '44f156097cf79e10596e20c35ee13659cffcf26624c3ba6e5babb54adf39ab85'}
-FIREFOX_UA_OWNERS = {'obj/components/embedder_support/user_agent/user_agent_utils.o': 'components/embedder_support/user_agent_utils.cc', 'obj/chrome/browser/android/android/content_utils.o': 'chrome/browser/android/content/content_utils.cc', 'obj/content/browser/browser/client_hints.o': 'content/browser/client_hints/client_hints.cc', 'obj/third_party/blink/renderer/core/core/local_frame_client_impl.o': 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc'}
+FIREFOX_UA_ANDROID17_PARENT = 'fd628b15ec02b9b91a531f1ba9f1c979ef1ca7ba'
+FIREFOX_UA_ANDROID17_PARENT_TREE = '37a0365ecc5b1150b60e7982f7ca7353fd756623'
+FIREFOX_UA_ANDROID17_PARENT_BUILD = 'f33886b37323bdf06d79dfda6f88c20de37bf014'
+FIREFOX_UA_R1_STAGE = 'stage_global_firefox_ua_r1.py'
+FIREFOX_UA_R1_STAGE_SHA = '42a79b41585788a8f68a0b88e854334b37cce35457bae54213faad41746862b8'
+FIREFOX_UA_STAGE = 'stage_global_firefox_ua_android17_search_capability_r3.py'
+FIREFOX_UA_STAGE_SHA = 'b57977eef96a76b2363d4af3569a93db6f4cad851b84a2c1e82c7e32f68cdef4'
+FIREFOX_UA_PRE = {'chrome/browser/android/content/content_utils.cc': '8e5b978b1498058147989cc61f2bc46f2d2b081d5fbddccf7fb453996d6a0e7a', 'chrome/browser/chrome_content_browser_client.cc': '870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b', 'chrome/browser/chrome_content_browser_client.h': 'c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9', 'components/embedder_support/user_agent_utils.cc': 'b3eb390912deec66b1f56117e3164f25365938fc8b8748972b73403ecd5b1365', 'components/embedder_support/user_agent_utils.h': '8ca0d6ed4f9af92817e63b1861688125c30ee6f6054715c5193c97d10adb99cb', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'content/browser/renderer_host/navigation_request.cc': 'ad2c65d941fc0df1d742ec1b91db9e09c9dee36f098319e0ce870a5dcfd2ea23', 'content/browser/renderer_host/navigation_request.h': 'aaceba61fa85cff430a4a872ae66ad99dba389ad90f617b70876f5750f172640', 'content/public/browser/content_browser_client.cc': '4872bcd769c1bb791f55864ac51d447d07b120f98aa90972804581275b1fd7ac', 'content/public/browser/content_browser_client.h': '16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': 'dc511ecdad56778133003291e3500ac626f81e66ffa8eb9be06a49f86ea9b641'}
+FIREFOX_UA_POST = {'chrome/browser/android/content/content_utils.cc': '5baf1c70343b912f7aacff7f6e7106540d9ffd2e3b62a45fc28486484cbe01be', 'chrome/browser/chrome_content_browser_client.cc': 'ac2d95793d2c57918794a2a2eb4f6ae660c7aa9e34c6e980798717cf8900aef1', 'chrome/browser/chrome_content_browser_client.h': '9b34ead5fa73bf0130cb544819c4bc7c2bdaad7a5825d0fb21c45c9ccdbacd2a', 'components/embedder_support/user_agent_utils.cc': '51b765026f984f059c1f82e52424b3a8789a65cd91eb4ac42104de5953ead72a', 'components/embedder_support/user_agent_utils.h': 'b57997e917b6d8289b5ccd281ae131e9088fd02b792f78cd7ae35a0edceb3ba0', 'content/browser/client_hints/client_hints.cc': '6b20b34979722938dc03ca78af3e187cb2c15f52ebdd2571cec72a87ccb85dba', 'content/browser/renderer_host/navigation_request.cc': '1cc4705334a62234112a50428ae3180a5a4a56db1bbdcd1926539e02e13bf481', 'content/browser/renderer_host/navigation_request.h': '272b526e1f622e4c3cc06eb2ea3541d52f2557845c622bbce6c94769c5cfde4a', 'content/public/browser/content_browser_client.cc': '673966a49fef2d626e04acbd5f7490016a6bc55c3fe6f4ae2fbf1916a64489bd', 'content/public/browser/content_browser_client.h': '1e82683c7105406a763c705c81bfd69102f98cdd8c13bab338f9cb5f4ac650d1', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': '06d9fc84ca6b8a1e6e8f27e21988b70e0a1b60fe2078eec783cc5756f4b11c95'}
+FIREFOX_UA_OWNERS = {'obj/components/embedder_support/user_agent/user_agent_utils.o': 'components/embedder_support/user_agent_utils.cc', 'obj/chrome/browser/android/android/content_utils.o': 'chrome/browser/android/content/content_utils.cc', 'obj/content/browser/browser/client_hints.o': 'content/browser/client_hints/client_hints.cc', 'obj/third_party/blink/renderer/core/core/local_frame_client_impl.o': 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc', 'obj/content/browser/browser/navigation_request.o': 'content/browser/renderer_host/navigation_request.cc', 'obj/chrome/browser/core/chrome_content_browser_client.o': 'chrome/browser/chrome_content_browser_client.cc', 'obj/content/public/browser/browser_sources/content_browser_client.o': 'content/public/browser/content_browser_client.cc'}
 FIREFOX_UA_OWNER_SOURCE_PINS = {}
-FIREFOX_UA_MARKERS = ('Mozilla/5.0 (Android 10; Mobile; rv:164.0) Gecko/164.0 Firefox/164.0',)
-FIREFOX_UA_SCOPE = 'global_android_mobile_firefox_164_diagnostic_only_preserve_explicit_desktop_ua'
+FIREFOX_UA_MARKERS = ('Mozilla/5.0 (Android 17; Mobile; rv:164.0) Gecko/164.0 Firefox/164.0', 'SandiumSearchWireUA.Applied', 'X-Search-Subdivision')
+FIREFOX_UA_SCOPE = 'global_android17_firefox_164_diagnostic_with_exact_google_search_deamp_memory_capability_preserve_explicit_desktop_ua'
 FIREFOX_UA_EXPERIMENTAL_GLOBAL = True
 FIREFOX_UA_INVERSE_MODE = 'path_raw'
 MASTHEAD_DAILY_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
@@ -731,11 +736,25 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
+    reviewed_2000 = FIREFOX_UA_ANDROID17_PARENT
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_FAILED_CONFIG_PARENT]
-            or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_CONFIG_PARENT+'^{tree}') != FIREFOX_UA_FAILED_CONFIG_TREE
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,reviewed_2000]
+            or git(ROOT,'rev-parse',reviewed_2000+'^{tree}') != FIREFOX_UA_ANDROID17_PARENT_TREE
+            or git(ROOT,'rev-parse',reviewed_2000+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_ANDROID17_PARENT_BUILD
+            or git(ROOT,'rev-parse',reviewed_2000+':.circleci/config.yml') != FIREFOX_UA_FIXED_CONFIG
             or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_FIXED_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_CONFIG_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',reviewed_2000,actual_head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}
+            or (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/FIREFOX_UA_STAGE) != FIREFOX_UA_STAGE_SHA):
+        raise ValueError('Exact Android 17 global + Search capability diagnostic leaf mismatch')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',reviewed_2000).split() != [reviewed_2000,FIREFOX_UA_FAILED_CONFIG_PARENT]
+            or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_CONFIG_PARENT+'^{tree}') != FIREFOX_UA_FAILED_CONFIG_TREE
+            or git(ROOT,'rev-parse',reviewed_2000+':.circleci/config.yml') != FIREFOX_UA_FIXED_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_CONFIG_PARENT,reviewed_2000).splitlines()) != {
                 'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py'}):
         raise ValueError('Exact #1999 config-parser-only retry mismatch')
     candidate_head=FIREFOX_UA_FAILED_CONFIG_PARENT
@@ -747,10 +766,10 @@ def gate():
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,candidate_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
-                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}
-            or (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_symlink()
-            or not (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_file()
-            or file_sha(KIT/'next_no_pause'/FIREFOX_UA_STAGE) != FIREFOX_UA_STAGE_SHA):
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_R1_STAGE}
+            or (KIT/'next_no_pause'/FIREFOX_UA_R1_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/FIREFOX_UA_R1_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/FIREFOX_UA_R1_STAGE) != FIREFOX_UA_R1_STAGE_SHA):
         raise ValueError('Exact separately reviewed Firefox UA candidate child mismatch')
     numbered_head = FIREFOX_UA_PARENT
     # Independently pin both the config-only numbering commit and this
@@ -1274,17 +1293,17 @@ def firefox_ua_apply(src):
     print('SANDIUM_FIREFOX_UA_REVIEWED_SOURCE_STAGED='+FIREFOX_UA_SCOPE,flush=True)
 
 
-def firefox_ua_prior_hash(src,name,expected):
-    # This exact inverse is used ONLY after the new source is staged. Preserve
-    # the historic C81 source pin rather than relaxing it for our new candidate.
+def firefox_ua_prior_bytes(src,name,expected):
+    # The old receipt can refer to an unmodified ancestor during cache checks.
+    # For the new signed source, exact post pin/inverse/reapply is mandatory.
     target=safe_path(src,name)
-    if name not in FIREFOX_UA_POST:
-        return file_sha(target)
-    if FIREFOX_UA_PRE.get(name)!=expected or file_sha(target)!=FIREFOX_UA_POST[name]:
+    raw=target.read_bytes()
+    if hashlib.sha256(raw).hexdigest()==expected:
+        return raw
+    if name not in FIREFOX_UA_POST or FIREFOX_UA_PRE.get(name)!=expected or hashlib.sha256(raw).hexdigest()!=FIREFOX_UA_POST[name]:
         raise ValueError('Firefox UA cannot reconstruct historic preimage '+name)
     import runpy
     m=runpy.run_path(str(firefox_ua_stage_path()))
-    raw=target.read_bytes()
     if FIREFOX_UA_INVERSE_MODE=='path_raw':
         prior=m['undo'](name,raw); again=m['rewrite'](name,prior)
     elif FIREFOX_UA_INVERSE_MODE=='raw':
@@ -1293,13 +1312,19 @@ def firefox_ua_prior_hash(src,name,expected):
         raise ValueError('Unreviewed source inverse API')
     if hashlib.sha256(prior).hexdigest()!=expected or again!=raw:
         raise ValueError('Firefox UA exact inverse/reapply failed: '+name)
-    return expected
+    return prior
+
+
+def firefox_ua_prior_hash(src,name,expected):
+    return hashlib.sha256(firefox_ua_prior_bytes(src,name,expected)).hexdigest()
 
 
 def firefox_ua_final_proof(src,out,apk):
     stage=firefox_ua_stage_path()
     firefox_ua_hashes(src,FIREFOX_UA_POST)
-    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True)
+    verified=json.loads(subprocess.check_output([sys.executable,'-B',str(stage),str(src),'--verify'],text=True))
+    if verified!={k:{'pre_sha256':FIREFOX_UA_PRE[k],'post_sha256':FIREFOX_UA_POST[k]} for k in FIREFOX_UA_PRE}:
+        raise ValueError('Exact combined source verify receipt mismatch')
     firefox_ua_hashes(src,FIREFOX_UA_POST)
     firefox_ua_hashes(src,FIREFOX_UA_OWNER_SOURCE_PINS)
     sh=lambda data:hashlib.sha256(data).hexdigest()
@@ -1477,7 +1502,8 @@ def deamp_badge_source_proof(src, stage, expected_pre, expected_post, expected_b
     m = runpy.run_path(str(stage))
     rr = safe_path(src, 'chrome/renderer/chrome_render_frame_observer.cc')
     bb = safe_path(src, 'chrome/browser/chrome_content_browser_client.cc')
-    raw, browser = rr.read_bytes(), bb.read_bytes()
+    raw = rr.read_bytes()
+    browser = firefox_ua_prior_bytes(src,'chrome/browser/chrome_content_browser_client.cc',expected_browser) if facet_applied else bb.read_bytes()
     m['verify'](raw, browser)
     a, b, post = m['enclosing_block'](raw)
     pre = post.replace(m['NEW'], m['OLD'], 1).replace(m['HELPER'], b'', 1)
@@ -3174,7 +3200,7 @@ def compile_apk():
     rejected_stage = KIT/'next_no_pause'/'stage_v8_short_latin1_map_key.py'
     if rejected_stage.exists() or rejected_stage.is_symlink():
         raise ValueError('Rejected #1960 Latin1 stage remains present')
-    if file_sha(safe_path(src, 'chrome/browser/chrome_content_browser_client.cc')) != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256:
+    if firefox_ua_prior_hash(src,'chrome/browser/chrome_content_browser_client.cc',PINNED_UBO_FRONTIER_SOURCE_POST_SHA256) != PINNED_UBO_FRONTIER_SOURCE_POST_SHA256:
         raise ValueError('Final critical-frontier source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
