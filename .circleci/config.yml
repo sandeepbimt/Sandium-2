@@ -80,13 +80,46 @@ jobs:
           name: Apply corrected #1538 and build isolated ARM64 APK
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
           no_output_timeout: 45m
-      # Publish the human-readable pipeline number without changing the signed APK.
+      # Give the actual uploaded file its run number; keep the internal build
+      # filename only for existing verification/checkpoint tools. Publish one APK.
+      - run:
+          name: Verify and stage uniquely numbered APK artifact
+          command: |
+            python3 - <<'PY_NUMBERED_APK'
+            from pathlib import Path
+            import hashlib, json, os, re, shutil
+            root = Path('.ubo-apk')
+            source = root / 'RawS-Extensions-MV2-test.apk'
+            receipt = root / 'apk-receipt.json'
+            number = os.environ['RAWS_PIPELINE_NUMBER']
+            if not re.fullmatch(r'[1-9][0-9]{0,9}', number):
+                raise ValueError('Invalid pipeline number')
+            if not source.is_file() and not receipt.is_file():
+                if os.environ.get('RAWS_UBO_SINGLE_STAGE') == 'true' or os.environ.get('RAWS_UBO_SLICE') == '4':
+                    raise ValueError('Expected signed APK missing')
+                raise SystemExit(0)
+            if source.is_symlink() or receipt.is_symlink() or not source.is_file() or not receipt.is_file():
+                raise ValueError('Signed APK or receipt missing')
+            r = json.loads(receipt.read_text())
+            if r.get('sandium_about_pipeline_number') != int(number) or r.get('apk_signature_verified') is not True:
+                raise ValueError('Wrong run or unsigned APK')
+            def digest(path):
+                with path.open('rb') as handle:
+                    return hashlib.file_digest(handle, 'sha256').hexdigest()
+            expected = r.get('apk_sha256')
+            if not isinstance(expected, str) or not re.fullmatch(r'[a-f0-9]{64}', expected) or digest(source) != expected:
+                raise ValueError('Signed APK digest mismatch')
+            target = root / ('Sandium-' + number + '.apk')
+            if target.exists() or target.is_symlink():
+                raise ValueError('Refusing overwrite of numbered APK')
+            shutil.copyfile(source, target)
+            if digest(target) != expected:
+                raise ValueError('Numbered APK is not byte-identical')
+            print('NUMBERED_APK_VERIFIED ' + target.name + ' ' + expected, flush=True)
+            PY_NUMBERED_APK
       - store_artifacts:
-          path: .ubo-apk/RawS-Extensions-MV2-test.apk
+          path: .ubo-apk/Sandium-<< pipeline.number >>.apk
           destination: raws-1538-ubo-experiment/Sandium-<< pipeline.number >>.apk
-      - store_artifacts:
-          path: .ubo-apk/RawS-Extensions-MV2-test.apk
-          destination: raws-1538-ubo-experiment/RawS-Extensions-MV2-test.apk
       - store_artifacts:
           path: .ubo-apk/apk-receipt.json
           destination: raws-1538-ubo-experiment/apk-receipt.json

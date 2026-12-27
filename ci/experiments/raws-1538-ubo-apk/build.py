@@ -94,6 +94,9 @@ MASTHEAD_FAILED_COMPILE_PARENT = 'fd4a2c3c4e1c2798b0a82bf72a47e7bb4941aed7'
 MASTHEAD_FAILED_COMPILE_TREE = 'bbf4c5dcaaf51e27f301abe2c6239089494c7b25'
 MASTHEAD_FAILED_LINK_PARENT = 'f6de1231691871dd524ab4df8d16ef08f14c74ba'
 MASTHEAD_FAILED_LINK_TREE = '7bd40d0669373c459c01d3d14f53ec0514708729'
+MASTHEAD_SIGNED_LOGO_PARENT = 'a413fbb81f29557c3ae9e6c6ee4dfce9620c7407'
+MASTHEAD_SIGNED_LOGO_TREE = '4c3720de0b8509c23332aabeda70db23c462aef9'
+MASTHEAD_NUMBERED_PHYSICAL_CONFIG = 'edc4553e7d03a43e8620d051823656c9c527430a'
 MASTHEAD_NUMBERED_BASE = '03e629257ef27d3ab2bb883722d8c25dde186f81'
 MASTHEAD_NUMBERED_TREE = '93e47d236fecf0009617f3a736b77f997502a394'
 MASTHEAD_NUMBERED_CONFIG = '67c133779b51d640d93de38f0a7b5ab952a18525'
@@ -715,15 +718,20 @@ def gate():
     # additive native leaf. Re-run the full historical C81 gate below on
     # its exact signed reference; do not relax any older source pin.
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_FAILED_LINK_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_SIGNED_LOGO_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_SIGNED_LOGO_PARENT).split() != [MASTHEAD_SIGNED_LOGO_PARENT,MASTHEAD_FAILED_LINK_PARENT]
+            or git(ROOT,'rev-parse',MASTHEAD_SIGNED_LOGO_PARENT+'^{tree}') != MASTHEAD_SIGNED_LOGO_TREE
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_SIGNED_LOGO_PARENT,actual_head).splitlines()) != {
+                'M\t.circleci/config.yml',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_FAILED_LINK_PARENT).split() != [MASTHEAD_FAILED_LINK_PARENT,MASTHEAD_FAILED_COMPILE_PARENT]
             or git(ROOT,'rev-parse',MASTHEAD_FAILED_LINK_PARENT+'^{tree}') != MASTHEAD_FAILED_LINK_TREE
-            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_FAILED_LINK_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_FAILED_LINK_PARENT,MASTHEAD_SIGNED_LOGO_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_FAILED_COMPILE_PARENT).split() != [MASTHEAD_FAILED_COMPILE_PARENT,MASTHEAD_NUMBERED_BASE]
             or git(ROOT,'rev-parse',MASTHEAD_FAILED_COMPILE_PARENT+'^{tree}') != MASTHEAD_FAILED_COMPILE_TREE
-            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_FAILED_COMPILE_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_FAILED_COMPILE_PARENT,MASTHEAD_SIGNED_LOGO_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_NUMBERED_BASE).split() != [MASTHEAD_NUMBERED_BASE,MASTHEAD_DAILY_BASE]
@@ -732,9 +740,10 @@ def gate():
             or git(ROOT,'rev-parse',MASTHEAD_DAILY_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != MASTHEAD_DAILY_BUILD
             or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != MASTHEAD_DAILY_BUILD
             or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
+            or git(ROOT,'rev-parse',MASTHEAD_SIGNED_LOGO_PARENT+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != MASTHEAD_NUMBERED_PHYSICAL_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_DAILY_BASE,MASTHEAD_NUMBERED_BASE).splitlines()) != {'M\t.circleci/config.yml'}
-            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_NUMBERED_BASE,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_NUMBERED_BASE,MASTHEAD_SIGNED_LOGO_PARENT).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+DEAMP_PARTIAL_SELFCLOSE_STAGE,
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
