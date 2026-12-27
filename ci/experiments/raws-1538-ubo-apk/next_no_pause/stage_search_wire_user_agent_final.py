@@ -14,22 +14,24 @@ PRE = {
     "content/browser/client_hints/client_hints.cc": "75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf",
     "content/public/browser/content_browser_client.h": "16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af",
     "chrome/browser/chrome_content_browser_client.h": "c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9",
-    "chrome/browser/chrome_content_browser_client.cc": "870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b"
+    "chrome/browser/chrome_content_browser_client.cc": "870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b",
+    "content/public/browser/content_browser_client.cc": "4872bcd769c1bb791f55864ac51d447d07b120f98aa90972804581275b1fd7ac"
 }
 # Exact generated postimages reconstructed from pinned baseline/stage genealogy.
 POST = {
-    "content/public/browser/content_browser_client.h": "d053f80938a687afe977b02447bdbf334d89281778f6579a9e0325498cbc279e",
+    "content/public/browser/content_browser_client.h": "1e82683c7105406a763c705c81bfd69102f98cdd8c13bab338f9cb5f4ac650d1",
     "chrome/browser/chrome_content_browser_client.h": "9b34ead5fa73bf0130cb544819c4bc7c2bdaad7a5825d0fb21c45c9ccdbacd2a",
     "chrome/browser/chrome_content_browser_client.cc": "a6549aca5a7e3dba4176d965f8fc68351efd5967aec392200c485bb5aeb6f544",
     "content/browser/renderer_host/navigation_request.h": "272b526e1f622e4c3cc06eb2ea3541d52f2557845c622bbce6c94769c5cfde4a",
     "content/browser/renderer_host/navigation_request.cc": "c5b13b535a2e0ac5dc693fb834c22632748c0fc971c0ee6bde30020342e883e1",
-    "content/browser/client_hints/client_hints.cc": "e55c0a849614c4c4877105e87535ce0938e4c149f003bf2272cf41d6baf1cc59"
+    "content/browser/client_hints/client_hints.cc": "e55c0a849614c4c4877105e87535ce0938e4c149f003bf2272cf41d6baf1cc59",
+    "content/public/browser/content_browser_client.cc": "673966a49fef2d626e04acbd5f7490016a6bc55c3fe6f4ae2fbf1916a64489bd"
 }
 EDITS = {
     "content/public/browser/content_browser_client.h": [
         [
             "  virtual std::string GetUserAgent();\n",
-            "  virtual std::string GetUserAgent();\n\n  // Optional navigation-owned wire User-Agent; never a renderer override.\n  virtual std::string GetSandiumSearchWireUserAgent(\n      WebContents*, const GURL&) {\n    return std::string();\n  }\n"
+            "  virtual std::string GetUserAgent();\n\n  // Optional navigation-owned wire User-Agent; never a renderer override.\n  virtual std::string GetSandiumSearchWireUserAgent(\n      WebContents*, const GURL&);\n"
         ]
     ],
     "chrome/browser/chrome_content_browser_client.h": [
@@ -84,6 +86,12 @@ EDITS = {
         [
             "  AddRequestClientHintsHeaders(\n      origin, headers, context, delegate, is_ua_override_on, frame_tree_node,\n      container_policy, /*ftn_for_devtools_override=*/frame_tree_node);\n}\n",
             "  AddRequestClientHintsHeaders(\n      origin, headers, context, delegate, is_ua_override_on, frame_tree_node,\n      container_policy, /*ftn_for_devtools_override=*/frame_tree_node);\n  // ALPS Accept-CH and Critical-CH restart paths call this same function.\n  if (auto* navigation = frame_tree_node->navigation_request();\n      navigation &&\n      navigation->IsSandiumSearchWireUaActiveForClientHints(origin)) {\n    for (const auto& item : network::GetClientHintToNameMap()) {\n      if (base::StartsWith(item.second, \"Sec-CH-UA\",\n                           base::CompareCase::INSENSITIVE_ASCII)) {\n        headers->RemoveHeader(item.second);\n      }\n    }\n  }\n}\n"
+        ]
+    ],
+    "content/public/browser/content_browser_client.cc": [
+        [
+            "std::string ContentBrowserClient::GetUserAgent() {\n  return std::string();\n}\n",
+            "std::string ContentBrowserClient::GetUserAgent() {\n  return std::string();\n}\n\nstd::string ContentBrowserClient::GetSandiumSearchWireUserAgent(\n    WebContents*, const GURL&) {\n  return std::string();\n}\n"
         ]
     ]
 }
