@@ -90,13 +90,15 @@ C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
 BRANCH = 'experiment/sandium-numbered-apk-dec27'
 MASTHEAD_DAILY_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
+MASTHEAD_FAILED_COMPILE_PARENT = 'fd4a2c3c4e1c2798b0a82bf72a47e7bb4941aed7'
+MASTHEAD_FAILED_COMPILE_TREE = 'bbf4c5dcaaf51e27f301abe2c6239089494c7b25'
 MASTHEAD_NUMBERED_BASE = '03e629257ef27d3ab2bb883722d8c25dde186f81'
 MASTHEAD_NUMBERED_TREE = '93e47d236fecf0009617f3a736b77f997502a394'
 MASTHEAD_NUMBERED_CONFIG = '67c133779b51d640d93de38f0a7b5ab952a18525'
 MASTHEAD_DAILY_BUILD = 'ebd79ada222262283a89c1379dcee0e004c3db33'
 MASTHEAD_STAGE = 'stage_additive_masthead_contrast.py'
-MASTHEAD_STAGE_SHA = '1a4a28d3ca6db66eba3bed9ab948e96947d09f1df8c6f5ec7cf2f5f962493856'
-MASTHEAD_POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': '9ae87c3e0bb718d0b3d5e7b868f6307cd69ba5287097fe5a5457a930f4df909f', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
+MASTHEAD_STAGE_SHA = '7c52d1d9fc45b9e0484c35720752762501e940c95d41285087b3b8069fa322ea'
+MASTHEAD_POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': 'd1b554e9f079071ff547d2110b18341142c843940cbc44441d1726a977749639', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
@@ -711,7 +713,12 @@ def gate():
     # additive native leaf. Re-run the full historical C81 gate below on
     # its exact signed reference; do not relax any older source pin.
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_NUMBERED_BASE]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_FAILED_COMPILE_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_FAILED_COMPILE_PARENT).split() != [MASTHEAD_FAILED_COMPILE_PARENT,MASTHEAD_NUMBERED_BASE]
+            or git(ROOT,'rev-parse',MASTHEAD_FAILED_COMPILE_PARENT+'^{tree}') != MASTHEAD_FAILED_COMPILE_TREE
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_FAILED_COMPILE_PARENT,actual_head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_NUMBERED_BASE).split() != [MASTHEAD_NUMBERED_BASE,MASTHEAD_DAILY_BASE]
             or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+'^{tree}') != MASTHEAD_NUMBERED_TREE
             or git(ROOT,'rev-parse',MASTHEAD_DAILY_BASE+'^{tree}') != '5b776ac11c7213a0591c4263b7c13fc3d9d1fe95'

@@ -11,7 +11,7 @@ PRE = {
     FILTER: "901035b5f7328930790ca8783cf9724636814f62505ef5480c6e6e6388de8e5e",
     ROOT: "a6a83dd84e58ebfaa2ce29d4431e6ce4d07d227eef4ae95b36bbe23f5445fb5a",
 }
-POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': '9ae87c3e0bb718d0b3d5e7b868f6307cd69ba5287097fe5a5457a930f4df909f', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
+POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': 'd1b554e9f079071ff547d2110b18341142c843940cbc44441d1726a977749639', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
 
 def once(s, old, new):
     if s.count(old) != 1:
@@ -57,7 +57,7 @@ inline bool SandiumRelatedSiteHomeLink(const Element& link) {
                        : is_language(root.Span16())) &&
          (current == root ||
           (current.starts_with(root) && current.length() > root.length() &&
-           current[root.length()] == '/'));
+           current.substr(root.length()).starts_with(static_cast<UChar>('/'))));
 }
 
 '''
