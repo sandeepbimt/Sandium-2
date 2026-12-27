@@ -10,17 +10,19 @@ import argparse, hashlib, json, tempfile
 
 PRE = {
     "content/browser/renderer_host/navigation_request.cc": "ad2c65d941fc0df1d742ec1b91db9e09c9dee36f098319e0ce870a5dcfd2ea23",
-    "content/browser/renderer_host/navigation_request.h": "d188c3939f924152b3214760b7fc677a882f6a1ed6014cd8e2f12fef18b45d89",
+    "content/browser/renderer_host/navigation_request.h": "aaceba61fa85cff430a4a872ae66ad99dba389ad90f617b70876f5750f172640",
     "content/browser/client_hints/client_hints.cc": "75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf",
     "content/public/browser/content_browser_client.h": "16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af",
     "chrome/browser/chrome_content_browser_client.h": "c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9",
     "chrome/browser/chrome_content_browser_client.cc": "870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b"
 }
-# Verified pinned upstream bytes are available for these two source files.
-# For prior generated files the exact PRE hash + pinned transform + exact inverse
-# make the postimage deterministic; the real build records those post hashes.
+# Exact generated postimages reconstructed from pinned baseline/stage genealogy.
 POST = {
-    "content/browser/renderer_host/navigation_request.h": "26d42556dedf9faccaedb0bc03af0e2315603b8fd061befb720e3d9cea8b2d6a",
+    "content/public/browser/content_browser_client.h": "d053f80938a687afe977b02447bdbf334d89281778f6579a9e0325498cbc279e",
+    "chrome/browser/chrome_content_browser_client.h": "9b34ead5fa73bf0130cb544819c4bc7c2bdaad7a5825d0fb21c45c9ccdbacd2a",
+    "chrome/browser/chrome_content_browser_client.cc": "a6549aca5a7e3dba4176d965f8fc68351efd5967aec392200c485bb5aeb6f544",
+    "content/browser/renderer_host/navigation_request.h": "272b526e1f622e4c3cc06eb2ea3541d52f2557845c622bbce6c94769c5cfde4a",
+    "content/browser/renderer_host/navigation_request.cc": "c5b13b535a2e0ac5dc693fb834c22632748c0fc971c0ee6bde30020342e883e1",
     "content/browser/client_hints/client_hints.cc": "e55c0a849614c4c4877105e87535ce0938e4c149f003bf2272cf41d6baf1cc59"
 }
 EDITS = {

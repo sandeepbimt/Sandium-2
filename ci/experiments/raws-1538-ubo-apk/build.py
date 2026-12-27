@@ -94,9 +94,12 @@ FIREFOX_UA_PARENT_TREE = 'b32efd2f3ae24adf6317256038264f8a40f3c843'
 FIREFOX_UA_PARENT_BUILD = '5c54227bb874f0aa7844d364cd2200b909e4ceb6'
 FIREFOX_UA_CANDIDATE_CONFIG = 'b5e089e2f92afb8ac1cf57cfec65a82da158119e'
 FIREFOX_UA_STAGE = 'stage_search_wire_user_agent_final.py'
-FIREFOX_UA_STAGE_SHA = '3995729aad93e4f58341045deef21c7d4151d6d48fd9bd0a26cf0d914b6df02b'
-FIREFOX_UA_PRE = {'content/browser/renderer_host/navigation_request.cc': 'ad2c65d941fc0df1d742ec1b91db9e09c9dee36f098319e0ce870a5dcfd2ea23', 'content/browser/renderer_host/navigation_request.h': 'd188c3939f924152b3214760b7fc677a882f6a1ed6014cd8e2f12fef18b45d89', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'content/public/browser/content_browser_client.h': '16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af', 'chrome/browser/chrome_content_browser_client.h': 'c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9', 'chrome/browser/chrome_content_browser_client.cc': '870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b'}
-FIREFOX_UA_POST = {'content/browser/renderer_host/navigation_request.h': '26d42556dedf9faccaedb0bc03af0e2315603b8fd061befb720e3d9cea8b2d6a', 'content/browser/client_hints/client_hints.cc': 'e55c0a849614c4c4877105e87535ce0938e4c149f003bf2272cf41d6baf1cc59'}
+FIREFOX_UA_STAGE_SHA = '02840f9b07f432543188b15c85277de15cdaa5f50b07a62e4469667cbc9b10f4'
+FIREFOX_UA_FAILED_SOURCE_PARENT = '0640d26c0d68c9c21fb3fb3ed21e35187a9fb985'
+FIREFOX_UA_FAILED_SOURCE_TREE = 'e98ae6601ceaa599a4725feb159738b607d68955'
+FIREFOX_UA_FAILED_SOURCE_STAGE_BLOB = 'f7dd8ca2226a93a3e672faa0fb16431c8e3cee5d'
+FIREFOX_UA_PRE = {'content/browser/renderer_host/navigation_request.cc': 'ad2c65d941fc0df1d742ec1b91db9e09c9dee36f098319e0ce870a5dcfd2ea23', 'content/browser/renderer_host/navigation_request.h': 'aaceba61fa85cff430a4a872ae66ad99dba389ad90f617b70876f5750f172640', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'content/public/browser/content_browser_client.h': '16ebb69cb8df708614302e8c2d3a1d134f1e0db50ae9217d8bacc651185f05af', 'chrome/browser/chrome_content_browser_client.h': 'c4d7b5023942127bbbf9ab19e82a18c16dc9827d547a84e569b814ef33e04bb9', 'chrome/browser/chrome_content_browser_client.cc': '870b015a31ef53316189ec581f70978a1d18dc9c3dd0a6ae732196a3fdabb76b'}
+FIREFOX_UA_POST = {'content/public/browser/content_browser_client.h': 'd053f80938a687afe977b02447bdbf334d89281778f6579a9e0325498cbc279e', 'chrome/browser/chrome_content_browser_client.h': '9b34ead5fa73bf0130cb544819c4bc7c2bdaad7a5825d0fb21c45c9ccdbacd2a', 'chrome/browser/chrome_content_browser_client.cc': 'a6549aca5a7e3dba4176d965f8fc68351efd5967aec392200c485bb5aeb6f544', 'content/browser/renderer_host/navigation_request.h': '272b526e1f622e4c3cc06eb2ea3541d52f2557845c622bbce6c94769c5cfde4a', 'content/browser/renderer_host/navigation_request.cc': 'c5b13b535a2e0ac5dc693fb834c22632748c0fc971c0ee6bde30020342e883e1', 'content/browser/client_hints/client_hints.cc': 'e55c0a849614c4c4877105e87535ce0938e4c149f003bf2272cf41d6baf1cc59'}
 FIREFOX_UA_OWNERS = {'obj/content/browser/browser/navigation_request.o': 'content/browser/renderer_host/navigation_request.cc', 'obj/content/browser/browser/client_hints.o': 'content/browser/client_hints/client_hints.cc', 'obj/chrome/browser/core/chrome_content_browser_client.o': 'chrome/browser/chrome_content_browser_client.cc'}
 FIREFOX_UA_OWNER_SOURCE_PINS = {}
 FIREFOX_UA_MARKERS = ('SandiumSearchWireUA.Applied', 'Mozilla/5.0 (Android 10; Mobile; rv:164.0) Gecko/164.0 Firefox/164.0')
@@ -730,11 +733,21 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_FAILED_SOURCE_PARENT]
+            or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+'^{tree}') != FIREFOX_UA_FAILED_SOURCE_TREE
+            or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_FAILED_SOURCE_STAGE_BLOB
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_SOURCE_PARENT,actual_head).splitlines()) != {
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
+        raise ValueError('Exact #2001 generated-source-pin-only retry mismatch')
+    candidate_head=FIREFOX_UA_FAILED_SOURCE_PARENT
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',candidate_head).split() != [candidate_head,FIREFOX_UA_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+'^{tree}') != FIREFOX_UA_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_PARENT_BUILD
             or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,candidate_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}
