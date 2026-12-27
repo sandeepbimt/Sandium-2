@@ -69,6 +69,12 @@ C81_FACET_POST = '89c5e0ad8e98d271d34ade04e72094221571e5e04bada1130504f2b45164a8
 C81_FACET_OBJECT = 'obj/chrome/browser/sandium_deamp_response/handler.o'
 C81_FACET_MARKER = b'SandiumDeAmp.ExactFacetCanonicalQueued'
 C81_FACET_SCOPE = 'exact_positive_amp_document_singleton_facet_amp_same_canonical_url_except_original_query_and_fragment_preserve_existing_guards'
+DEAMP_PARTIAL_SELFCLOSE_STAGE = 'stage_deamp_partial_selfclose.py'
+DEAMP_PARTIAL_SELFCLOSE_STAGE_SHA256 = 'e376029eae6e178b7c9061583c6765dfe9df0e3737a1a98ca005096fadafa962'
+DEAMP_PARTIAL_SELFCLOSE_SOURCE = 'chrome/browser/sandium_deamp/amp_head.h'
+DEAMP_PARTIAL_SELFCLOSE_PRE = 'd2774a0ac98e71e85688c316c94a36c5388306549cc1223f3c14ea859c8b4b67'
+DEAMP_PARTIAL_SELFCLOSE_POST = '14c3d78474969488ded9274e5b2375618a2e747350e2e36b78fb6b4515c23ef1'
+DEAMP_PARTIAL_SELFCLOSE_SCOPE = 'incomplete_self_closing_tag_slash_returns_need_more_only_bounded_precommit_deadline_and_complete_html_policy_unchanged'
 C80_MULTITARGET_PARENT_APK = 'f8cd37fe0193e56d2a89be3e47b44abaf65f394368c607ec665ef4b21b9bf891'
 C80_MULTITARGET_PARENT_PROOF = '5753e836f9adbac063dbc8cd931def374f317caaefb169be33955a53956fedfa'
 C80_MULTITARGET_STAGE = 'stage_c80_multitarget_direct_nav.py'
@@ -82,7 +88,15 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/raws-orderfile-art-dec23-r1'
+BRANCH = 'experiment/sandium-numbered-apk-dec27'
+MASTHEAD_DAILY_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
+MASTHEAD_NUMBERED_BASE = '03e629257ef27d3ab2bb883722d8c25dde186f81'
+MASTHEAD_NUMBERED_TREE = '93e47d236fecf0009617f3a736b77f997502a394'
+MASTHEAD_NUMBERED_CONFIG = '67c133779b51d640d93de38f0a7b5ab952a18525'
+MASTHEAD_DAILY_BUILD = 'ebd79ada222262283a89c1379dcee0e004c3db33'
+MASTHEAD_STAGE = 'stage_additive_masthead_contrast.py'
+MASTHEAD_STAGE_SHA = '1a4a28d3ca6db66eba3bed9ab948e96947d09f1df8c6f5ec7cf2f5f962493856'
+MASTHEAD_POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': '9ae87c3e0bb718d0b3d5e7b868f6307cd69ba5287097fe5a5457a930f4df909f', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
 UBO_DEFER_UNLIMITED_DICT_ACCOUNTING_STAGE_SHA256 = '5ea7ec5a33fb15be08984143c52791862cd5154cc01517c517fb2f58c2fa0f01'
 UBO_STORAGE_OPERATION_KIND_STAGE_SHA256 = '77b750026f37e2b478563e339400cb74f85a18e69db399c740bf2d0cc0ecc2ec'
 PINNED_UBO_MODULEPRELOAD_STAGE_SHA256 = 'd806703c8fa999f7c963d935930bea4d9a2ffe3ed914887f4448b1a52b59ef68'
@@ -692,9 +706,34 @@ def gate():
         raise ValueError('Experiment must not receive RawS signing credentials')
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
-    head = git(ROOT,'rev-parse','HEAD')
+    actual_head = git(ROOT,'rev-parse','HEAD')
+    # Independently pin both the config-only numbering commit and this
+    # additive native leaf. Re-run the full historical C81 gate below on
+    # its exact signed reference; do not relax any older source pin.
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_NUMBERED_BASE]
+            or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_NUMBERED_BASE).split() != [MASTHEAD_NUMBERED_BASE,MASTHEAD_DAILY_BASE]
+            or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+'^{tree}') != MASTHEAD_NUMBERED_TREE
+            or git(ROOT,'rev-parse',MASTHEAD_DAILY_BASE+'^{tree}') != '5b776ac11c7213a0591c4263b7c13fc3d9d1fe95'
+            or git(ROOT,'rev-parse',MASTHEAD_DAILY_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != MASTHEAD_DAILY_BUILD
+            or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != MASTHEAD_DAILY_BUILD
+            or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_DAILY_BASE,MASTHEAD_NUMBERED_BASE).splitlines()) != {'M\t.circleci/config.yml'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_NUMBERED_BASE,actual_head).splitlines()) != {
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+DEAMP_PARTIAL_SELFCLOSE_STAGE,
+                'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or (KIT/'next_no_pause'/MASTHEAD_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/MASTHEAD_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/MASTHEAD_STAGE) != MASTHEAD_STAGE_SHA
+            or (KIT/'next_no_pause'/DEAMP_PARTIAL_SELFCLOSE_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/DEAMP_PARTIAL_SELFCLOSE_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/DEAMP_PARTIAL_SELFCLOSE_STAGE) != DEAMP_PARTIAL_SELFCLOSE_STAGE_SHA256):
+        raise ValueError('Exact additive masthead child or numbered artifact base mismatch')
+    head = MASTHEAD_DAILY_BASE
     # Daily stable child after exact C80 diagnostic; no QA source stage calls.
-    if (head != os.environ.get('CIRCLE_SHA1')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
             or C81_PARENT_APK is not None or C81_PARENT_PROOF is not None
             or not re.fullmatch(r'[0-9a-f]{64}', C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256)
             or hashlib.sha256(json.dumps(C81_FAILED_DIAGNOSTIC_PARENT,sort_keys=True,separators=(',',':')).encode()).hexdigest() != C81_FAILED_DIAGNOSTIC_EVIDENCE_SHA256
@@ -774,7 +813,7 @@ def gate():
             or any((KIT/'next_no_pause'/name).is_symlink() or not (KIT/'next_no_pause'/name).is_file()
                    or file_sha(KIT/'next_no_pause'/name) != digest for name,digest in {'stage_about_pipeline_number.py': 'b17f98405369f3ad9837470c4323e7e892994ea0d5ff95533f5894d5e336fec2', 'verify_about_build_binary_xml.py': 'cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5', 'stage_android_frame_deadline_qa.py': '2fc1e56a305c190769c429432bc94b5635e7b4b036a444acd285d4f772e60938'}.items())):
         raise ValueError('Exact C77 SAT+owned De-AMP badge successor identity, C75/C76 rollback lineage, or candidate inputs mismatch')
-    if (head != os.environ.get('CIRCLE_SHA1')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
             or git(ROOT,'rev-list','--parents','-n','1','7bef6ada0cced373c52a158dd24451b163d3f301').split() != ['7bef6ada0cced373c52a158dd24451b163d3f301', LOW_REVEAL_IDENTICAL_RETRY]
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_IDENTICAL_RETRY).split() != [LOW_REVEAL_IDENTICAL_RETRY, LOW_REVEAL_FIRST_CANDIDATE]
             or git(ROOT,'rev-list','--parents','-n','1',LOW_REVEAL_FIRST_CANDIDATE).split() != [LOW_REVEAL_FIRST_CANDIDATE, LOW_REVEAL_PARENT]
@@ -1063,6 +1102,73 @@ def c81_facet_inputs():
     return stage,m
 
 
+def deamp_partial_selfclose_inputs():
+    import runpy
+    stage=KIT/'next_no_pause'/DEAMP_PARTIAL_SELFCLOSE_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=DEAMP_PARTIAL_SELFCLOSE_STAGE_SHA256:
+        raise ValueError('Exact De-AMP partial self-close stage input drift')
+    m=runpy.run_path(str(stage))
+    if (m['TARGET'].as_posix()!=DEAMP_PARTIAL_SELFCLOSE_SOURCE or
+            m['PRE']!=DEAMP_PARTIAL_SELFCLOSE_PRE or m['POST']!=DEAMP_PARTIAL_SELFCLOSE_POST or
+            DEAMP_BADGE_NATIVE_SOURCE_PINS[DEAMP_PARTIAL_SELFCLOSE_SOURCE]!=DEAMP_PARTIAL_SELFCLOSE_PRE):
+        raise ValueError('Exact De-AMP partial self-close stage/source pins drift')
+    return stage,m
+
+
+def deamp_partial_selfclose_inverse(raw):
+    _,m=deamp_partial_selfclose_inputs()
+    prior=m['undo'](raw)
+    if (hashlib.sha256(raw).hexdigest()!=DEAMP_PARTIAL_SELFCLOSE_POST or
+            hashlib.sha256(prior).hexdigest()!=DEAMP_PARTIAL_SELFCLOSE_PRE or m['rewrite'](prior)!=raw):
+        raise ValueError('Exact De-AMP partial self-close source inverse mismatch')
+    return prior
+
+
+def deamp_apply_partial_selfclose(src):
+    stage,m=deamp_partial_selfclose_inputs()
+    target=safe_path(src,DEAMP_PARTIAL_SELFCLOSE_SOURCE)
+    prior=target.read_bytes()
+    if hashlib.sha256(prior).hexdigest()!=DEAMP_PARTIAL_SELFCLOSE_PRE:
+        raise ValueError('Wrong exact C81 AMP parser source')
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--check'],check=True)
+    if target.read_bytes()!=prior:
+        raise ValueError('Read-only De-AMP partial self-close check wrote source')
+    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True)
+    if deamp_partial_selfclose_inverse(target.read_bytes())!=prior:
+        raise ValueError('Exact staged De-AMP partial self-close source mismatch')
+    print('SANDIUM_DEAMP_PARTIAL_SELFCLOSE_STAGED',flush=True)
+
+
+def deamp_partial_selfclose_receipt(facet_native):
+    # The exact C81 handler directly includes and calls ScanHead in this
+    # header; its normal compiled target and source edge are checked by
+    # c81_facet_native_proof. This is not device-runtime evidence.
+    native=facet_native['native_source_object']
+    return {'stage_sha256':DEAMP_PARTIAL_SELFCLOSE_STAGE_SHA256,
+        'source':DEAMP_PARTIAL_SELFCLOSE_SOURCE,'pre_sha256':DEAMP_PARTIAL_SELFCLOSE_PRE,
+        'post_sha256':DEAMP_PARTIAL_SELFCLOSE_POST,'source_inverse_exact':True,
+        'scope':DEAMP_PARTIAL_SELFCLOSE_SCOPE,
+        'owning_source':C81_FACET_SOURCE,'owning_source_sha256':C81_FACET_POST,
+        'owning_compile_target':C81_FACET_OBJECT,'owning_object_sha256':native['object_sha256'],
+        'owning_ninja_edge_sha256':native['ninja_edge_sha256'],'runtime_verified':False}
+
+
+def deamp_partial_selfclose_final_proof(src,facet_native):
+    stage,_=deamp_partial_selfclose_inputs()
+    target=safe_path(src,DEAMP_PARTIAL_SELFCLOSE_SOURCE)
+    raw=target.read_bytes()
+    deamp_partial_selfclose_inverse(raw)
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True)
+    if target.read_bytes()!=raw:
+        raise ValueError('Read-only final De-AMP partial self-close verification wrote source')
+    handler=safe_path(src,C81_FACET_SOURCE).read_bytes()
+    if (hashlib.sha256(handler).hexdigest()!=C81_FACET_POST or
+            handler.count(b'#include "chrome/browser/sandium_deamp/amp_head.h"')!=1 or
+            handler.count(b'ScanHead(')!=2):
+        raise ValueError('Exact De-AMP partial self-close owning handler drift')
+    return deamp_partial_selfclose_receipt(facet_native)
+
+
 def c81_badge_native_source_hash(src,name,facet_applied):
     raw=safe_path(src,name).read_bytes()
     if facet_applied and name==C81_FACET_SOURCE:
@@ -1071,6 +1177,8 @@ def c81_badge_native_source_hash(src,name,facet_applied):
         if hashlib.sha256(raw).hexdigest()!=C81_FACET_POST or hashlib.sha256(prior).hexdigest()!=C81_FACET_PRE or m['rewrite'](prior)!=raw:
             raise ValueError('Exact C78 badge source could not be reconstructed from facet handler')
         raw=prior
+    if facet_applied and name==DEAMP_PARTIAL_SELFCLOSE_SOURCE:
+        raw=deamp_partial_selfclose_inverse(raw)
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -1156,7 +1264,7 @@ def c81_facet_native_proof(src,out,apk):
         raise ValueError('Exact linked native De-AMP facet marker absent')
     return {
       'stage_sha256':C81_FACET_STAGE_SHA256,'handler_pre_sha256':C81_FACET_PRE,'handler_post_sha256':C81_FACET_POST,
-      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged':True,
+      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged_except_exact_partial_selfclose_inverse':True,
       'scope':C81_FACET_SCOPE,'runtime_verified':False,
       'native_source_object':{'compile_target':C81_FACET_OBJECT,'source':C81_FACET_SOURCE,'source_edge_verified':True,
         'ninja_graph':graph.relative_to(out).as_posix(),'ninja_graph_sha256':graph_sha,'ninja_edge_sha256':edge_sha,
@@ -1181,7 +1289,7 @@ def c81_valid_receipt(r):
     if src!={'original_source_sha256':pins,'diagnostic_header_absent':True} or not isinstance(native,dict):
         return False
     static={'stage_sha256':C81_FACET_STAGE_SHA256,'handler_pre_sha256':C81_FACET_PRE,'handler_post_sha256':C81_FACET_POST,
-      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged':True,'scope':C81_FACET_SCOPE,'runtime_verified':False}
+      'source_inverse_exact':True,'prior_badge_handler_pin_reconstructed':True,'other_native_badge_pins_unchanged_except_exact_partial_selfclose_inverse':True,'scope':C81_FACET_SCOPE,'runtime_verified':False}
     if {k:v for k,v in native.items() if k!='native_source_object'}!=static or not isinstance(native.get('native_source_object'),dict):
         return False
     n=native['native_source_object'];st={'compile_target':C81_FACET_OBJECT,'source':C81_FACET_SOURCE,'source_edge_verified':True,
@@ -1410,6 +1518,8 @@ def save_completed():
             receipt.get('sandium_deamp_google_badge_runtime_verified') is not False or
             not valid_deamp_badge_proof(receipt.get('sandium_deamp_google_badge_source_native_proof'), native=True) or
             not c81_valid_receipt(receipt) or
+            receipt.get('sandium_deamp_partial_selfclose_source_proof') != deamp_partial_selfclose_receipt(
+                receipt['sandium_c81_deamp_exact_facet_source_native_proof']) or
             receipt.get('sat_fast_path_runtime_verified') is not False or
             receipt.get('public_arm64_orderfile_stage_sha256') != PUBLIC_ARM64_ORDERFILE_STAGE_SHA256 or
             receipt.get('public_arm64_orderfile_compiler_gn_post_sha256') != PUBLIC_ARM64_ORDERFILE_COMPILER_POST_SHA256 or
@@ -1529,8 +1639,11 @@ def save_completed():
         badge_src,out,built,badge_old,badge_new)
     if badge_completed != badge_record:
         raise ValueError('Final De-AMP badge completion source/object/linked script proof mismatch')
-    if c81_receipt_fields(c81_no_diagnostics_source(badge_src),c81_facet_native_proof(badge_src,out,built)) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
+    c81_completed_native=c81_facet_native_proof(badge_src,out,built)
+    if c81_receipt_fields(c81_no_diagnostics_source(badge_src),c81_completed_native) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
         raise ValueError('Final exact C81 source/native/QA-removal proof mismatch')
+    if deamp_partial_selfclose_final_proof(badge_src,c81_completed_native)!=receipt['sandium_deamp_partial_selfclose_source_proof']:
+        raise ValueError('Final exact De-AMP partial self-close completion proof mismatch')
     args = (out/'args.gn').read_bytes()
     if hashlib.sha256(args).hexdigest() != proof.get('args_sha256'):
         raise ValueError('Completed checkpoint arguments mismatch')
@@ -2284,6 +2397,7 @@ def compile_apk():
                              '160264415ad8d560ddf62e3b77ee167a15e0ef0025072569b3ca29780d95f6d9')
     apply_no_pause_candidate(src, 'stage_sandium_combined_effective_paint.py',
                              '7e0cae7d14ea2c702e32545c32827d65d169ee4dc08c89a3b1bba3fd5f6639c6')
+    apply_no_pause_candidate(src, MASTHEAD_STAGE, MASTHEAD_STAGE_SHA)
     apply_no_pause_candidate(src, 'stage_force_light_only_pages.py',
                              '84adca1b4af5803bc7db4034dea77ad478395ce145724dca43f2f56ef694b52b')
     apply_no_pause_candidate(src, 'stage_sat_editorial_owner.py',
@@ -2534,6 +2648,7 @@ def compile_apk():
     print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+DEAMP_BADGE_STAGE,flush=True)
     c81_stable_source=c81_no_diagnostics_source(src)
     c81_apply_facet(src)
+    deamp_apply_partial_selfclose(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2824,6 +2939,12 @@ def compile_apk():
     if any(file_sha(safe_path(src,k))!=v for k,v in frame_qa_post.items()):
         raise ValueError('Frame-deadline QA final postimage mismatch')
     print('SANDIUM_FRAME_DEADLINE_QA_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    if file_sha(KIT/'next_no_pause'/MASTHEAD_STAGE) != MASTHEAD_STAGE_SHA:
+        raise ValueError('Final additive masthead stage drift')
+    subprocess.run([sys.executable,'-B',str(KIT/'next_no_pause'/MASTHEAD_STAGE),str(src),'--verify'],check=True)
+    if any(file_sha(safe_path(src,k))!=v for k,v in MASTHEAD_POST.items()):
+        raise ValueError('Final additive masthead source drift')
+    print('SANDIUM_ADDITIVE_MASTHEAD_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     check_sat_late_scope_inputs()
     sat_final_proof = json.loads(subprocess.check_output(sat_verify_argv+['--out',str(out)],text=True,timeout=120))
     if (not valid_sat_late_scope_proof(sat_final_proof, native=True)
@@ -2845,6 +2966,8 @@ def compile_apk():
     if c81_no_diagnostics_source(src) != c81_stable_source:
         raise ValueError('Stable original transport/navigation source drift')
     c81_facet_final=c81_facet_native_proof(src,out,apk)
+    deamp_partial_final=deamp_partial_selfclose_final_proof(src,c81_facet_final)
+    print('SANDIUM_DEAMP_PARTIAL_SELFCLOSE_SOURCE_AND_OWNING_OBJECT_VERIFIED='+checkout,flush=True)
     print('SANDIUM_DEAMP_EXACT_FACET_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     if file_sha(about_stage) != 'b17f98405369f3ad9837470c4323e7e892994ea0d5ff95533f5894d5e336fec2' or file_sha(about_verifier) != 'cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5':
         raise ValueError('About stage input drift after compilation')
@@ -2897,6 +3020,10 @@ def compile_apk():
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
         'sandium_about_pipeline_number':int(pipeline_number),
+        'sandium_additive_masthead_stage_sha256':MASTHEAD_STAGE_SHA,
+        'sandium_additive_masthead_source_post_sha256':MASTHEAD_POST,
+        'sandium_additive_masthead_production_compile_verified':True,
+        'sandium_additive_masthead_runtime_verified':False,
         'sandium_about_source_xml_sha256':about_xml_sha,
         'sandium_about_signed_apk_xml_verified':True,
         'sandium_frame_deadline_qa_stage_sha256':frame_qa_stage_sha,
@@ -2936,6 +3063,7 @@ def compile_apk():
         'sandium_deamp_google_badge_production_compile_verified':True,
         'sandium_deamp_google_badge_runtime_verified':False,
         **c81_receipt_fields(c81_stable_source,c81_facet_final),
+        'sandium_deamp_partial_selfclose_source_proof':deamp_partial_final,
         'guarded_tab_preconnect_stage_sha256':GUARDED_TAB_PRECONNECT_STAGE_SHA256,
         'guarded_tab_preconnect':True,
         'ubo_startup_single_navigation_gate_stage_sha256':UBO_STARTUP_SINGLE_NAVIGATION_STAGE_SHA256,
