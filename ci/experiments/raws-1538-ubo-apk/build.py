@@ -88,7 +88,21 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/sandium-numbered-apk-dec27'
+BRANCH = 'experiment/sandium-global-firefox-ua-dec27'
+FIREFOX_UA_PARENT = '7943603a535319caadd06788a7e7a0f5a0a6355f'
+FIREFOX_UA_PARENT_TREE = 'b32efd2f3ae24adf6317256038264f8a40f3c843'
+FIREFOX_UA_PARENT_BUILD = '5c54227bb874f0aa7844d364cd2200b909e4ceb6'
+FIREFOX_UA_CANDIDATE_CONFIG = '475d0260412326a17d9187d4641c9b1e74aa82a2'
+FIREFOX_UA_STAGE = 'stage_global_firefox_ua_r1.py'
+FIREFOX_UA_STAGE_SHA = '42a79b41585788a8f68a0b88e854334b37cce35457bae54213faad41746862b8'
+FIREFOX_UA_PRE = {'components/embedder_support/user_agent_utils.h': '8ca0d6ed4f9af92817e63b1861688125c30ee6f6054715c5193c97d10adb99cb', 'components/embedder_support/user_agent_utils.cc': 'b3eb390912deec66b1f56117e3164f25365938fc8b8748972b73403ecd5b1365', 'chrome/browser/android/content/content_utils.cc': '8e5b978b1498058147989cc61f2bc46f2d2b081d5fbddccf7fb453996d6a0e7a', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': 'dc511ecdad56778133003291e3500ac626f81e66ffa8eb9be06a49f86ea9b641'}
+FIREFOX_UA_POST = {'components/embedder_support/user_agent_utils.h': 'b57997e917b6d8289b5ccd281ae131e9088fd02b792f78cd7ae35a0edceb3ba0', 'components/embedder_support/user_agent_utils.cc': '0f24d58ceafa2e06b981643a838390f6a248c938df8ada25f948f5ab6627037f', 'chrome/browser/android/content/content_utils.cc': '5baf1c70343b912f7aacff7f6e7106540d9ffd2e3b62a45fc28486484cbe01be', 'content/browser/client_hints/client_hints.cc': 'ee37a7db865da977d4772eca4e1b57b1b0182fda33cc264c1fe6ea124abdef39', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': '44f156097cf79e10596e20c35ee13659cffcf26624c3ba6e5babb54adf39ab85'}
+FIREFOX_UA_OWNERS = {'obj/components/embedder_support/user_agent/user_agent_utils.o': 'components/embedder_support/user_agent_utils.cc', 'obj/chrome/browser/android/android/content_utils.o': 'chrome/browser/android/content/content_utils.cc', 'obj/content/browser/browser/client_hints.o': 'content/browser/client_hints/client_hints.cc', 'obj/third_party/blink/renderer/core/core/local_frame_client_impl.o': 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc'}
+FIREFOX_UA_OWNER_SOURCE_PINS = {}
+FIREFOX_UA_MARKERS = ('Mozilla/5.0 (Android 10; Mobile; rv:164.0) Gecko/164.0 Firefox/164.0',)
+FIREFOX_UA_SCOPE = 'global_android_mobile_firefox_164_diagnostic_only_preserve_explicit_desktop_ua'
+FIREFOX_UA_EXPERIMENTAL_GLOBAL = True
+FIREFOX_UA_INVERSE_MODE = 'path_raw'
 MASTHEAD_DAILY_BASE = 'ad415230b79555980ddc96f7dfff8a9fe7a013f3'
 MASTHEAD_FAILED_COMPILE_PARENT = 'fd4a2c3c4e1c2798b0a82bf72a47e7bb4941aed7'
 MASTHEAD_FAILED_COMPILE_TREE = 'bbf4c5dcaaf51e27f301abe2c6239089494c7b25'
@@ -714,14 +728,28 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_PARENT]
+            or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+'^{tree}') != FIREFOX_UA_PARENT_TREE
+            or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_PARENT_BUILD
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,actual_head).splitlines()) != {
+                'M\t.circleci/config.yml',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}
+            or (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/FIREFOX_UA_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/FIREFOX_UA_STAGE) != FIREFOX_UA_STAGE_SHA):
+        raise ValueError('Exact separately reviewed Firefox UA candidate child mismatch')
+    numbered_head = FIREFOX_UA_PARENT
     # Independently pin both the config-only numbering commit and this
     # additive native leaf. Re-run the full historical C81 gate below on
     # its exact signed reference; do not relax any older source pin.
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,MASTHEAD_SIGNED_LOGO_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',numbered_head).split() != [numbered_head,MASTHEAD_SIGNED_LOGO_PARENT]
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_SIGNED_LOGO_PARENT).split() != [MASTHEAD_SIGNED_LOGO_PARENT,MASTHEAD_FAILED_LINK_PARENT]
             or git(ROOT,'rev-parse',MASTHEAD_SIGNED_LOGO_PARENT+'^{tree}') != MASTHEAD_SIGNED_LOGO_TREE
-            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_SIGNED_LOGO_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_SIGNED_LOGO_PARENT,numbered_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',MASTHEAD_FAILED_LINK_PARENT).split() != [MASTHEAD_FAILED_LINK_PARENT,MASTHEAD_FAILED_COMPILE_PARENT]
@@ -741,7 +769,7 @@ def gate():
             or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':ci/experiments/raws-1538-ubo-apk/build.py') != MASTHEAD_DAILY_BUILD
             or git(ROOT,'rev-parse',MASTHEAD_NUMBERED_BASE+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
             or git(ROOT,'rev-parse',MASTHEAD_SIGNED_LOGO_PARENT+':.circleci/config.yml') != MASTHEAD_NUMBERED_CONFIG
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != MASTHEAD_NUMBERED_PHYSICAL_CONFIG
+            or git(ROOT,'rev-parse',numbered_head+':.circleci/config.yml') != MASTHEAD_NUMBERED_PHYSICAL_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_DAILY_BASE,MASTHEAD_NUMBERED_BASE).splitlines()) != {'M\t.circleci/config.yml'}
             or set(git(ROOT,'diff','--no-renames','--name-status',MASTHEAD_NUMBERED_BASE,MASTHEAD_SIGNED_LOGO_PARENT).splitlines()) != {
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+MASTHEAD_STAGE,
@@ -1205,9 +1233,110 @@ def c81_badge_native_source_hash(src,name,facet_applied):
     return hashlib.sha256(raw).hexdigest()
 
 
-def c81_no_diagnostics_source(src):
+def firefox_ua_stage_path():
+    stage=KIT/'next_no_pause'/FIREFOX_UA_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=FIREFOX_UA_STAGE_SHA:
+        raise ValueError('Exact Firefox UA stage input drift')
+    return stage
+
+
+def firefox_ua_hashes(src,pins):
+    result={}
+    for name,digest in pins.items():
+        path=safe_path(src,name)
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError('Unexpected Firefox UA source kind: '+name)
+        actual=file_sha(path) if path.is_file() else None
+        if actual!=digest:
+            raise ValueError('Exact Firefox UA source drift: '+name+' '+str(actual)+' expected '+str(digest))
+        result[name]=actual
+    return result
+
+
+def firefox_ua_apply(src):
+    stage=firefox_ua_stage_path()
+    firefox_ua_hashes(src,FIREFOX_UA_PRE)
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--check'],check=True)
+    firefox_ua_hashes(src,FIREFOX_UA_PRE)
+    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True)
+    firefox_ua_hashes(src,FIREFOX_UA_POST)
+    print('SANDIUM_FIREFOX_UA_REVIEWED_SOURCE_STAGED='+FIREFOX_UA_SCOPE,flush=True)
+
+
+def firefox_ua_prior_hash(src,name,expected):
+    # This exact inverse is used ONLY after the new source is staged. Preserve
+    # the historic C81 source pin rather than relaxing it for our new candidate.
+    target=safe_path(src,name)
+    if name not in FIREFOX_UA_POST:
+        return file_sha(target)
+    if FIREFOX_UA_PRE.get(name)!=expected or file_sha(target)!=FIREFOX_UA_POST[name]:
+        raise ValueError('Firefox UA cannot reconstruct historic preimage '+name)
+    import runpy
+    m=runpy.run_path(str(firefox_ua_stage_path()))
+    raw=target.read_bytes()
+    if FIREFOX_UA_INVERSE_MODE=='path_raw':
+        prior=m['undo'](name,raw); again=m['rewrite'](name,prior)
+    elif FIREFOX_UA_INVERSE_MODE=='raw':
+        prior=m['undo'](raw); again=m['rewrite'](prior)
+    else:
+        raise ValueError('Unreviewed source inverse API')
+    if hashlib.sha256(prior).hexdigest()!=expected or again!=raw:
+        raise ValueError('Firefox UA exact inverse/reapply failed: '+name)
+    return expected
+
+
+def firefox_ua_final_proof(src,out,apk):
+    stage=firefox_ua_stage_path()
+    firefox_ua_hashes(src,FIREFOX_UA_POST)
+    subprocess.run([sys.executable,'-B',str(stage),str(src),'--verify'],check=True)
+    firefox_ua_hashes(src,FIREFOX_UA_POST)
+    firefox_ua_hashes(src,FIREFOX_UA_OWNER_SOURCE_PINS)
+    sh=lambda data:hashlib.sha256(data).hexdigest()
+    records={}
+    for target,name in FIREFOX_UA_OWNERS.items():
+        obj=safe_path(out,target)
+        data=obj.read_bytes()
+        if len(data)<16 or not data.startswith((b'\x7fELF',b'BC\xc0\xde',b'\xde\xc0\x17\x0b')):
+            raise ValueError('Firefox UA production object format absent: '+target)
+        # Objects may be placed in a subdirectory of the owning Ninja file.
+        # Search object parent and ancestor graph files only; verify exact edge.
+        graph_dirs=[]
+        p=obj.parent
+        while p!=out and p.resolve().is_relative_to(out.resolve()):
+            graph_dirs.append(p)
+            if p==out/'obj': break
+            p=p.parent
+        hits=[]
+        expected=safe_path(src,name).resolve()
+        for gd in graph_dirs:
+            for graph in sorted(gd.glob('*.ninja')):
+                if graph.is_symlink() or graph.stat().st_size>32*1024*1024:
+                    raise ValueError('Unexpected Firefox UA Ninja graph')
+                raw=graph.read_bytes()
+                for line in re.sub(rb'\$\r?\n[ \t]*',b'',raw).splitlines():
+                    if not line.startswith(b'build '+target.encode('ascii')+b':'): continue
+                    parts=line.split()
+                    if len(parts)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',parts[2]) or (out/parts[3].decode('utf-8')).resolve()!=expected:
+                        raise ValueError('Wrong Firefox UA source/native edge: '+target)
+                    hits.append((graph,sh(raw),sh(line)))
+        if len(hits)!=1: raise ValueError('Firefox UA exact compile edge not unique: '+target)
+        graph,graph_sha,edge_sha=hits[0]
+        records[target]={'source':name,'source_sha256':file_sha(expected),'object_sha256':sh(data),'object_bytes':len(data),'ninja_graph':graph.relative_to(out).as_posix(),'ninja_graph_sha256':graph_sha,'ninja_edge_sha256':edge_sha}
+    import zipfile
+    markers={s.encode('ascii') for s in FIREFOX_UA_MARKERS}
+    if not markers: raise ValueError('Missing reviewed UA marker list')
+    overlap=max(map(len,markers))-1;tail=b'';missing=set(markers)
+    with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
+        while chunk:=stream.read(1024*1024):
+            buf=tail+chunk;missing={x for x in missing if x not in buf};tail=buf[-overlap:] if overlap else b''
+    if missing: raise ValueError('Firefox UA exact linked markers absent: '+repr(sorted(missing)))
+    print('SANDIUM_FIREFOX_UA_PRODUCTION_NATIVE_PROOF='+FIREFOX_UA_SCOPE,flush=True)
+    return {'stage_sha256':FIREFOX_UA_STAGE_SHA,'scope':FIREFOX_UA_SCOPE,'global_experimental':FIREFOX_UA_EXPERIMENTAL_GLOBAL,'pre_sha256':FIREFOX_UA_PRE,'post_sha256':FIREFOX_UA_POST,'native_owners':records,'linked_markers':list(FIREFOX_UA_MARKERS),'production_compile_verified':True,'runtime_verified':False}
+
+
+def c81_no_diagnostics_source(src,firefox_applied=False):
     pins={**OWNED_DNS_QA_PRE, 'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
-    if any(file_sha(safe_path(src,name))!=digest for name,digest in pins.items()):
+    if any((firefox_ua_prior_hash(src,name,digest) if firefox_applied else file_sha(safe_path(src,name)))!=digest for name,digest in pins.items()):
         raise ValueError('Stable original C79/C80 pre-diagnostic transport/navigation source pin mismatch')
     header=src/'net/http/sandium_owned_connection_qa.h'
     if header.is_symlink() or header.exists():
@@ -2672,6 +2801,7 @@ def compile_apk():
     c81_stable_source=c81_no_diagnostics_source(src)
     c81_apply_facet(src)
     deamp_apply_partial_selfclose(src)
+    firefox_ua_apply(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -2986,7 +3116,8 @@ def compile_apk():
     if not valid_deamp_badge_proof(badge_final_proof,native=True):
         raise ValueError('Final exact De-AMP badge native source/object/linked proof invalid')
     print('SANDIUM_DEAMP_GOOGLE_BADGE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
-    if c81_no_diagnostics_source(src) != c81_stable_source:
+    firefox_ua_proof=firefox_ua_final_proof(src,out,apk)
+    if c81_no_diagnostics_source(src,firefox_applied=True) != c81_stable_source:
         raise ValueError('Stable original transport/navigation source drift')
     c81_facet_final=c81_facet_native_proof(src,out,apk)
     deamp_partial_final=deamp_partial_selfclose_final_proof(src,c81_facet_final)
@@ -3043,6 +3174,7 @@ def compile_apk():
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
         'sandium_about_pipeline_number':int(pipeline_number),
+        'sandium_firefox_ua_candidate_source_native_proof':firefox_ua_proof,
         'sandium_additive_masthead_stage_sha256':MASTHEAD_STAGE_SHA,
         'sandium_additive_masthead_source_post_sha256':MASTHEAD_POST,
         'sandium_additive_masthead_production_compile_verified':True,
