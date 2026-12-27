@@ -11,7 +11,7 @@ PRE = {
     FILTER: "901035b5f7328930790ca8783cf9724636814f62505ef5480c6e6e6388de8e5e",
     ROOT: "a6a83dd84e58ebfaa2ce29d4431e6ce4d07d227eef4ae95b36bbe23f5445fb5a",
 }
-POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': 'd1b554e9f079071ff547d2110b18341142c843940cbc44441d1726a977749639', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
+POST = {'third_party/blink/renderer/core/paint/sandium_brand_contrast.h': '76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79', 'cc/paint/color_filter.cc': 'c2536db748e3f3bbadc76a4f1ecb7baa7ae0c70fbda4acf78b5778d52f3b8e99', 'third_party/blink/renderer/core/paint/svg_root_painter.cc': 'a0be44f2be87646958aaa681209151815601b13373f6a5c4a18092e1a4b0c5e9'}
 
 def once(s, old, new):
     if s.count(old) != 1:
@@ -83,6 +83,7 @@ inline bool SandiumInlineNavMasthead(const Element& svg) {
 def header(s):
     s=once(s, '#include "third_party/blink/renderer/core/html_names.h"\n',
               '#include "third_party/blink/renderer/core/html_names.h"\n'
+              '#include "third_party/blink/renderer/core/svg/svg_element.h"\n'
               '#include "third_party/blink/renderer/core/svg_names.h"\n')
     # The existing backdrop decides the image is on known dark paper.
     # Do not relax masks, filters, manual overrides, animated opacity or
