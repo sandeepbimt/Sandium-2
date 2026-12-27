@@ -88,7 +88,19 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/sandium-google-deamp-ua-dec27'
+BRANCH = 'experiment/sandium-crx-picker-dec27'
+CRX_PICKER_PARENT = 'ad1ec80b5c414ddbc45e746e85eb8955cd3efd88'
+CRX_PICKER_PARENT_TREE = '809d6ca3cd46a3133b11904e288bc86392eecd1b'
+CRX_PICKER_PARENT_BUILD = 'd62f61706fae91054afa06c2b055629c2d7b6c1d'
+CRX_PICKER_CONFIG = '14bda6b14e01d9be02d34b51c37add7ff088403a'
+CRX_PICKER_STAGE = 'stage_crx_picker_handoff_feedback_r1.py'
+CRX_PICKER_STAGE_SHA = '82bd22f1615a442733736de6a0583eb4bf6842155d61919f4b7a6222a61d7865'
+CRX_PICKER_PRE = {'chrome/browser/extensions/api/developer_private/developer_private_functions.cc': 'bf2cf9b42cecc4ad6f344b1ef0f8e947fb4d839dde618bdf3066078b7a1c70bb', 'chrome/browser/extensions/api/developer_private/developer_private_functions.h': 'fca37ad8b22f5e9dfd9192646c44fdfa29d9fe23d755f11f04a9f00c59324db5', 'chrome/browser/resources/extensions/toolbar.html.ts': '8bc2dcbdd1fdf05f942b4a2030a6031ea01e52d94c2a4bf6083214fda673bb6c', 'chrome/browser/resources/extensions/toolbar.ts': 'ea369b3c5aff6b9cfec4a36aac7d60df3f6ef3371b35e0107de5f996f9d61c4f'}
+CRX_PICKER_POST = {'chrome/browser/extensions/api/developer_private/developer_private_functions.cc': '18166d09b7bc274f726976b8fb017b7411ffb83dc6771508b4408d3f987cfef6', 'chrome/browser/extensions/api/developer_private/developer_private_functions.h': '2460a2b4279bac8b0ff89fac50aca65a63c5d352f14693993ef5b22380f378b1', 'chrome/browser/resources/extensions/toolbar.html.ts': 'a2048198d37fc9961da739edba75f8d89ba1b505aa4bdcc8cc481c6db47d16d6', 'chrome/browser/resources/extensions/toolbar.ts': 'a4cc2ec803b5130ef3977a1b5ab3c16a46ded4b0b60b7e5d3da91738d9b9b9d8'}
+CRX_PICKER_NATIVE_SOURCE = 'chrome/browser/extensions/api/developer_private/developer_private_functions.cc'
+CRX_PICKER_NATIVE_OBJECT = 'obj/chrome/browser/extensions/extensions/developer_private_functions.o'
+CRX_PICKER_NATIVE_MARKERS = ('Select exactly one signed CRX file.', 'Extension installed successfully.', 'This uBlock Origin package is protected by Sandium.')
+CRX_PICKER_WEBUI_MARKERS = ('crxInstallStatus', 'Select one signed CRX file to install.')
 FIREFOX_UA_PARENT = '7943603a535319caadd06788a7e7a0f5a0a6355f'
 FIREFOX_UA_PARENT_TREE = 'b32efd2f3ae24adf6317256038264f8a40f3c843'
 FIREFOX_UA_PARENT_BUILD = '5c54227bb874f0aa7844d364cd2200b909e4ceb6'
@@ -740,14 +752,29 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
+    reviewed_2004 = CRX_PICKER_PARENT
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_CAPABILITY_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,reviewed_2004]
+            or git(ROOT,'rev-parse',reviewed_2004+'^{tree}') != CRX_PICKER_PARENT_TREE
+            or git(ROOT,'rev-parse',reviewed_2004+':ci/experiments/raws-1538-ubo-apk/build.py') != CRX_PICKER_PARENT_BUILD
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != CRX_PICKER_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',reviewed_2004,actual_head).splitlines()) != {
+                'M\t.circleci/config.yml',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+CRX_PICKER_STAGE}
+            or (KIT/'next_no_pause'/CRX_PICKER_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/CRX_PICKER_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/CRX_PICKER_STAGE) != CRX_PICKER_STAGE_SHA):
+        raise ValueError('Exact CRX picker handoff child mismatch')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',reviewed_2004).split() != [reviewed_2004,FIREFOX_UA_CAPABILITY_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+'^{tree}') != FIREFOX_UA_CAPABILITY_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_CAPABILITY_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_CAPABILITY_PARENT_STAGE_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_CAPABILITY_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_CAPABILITY_PARENT,reviewed_2004).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
         raise ValueError('Exact #2003 Android17 truthful-capability child mismatch')
@@ -756,7 +783,7 @@ def gate():
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+'^{tree}') != FIREFOX_UA_FAILED_STYLE_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_FAILED_STYLE_STAGE_BLOB
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_FAILED_STYLE_BUILD_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_STYLE_PARENT,FIREFOX_UA_CAPABILITY_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
@@ -765,7 +792,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',FIREFOX_UA_FAILED_STYLE_PARENT).split() != [FIREFOX_UA_FAILED_STYLE_PARENT,FIREFOX_UA_FAILED_SOURCE_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+'^{tree}') != FIREFOX_UA_FAILED_SOURCE_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_FAILED_SOURCE_STAGE_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_SOURCE_PARENT,FIREFOX_UA_FAILED_STYLE_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
@@ -775,7 +802,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',candidate_head).split() != [candidate_head,FIREFOX_UA_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+'^{tree}') != FIREFOX_UA_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_PARENT_BUILD
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,candidate_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
@@ -1396,6 +1423,85 @@ def firefox_ua_final_proof(src,out,apk):
     return {'stage_sha256':FIREFOX_UA_STAGE_SHA,'scope':FIREFOX_UA_SCOPE,'global_experimental':FIREFOX_UA_EXPERIMENTAL_GLOBAL,'pre_sha256':FIREFOX_UA_PRE,'post_sha256':FIREFOX_UA_POST,'native_owners':records,'linked_markers':list(FIREFOX_UA_MARKERS),'production_compile_verified':True,'runtime_verified':False}
 
 
+def crx_picker_stage_path():
+    stage=KIT/'next_no_pause'/CRX_PICKER_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=CRX_PICKER_STAGE_SHA:
+        raise ValueError('Exact CRX picker input drift')
+    return stage
+
+
+def crx_picker_apply(src):
+    stage=crx_picker_stage_path()
+    expected={k:{'pre_sha256':CRX_PICKER_PRE[k],'post_sha256':CRX_PICKER_POST[k]} for k in CRX_PICKER_PRE}
+    checked=json.loads(subprocess.check_output([sys.executable,'-B',str(stage),str(src),'--check'],text=True))
+    if checked!=expected:
+        raise ValueError('CRX picker source preflight mismatch')
+    subprocess.run([sys.executable,'-B',str(stage),str(src)],check=True)
+    verified=json.loads(subprocess.check_output([sys.executable,'-B',str(stage),str(src),'--verify'],text=True))
+    if verified!=expected:
+        raise ValueError('CRX picker source apply mismatch')
+    print('SANDIUM_CRX_PICKER_REVIEWED_SOURCE_STAGED',flush=True)
+
+
+def crx_picker_final_proof(src,out,apk):
+    stage=crx_picker_stage_path()
+    expected={k:{'pre_sha256':CRX_PICKER_PRE[k],'post_sha256':CRX_PICKER_POST[k]} for k in CRX_PICKER_PRE}
+    verified=json.loads(subprocess.check_output([sys.executable,'-B',str(stage),str(src),'--verify'],text=True))
+    if verified!=expected:
+        raise ValueError('Final exact CRX picker source mismatch')
+    target=CRX_PICKER_NATIVE_OBJECT
+    obj=safe_path(out,target)
+    data=obj.read_bytes()
+    if len(data)<16 or not data.startswith((b'\x7fELF',b'BC\xc0\xde',b'\xde\xc0\x17\x0b')):
+        raise ValueError('CRX picker native object format absent')
+    hits=[]
+    source=safe_path(src,CRX_PICKER_NATIVE_SOURCE).resolve()
+    for graphdir in (obj.parent,obj.parent.parent):
+        for graph in sorted(graphdir.glob('*.ninja')):
+            if graph.is_symlink() or graph.stat().st_size>32*1024*1024:
+                raise ValueError('Unexpected CRX picker Ninja graph')
+            raw=graph.read_bytes()
+            for line in re.sub(rb'\$\r?\n[ \t]*',b'',raw).splitlines():
+                if not line.startswith(b'build '+target.encode('ascii')+b':'): continue
+                parts=line.split()
+                if len(parts)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',parts[2]) or (out/parts[3].decode('utf-8')).resolve()!=source:
+                    raise ValueError('Wrong CRX picker source/native edge')
+                hits.append((graph,hashlib.sha256(raw).hexdigest(),hashlib.sha256(line).hexdigest()))
+    if len(hits)!=1:
+        raise ValueError('CRX picker exact compile edge not unique')
+    graph,graph_sha,edge_sha=hits[0]
+    import zipfile
+    markers={x.encode('ascii') for x in CRX_PICKER_NATIVE_MARKERS}
+    missing=set(markers);overlap=max(map(len,markers))-1;tail=b''
+    with zipfile.ZipFile(apk) as z,z.open('lib/arm64-v8a/libchrome.so') as stream:
+        while chunk:=stream.read(1024*1024):
+            buf=tail+chunk;missing={x for x in missing if x not in buf};tail=buf[-overlap:]
+    if missing:raise ValueError('CRX picker native markers absent: '+repr(sorted(missing)))
+    # The exact generated WebUI resources must contain both user-visible
+    # status markers. They may be in separate compiled modules or one bundle.
+    webui_root=safe_path(out,'gen/chrome/browser/resources/extensions')
+    webui_markers={x.encode('ascii') for x in CRX_PICKER_WEBUI_MARKERS}
+    webui_seen=set();webui_records={}
+    if webui_root.is_dir():
+        for path in sorted(webui_root.rglob('*.js')):
+            if path.is_symlink() or path.stat().st_size>32*1024*1024:
+                continue
+            raw=path.read_bytes()
+            found={marker for marker in webui_markers if marker in raw}
+            if found:
+                webui_seen.update(found)
+                webui_records[path.relative_to(out).as_posix()]=hashlib.sha256(raw).hexdigest()
+    if webui_seen!=webui_markers:
+        raise ValueError('CRX picker generated WebUI markers absent: '+repr(sorted(webui_markers-webui_seen)))
+    print('SANDIUM_CRX_PICKER_SOURCE_NATIVE_WEBUI_PRODUCTION_COMPILE_VERIFIED',flush=True)
+    return {'stage_sha256':CRX_PICKER_STAGE_SHA,'pre_sha256':CRX_PICKER_PRE,'post_sha256':CRX_PICKER_POST,
+        'native_source':CRX_PICKER_NATIVE_SOURCE,'native_object':target,'object_sha256':hashlib.sha256(data).hexdigest(),
+        'object_bytes':len(data),'ninja_graph':graph.relative_to(out).as_posix(),'ninja_graph_sha256':graph_sha,
+        'ninja_edge_sha256':edge_sha,'linked_native_markers':list(CRX_PICKER_NATIVE_MARKERS),
+        'generated_webui_markers':list(CRX_PICKER_WEBUI_MARKERS),'generated_webui_sha256':webui_records,
+        'production_compile_verified':True,'runtime_verified':False}
+
+
 def c81_no_diagnostics_source(src,firefox_applied=False):
     pins={**OWNED_DNS_QA_PRE, 'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
     if any((firefox_ua_prior_hash(src,name,digest) if firefox_applied else file_sha(safe_path(src,name)))!=digest for name,digest in pins.items()):
@@ -1695,6 +1801,14 @@ def save_completed():
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
+    crx_picker_receipt=receipt.get('sandium_crx_picker_source_native_webui_proof')
+    if (not isinstance(crx_picker_receipt,dict)
+            or crx_picker_receipt.get('stage_sha256')!=CRX_PICKER_STAGE_SHA
+            or crx_picker_receipt.get('pre_sha256')!=CRX_PICKER_PRE
+            or crx_picker_receipt.get('post_sha256')!=CRX_PICKER_POST
+            or crx_picker_receipt.get('production_compile_verified') is not True
+            or crx_picker_receipt.get('runtime_verified') is not False):
+        raise ValueError('Missing exact CRX picker production receipt')
     validate_public_orderfile_inputs(receipt.get('public_arm64_orderfile_inputs'))
     art_report = validate_derived_art_report(receipt.get('native_art_profile_verification'),receipt.get('apk_sha256'))
     if (art_report.get('profile_origin') != DERIVED_ART_ORIGIN
@@ -2865,6 +2979,7 @@ def compile_apk():
     c81_apply_facet(src)
     deamp_apply_partial_selfclose(src)
     firefox_ua_apply(src)
+    crx_picker_apply(src)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -3181,6 +3296,7 @@ def compile_apk():
         raise ValueError('Final exact De-AMP badge native source/object/linked proof invalid')
     print('SANDIUM_DEAMP_GOOGLE_BADGE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     firefox_ua_proof=firefox_ua_final_proof(src,out,apk)
+    crx_picker_proof=crx_picker_final_proof(src,out,apk)
     if c81_no_diagnostics_source(src,firefox_applied=True) != c81_stable_source:
         raise ValueError('Stable original transport/navigation source drift')
     c81_facet_final=c81_facet_native_proof(src,out,apk)
@@ -3239,6 +3355,7 @@ def compile_apk():
         **LOW_REVEAL_RECEIPT,
         'sandium_about_pipeline_number':int(pipeline_number),
         'sandium_firefox_ua_candidate_source_native_proof':firefox_ua_proof,
+        'sandium_crx_picker_source_native_webui_proof':crx_picker_proof,
         'sandium_additive_masthead_stage_sha256':MASTHEAD_STAGE_SHA,
         'sandium_additive_masthead_source_post_sha256':MASTHEAD_POST,
         'sandium_additive_masthead_production_compile_verified':True,
