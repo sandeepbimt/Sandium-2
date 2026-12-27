@@ -28,7 +28,7 @@ jobs:
           name: Verify experiment context and install archive tools
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/raws-orderfile-art-dec23-r1"
+            test "$CIRCLE_BRANCH" = "experiment/sandium-numbered-apk-dec27"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
@@ -80,6 +80,10 @@ jobs:
           name: Apply corrected #1538 and build isolated ARM64 APK
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
           no_output_timeout: 45m
+      # Publish the human-readable pipeline number without changing the signed APK.
+      - store_artifacts:
+          path: .ubo-apk/RawS-Extensions-MV2-test.apk
+          destination: raws-1538-ubo-experiment/Sandium-<< pipeline.number >>.apk
       - store_artifacts:
           path: .ubo-apk/RawS-Extensions-MV2-test.apk
           destination: raws-1538-ubo-experiment/RawS-Extensions-MV2-test.apk
@@ -161,4 +165,4 @@ workflows:
           slice: 1
           filters:
             branches:
-              only: experiment/raws-orderfile-art-dec23-r1
+              only: experiment/sandium-numbered-apk-dec27
