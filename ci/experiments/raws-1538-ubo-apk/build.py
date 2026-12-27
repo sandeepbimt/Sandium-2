@@ -88,7 +88,18 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/sandium-google-deamp-ua-dec27'
+BRANCH = 'experiment/sandium-metrics-cookie-native-publish-dec27'
+UPSTREAM_CANDIDATE_PARENT = 'ad1ec80b5c414ddbc45e746e85eb8955cd3efd88'
+UPSTREAM_CANDIDATE_PARENT_TREE = '809d6ca3cd46a3133b11904e288bc86392eecd1b'
+UPSTREAM_CANDIDATE_PARENT_BUILD = 'd62f61706fae91054afa06c2b055629c2d7b6c1d'
+UPSTREAM_CANDIDATE_CONFIG = 'f9026f815a18484bdc8d1a5fff11b73da6805c4f'
+UPSTREAM_CANDIDATE_STAGE = 'stage_metrics_only_cookie_cache_r1.py'
+UPSTREAM_CANDIDATE_STAGE_SHA = 'acdbf434f094b2a197ba9c8f4433bfc891a1c899c0c14d460b1ac3d33faa5b96'
+UPSTREAM_CANDIDATE_PRE = {'components/signin/core/browser/account_investigator.cc': 'cb5ee1cbca8c8d99330125db8c41b12146f43e8195bbd65248edfd72bc622dca', 'components/sync/service/sync_session_durations_metrics_recorder.cc': '4a5d001a3c5106bcc0bbc940dad0f89c6d5044afd20dc60fcdd72e96776cc6a6'}
+UPSTREAM_CANDIDATE_POST = {'components/signin/core/browser/account_investigator.cc': '93cd5d84a36ecf4baf07370bdbdccd0c93ccc695e9bf138c3738eb2504c93907', 'components/sync/service/sync_session_durations_metrics_recorder.cc': '469fc6ad204ff62fe64b2ae86a3531f2feed3e3896f66b4de0d31a5357607b16'}
+UPSTREAM_CANDIDATE_CRX_REQUIRED = False
+METRICS_NATIVE_VERIFIER = 'verify_metrics_native_calls_r2.py'
+METRICS_NATIVE_VERIFIER_SHA = '25583461f380bf7a8115574c64746767ca0fe0d5447d8d68c9673d7996909916'
 FIREFOX_UA_PARENT = '7943603a535319caadd06788a7e7a0f5a0a6355f'
 FIREFOX_UA_PARENT_TREE = 'b32efd2f3ae24adf6317256038264f8a40f3c843'
 FIREFOX_UA_PARENT_BUILD = '5c54227bb874f0aa7844d364cd2200b909e4ceb6'
@@ -740,14 +751,33 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
+    reviewed_2004 = UPSTREAM_CANDIDATE_PARENT
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_CAPABILITY_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,reviewed_2004]
+            or git(ROOT,'rev-parse',reviewed_2004+'^{tree}') != UPSTREAM_CANDIDATE_PARENT_TREE
+            or git(ROOT,'rev-parse',reviewed_2004+':ci/experiments/raws-1538-ubo-apk/build.py') != UPSTREAM_CANDIDATE_PARENT_BUILD
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != UPSTREAM_CANDIDATE_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',reviewed_2004,actual_head).splitlines()) != {
+                'M\t.circleci/config.yml',
+                'M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+UPSTREAM_CANDIDATE_STAGE,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+METRICS_NATIVE_VERIFIER}
+            or (KIT/'next_no_pause'/UPSTREAM_CANDIDATE_STAGE).is_symlink()
+            or not (KIT/'next_no_pause'/UPSTREAM_CANDIDATE_STAGE).is_file()
+            or file_sha(KIT/'next_no_pause'/UPSTREAM_CANDIDATE_STAGE) != UPSTREAM_CANDIDATE_STAGE_SHA
+            or (KIT/'next_no_pause'/METRICS_NATIVE_VERIFIER).is_symlink()
+            or not (KIT/'next_no_pause'/METRICS_NATIVE_VERIFIER).is_file()
+            or file_sha(KIT/'next_no_pause'/METRICS_NATIVE_VERIFIER) != METRICS_NATIVE_VERIFIER_SHA):
+        raise ValueError('Exact reviewed #2004 upstream candidate child mismatch')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',reviewed_2004).split() != [reviewed_2004,FIREFOX_UA_CAPABILITY_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+'^{tree}') != FIREFOX_UA_CAPABILITY_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_CAPABILITY_PARENT_BUILD_BLOB
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_CAPABILITY_PARENT_STAGE_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or git(ROOT,'rev-parse',FIREFOX_UA_CAPABILITY_PARENT+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_CAPABILITY_PARENT,actual_head).splitlines()) != {
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_CAPABILITY_PARENT,reviewed_2004).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
         raise ValueError('Exact #2003 Android17 truthful-capability child mismatch')
@@ -756,7 +786,7 @@ def gate():
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+'^{tree}') != FIREFOX_UA_FAILED_STYLE_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_FAILED_STYLE_STAGE_BLOB
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_STYLE_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_FAILED_STYLE_BUILD_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_STYLE_PARENT,FIREFOX_UA_CAPABILITY_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
@@ -765,7 +795,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',FIREFOX_UA_FAILED_STYLE_PARENT).split() != [FIREFOX_UA_FAILED_STYLE_PARENT,FIREFOX_UA_FAILED_SOURCE_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+'^{tree}') != FIREFOX_UA_FAILED_SOURCE_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_SOURCE_PARENT+':ci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE) != FIREFOX_UA_FAILED_SOURCE_STAGE_BLOB
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_SOURCE_PARENT,FIREFOX_UA_FAILED_STYLE_PARENT).splitlines()) != {
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'M\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}):
@@ -775,7 +805,7 @@ def gate():
             or git(ROOT,'rev-list','--parents','-n','1',candidate_head).split() != [candidate_head,FIREFOX_UA_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+'^{tree}') != FIREFOX_UA_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_PARENT_BUILD
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or git(ROOT,'rev-parse',reviewed_2004+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
             or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,candidate_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
@@ -1396,6 +1426,75 @@ def firefox_ua_final_proof(src,out,apk):
     return {'stage_sha256':FIREFOX_UA_STAGE_SHA,'scope':FIREFOX_UA_SCOPE,'global_experimental':FIREFOX_UA_EXPERIMENTAL_GLOBAL,'pre_sha256':FIREFOX_UA_PRE,'post_sha256':FIREFOX_UA_POST,'native_owners':records,'linked_markers':list(FIREFOX_UA_MARKERS),'production_compile_verified':True,'runtime_verified':False}
 
 
+def upstream_candidate_stage(src,crx,mode):
+    stage=KIT/'next_no_pause'/UPSTREAM_CANDIDATE_STAGE
+    if stage.is_symlink() or not stage.is_file() or file_sha(stage)!=UPSTREAM_CANDIDATE_STAGE_SHA:
+        raise ValueError('Exact upstream candidate stager drift')
+    args=[sys.executable,'-B',str(stage),str(src)]
+    if UPSTREAM_CANDIDATE_CRX_REQUIRED:
+        args+=['--crx',str(crx)]
+    if mode not in ('apply','--check','--verify'):
+        raise ValueError('Unknown candidate stage mode')
+    if mode!='apply':
+        args.append(mode)
+    subprocess.run(args,check=True)
+
+
+def upstream_candidate_apply(src,crx):
+    for name,digest in UPSTREAM_CANDIDATE_PRE.items():
+        if file_sha(safe_path(src,name))!=digest:
+            raise ValueError('Exact candidate source preimage drift: '+name)
+    upstream_candidate_stage(src,crx,'--check')
+    for name,digest in UPSTREAM_CANDIDATE_PRE.items():
+        if file_sha(safe_path(src,name))!=digest:
+            raise ValueError('Read-only candidate check wrote source: '+name)
+    upstream_candidate_stage(src,crx,'apply')
+    upstream_candidate_stage(src,crx,'--verify')
+    for name,digest in UPSTREAM_CANDIDATE_POST.items():
+        if file_sha(safe_path(src,name))!=digest:
+            raise ValueError('Exact candidate source postimage drift: '+name)
+
+
+def upstream_candidate_prior_hash(src,crx,name,expected):
+    actual=file_sha(safe_path(src,name))
+    if (name in UPSTREAM_CANDIDATE_PRE and expected==UPSTREAM_CANDIDATE_PRE[name]
+            and actual==UPSTREAM_CANDIDATE_POST[name]):
+        # Exact stage verifier checks a byte-for-byte inverse to the previous
+        # source pin. The historical check is not relaxed for any other bytes.
+        upstream_candidate_stage(src,crx,'--verify')
+        return expected
+    return actual
+
+
+def upstream_candidate_final_proof(src,crx,out,apk,checkout):
+    upstream_candidate_stage(src,crx,'--verify')
+    for name,digest in UPSTREAM_CANDIDATE_POST.items():
+        if file_sha(safe_path(src,name))!=digest:
+            raise ValueError('Exact final metrics candidate source drift: '+name)
+    verifier=KIT/'next_no_pause'/METRICS_NATIVE_VERIFIER
+    if verifier.is_symlink() or not verifier.is_file() or file_sha(verifier)!=METRICS_NATIVE_VERIFIER_SHA:
+        raise ValueError('Exact metrics native verifier drift')
+    # Independent object-level evidence must identify the actual compiled
+    # getter references and unchanged identity policy sources, not just
+    # inherited output strings.
+    raw=subprocess.check_output([sys.executable,'-B',str(verifier),'--src',str(src),
+        '--out',str(out),'--apk',str(apk),'--candidate-commit',checkout],timeout=180)
+    data=json.loads(raw)
+    if (data.get('schema')!='sandium-2004-metrics-native-calls-v1'
+            or data.get('base_checkout')!=UPSTREAM_CANDIDATE_PARENT
+            or data.get('candidate_checkout')!=checkout
+            or data.get('apk_sha256')!=file_sha(apk)
+            or data.get('source_post_sha256')!=UPSTREAM_CANDIDATE_POST
+            or set(data.get('owners',{}))!=set(UPSTREAM_CANDIDATE_POST)
+            or data.get('actual_native_object_call_targets_verified') is not True
+            or data.get('runtime_verified') is not False):
+        raise ValueError('Independent metrics native object proof mismatch')
+    return ({'stage_sha256':UPSTREAM_CANDIDATE_STAGE_SHA,'pre_sha256':UPSTREAM_CANDIDATE_PRE,
+             'post_sha256':UPSTREAM_CANDIDATE_POST,'compiled_with_exact_staged_source':True,
+             'snapshot_marker_verified':False,'runtime_verified':False,
+             'native_object_verifier_sha256':METRICS_NATIVE_VERIFIER_SHA,
+             'native_object_proof_sha256':hashlib.sha256(raw).hexdigest()},raw)
+
 def c81_no_diagnostics_source(src,firefox_applied=False):
     pins={**OWNED_DNS_QA_PRE, 'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
     if any((firefox_ua_prior_hash(src,name,digest) if firefox_applied else file_sha(safe_path(src,name)))!=digest for name,digest in pins.items()):
@@ -1695,6 +1794,20 @@ def save_completed():
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
+    metrics_proof=receipt.get('sandium_upstream_candidate_proof')
+    if (not isinstance(metrics_proof,dict)
+            or metrics_proof.get('stage_sha256')!=UPSTREAM_CANDIDATE_STAGE_SHA
+            or metrics_proof.get('pre_sha256')!=UPSTREAM_CANDIDATE_PRE
+            or metrics_proof.get('post_sha256')!=UPSTREAM_CANDIDATE_POST
+            or metrics_proof.get('compiled_with_exact_staged_source') is not True
+            or metrics_proof.get('snapshot_marker_verified') is not False
+            or metrics_proof.get('native_object_verifier_sha256')!=METRICS_NATIVE_VERIFIER_SHA
+            or not isinstance(metrics_proof.get('native_object_proof_sha256'),str)
+            or (APK_ART/'metrics-native-calls.json').is_symlink()
+            or not (APK_ART/'metrics-native-calls.json').is_file()
+            or file_sha(APK_ART/'metrics-native-calls.json')!=metrics_proof['native_object_proof_sha256']
+            or metrics_proof.get('runtime_verified') is not False):
+        raise ValueError('Missing exact upstream candidate source proof')
     validate_public_orderfile_inputs(receipt.get('public_arm64_orderfile_inputs'))
     art_report = validate_derived_art_report(receipt.get('native_art_profile_verification'),receipt.get('apk_sha256'))
     if (art_report.get('profile_origin') != DERIVED_ART_ORIGIN
@@ -1836,6 +1949,11 @@ def save_completed():
     built = out/'apks/ChromePublic.apk'
     if built.is_symlink() or not built.is_file() or file_sha(built) != receipt['apk_sha256']:
         raise ValueError('Compile output diverged from published APK')
+    completed_metrics,completed_metrics_raw=upstream_candidate_final_proof(
+        WORK/'src',None,out,built,os.environ['CIRCLE_SHA1'])
+    if (completed_metrics!=metrics_proof or
+            completed_metrics_raw!=(APK_ART/'metrics-native-calls.json').read_bytes()):
+        raise ValueError('Final metrics completion native call evidence mismatch')
     sat_native = receipt['sat_late_editorial_scope_source_native_proof']['native_source_object']
     sat_obj = out / SAT_LATE_SCOPE_COMPILE_TARGET
     sat_graph = out / sat_native['ninja_graph']
@@ -2865,6 +2983,7 @@ def compile_apk():
     c81_apply_facet(src)
     deamp_apply_partial_selfclose(src)
     firefox_ua_apply(src)
+    upstream_candidate_apply(src,resolved_crx)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -3181,6 +3300,7 @@ def compile_apk():
         raise ValueError('Final exact De-AMP badge native source/object/linked proof invalid')
     print('SANDIUM_DEAMP_GOOGLE_BADGE_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     firefox_ua_proof=firefox_ua_final_proof(src,out,apk)
+    upstream_candidate_proof,metrics_native_proof_raw=upstream_candidate_final_proof(src,resolved_crx,out,apk,checkout)
     if c81_no_diagnostics_source(src,firefox_applied=True) != c81_stable_source:
         raise ValueError('Stable original transport/navigation source drift')
     c81_facet_final=c81_facet_native_proof(src,out,apk)
@@ -3205,7 +3325,7 @@ def compile_apk():
         raise ValueError('Final exact Low reveal source drift')
     print('SANDIUM_LOW_FAST_READY_REVEAL_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
     for name,digest in DEFAULTS_RECEIPT['sandium_seven_defaults_source_post_sha256'].items():
-        if file_sha(safe_path(src,name))!=digest:
+        if upstream_candidate_prior_hash(src,resolved_crx,name,digest)!=digest:
             raise ValueError('Final exact default source drift: '+name)
     for name,digest in UBO_READY_NOTIFICATION_SOURCE_POST_SHA256.items():
         if file_sha(safe_path(src,name))!=digest:
@@ -3231,6 +3351,9 @@ def compile_apk():
         raise ValueError('Final critical-frontier source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
+    (APK_ART/'metrics-native-calls.json').write_bytes(metrics_native_proof_raw)
+    if file_sha(APK_ART/'metrics-native-calls.json')!=upstream_candidate_proof['native_object_proof_sha256']:
+        raise ValueError('Metrics native call proof write drift')
     shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
@@ -3239,6 +3362,7 @@ def compile_apk():
         **LOW_REVEAL_RECEIPT,
         'sandium_about_pipeline_number':int(pipeline_number),
         'sandium_firefox_ua_candidate_source_native_proof':firefox_ua_proof,
+        'sandium_upstream_candidate_proof':upstream_candidate_proof,
         'sandium_additive_masthead_stage_sha256':MASTHEAD_STAGE_SHA,
         'sandium_additive_masthead_source_post_sha256':MASTHEAD_POST,
         'sandium_additive_masthead_production_compile_verified':True,
