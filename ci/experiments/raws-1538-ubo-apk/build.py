@@ -93,6 +93,9 @@ FIREFOX_UA_PARENT = '7943603a535319caadd06788a7e7a0f5a0a6355f'
 FIREFOX_UA_PARENT_TREE = 'b32efd2f3ae24adf6317256038264f8a40f3c843'
 FIREFOX_UA_PARENT_BUILD = '5c54227bb874f0aa7844d364cd2200b909e4ceb6'
 FIREFOX_UA_CANDIDATE_CONFIG = '475d0260412326a17d9187d4641c9b1e74aa82a2'
+FIREFOX_UA_FAILED_CONFIG_PARENT = 'cc1b8138358d0e571fb86dafb5fe9d5288a20908'
+FIREFOX_UA_FAILED_CONFIG_TREE = 'a716c7439567b1db361fee9672ee94723f2777db'
+FIREFOX_UA_FIXED_CONFIG = '5988d9ba29f5d95b3ea6d526e03010721f19bb77'
 FIREFOX_UA_STAGE = 'stage_global_firefox_ua_r1.py'
 FIREFOX_UA_STAGE_SHA = '42a79b41585788a8f68a0b88e854334b37cce35457bae54213faad41746862b8'
 FIREFOX_UA_PRE = {'components/embedder_support/user_agent_utils.h': '8ca0d6ed4f9af92817e63b1861688125c30ee6f6054715c5193c97d10adb99cb', 'components/embedder_support/user_agent_utils.cc': 'b3eb390912deec66b1f56117e3164f25365938fc8b8748972b73403ecd5b1365', 'chrome/browser/android/content/content_utils.cc': '8e5b978b1498058147989cc61f2bc46f2d2b081d5fbddccf7fb453996d6a0e7a', 'content/browser/client_hints/client_hints.cc': '75cc721c03e71eae36aac609d138dcaa4444544fe1ed8929ce42e971714000cf', 'third_party/blink/renderer/core/frame/local_frame_client_impl.cc': 'dc511ecdad56778133003291e3500ac626f81e66ffa8eb9be06a49f86ea9b641'}
@@ -729,11 +732,19 @@ def gate():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split() != [actual_head,FIREFOX_UA_FAILED_CONFIG_PARENT]
+            or git(ROOT,'rev-parse',FIREFOX_UA_FAILED_CONFIG_PARENT+'^{tree}') != FIREFOX_UA_FAILED_CONFIG_TREE
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_FIXED_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_FAILED_CONFIG_PARENT,actual_head).splitlines()) != {
+                'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py'}):
+        raise ValueError('Exact #1999 config-parser-only retry mismatch')
+    candidate_head=FIREFOX_UA_FAILED_CONFIG_PARENT
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',candidate_head).split() != [candidate_head,FIREFOX_UA_PARENT]
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+'^{tree}') != FIREFOX_UA_PARENT_TREE
             or git(ROOT,'rev-parse',FIREFOX_UA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py') != FIREFOX_UA_PARENT_BUILD
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,actual_head).splitlines()) != {
+            or git(ROOT,'rev-parse',candidate_head+':.circleci/config.yml') != FIREFOX_UA_CANDIDATE_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',FIREFOX_UA_PARENT,candidate_head).splitlines()) != {
                 'M\t.circleci/config.yml',
                 'M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+FIREFOX_UA_STAGE}

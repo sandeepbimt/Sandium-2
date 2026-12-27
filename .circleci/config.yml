@@ -85,7 +85,7 @@ jobs:
       - run:
           name: Verify and stage uniquely numbered APK artifact
           command: |
-            python3 - <<'PY_NUMBERED_APK'
+            python3 - \<<'PY_NUMBERED_APK'
             from pathlib import Path
             import hashlib, json, os, re, shutil
             root = Path('.ubo-apk')
