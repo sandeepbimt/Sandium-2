@@ -28,7 +28,15 @@ ARGS_SHA='a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
 ORDER_STAGE_SHA='ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6b'
 SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
-CLANG_STAMP=CLANG+',android'
+CLANG_STAMP=CLANG
+# M159 uses first-class GCS dependencies, not legacy update.py stamps.
+CLANG_PACKAGE_FILES={
+    'cr_build_revision':(34,'babf184944698d45ec10dd9d4a46fee40d978bd9959930397d2cc8208bea8fe1'),
+    'bin/clang':(112477112,'ce651efa75057a5563ef0ef94e7c0926177cebae1509bde47f115c64910be8f0'),
+    'bin/lld':(79076592,'1325ada79528daf49ce22e3481d1b018c671578e3306dd404619324c0aa7724d'),
+    'lib/clang/24/lib/linux/libclang_rt.builtins-aarch64-android.a':(1373486,'56e5802ce18a25e093ded98df672337fbca5c5b2202104d7a2169fa79e58fb3b'),
+    'lib/clang/24/lib/linux/libclang_rt.asan-aarch64-android.so':(4510448,'f006b33740667ce61ca715a9f590dca44e562e25c89250dcd05fe814864f61f7'),
+}
 DEPS_SHA='2a585ee0d898b23218933f253fcd25f1910466e1b53921ac36c695dfdf00db9e'
 PGO_TOKEN='KMLBYI5RSGeQI-UkbFzNRoitso6HABIzACTi7fW24LcC'
 ORDERFILE_COMPILER_POST='7c53cdb496bce85874d556922616a593d5220343bd9c32bba431e5573a05a425'
@@ -52,9 +60,9 @@ LAST=4
 # #2028 successor admission, and exact feature/ART verification are available.
 ADMISSION_SHA='ce99b8480cdb220c969b47682ff226f628ec3089f56bebbb12ba51778f70547d'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='bd62291a2665fd300e23b0c34ed6abb25447ee2b'
-APPROVED_PARENT_TREE='e718712b717bd02f45ea3f6d315c6686846833d0'
-ALLOWED_DELTA={'A\tci/upgrade159/full_mode.py', 'A\tci/upgrade159/full_admission.json', 'M\tupstream.lock.json', 'A\tci/upgrade159/sandium_m159_art_profile.py', 'A\tci/upgrade159/stage_about_m159.py', 'A\tci/upgrade159/export_m159_dex.py', 'M\t.circleci/config.yml', 'A\tci/upgrade159/stage_public_arm64_orderfile_m159.py', 'A\tci/upgrade159/reviewed-overlay-receipt.json'}
+APPROVED_PARENT='2fbceacf5e02ad4703a1f70c4c70acef95ecd778'
+APPROVED_PARENT_TREE='3622f2265e6398697ce0372f47478a7a9f27b314'
+ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
 PORT_ONLY_EXPECTED={
@@ -72,6 +80,16 @@ def digest(b):return hashlib.sha256(b).hexdigest()
 def sha(p):
     need(p.is_file() and not p.is_symlink(),'expected regular file: '+str(p))
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def verify_clang_package(root):
+    need(root.is_dir() and not root.is_symlink(),'missing official M159 first-class GCS toolchain')
+    for rel,(size,digest) in CLANG_PACKAGE_FILES.items():
+        p=root/rel
+        need(p.is_file() and not p.is_symlink() and p.stat().st_size==size and sha(p)==digest,'wrong exact M159 Clang/Android runtime file '+rel)
+    for rel,target in {'bin/clang++':'clang','bin/ld.lld':'lld'}.items():
+        p=root/rel
+        need(p.is_symlink() and os.readlink(p)==target and p.resolve()==root/'bin'/target,'wrong exact M159 Clang/linker alias '+rel)
+    need((root/'cr_build_revision').read_text()==CLANG+'\n','wrong official M159 GCS stamp')
+    print('M159_CLANG_GCS_HOST_AND_ANDROID_RUNTIME_VERIFIED '+CLANG,flush=True)
 def git(p,*a,timeout=120):
     return subprocess.check_output(['git','-C',str(p),*a],text=True,timeout=timeout).strip()
 def safe_path(root,name):
@@ -273,7 +291,7 @@ def prepare(head,mode,n,a):
     about=a['about_stage'];need(sha(safe_path(ROOT,about['path']))==about['sha256'],'wrong reviewed About stage')
     run_logged([sys.executable,str(safe_path(ROOT,about['path'])),'--source',str(SRC),'--pipeline-number',os.environ['M159_PIPELINE'],'--admission',str(HERE/'full_admission.json')],ART/'about-stage.log',phase='m159-dynamic-about',cwd=SRC,env=env,check=True)
     clang=SRC/'third_party/llvm-build/Release+Asserts/cr_build_revision'
-    need(clang.is_file() and clang.read_text().strip()==CLANG_STAMP,'wrong actual M159 Clang revision/Android runtime stamp')
+    verify_clang_package(clang.parent)
     actual=subprocess.check_output([sys.executable,str(SRC/'tools/clang/scripts/update.py'),'--print-revision'],cwd=SRC,env=env,text=True,timeout=60).strip()
     need(actual==CLANG,'wrong official M159 clang package revision')
     env,remote=configure(SRC,DEPOT,env);need(sha(SRC/'build/config/siso/main.star')==SISO_POST,'wrong M159 Siso adapter')
