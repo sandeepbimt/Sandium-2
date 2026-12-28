@@ -1,44 +1,47 @@
 {
-  "schema": "sandium-m159-full-admission-v1",
-  "approved": true,
-  "mode": "dex",
-  "product_parent": "5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
-  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
-  "source_readback_sha256": "9bcb6a973d109a424751ab9b2bdaf47e81cedfe8ed9b6e4e6eed5a104c7db7f9",
-  "source_receipt_sha256": "8cb927fc38397c6bccebf3d5e4bd55689bbbf08aa3c319efdf008572f9ed36dd",
-  "source_manifest_sha256": "f84204de72b8e9ff065c02fde68dd244f58bbc269f52addd9f18ef728ba80a4c",
-  "overlay_complete": true,
-  "unresolved_export_paths": [],
-  "all_conflicts_reviewed": true,
-  "base_coverage_reviewed": true,
-  "original_export_file_count": 2513,
-  "overlay_file_count": 2517,
-  "base_path_count": 2032,
-  "port_only_paths": [
-    "cc/input/browser_controls_offset_manager.h",
-    "cc/input/browser_controls_offset_manager_client.h",
-    "cc/trees/layer_tree_host_impl.h",
-    "chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java"
-  ],
-  "conflict_count": 64,
-  "feature_export_sha256": "6cac86367d70b94d7f5dd3921a986bbca53cd49d7b737212a5138ca76233a45c",
-  "original_complete_merge_plan_sha256": "d2cacd9c6aa115d8a2e55befe68f6fde249e12b3d2ca063cfcde02dc61080cac",
-  "merge_plan_sha256": "abfa2503b69333da2ed456184560171525634f03a1bda2b79a378cc0876c2fb1",
-  "resolution_sha256": "7cf8de3c6317684a24883722da38f7f0d3fca0fcd13060724c2e1426ec943b00",
-  "reviewed_overlay": {
-    "url": "https://output.circle-artifacts.com/output/job/d3189fb5-fd32-4a6a-be37-c3e7a879ad5c/artifacts/0/sandium-m159-full-review/reviewed-overlay.zip",
-    "bytes": 16595374,
-    "sha256": "ef3b3998bdb4b8d05642cee8584563da1a5b0e4be0e6d93df3c199d81c1b484b",
-    "receipt_path": "ci/upgrade159/reviewed-overlay-receipt.json",
-    "receipt_sha256": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9"
+  "about_binary_verifier": {
+    "path": "ci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py",
+    "sha256": "cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5"
   },
-  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
-  "version_code": "815411302",
   "about_stage": {
+    "merged_pre_sha256": "289a66df57ac176671b3e597524970d0644c81ceda377f972427cb3185815963",
     "path": "ci/upgrade159/stage_about_m159.py",
-    "sha256": "f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c",
-    "merged_pre_sha256": "289a66df57ac176671b3e597524970d0644c81ceda377f972427cb3185815963"
+    "sha256": "f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c"
   },
+  "all_conflicts_reviewed": true,
+  "approved": true,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "art": {
+    "approved": true,
+    "derivation_path": "ci/upgrade159/art/m159-art-derivation.json",
+    "dex_receipt_path": "ci/upgrade159/art/dex-export-receipt.json",
+    "dex_sha256": {
+      "classes.dex": "3e294d0b3bf5fc517e2cadc54c79d8beb8cbe189a355d7e38be72804e722cbd3",
+      "classes2.dex": "fa916646b986529a163a0d0f7b9ccfcbb449bdc3ac7b968a489f8f059718631f"
+    },
+    "diagnostic_checkout": "c33fe569d1a2ee3114af38da0b95e0f8341bdcb5",
+    "embedded_profile_policy": "independent_candidate_dex_regeneration",
+    "equivalence_report_path": "ci/upgrade159/art/m159-equivalence-report.json",
+    "exact_profile_input_path": "ci/upgrade159/art/m159-derived-exact-dex.json",
+    "exact_profile_input_sha256": "378e4b26f3307b6ebc0649c55455011b7224af3c3eafa2567a3697a4b60e0458",
+    "helper_path": "ci/upgrade159/sandium_m159_art_profile.py",
+    "internal_post_sha256": "99d1d50f994ebfab3b863971956a5a83122d7cafaa937b4e6493d6fa8598645f",
+    "internal_pre_sha256": "13877878a61c9efc71e4a087bd91534666415b7ceba282000f8ee292d380bffb",
+    "observed_profile_path": "ci/experiments/raws-1538-ubo-apk/next_no_pause/1908-startup-only-profile.txt",
+    "profile_path": "ci/upgrade159/art/m159-derived-profile.txt",
+    "rules_post_sha256": "cc139b2591089d0f89fb2eae2704d0c832b430d6e44f8870f5d6f24ef3152358",
+    "rules_pre_sha256": "36a0803ecd945f4877a90e02666ece81fded327c6e02b33efd1fb4b12cc6933c",
+    "stage": {
+      "path": "ci/upgrade159/stage_m159_art_profile.py",
+      "sha256": "50d32f8a11e2c63ddfb314299c42c52d240e9f2c0fd45267be7af184234a3b29"
+    },
+    "target_dex_receipt_sha256": "28dae1da6b3763cd760a637df873f66478aa37fee6257f52d61c157295cbaccd"
+  },
+  "base_coverage_reviewed": true,
+  "base_path_count": 2032,
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "compatibility_additions_count": 40,
+  "conflict_count": 64,
   "dex_export": {
     "budget_seconds": 2400,
     "profile_helper": {
@@ -50,42 +53,40 @@
       "sha256": "fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c"
     }
   },
-  "pinned_files": {
-    "tools/ci_remote.py": "935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8",
-    "tools/source_compat.py": "6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30",
-    "tools/ci_official.py": "acb186d7a94f35dcf2ec36260ff85f8de613c43d0ba86239981bd4b56084a44e",
-    "tools/ci_compile.py": "d313fa7afc3f37379c57282a3b0766f7c9179ba78f30a4170019a623c4033e26",
-    "tools/raw.py": "2b465b17ac7ffe642c6469bde55a73f95f5185653b7e42e3a5f377d64598fb0f",
-    "ci/args.gn": "388e342b4a1e2fd95067aa473c0ae0475355775822a0b4d78d82fb710e278435",
-    "ci/experiments/raws-1538-ubo-apk/args.gn.fragment": "dc5497bc93f9374632951f1d001369d9f6f05529aa5d877d0bf2b7d5460b758d",
-    "ci/experiments/raws-1538-ubo-apk/slice_state.py": "e91edcf9ed44b4b1846e6bd14b82b4819fde0ab9bd7644a866acc3df9d7f20c7",
-    "ci/upgrade159/source_readback_2021.py": "191c472fbb5178ebd4f343bbb3c4e6247f178da53f8eb6bf92f67133d10173f2",
-    "ci/upgrade159/source_shards.py": "db715f563b46a62848d5b42ce1849f28d535da8188aa72ca5d5ab14b924f291c",
-    "ci/upgrade159/source_preflight.py": "15ebaaa4788b6220733db57e467b4acf06521d1a694ccf92895a43b3b4f508b0",
-    "ci/upgrade159/source_lock.json": "3c305af9e83b20330d402396bf5ab6c18b9b99ae109f2530c573f769a13e899d",
-    "ci/upgrade159/source_receipt_2021.json": "8cb927fc38397c6bccebf3d5e4bd55689bbbf08aa3c319efdf008572f9ed36dd",
-    "ci/upgrade159/source_readback_2025.json": "9bcb6a973d109a424751ab9b2bdaf47e81cedfe8ed9b6e4e6eed5a104c7db7f9",
-    ".circleci/scripts/sandium-checkpoint-shards.py": "c2269e1e3bf350d8530648401195385ade4a63ed016457ae3be1a432a2ea3b0f",
-    "ci/upgrade159/merge_feature_overlay.py": "957b6f7c82a93c951df17b541909679e119a67b390eb6b7a4ed37d1875ee6a93",
-    "ci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py": "cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5",
-    "upstream.lock.json": "e8ae2827e2009b5185007450d7a4adc4d5c2c8fdcd5d2770563b8d3f37524af6",
-    "ci/upgrade159/stage_public_arm64_orderfile_m159.py": "ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6b",
-    "ci/upgrade159/stage_about_m159.py": "f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c",
-    "ci/upgrade159/export_m159_dex.py": "fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c",
-    "ci/upgrade159/sandium_m159_art_profile.py": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f",
-    "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9",
-    "ci/upgrade159/base64-v0_22-reviewed.zip": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b"
+  "feature_export_sha256": "6cac86367d70b94d7f5dd3921a986bbca53cd49d7b737212a5138ca76233a45c",
+  "final_verifier": {
+    "approved": true,
+    "owner_resolver": {
+      "path": "ci/upgrade159/resolve_native_owners.py",
+      "sha256": "4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64"
+    },
+    "path": "ci/upgrade159/verify_m159_feature_proofs.py",
+    "prior_gates_path": "ci/upgrade159/prior-feature-gates.json",
+    "required_feature_gate_ids": [
+      "all_reviewed_postimages",
+      "dynamic_about_source",
+      "original_67_native_markers_plus_he3_cookie",
+      "original_20_forbidden_markers_absent",
+      "original_3_omnibox_dex_markers",
+      "signed_ubo_exact_crx_mv2",
+      "original_2_crx_webui_markers",
+      "native_owner_edges",
+      "base64_exact_0_22_stock_0_23_and_native_graph",
+      "m159_controls_style_exact_body_relocation",
+      "m159_omnibox_scrim_exact_provider_correction",
+      "m159_extensions_menu_exact_nested_type",
+      "m159_sequence_token_exact_width",
+      "m159_sheet_back_exact_api",
+      "m159_orderfile_link_and_apk",
+      "independent_signer_version_fresh_art"
+    ],
+    "sha256": "02fa75779026d263f645dc5421873c3497c88c6d43692f00cc75ab3180bd4d3d"
   },
-  "m159_compatibility_fixes": [
-    {
-      "id": "m159_adblock_cxx_crate_name_api",
-      "path": "brave/components/brave_shields/core/common/adblock/rs/BUILD.gn",
-      "pre_sha256": "05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee",
-      "post_sha256": "d035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe",
-      "mode": 420,
-      "crate": "adblock_cxx"
-    }
-  ],
+  "full_workspace_backup": {
+    "approved": true,
+    "schema": "sandium-m159-full-workspace-v1",
+    "workers": 8
+  },
   "m159_base64_compatibility": {
     "added_source_paths": 40,
     "archive_bytes": 106615,
@@ -100,106 +101,184 @@
     "product_entry_count": 42,
     "vendor_tree_git_sha1": "112a8043bf2e14211c527faba34ce2c38d2bbe70"
   },
-  "compatibility_additions_count": 40,
-  "m159_style_compatibility": [
+  "m159_compatibility_fixes": [
     {
-      "path": "cc/input/browser_controls_offset_manager_client.h",
-      "pre_sha256": "ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358",
-      "post_sha256": "eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640",
-      "overlay_mode": 436,
-      "stock_git_blob": null,
-      "old": "  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n",
-      "new": "  virtual base::TimeDelta CurrentFrameInterval() const;\n"
-    },
-    {
-      "path": "cc/input/browser_controls_offset_manager.cc",
-      "pre_sha256": "3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756",
-      "post_sha256": "0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c",
-      "overlay_mode": 436,
-      "stock_git_blob": null,
-      "old": "}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>",
-      "new": "}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>"
-    },
-    {
-      "path": "cc/trees/layer_tree_host_impl.h",
-      "pre_sha256": "8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0",
-      "post_sha256": "a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0",
-      "overlay_mode": 436,
-      "stock_git_blob": null,
-      "old": "  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n",
-      "new": "  base::TimeDelta CurrentFrameInterval() const override;\n"
-    },
-    {
-      "path": "cc/trees/layer_tree_host_impl.cc",
-      "pre_sha256": "bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf",
-      "post_sha256": "7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9",
-      "overlay_mode": null,
-      "stock_git_blob": "1b88721d6ea675528326309ed8f54795500d6dbd",
-      "old": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n",
-      "new": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n"
+      "crate": "adblock_cxx",
+      "id": "m159_adblock_cxx_crate_name_api",
+      "mode": 420,
+      "path": "brave/components/brave_shields/core/common/adblock/rs/BUILD.gn",
+      "post_sha256": "d035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe",
+      "pre_sha256": "05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee"
     }
   ],
-  "style_compatibility_added_paths": 1,
-  "m159_omnibox_scrim_compatibility": {
-    "path": "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java",
-    "pre_sha256": "dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7",
-    "post_sha256": "6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d",
-    "mode": 436,
-    "old": "                && !mLocationBarDataProvider.isIncognitoBranded()\n",
-    "new": "                && !mResourceProvider.isIncognito()\n"
-  },
   "m159_extensions_menu_compatibility": {
-    "path": "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java",
-    "pre_sha256": "bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93",
-    "post_sha256": "05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114",
     "mode": 436,
+    "new": "import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n",
     "old": "import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n",
-    "new": "import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n"
+    "path": "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java",
+    "post_sha256": "05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114",
+    "pre_sha256": "bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93"
+  },
+  "m159_omnibox_scrim_compatibility": {
+    "mode": 436,
+    "new": "                && !mResourceProvider.isIncognito()\n",
+    "old": "                && !mLocationBarDataProvider.isIncognitoBranded()\n",
+    "path": "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java",
+    "post_sha256": "6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d",
+    "pre_sha256": "dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7"
   },
   "m159_sequence_token_compatibility": {
-    "path": "base/task/thread_pool/task_tracker.cc",
-    "pre_sha256": "15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920",
-    "post_sha256": "e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79",
-    "mode": 436,
     "changes": [
       {
-        "old": "#include <atomic>\n",
-        "new": "#include <atomic>\n#include <cstdint>\n"
+        "new": "#include <atomic>\n#include <cstdint>\n",
+        "old": "#include <atomic>\n"
       },
       {
-        "old": "  int token_ = -1;\n",
-        "new": "  int64_t token_ = -1;\n"
+        "new": "  int64_t token_ = -1;\n",
+        "old": "  int token_ = -1;\n"
       }
-    ]
+    ],
+    "mode": 436,
+    "path": "base/task/thread_pool/task_tracker.cc",
+    "post_sha256": "e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79",
+    "pre_sha256": "15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920"
   },
   "m159_sheet_back_compatibility": [
     {
-      "path": "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java",
-      "pre_sha256": "03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6",
-      "post_sha256": "cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867",
-      "mode": 436,
       "changes": [
         {
-          "old": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n",
-          "new": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n"
+          "new": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n",
+          "old": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n"
         },
         {
-          "old": "    @Override public int getPriority() { return ContentPriority.LOW; }\n",
-          "new": "    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n"
+          "new": "    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n",
+          "old": "    @Override public int getPriority() { return ContentPriority.LOW; }\n"
         }
-      ]
+      ],
+      "mode": 436,
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java",
+      "post_sha256": "cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867",
+      "pre_sha256": "03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6"
     },
     {
-      "path": "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java",
-      "pre_sha256": "ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490",
-      "post_sha256": "bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48",
-      "mode": 436,
       "changes": [
         {
-          "old": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n",
-          "new": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n"
+          "new": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n",
+          "old": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n"
         }
-      ]
+      ],
+      "mode": 436,
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java",
+      "post_sha256": "bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48",
+      "pre_sha256": "ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490"
     }
-  ]
+  ],
+  "m159_style_compatibility": [
+    {
+      "new": "  virtual base::TimeDelta CurrentFrameInterval() const;\n",
+      "old": "  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n",
+      "overlay_mode": 436,
+      "path": "cc/input/browser_controls_offset_manager_client.h",
+      "post_sha256": "eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640",
+      "pre_sha256": "ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358",
+      "stock_git_blob": null
+    },
+    {
+      "new": "}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>",
+      "old": "}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>",
+      "overlay_mode": 436,
+      "path": "cc/input/browser_controls_offset_manager.cc",
+      "post_sha256": "0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c",
+      "pre_sha256": "3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756",
+      "stock_git_blob": null
+    },
+    {
+      "new": "  base::TimeDelta CurrentFrameInterval() const override;\n",
+      "old": "  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n",
+      "overlay_mode": 436,
+      "path": "cc/trees/layer_tree_host_impl.h",
+      "post_sha256": "a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0",
+      "pre_sha256": "8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0",
+      "stock_git_blob": null
+    },
+    {
+      "new": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n",
+      "old": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n",
+      "overlay_mode": null,
+      "path": "cc/trees/layer_tree_host_impl.cc",
+      "post_sha256": "7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9",
+      "pre_sha256": "bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf",
+      "stock_git_blob": "1b88721d6ea675528326309ed8f54795500d6dbd"
+    }
+  ],
+  "merge_plan_sha256": "abfa2503b69333da2ed456184560171525634f03a1bda2b79a378cc0876c2fb1",
+  "mode": "full",
+  "original_complete_merge_plan_sha256": "d2cacd9c6aa115d8a2e55befe68f6fde249e12b3d2ca063cfcde02dc61080cac",
+  "original_export_file_count": 2513,
+  "overlay_complete": true,
+  "overlay_file_count": 2517,
+  "pinned_files": {
+    ".circleci/scripts/sandium-checkpoint-shards.py": "c2269e1e3bf350d8530648401195385ade4a63ed016457ae3be1a432a2ea3b0f",
+    "ci/args.gn": "388e342b4a1e2fd95067aa473c0ae0475355775822a0b4d78d82fb710e278435",
+    "ci/experiments/raws-1538-ubo-apk/args.gn.fragment": "dc5497bc93f9374632951f1d001369d9f6f05529aa5d877d0bf2b7d5460b758d",
+    "ci/experiments/raws-1538-ubo-apk/next_no_pause/1908-startup-only-profile.txt": "9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0",
+    "ci/experiments/raws-1538-ubo-apk/next_no_pause/verify_about_build_binary_xml.py": "cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5",
+    "ci/experiments/raws-1538-ubo-apk/slice_state.py": "e91edcf9ed44b4b1846e6bd14b82b4819fde0ab9bd7644a866acc3df9d7f20c7",
+    "ci/upgrade159/art/dex-export-receipt.json": "28dae1da6b3763cd760a637df873f66478aa37fee6257f52d61c157295cbaccd",
+    "ci/upgrade159/art/m159-art-derivation.json": "c1474c028be2c915830e5c15b615380bc96caeeffc42852ffea180fe412a8bfd",
+    "ci/upgrade159/art/m159-derived-exact-dex.json": "378e4b26f3307b6ebc0649c55455011b7224af3c3eafa2567a3697a4b60e0458",
+    "ci/upgrade159/art/m159-derived-profile.txt": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+    "ci/upgrade159/art/m159-equivalence-report.json": "ccfa0f6bfc2bf1aa73b328a18cac85491fdf151fd8b1eebd177a1ffedba3dc51",
+    "ci/upgrade159/base64-v0_22-reviewed.zip": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b",
+    "ci/upgrade159/export_m159_dex.py": "fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c",
+    "ci/upgrade159/full_workspace_backup.py": "e17a6414b0bfac52e4f9b177b4432056cb3fa94b7f32ea24a18ccd618cfe67d2",
+    "ci/upgrade159/merge_feature_overlay.py": "957b6f7c82a93c951df17b541909679e119a67b390eb6b7a4ed37d1875ee6a93",
+    "ci/upgrade159/prior-feature-gates.json": "bdd57e4776dbf30bad9f3aea16837ee661246fd99eb1ada2399e6da94dbabd9f",
+    "ci/upgrade159/resolve_native_owners.py": "4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64",
+    "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9",
+    "ci/upgrade159/sandium_m159_art_profile.py": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f",
+    "ci/upgrade159/source_lock.json": "3c305af9e83b20330d402396bf5ab6c18b9b99ae109f2530c573f769a13e899d",
+    "ci/upgrade159/source_preflight.py": "15ebaaa4788b6220733db57e467b4acf06521d1a694ccf92895a43b3b4f508b0",
+    "ci/upgrade159/source_readback_2021.py": "191c472fbb5178ebd4f343bbb3c4e6247f178da53f8eb6bf92f67133d10173f2",
+    "ci/upgrade159/source_readback_2025.json": "9bcb6a973d109a424751ab9b2bdaf47e81cedfe8ed9b6e4e6eed5a104c7db7f9",
+    "ci/upgrade159/source_receipt_2021.json": "8cb927fc38397c6bccebf3d5e4bd55689bbbf08aa3c319efdf008572f9ed36dd",
+    "ci/upgrade159/source_shards.py": "db715f563b46a62848d5b42ce1849f28d535da8188aa72ca5d5ab14b924f291c",
+    "ci/upgrade159/stage_about_m159.py": "f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c",
+    "ci/upgrade159/stage_m159_art_profile.py": "50d32f8a11e2c63ddfb314299c42c52d240e9f2c0fd45267be7af184234a3b29",
+    "ci/upgrade159/stage_public_arm64_orderfile_m159.py": "ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6b",
+    "ci/upgrade159/verify_m159_feature_proofs.py": "02fa75779026d263f645dc5421873c3497c88c6d43692f00cc75ab3180bd4d3d",
+    "ci/upgrade159/verify_m159_signing_graph.py": "e463c070a8f099ca1e5372337defa685ce726f391e6b1ded8a8ffeb0cf9c2c33",
+    "tools/ci_compile.py": "d313fa7afc3f37379c57282a3b0766f7c9179ba78f30a4170019a623c4033e26",
+    "tools/ci_official.py": "acb186d7a94f35dcf2ec36260ff85f8de613c43d0ba86239981bd4b56084a44e",
+    "tools/ci_remote.py": "935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8",
+    "tools/raw.py": "2b465b17ac7ffe642c6469bde55a73f95f5185653b7e42e3a5f377d64598fb0f",
+    "tools/source_compat.py": "6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30",
+    "upstream.lock.json": "e8ae2827e2009b5185007450d7a4adc4d5c2c8fdcd5d2770563b8d3f37524af6"
+  },
+  "port_only_paths": [
+    "cc/input/browser_controls_offset_manager.h",
+    "cc/input/browser_controls_offset_manager_client.h",
+    "cc/trees/layer_tree_host_impl.h",
+    "chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java"
+  ],
+  "product_parent": "5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
+  "resolution_sha256": "7cf8de3c6317684a24883722da38f7f0d3fca0fcd13060724c2e1426ec943b00",
+  "reviewed_overlay": {
+    "bytes": 16595374,
+    "receipt_path": "ci/upgrade159/reviewed-overlay-receipt.json",
+    "receipt_sha256": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9",
+    "sha256": "ef3b3998bdb4b8d05642cee8584563da1a5b0e4be0e6d93df3c199d81c1b484b",
+    "url": "https://output.circle-artifacts.com/output/job/d3189fb5-fd32-4a6a-be37-c3e7a879ad5c/artifacts/0/sandium-m159-full-review/reviewed-overlay.zip"
+  },
+  "schema": "sandium-m159-full-admission-v1",
+  "signing_graph_verifier": {
+    "path": "ci/upgrade159/verify_m159_signing_graph.py",
+    "sha256": "e463c070a8f099ca1e5372337defa685ce726f391e6b1ded8a8ffeb0cf9c2c33"
+  },
+  "source_manifest_sha256": "f84204de72b8e9ff065c02fde68dd244f58bbc269f52addd9f18ef728ba80a4c",
+  "source_readback_sha256": "9bcb6a973d109a424751ab9b2bdaf47e81cedfe8ed9b6e4e6eed5a104c7db7f9",
+  "source_receipt_sha256": "8cb927fc38397c6bccebf3d5e4bd55689bbbf08aa3c319efdf008572f9ed36dd",
+  "style_compatibility_added_paths": 1,
+  "unresolved_export_paths": [],
+  "version_code": "815411302"
 }

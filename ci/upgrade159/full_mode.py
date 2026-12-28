@@ -29,13 +29,6 @@ ORDER_STAGE_SHA='ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6
 SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
 CLANG_STAMP=CLANG
-M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
-M159_SHEET_BACK_COMPAT=[{'path': 'chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java', 'pre_sha256': '03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6', 'post_sha256': 'cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867', 'mode': 436, 'changes': [{'old': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n', 'new': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n'}, {'old': '    @Override public int getPriority() { return ContentPriority.LOW; }\n', 'new': '    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n'}]}, {'path': 'chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java', 'pre_sha256': 'ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490', 'post_sha256': 'bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48', 'mode': 436, 'changes': [{'old': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n', 'new': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n'}]}]
-M159_SEQUENCE_TOKEN_COMPAT={'path': 'base/task/thread_pool/task_tracker.cc', 'pre_sha256': '15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920', 'post_sha256': 'e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79', 'mode': 436, 'changes': [{'old': '#include <atomic>\n', 'new': '#include <atomic>\n#include <cstdint>\n'}, {'old': '  int token_ = -1;\n', 'new': '  int64_t token_ = -1;\n'}]}
-M159_EXTENSIONS_MENU_COMPAT={'path': 'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java', 'pre_sha256': 'bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93', 'post_sha256': '05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114', 'mode': 436, 'old': 'import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n', 'new': 'import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n'}
-M159_OMNIBOX_SCRIM_COMPAT={'path': 'chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java', 'pre_sha256': 'dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7', 'post_sha256': '6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d', 'mode': 436, 'old': '                && !mLocationBarDataProvider.isIncognitoBranded()\n', 'new': '                && !mResourceProvider.isIncognito()\n'}
-M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]
-M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 # M159 uses first-class GCS dependencies, not legacy update.py stamps.
 CLANG_PACKAGE_FILES={
     'cr_build_revision':(34,'babf184944698d45ec10dd9d4a46fee40d978bd9959930397d2cc8208bea8fe1'),
@@ -56,7 +49,11 @@ ABOUT_STAGE_SHA='f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3
 ABOUT_VERIFIER_SHA='cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5'
 DEX_EXPORT_SHA='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
 ART_HELPER_SHA='a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f'
-ART_STAGE_SHA='9f426ee93c4db65fbf396c006c344712e0d926c82c25279befdc81026331688c'
+ART_STAGE_SHA='50d32f8a11e2c63ddfb314299c42c52d240e9f2c0fd45267be7af184234a3b29'
+OWNER_RESOLVER_SHA='4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64'
+FULL_WORKSPACE_BACKUP_SHA='e17a6414b0bfac52e4f9b177b4432056cb3fa94b7f32ea24a18ccd618cfe67d2'
+FINAL_VERIFIER_SHA='02fa75779026d263f645dc5421873c3497c88c6d43692f00cc75ab3180bd4d3d'
+PRIOR_GATES_SHA='bdd57e4776dbf30bad9f3aea16837ee661246fd99eb1ada2399e6da94dbabd9f'
 BRANCH='experiment/sandium-m159-full-dec28'
 DEX_JOB='m159-dex-only'
 FULL_JOB='m159-full-slice'
@@ -65,11 +62,18 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='899ac8d4b819679bdcbfebe1504ac996e0a817c05b0b3876ab22d64e849f36c4'
-CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='4874a22c24b65f3d028c35b5a4729374e7ce1923'
-APPROVED_PARENT_TREE='a001b244fcaab212a9db3b90cad205976feb2a4d'
-ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/full_admission.json', 'M\ttools/ci_remote.py'}
+ADMISSION_SHA='0ae42ef55c79d190569a6c40db1e94d02428fed9a7156be33313562a07b33dd9'
+CONFIG_BLOB='2ac3d55f6ce799dd3efe096c54ef2376a91ad918'
+APPROVED_PARENT='c33fe569d1a2ee3114af38da0b95e0f8341bdcb5'
+APPROVED_PARENT_TREE='6b72a13a609aba4c949fd1393a62d20b6b51c7c3'
+ALLOWED_DELTA={'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/1908-startup-only-profile.txt', 'A\tci/upgrade159/art/dex-export-receipt.json', 'A\tci/upgrade159/art/m159-art-derivation.json', 'A\tci/upgrade159/art/m159-derived-exact-dex.json', 'A\tci/upgrade159/art/m159-derived-profile.txt', 'A\tci/upgrade159/art/m159-equivalence-report.json', 'A\tci/upgrade159/full_workspace_backup.py', 'A\tci/upgrade159/prior-feature-gates.json', 'A\tci/upgrade159/resolve_native_owners.py', 'A\tci/upgrade159/stage_m159_art_profile.py', 'A\tci/upgrade159/verify_m159_feature_proofs.py', 'A\tci/upgrade159/verify_m159_signing_graph.py', 'M\t.circleci/config.yml', 'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py'}
+M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
+M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
+M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]
+M159_OMNIBOX_SCRIM_COMPAT={'path': 'chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java', 'pre_sha256': 'dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7', 'post_sha256': '6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d', 'mode': 436, 'old': '                && !mLocationBarDataProvider.isIncognitoBranded()\n', 'new': '                && !mResourceProvider.isIncognito()\n'}
+M159_SHEET_BACK_COMPAT=[{'path': 'chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java', 'pre_sha256': '03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6', 'post_sha256': 'cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867', 'mode': 436, 'changes': [{'old': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n', 'new': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n'}, {'old': '    @Override public int getPriority() { return ContentPriority.LOW; }\n', 'new': '    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n'}]}, {'path': 'chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java', 'pre_sha256': 'ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490', 'post_sha256': 'bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48', 'mode': 436, 'changes': [{'old': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n', 'new': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n'}]}]
+M159_SEQUENCE_TOKEN_COMPAT={'path': 'base/task/thread_pool/task_tracker.cc', 'pre_sha256': '15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920', 'post_sha256': 'e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79', 'mode': 436, 'changes': [{'old': '#include <atomic>\n', 'new': '#include <atomic>\n#include <cstdint>\n'}, {'old': '  int token_ = -1;\n', 'new': '  int64_t token_ = -1;\n'}]}
+M159_EXTENSIONS_MENU_COMPAT={'path': 'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java', 'pre_sha256': 'bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93', 'post_sha256': '05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114', 'mode': 436, 'old': 'import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n', 'new': 'import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
 PORT_ONLY_EXPECTED={
@@ -125,17 +129,17 @@ def gate():
     a=load_json(path)
     need(a['schema']=='sandium-m159-full-admission-v1' and a['approved'] is True and a['mode']==mode and a['product_parent']==PRODUCT and a['chromium']==CHROMIUM and a['source_readback_sha256']==SOURCE_READBACK and a['source_receipt_sha256']==SOURCE_RECEIPT and a['source_manifest_sha256']==SOURCE_MANIFEST,'wrong exact admission provenance')
     need(a['overlay_complete'] is True and not a['unresolved_export_paths'] and a['all_conflicts_reviewed'] is True and a['base_coverage_reviewed'] is True and a['original_export_file_count']==2513,'incomplete overlay is not build admission')
+    recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
+    rec=load_json(recpath)
+    expected={'schema':'sandium-m159-reviewed-overlay-package-v1','feature_export_sha256':a['feature_export_sha256'],'merge_plan_sha256':a['merge_plan_sha256'],'resolution_sha256':a['resolution_sha256'],'original_complete_merge_plan_sha256':a['original_complete_merge_plan_sha256'],'overlay_sha256':a['reviewed_overlay']['sha256'],'overlay_bytes':a['reviewed_overlay']['bytes'],'source_paths':a['overlay_file_count'],'original_source_paths':2513,'conflicts_resolved':a['conflict_count'],'base_path_count':2032,'port_only_paths':a['port_only_paths'],'compile_attempted':False,'apk_produced':False}
+    need(all(rec.get(k)==v for k,v in expected.items()),'wrong exact complete reviewed overlay receipt')
     need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'unreviewed M159 compatibility correction')
+    need(a['m159_base64_compatibility']==M159_BASE64_COMPAT and a['compatibility_additions_count']==40,'unreviewed exact Base64 compatibility package')
     need(a['m159_style_compatibility']==M159_STYLE_COMPAT and a['style_compatibility_added_paths']==1,'unreviewed exact M159 style compatibility')
     need(a['m159_omnibox_scrim_compatibility']==M159_OMNIBOX_SCRIM_COMPAT,'unreviewed exact M159 omnibox scrim provider correction')
     need(a['m159_extensions_menu_compatibility']==M159_EXTENSIONS_MENU_COMPAT,'unreviewed exact M159 extensions menu nested type correction')
     need(a['m159_sequence_token_compatibility']==M159_SEQUENCE_TOKEN_COMPAT,'unreviewed exact M159 sequence token width correction')
     need(a['m159_sheet_back_compatibility']==M159_SHEET_BACK_COMPAT,'unreviewed exact M159 sheet and back API correction')
-    need(a['m159_base64_compatibility']==M159_BASE64_COMPAT and a['compatibility_additions_count']==40,'unreviewed exact Base64 compatibility package')
-    recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
-    rec=load_json(recpath)
-    expected={'schema':'sandium-m159-reviewed-overlay-package-v1','feature_export_sha256':a['feature_export_sha256'],'merge_plan_sha256':a['merge_plan_sha256'],'resolution_sha256':a['resolution_sha256'],'original_complete_merge_plan_sha256':a['original_complete_merge_plan_sha256'],'overlay_sha256':a['reviewed_overlay']['sha256'],'overlay_bytes':a['reviewed_overlay']['bytes'],'source_paths':a['overlay_file_count'],'original_source_paths':2513,'conflicts_resolved':a['conflict_count'],'base_path_count':2032,'port_only_paths':a['port_only_paths'],'compile_attempted':False,'apk_produced':False}
-    need(all(rec.get(k)==v for k,v in expected.items()),'wrong exact complete reviewed overlay receipt')
     minimum={'upstream.lock.json','ci/args.gn','ci/experiments/raws-1538-ubo-apk/args.gn.fragment','ci/experiments/raws-1538-ubo-apk/slice_state.py','tools/ci_remote.py','tools/source_compat.py','tools/ci_official.py','tools/ci_compile.py','tools/raw.py','ci/upgrade159/source_readback_2021.py','ci/upgrade159/source_shards.py','ci/upgrade159/source_preflight.py','ci/upgrade159/source_lock.json','ci/upgrade159/source_receipt_2021.json','ci/upgrade159/source_readback_2025.json','.circleci/scripts/sandium-checkpoint-shards.py','ci/upgrade159/merge_feature_overlay.py','ci/upgrade159/stage_public_arm64_orderfile_m159.py'}
     need(minimum<=set(a['pinned_files']),'missing exact infrastructure pins')
     for name,h in a['pinned_files'].items():need(HEX.fullmatch(h) and sha(safe_path(ROOT,name))==h,'wrong reviewed build input '+name)
@@ -143,7 +147,9 @@ def gate():
     need(a['about_stage']['sha256']==ABOUT_STAGE_SHA and a['about_stage']['merged_pre_sha256']=='289a66df57ac176671b3e597524970d0644c81ceda377f972427cb3185815963','wrong exact M159 About adapter')
     if mode=='full':
         need(a['art']['approved'] is True and a['art']['target_dex_receipt_sha256'] and a['art']['exact_profile_input_sha256'],'HOLD: fresh M159 DEX/ART proof absent')
-        need(a['final_verifier']['approved'] is True,'HOLD: all-feature production verifier absent')
+        need(a['final_verifier']['approved'] is True and a['final_verifier']['sha256']==FINAL_VERIFIER_SHA and a['final_verifier']['owner_resolver']['sha256']==OWNER_RESOLVER_SHA and a['pinned_files'][a['final_verifier']['prior_gates_path']]==PRIOR_GATES_SHA,'HOLD: all-feature production verifier absent or drifted')
+        need(a.get('full_workspace_backup')=={'approved':True,'schema':'sandium-m159-full-workspace-v1','workers':8} and a['pinned_files']['ci/upgrade159/full_workspace_backup.py']==FULL_WORKSPACE_BACKUP_SHA,'HOLD: full workspace backup is not reviewed/admitted')
+        need(a['art']['embedded_profile_policy']=='independent_candidate_dex_regeneration' and a['art']['diagnostic_checkout']==APPROVED_PARENT,'wrong fresh candidate-derived ART admission')
         need(a['signing_graph_verifier']['sha256']==SIGNING_GRAPH_SHA and a['art']['stage']['sha256']==ART_STAGE_SHA and a['pinned_files'][a['art']['helper_path']]==ART_HELPER_SHA and a['about_binary_verifier']['sha256']==ABOUT_VERIFIER_SHA,'wrong exact M159 signing/ART/About verification adapters')
     else:
         need(a['dex_export']['verifier']['sha256']==DEX_EXPORT_SHA and a['dex_export']['profile_helper']['sha256']==ART_HELPER_SHA,'wrong exact M159 DEX export adapters')
@@ -272,32 +278,6 @@ def apply_reviewed_overlay(src,zpath,a,fixture=False):
     return [(name,final,mode) for name,_,final,mode in rows]
 
 
-def apply_m159_compat_fixes(src,rows,a,artifact,fixture=False):
-    need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'wrong exact supplemental M159 compatibility inputs')
-    fixed=list(rows);proof=[]
-    for v in a['m159_compatibility_fixes']:
-        path=v['path'];pre=v['pre_sha256'];post=v['post_sha256'];mode=v['mode']
-        need(fixed.count((path,pre,mode))==1,'compatibility source not exact admitted overlay preimage')
-        p=safe_path(src,path);raw=p.read_bytes()
-        need(sha(p)==pre and stat.S_IMODE(p.stat().st_mode)==mode,'wrong actual compatibility preimage')
-        # Only this first-party downstream crate uses the old explicit name.
-        # Check all changed GN files and stock GN tree; leave third-party names alone.
-        hits=[]
-        for n,h,_ in fixed:
-            if h is not None and n.endswith(('.gn','.gni')) and b'adblock_cxx' in safe_path(src,n).read_bytes():hits.append(n)
-        need(hits==[path],'another changed GN file refers to unique crate name '+repr(hits))
-        if not fixture:
-            g=subprocess.run(['git','-C',str(src),'grep','-n','-F','adblock_cxx','HEAD','--','*.gn','*.gni'],capture_output=True,text=True,timeout=600)
-            need(g.returncode==1 and not g.stdout,'stock M159 GN crate name collision or Git audit failure')
-        old=b'  crate_name = "adblock_cxx"\n';new=b'  unsafe_globally_unique_crate_name = "adblock_cxx"\n'
-        need(raw.count(old)==1 and new not in raw,'wrong exact M159 GN anchor')
-        out=raw.replace(old,new,1);need(digest(out)==post and out.replace(new,old,1)==raw,'compatibility inverse/postimage failure')
-        p.write_bytes(out);need(sha(p)==post and stat.S_IMODE(p.stat().st_mode)==mode,'compatibility source write drift')
-        fixed[fixed.index((path,pre,mode))]=(path,post,mode)
-        proof.append(dict(v,stock_gn_name_collision=False,all_overlay_gn_unique=True,exact_inverse=True))
-    (artifact/'m159-compatibility-fixes.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
-    return fixed
-
 def apply_m159_base64_compat(src,rows,a,artifact,archive=None):
     v=a['m159_base64_compatibility'];need(v==M159_BASE64_COMPAT and a['compatibility_additions_count']==40,'wrong exact Base64 compatibility manifest')
     archive=archive or safe_path(ROOT,v['archive_path'])
@@ -409,6 +389,36 @@ def apply_m159_extensions_menu_compat(src, rows, a, artifact):
     print('M159_EXTENSIONS_MENU_NESTED_TYPE_COMPATIBILITY_VERIFIED',flush=True)
     return fixed
 
+
+
+
+
+
+def apply_m159_compat_fixes(src,rows,a,artifact,fixture=False):
+    need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'wrong exact supplemental M159 compatibility inputs')
+    fixed=list(rows);proof=[]
+    for v in a['m159_compatibility_fixes']:
+        path=v['path'];pre=v['pre_sha256'];post=v['post_sha256'];mode=v['mode']
+        need(fixed.count((path,pre,mode))==1,'compatibility source not exact admitted overlay preimage')
+        p=safe_path(src,path);raw=p.read_bytes()
+        need(sha(p)==pre and stat.S_IMODE(p.stat().st_mode)==mode,'wrong actual compatibility preimage')
+        # Only this first-party downstream crate uses the old explicit name.
+        # Check all changed GN files and stock GN tree; leave third-party names alone.
+        hits=[]
+        for n,h,_ in fixed:
+            if h is not None and n.endswith(('.gn','.gni')) and b'adblock_cxx' in safe_path(src,n).read_bytes():hits.append(n)
+        need(hits==[path],'another changed GN file refers to unique crate name '+repr(hits))
+        if not fixture:
+            g=subprocess.run(['git','-C',str(src),'grep','-n','-F','adblock_cxx','HEAD','--','*.gn','*.gni'],capture_output=True,text=True,timeout=600)
+            need(g.returncode==1 and not g.stdout,'stock M159 GN crate name collision or Git audit failure')
+        old=b'  crate_name = "adblock_cxx"\n';new=b'  unsafe_globally_unique_crate_name = "adblock_cxx"\n'
+        need(raw.count(old)==1 and new not in raw,'wrong exact M159 GN anchor')
+        out=raw.replace(old,new,1);need(digest(out)==post and out.replace(new,old,1)==raw,'compatibility inverse/postimage failure')
+        p.write_bytes(out);need(sha(p)==post and stat.S_IMODE(p.stat().st_mode)==mode,'compatibility source write drift')
+        fixed[fixed.index((path,pre,mode))]=(path,post,mode)
+        proof.append(dict(v,stock_gn_name_collision=False,all_overlay_gn_unique=True,exact_inverse=True))
+    (artifact/'m159-compatibility-fixes.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
+    return fixed
 
 def apply_m159_sequence_token_compat(src, rows, a, artifact):
     v=a['m159_sequence_token_compatibility']
@@ -528,7 +538,12 @@ def prepare(head,mode,n,a):
     # orderfile, and the separately admitted ART stage in final mode.
     run_logged([sys.executable,str(safe_path(ROOT,about['path'])),'--source',str(SRC),'--pipeline-number',os.environ['M159_PIPELINE'],'--admission',str(HERE/'full_admission.json'),'--verify'],ART/'about-source-final.log',phase='m159-final-about-source',cwd=SRC,env=env,check=True)
     overrides={ABOUT_REL:sha(SRC/ABOUT_REL),'build/config/siso/main.star':SISO_POST,'build/config/compiler/BUILD.gn':ORDERFILE_COMPILER_POST}
-    if mode=='full':overrides.update({'build/config/android/rules.gni':a['art']['rules_post_sha256'],'build/config/android/internal_rules.gni':a['art']['internal_post_sha256']})
+    if mode=='full':
+        overrides.update({'build/config/android/rules.gni':a['art']['rules_post_sha256'],'build/config/android/internal_rules.gni':a['art']['internal_post_sha256'],
+            'build/android/gyp/sandium_art_profile.py':a['pinned_files'][a['art']['helper_path']],
+            'chrome/android/sandium_art_profile_derived.txt':a['pinned_files'][a['art']['profile_path']],
+            'chrome/android/sandium_art_profile_derived_exact_dex.json':a['art']['exact_profile_input_sha256'],
+            'chrome/android/sandium_art_profile_derivation.json':a['pinned_files'][a['art']['derivation_path']]})
     need(any(name==ABOUT_REL and final=='289a66df57ac176671b3e597524970d0644c81ceda377f972427cb3185815963' for name,final,_ in rows),'missing exact historical About overlay row')
     actual_rows={name:(overrides.get(name,final),modebits) for name,final,modebits in rows}
     for name,h in overrides.items():
@@ -568,11 +583,18 @@ def full_compile(head,n,a,args,env,started):
     import slice_state
     # One strict graph, no duplicate focused full graph. The reviewed final
     # verifier must admit all exact production owner targets; never a guessed list.
-    owners=a['final_verifier']['compile_targets'];need(isinstance(owners,list) and owners and len(owners)==len(set(owners)) and APK_TARGET not in owners,'missing exact reviewed feature compile targets')
-    cap=min(1380,int(3300-(time.time()-started)-850))
+    vf=a['final_verifier'];resolver=safe_path(ROOT,vf['owner_resolver']['path'])
+    need(sha(resolver)==OWNER_RESOLVER_SHA,'wrong exact native owner graph resolver')
+    graph=runpy.run_path(str(resolver))['resolve'](SRC,OUT,DEPOT,safe_path(ROOT,vf['prior_gates_path']))
+    owners=graph['targets'];need(owners and len(owners)==len(set(owners)) and APK_TARGET not in owners,'missing exact reviewed production native owner targets')
+    (ART/'native-owner-graph.json').write_text(json.dumps(graph,sort_keys=True,indent=2)+'\n')
+    final_verifier=safe_path(ROOT,vf['path']);need(sha(final_verifier)==FINAL_VERIFIER_SHA,'wrong exact final Base64 graph verifier')
+    base64_graph=runpy.run_path(str(final_verifier))['base64_graph_proof'](SRC,OUT)
+    (ART/'base64-native-owner-graph.json').write_text(json.dumps(base64_graph,sort_keys=True,indent=2)+'\n')
+    cap=min(2400,int(3300-(time.time()-started)-850))
     need(cap>=120,'insufficient bounded compile budget')
     metrics=ART/'metrics.jsonl';log=ART/'compile.log'
-    result=run_logged(remote_command(OUT,str(metrics),APK_TARGET,cap)+owners,log,phase='m159-full-apk',cwd=SRC,env=env)
+    result=run_logged(remote_command(OUT,str(metrics),APK_TARGET,cap,m159_extended=True)+owners,log,phase='m159-full-apk',cwd=SRC,env=env)
     target=HANDOFF/f'stage-{n}'
     if result.returncode==124:
         need(n<LAST,'final bounded M159 slice expired without APK')
@@ -583,6 +605,7 @@ def full_compile(head,n,a,args,env,started):
     result.check_returncode()
     (ART/'full-remote-audit.json').write_text(json.dumps(audit(metrics,require_fresh=False),sort_keys=True)+'\n')
     apk=OUT/'apks/ChromePublic.apk';need(apk.is_file() and not apk.is_symlink(),'no completed APK')
+    verify_overlay_postimages(SRC,load_json(ART/'actual-source-postimages.json'))
     independent_apk_gate(apk,a,env)
     verifier=a['final_verifier'];need(sha(safe_path(ROOT,verifier['path']))==verifier['sha256'],'wrong exact all-feature verifier')
     run_logged([sys.executable,str(safe_path(ROOT,verifier['path'])),'--source',str(SRC),'--out',str(OUT),'--apk',str(apk),'--admission',str(HERE/'full_admission.json'),'--report',str(ART/'apk-receipt.json')],ART/'final-verifier.log',phase='m159-all-feature-native-art-signature-proof',cwd=SRC,env=env,check=True)
@@ -598,14 +621,16 @@ def full_compile(head,n,a,args,env,started):
 def independent_apk_gate(apk,a,env):
     import tempfile
     from ci_remote import run_logged
-    expected_dex=a['art']['dex_sha256'];prof=a['art']['embedded_profile_sha256']
-    need(isinstance(expected_dex,dict) and 'classes.dex' in expected_dex and all(re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',k) and HEX.fullmatch(v) for k,v in expected_dex.items()) and HEX.fullmatch(prof),'missing fresh ART exact DEX/profile pins')
+    expected_dex=a['art']['dex_sha256']
+    need(isinstance(expected_dex,dict) and 'classes.dex' in expected_dex and all(re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',k) and HEX.fullmatch(v) for k,v in expected_dex.items()) and set(expected_dex)=={'classes'+(str(i+1) if i else '')+'.dex' for i in range(len(expected_dex))},'missing fresh exact contiguous ART DEX pins')
     with zipfile.ZipFile(apk) as z:
         names=z.namelist();need(len(names)==len(set(names)) and z.testzip() is None and 'AndroidManifest.xml' in names,'invalid APK ZIP/manifest')
         abis={n.split('/')[1] for n in names if n.startswith('lib/') and n.endswith('.so')};need(abis=={'arm64-v8a'},'wrong APK ABI')
         actual={n:digest(z.read(n)) for n in names if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n)}
         need(actual==expected_dex,'final signed DEX differs from fresh M159 derivation')
-        need(names.count('assets/art-profile/baseline.prof')==1 and digest(z.read('assets/art-profile/baseline.prof'))==prof,'wrong exact fresh embedded ART profile')
+        need(names.count('assets/art-profile/baseline.prof')==1,'missing exact fresh embedded ART profile')
+        embedded=z.read('assets/art-profile/baseline.prof');need(embedded.startswith(b'pro\0'+b'015\0'),'wrong embedded ART format')
+        prof=digest(embedded)
     sdk=SRC/'third_party/android_sdk/public/build-tools/37.0.0'
     need((sdk/'apksigner').is_file() and (sdk/'aapt2').is_file() and (sdk/'lib/apksigner.jar').is_file(),'wrong pinned M159 SDK signer/badging tools')
     subprocess.run([str(sdk/'apksigner'),'verify',str(apk)],env=env,check=True,timeout=120)
@@ -635,9 +660,28 @@ class VerifyM159Signer {
     art=a['art'];helper=safe_path(ROOT,art['helper_path']);need(sha(helper)==ART_HELPER_SHA,'wrong exact M159 final ART helper')
     profile=safe_path(ROOT,art['profile_path']);provenance=safe_path(ROOT,art['exact_profile_input_path']);report=ART/'art-profile-final-verified.json'
     need(sha(profile)==a['pinned_files'][art['profile_path']] and sha(provenance)==art['exact_profile_input_sha256'],'wrong exact M159 final ART inputs')
-    run_logged([sys.executable,str(helper),'verify','--apk',str(apk),'--profile',str(profile),'--provenance',str(provenance),'--java',str(SRC/'third_party/jdk/current/bin/java'),'--classpath',str(SRC/'third_party/android_sdk/public/cmdline-tools/latest/lib/profgen-classpath.jar'),'--report',str(report)],ART/'art-profile-final.log',phase='m159-exact-final-art-roundtrip',cwd=SRC,env=env,check=True)
+    java=SRC/'third_party/jdk/current/bin/java';cp=SRC/'third_party/android_sdk/public/cmdline-tools/latest/lib/profgen-classpath.jar'
+    rec=load_json(safe_path(ROOT,art['dex_receipt_path']))
+    jars=json.loads(subprocess.check_output([sys.executable,str(helper),'list-jars','--classpath',str(cp),'--source-root',str(SRC)],text=True,timeout=30))
+    need({j:sha(safe_path(SRC,j[2:])) for j in jars}==rec['profgen_jars_sha256'] and sha(SRC/'third_party/jdk/current/release')==rec['jdk_release_sha256'],'final actual Profgen/JDK differs from diagnostic')
+    # Independently regenerate from authenticated final root DEX, not generated action profile.
+    common=['--profile',str(profile),'--provenance',str(provenance),'--java',str(java),'--classpath',str(cp)]
+    with tempfile.TemporaryDirectory(prefix='m159-final-profile-') as d:
+        d=Path(d);dexzip=d/'signed-dex.zip';fresh=d/'baseline.prof'
+        with zipfile.ZipFile(apk) as source,zipfile.ZipFile(dexzip,'x',compression=zipfile.ZIP_STORED) as dest:
+            for name,h in sorted(expected_dex.items()):
+                raw=source.read(name);need(digest(raw)==h,'signed DEX drift before independent ART generation');dest.writestr(name,raw)
+        fresh_report=ART/'art-profile-independent-regeneration.json'
+        run_logged([sys.executable,str(helper),'build',*common,'--dex',str(dexzip),'--output',str(fresh),'--report',str(fresh_report)],ART/'art-profile-independent-regeneration.log',phase='m159-independent-final-art-regeneration',cwd=SRC,env=env,check=True)
+        need(fresh.read_bytes()==embedded,'signed ART bytes differ from independent generation from authenticated final DEX')
+        regen=load_json(fresh_report)
+        need(regen['profile_sha256']==prof and regen['dex_sha256']==expected_dex and regen['roundtrip_coverage']==1.0 and regen['flags_lost']==0,'wrong independent profile regeneration proof')
+    run_logged([sys.executable,str(helper),'verify','--apk',str(apk),*common,'--report',str(report)],ART/'art-profile-final.log',phase='m159-exact-final-art-roundtrip',cwd=SRC,env=env,check=True)
     v=load_json(report);derived=load_json(safe_path(ROOT,art['derivation_path']))
     need(v['apk_sha256']==sha(apk) and v['dex_sha256']==expected_dex and v['profile_sha256']==prof and v['roundtrip_coverage']==1.0 and v['flags_lost']==0 and v['methods']==derived['methods'] and v['classes']==derived['owner_classes'] and v['inline_cache_annotations_omitted']==0 and v['array_class_rules_not_representable']==0,'wrong exact M159 ART roundtrip receipt')
+    v['independent_regeneration_sha256']=sha(fresh_report)
+    v['independent_regeneration_byte_equal']=True
+    report.write_text(json.dumps(v,sort_keys=True,indent=2)+'\n')
     print('M159_AUTHENTICATED_SIGNER_FRESH_ART_DEX_PACKAGE_ABOUT_VERIFIED',flush=True)
 
 
@@ -645,6 +689,19 @@ def validate_final_receipt(head,a,apk):
     verifier=a['final_verifier']
     r=load_json(ART/'apk-receipt.json');need(r['checkout']==head and r['chromium']==CHROMIUM and r['apk_sha256']==sha(apk) and r['apk_signature_verified'] is True and r['apk_signer_sha256']==SIGNER and r['apk_package']==PACKAGE and r['apk_abis']==['arm64-v8a'] and r['apk_version']=='159.0.8154.113' and r['native_art_exact_dex_verified'] is True and r['native_art_roundtrip_coverage']==1.0 and r['native_art_flags_lost']==0 and r['all_reviewed_feature_proofs_verified'] is True and r['official_release'] is False and r['runtime_verified'] is False and r['sandium_about_pipeline_number']==int(os.environ['M159_PIPELINE']),'M159 final proof is incomplete')
     need(r['verified_feature_gate_ids']==verifier['required_feature_gate_ids'],'missing reviewed production feature gate')
+    graph=load_json(ART/'native-owner-graph.json')
+    need(graph['prior_gates_sha256']==PRIOR_GATES_SHA and graph['root']==APK_TARGET,'wrong production owner graph receipt')
+    for row in graph['owners']:
+        matches=[x for x in r['compiled_native_owners'].get(row['source'],[]) if x['target']==row['target'] and x['graph']==row['graph'] and x['graph_sha256']==row['graph_sha256'] and x['edge_sha256']==row['edge_sha256']]
+        need(len(matches)==1 and HEX.fullmatch(matches[0]['object_sha256']) and matches[0]['object_bytes']>0,'production reachable exact owner lacks final object proof '+row['source'])
+    b=r['base64_compatibility_proof'];need(b['archive_sha256']==M159_BASE64_COMPAT['archive_sha256'] and b['manifest_sha256']==M159_BASE64_COMPAT['manifest_sha256'] and b['source_paths_verified']==42 and b['new_source_paths']==40 and len(b['stock_0_23'])==2 and HEX.fullmatch(b['native_graph']['rlib_sha256']) and b['native_graph']['rlib_bytes']>8,'missing final exact Base64 compatibility proof')
+    s=r['style_compatibility_proof'];need(s['source_paths_verified']==4 and s['supplemental_stock_owner_paths']==1 and s['exact_body_relocation'] is True and len(s['entries'])==4 and 'cc/trees/layer_tree_host_impl.cc' in r['compiled_native_owners'],'missing exact M159 controls style compatibility/native proof')
+    need(r['omnibox_scrim_compatibility_proof']==dict(M159_OMNIBOX_SCRIM_COMPAT,exact_inverse=True),'missing exact M159 omnibox scrim provider proof')
+    need(r['extensions_menu_compatibility_proof']==dict(M159_EXTENSIONS_MENU_COMPAT,exact_inverse=True),'missing exact M159 extensions menu nested type proof')
+    need(r['sequence_token_compatibility_proof']==dict(M159_SEQUENCE_TOKEN_COMPAT,exact_inverse=True),'missing exact M159 sequence token width proof')
+    need(r['sheet_back_compatibility_proof']==[dict(v,exact_inverse=True) for v in M159_SHEET_BACK_COMPAT],'missing exact M159 sheet/back API proof')
+    v=load_json(ART/'art-profile-final-verified.json')
+    need(v['apk_sha256']==r['apk_sha256'] and v['independent_regeneration_byte_equal'] is True and v['independent_regeneration_sha256']==sha(ART/'art-profile-independent-regeneration.json') and r['exact_final_art_receipt_sha256']==sha(ART/'art-profile-final-verified.json'),'missing independent final ART regeneration proof')
     return r
 
 
@@ -692,11 +749,17 @@ def main():
         with JOB_START.open('x') as f:json.dump({**context,'epoch':time.time()},f)
         return
     need(JOB_START.is_file() and not JOB_START.is_symlink(),'missing pre-restore job timing receipt')
-    timing=load_json(JOB_START);need(all(timing.get(k)==v for k,v in context.items()) and isinstance(timing.get('epoch'),(float,int)) and 0<=time.time()-timing['epoch']<=3600,'wrong job timing receipt')
+    timing=load_json(JOB_START);maximum_elapsed=5400 if sys.argv[1:]==['save-full-backup'] else 3600
+    need(all(timing.get(k)==v for k,v in context.items()) and isinstance(timing.get('epoch'),(float,int)) and 0<=time.time()-timing['epoch']<=maximum_elapsed,'wrong job timing receipt')
     start=timing['epoch']
     if sys.argv[1:]==['skip-if-done']:skip_if_done(head,n,a);return
     if sys.argv[1:]==['save-completed']:
         need(mode=='full','code-only lane cannot archive compiled APK');save_completed(head,n,a);return
+    if sys.argv[1:]==['save-full-backup']:
+        need(mode=='full','code-only lane cannot archive full workspace')
+        import full_workspace_backup
+        need(sha(Path(full_workspace_backup.__file__))==FULL_WORKSPACE_BACKUP_SHA,'wrong exact full workspace backup helper')
+        full_workspace_backup.archive(sys.modules[__name__],head,n,a);return
     need(sys.argv[1:]==['run'],'unknown mode')
     args,env,_,_=prepare(head,mode,n,a)
     if mode=='dex':dex_export(head,a,env,start)

@@ -2,10 +2,10 @@ version: 2.1
 parameters:
   m159_dex_enabled:
     type: boolean
-    default: true
+    default: false
   m159_full_enabled:
     type: boolean
-    default: false
+    default: true
 jobs:
   m159-build:
     parameters:
@@ -81,6 +81,23 @@ jobs:
             - store_artifacts:
                 path: .m159-completed/receipt.json
                 destination: sandium-m159-full/completed-checkpoint.json
+            - run:
+                name: Archive exact signed M159 full workspace after APK and compiled seed are preserved
+                command: timeout --kill-after=30s 20m python3 -u ci/upgrade159/full_mode.py save-full-backup
+                no_output_timeout: 20m
+            - save_cache:
+                name: Publish unique M159 full workspace backup pending independent fresh readback
+                key: sandium-m159-full-workspace-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
+                paths:
+                  - .m159-full-workspace.shards
+                  - .m159-full-workspace.manifest.json
+                  - .m159-full-workspace-receipt.json
+            - store_artifacts:
+                path: .m159-full-workspace-receipt.json
+                destination: sandium-m159-full/full-workspace-receipt.json
+            - store_artifacts:
+                path: .m159-full-workspace.manifest.json
+                destination: sandium-m159-full/full-workspace-manifest.json
 workflows:
   M159 exact reviewed DEX-only code export:
     when:

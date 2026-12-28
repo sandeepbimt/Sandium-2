@@ -1,0 +1,32 @@
+{
+  "audit_dependencies_sha256": {
+    "dexlib2-2.5.2.jar": "5a5c8982d8bd7d6e3bb1a0713049e3c78b719ec32b20f6b619885cec30a0dd61",
+    "guava-27.1-android.jar": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef",
+    "jsr305-3.0.2.jar": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
+  },
+  "audit_source_sha256": "1f31867614836f83a8f11b59509c9efd41a882d712a610d2c69b9580712b6424",
+  "equivalence_report_sha256": "ccfa0f6bfc2bf1aa73b328a18cac85491fdf151fd8b1eebd177a1ffedba3dc51",
+  "methods": 238,
+  "owner_classes": 56,
+  "private_urls_or_content": false,
+  "profile_origin": "derived_static_dex_equivalence_not_runtime_observed_on_candidate",
+  "rule_subset_of_source": true,
+  "schema": "sandium-m159-derived-art-v1",
+  "selection": "direct",
+  "target_exact_dex_profile_input": {
+    "dex_sha256": {
+      "classes.dex": "3e294d0b3bf5fc517e2cadc54c79d8beb8cbe189a355d7e38be72804e722cbd3",
+      "classes2.dex": "fa916646b986529a163a0d0f7b9ccfcbb449bdc3ac7b968a489f8f059718631f"
+    },
+    "diagnostic_checkout": "c33fe569d1a2ee3114af38da0b95e0f8341bdcb5",
+    "diagnostic_dex_archive_sha256": "96a667b9c9b76b943a20fd5dafab967aa0bb2425530ce0b5d848feaa5a60df6b",
+    "diagnostic_dex_receipt_sha256": "28dae1da6b3763cd760a637df873f66478aa37fee6257f52d61c157295cbaccd",
+    "equivalence_report_sha256": "ccfa0f6bfc2bf1aa73b328a18cac85491fdf151fd8b1eebd177a1ffedba3dc51",
+    "observed_profile_sha256": "9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0",
+    "observed_source_commit": "c850598ee8eaacce34cdb26e027b7e45bc0d62c2",
+    "profile_sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+    "r8_mapping_sha256": "631e8bb9d21a8509d5bdadc3ff0ac1fd7163f74bea68f29144884c126e5a7736",
+    "schema": "sandium-m159-art-profile-input-v1",
+    "target_kind": "unsigned_dex_only"
+  }
+}
