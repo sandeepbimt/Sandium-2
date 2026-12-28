@@ -11,6 +11,9 @@ import time
 
 PARENT = '5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
 PARENT_TREE = '4edc77b42f8e1768ab7993f40a3e1cd06d8b354b'
+AUDIT_PARENT = '02c9f08afc96d85bb4bd194ca52dd76c5fbe6eea'
+AUDIT_PARENT_TREE = 'b5fbd40707dbb08021625c05f214794f349cd43f'
+AUDIT_PARENT_SCRIPT = '95683a0906c5da9b2bfe9aaf71e775b58a9919b7'
 PARENT_BUILD = 'fab12051fb9b05388323c2f0fd3593b863d25609'
 PARENT_CONFIG = '1d5c8eb4df298265f7bc85a16d7b476773135c71'
 CONFIG = '9281022ec3d8806c1e7d7ce40ec582291c1cb8b4'
@@ -41,12 +44,17 @@ def lineage():
         raise ValueError('Wrong exact audit-only project/branch/job')
     checkout=git('rev-parse','HEAD')
     if (checkout!=os.environ.get('CIRCLE_SHA1')
-            or git('rev-list','--parents','-n','1',checkout).split()!=[checkout,PARENT]
+            or git('rev-list','--parents','-n','1',checkout).split()!=[checkout,AUDIT_PARENT]
+            or git('rev-parse',AUDIT_PARENT+'^{tree}')!=AUDIT_PARENT_TREE
+            or git('rev-parse',AUDIT_PARENT+':'+SCRIPT)!=AUDIT_PARENT_SCRIPT
+            or git('rev-parse',AUDIT_PARENT+':.circleci/config.yml')!=CONFIG
+            or git('rev-list','--parents','-n','1',AUDIT_PARENT).split()!=[AUDIT_PARENT,PARENT]
+            or set(git('diff','--no-renames','--name-status',AUDIT_PARENT,checkout).splitlines())!={'M\t'+SCRIPT}
             or git('rev-parse',PARENT+'^{tree}')!=PARENT_TREE
             or git('rev-parse',PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=PARENT_BUILD
             or git('rev-parse',PARENT+':.circleci/config.yml')!=PARENT_CONFIG
             or git('rev-parse',checkout+':.circleci/config.yml')!=CONFIG
-            or set(git('diff','--no-renames','--name-status',PARENT,checkout).splitlines())!={'M\t.circleci/config.yml','A\t'+SCRIPT}):
+            or set(git('diff','--no-renames','--name-status',PARENT,AUDIT_PARENT).splitlines())!={'M\t.circleci/config.yml','A\t'+SCRIPT}):
         raise ValueError('Wrong exact #2017 audit-only child or unexpected source change')
     print('AUDIT_LINEAGE_VERIFIED '+checkout,flush=True)
     return checkout
@@ -75,12 +83,29 @@ def verify_cache_files(folder):
     return archive
 
 
-def safe_member_path(name):
-    if not name or name.startswith('/') or '\\' in name:
-        raise ValueError('Unsafe archive member path')
+def path_diagnostic(name,kind,ordinal,reason):
+    # Names are producer-generated build paths but still do not emit them.
+    # Surrogateescape round-trip preserves original POSIX filesystem bytes.
+    digest=hashlib.sha256(name.encode('utf-8','surrogateescape')).hexdigest()
+    return ('kind='+kind+' ordinal='+str(ordinal)+' reason='+reason+
+            ' path_sha256='+digest+' path_length='+str(len(name))+
+            ' literal_backslashes='+str(name.count('\\')))
+
+
+def safe_member_path(name,kind='member',ordinal=0,backslash_counts=None):
+    if not name or name.startswith('/') or '\x00' in name:
+        raise ValueError('Unsafe archive member path: '+path_diagnostic(name,kind,ordinal,'empty_absolute_or_nul'))
+    if os.name!='posix' or os.sep!='/':
+        raise ValueError('Archive path verification requires POSIX filesystem semantics')
     path=PurePosixPath(name)
     if '..' in path.parts or not path.parts or path.parts[0]!=OUTPUT:
-        raise ValueError('Archive member outside exact output tree')
+        raise ValueError('Archive member outside exact output tree: '+path_diagnostic(name,kind,ordinal,'traversal_or_wrong_root'))
+    # GNU tar producer and exact restore both run on Linux: backslash is a
+    # literal filename byte, not a path separator. Do not rewrite it.
+    if '\\' in name and backslash_counts is not None:
+        backslash_counts[kind]=backslash_counts.get(kind,0)+1
+        if backslash_counts[kind]==1:
+            print('CACHE_POSIX_LITERAL_BACKSLASH '+path_diagnostic(name,kind,ordinal,'literal_posix_filename'),flush=True)
     return path.as_posix()
 
 
@@ -88,12 +113,12 @@ def inspect_tar(archive):
     # Never extract any member. Validate traversal, metadata, multiplicity,
     # and stream the two exact receipt-bound content files in the same pass.
     wanted={OUTPUT+'/args.gn':ARGS_SHA, OUTPUT+'/apks/ChromePublic.apk':APK_SHA}
-    seen=set();found={};count=0
+    seen=set();found={};count=0;backslash_counts={}
     with subprocess.Popen(['zstd','-dc','--',str(archive)],stdout=subprocess.PIPE) as z:
         try:
             with tarfile.open(fileobj=z.stdout,mode='r|') as tf:
                 for member in tf:
-                    name=safe_member_path(member.name)
+                    name=safe_member_path(member.name,'member',count+1,backslash_counts)
                     if name in seen:
                         raise ValueError('Duplicate archive member')
                     seen.add(name);count+=1
@@ -105,11 +130,14 @@ def inspect_tar(archive):
                         raise ValueError('Unsupported archive member type')
                     if member.issym():
                         target=member.linkname
-                        if target.startswith('/') or '\\' in target:
-                            raise ValueError('Unsafe absolute symlink')
-                        safe_member_path(posixpath.normpath(posixpath.join(posixpath.dirname(name),target)))
+                        if not target or target.startswith('/') or '\x00' in target:
+                            raise ValueError('Unsafe symlink target: '+path_diagnostic(target,'symlink',count,'empty_absolute_or_nul'))
+                        # POSIX lexical normalization is only for validating
+                        # relative target confinement; never extract this tar.
+                        safe_member_path(posixpath.normpath(posixpath.join(posixpath.dirname(name),target)),
+                                         'symlink',count,backslash_counts)
                     if member.islnk():
-                        safe_member_path(member.linkname)
+                        safe_member_path(member.linkname,'hardlink',count,backslash_counts)
                     if name in wanted:
                         if not member.isfile() or member.size<=0:
                             raise ValueError('Missing regular required archive member '+name)
@@ -131,7 +159,7 @@ def inspect_tar(archive):
             raise ValueError('Cache archive decompression failed')
     if OUTPUT not in seen or set(found)!=set(wanted):
         raise ValueError('Required archive root/content missing')
-    return {'members':count,'embedded':found,'no_extraction':True}
+    return {'members':count,'embedded':found,'no_extraction':True,'posix_literal_backslash_counts':backslash_counts}
 
 
 def main():
