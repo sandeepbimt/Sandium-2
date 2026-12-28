@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-merge-review-only:
+  m159-full-source-review:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -12,25 +12,31 @@ jobs:
             set -euo pipefail
             command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y zstd)
             python3 ci/upgrade159/merge_feature_overlay.py selftest
-            python3 ci/upgrade159/plan_2026_partial.py preflight
+            python3 ci/upgrade159/plan_full_review.py preflight
       - restore_cache:
           name: Restore independently verified M159 source checkpoint
           keys:
             - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
       - run:
-          name: Review 2506 source files in parallel with seven-path correction
-          command: python3 -u ci/upgrade159/plan_2026_partial.py review
+          name: Reconcile full 2513-file export and pack reviewed source
+          command: python3 -u ci/upgrade159/plan_full_review.py review
           no_output_timeout: 40m
       - store_artifacts:
-          path: artifacts/m159-merge-review/review/merge-plan.json
-          destination: sandium-m159-merge-review/merge-plan.json
+          path: artifacts/m159-full-review/review/merge-plan.json
+          destination: sandium-m159-full-review/merge-plan.json
       - store_artifacts:
-          path: artifacts/m159-merge-review/merge-review.zip
-          destination: sandium-m159-merge-review/merge-review.zip
+          path: artifacts/m159-full-review/merge-review.zip
+          destination: sandium-m159-full-review/merge-review.zip
+      - store_artifacts:
+          path: artifacts/m159-full-review/reviewed-overlay.zip
+          destination: sandium-m159-full-review/reviewed-overlay.zip
+      - store_artifacts:
+          path: artifacts/m159-full-review/reviewed-overlay-receipt.json
+          destination: sandium-m159-full-review/reviewed-overlay-receipt.json
 workflows:
-  Sandium M159 source merge review only:
+  Sandium M159 full source review:
     jobs:
-      - m159-merge-review-only:
+      - m159-full-source-review:
           filters:
             branches:
               only: experiment/sandium-m159-merge-review-dec28
