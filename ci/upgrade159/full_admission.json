@@ -74,5 +74,15 @@
     "ci/upgrade159/export_m159_dex.py": "fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c",
     "ci/upgrade159/sandium_m159_art_profile.py": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f",
     "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9"
-  }
+  },
+  "m159_compatibility_fixes": [
+    {
+      "id": "m159_adblock_cxx_crate_name_api",
+      "path": "brave/components/brave_shields/core/common/adblock/rs/BUILD.gn",
+      "pre_sha256": "05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee",
+      "post_sha256": "d035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe",
+      "mode": 420,
+      "crate": "adblock_cxx"
+    }
+  ]
 }

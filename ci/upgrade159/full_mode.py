@@ -29,6 +29,7 @@ ORDER_STAGE_SHA='ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6
 SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
 CLANG_STAMP=CLANG
+M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 # M159 uses first-class GCS dependencies, not legacy update.py stamps.
 CLANG_PACKAGE_FILES={
     'cr_build_revision':(34,'babf184944698d45ec10dd9d4a46fee40d978bd9959930397d2cc8208bea8fe1'),
@@ -58,11 +59,11 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='ce99b8480cdb220c969b47682ff226f628ec3089f56bebbb12ba51778f70547d'
+ADMISSION_SHA='dc6fb2d78553dad9702ef3c4166e17c9060679a7ac8023f53a2fb42b0399040d'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='2fbceacf5e02ad4703a1f70c4c70acef95ecd778'
-APPROVED_PARENT_TREE='3622f2265e6398697ce0372f47478a7a9f27b314'
-ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py'}
+APPROVED_PARENT='706158f755d2ce66770757e8ba57b5195e1585b2'
+APPROVED_PARENT_TREE='c820dd2b0f5d09ef587b7386c0df1e477c363b61'
+ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
 PORT_ONLY_EXPECTED={
@@ -118,6 +119,7 @@ def gate():
     a=load_json(path)
     need(a['schema']=='sandium-m159-full-admission-v1' and a['approved'] is True and a['mode']==mode and a['product_parent']==PRODUCT and a['chromium']==CHROMIUM and a['source_readback_sha256']==SOURCE_READBACK and a['source_receipt_sha256']==SOURCE_RECEIPT and a['source_manifest_sha256']==SOURCE_MANIFEST,'wrong exact admission provenance')
     need(a['overlay_complete'] is True and not a['unresolved_export_paths'] and a['all_conflicts_reviewed'] is True and a['base_coverage_reviewed'] is True and a['original_export_file_count']==2513,'incomplete overlay is not build admission')
+    need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'unreviewed M159 compatibility correction')
     recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
     rec=load_json(recpath)
     expected={'schema':'sandium-m159-reviewed-overlay-package-v1','feature_export_sha256':a['feature_export_sha256'],'merge_plan_sha256':a['merge_plan_sha256'],'resolution_sha256':a['resolution_sha256'],'original_complete_merge_plan_sha256':a['original_complete_merge_plan_sha256'],'overlay_sha256':a['reviewed_overlay']['sha256'],'overlay_bytes':a['reviewed_overlay']['bytes'],'source_paths':a['overlay_file_count'],'original_source_paths':2513,'conflicts_resolved':a['conflict_count'],'base_path_count':2032,'port_only_paths':a['port_only_paths'],'compile_attempted':False,'apk_produced':False}
@@ -258,6 +260,32 @@ def apply_reviewed_overlay(src,zpath,a,fixture=False):
     return [(name,final,mode) for name,_,final,mode in rows]
 
 
+def apply_m159_compat_fixes(src,rows,a,artifact,fixture=False):
+    need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'wrong exact supplemental M159 compatibility inputs')
+    fixed=list(rows);proof=[]
+    for v in a['m159_compatibility_fixes']:
+        path=v['path'];pre=v['pre_sha256'];post=v['post_sha256'];mode=v['mode']
+        need(fixed.count((path,pre,mode))==1,'compatibility source not exact admitted overlay preimage')
+        p=safe_path(src,path);raw=p.read_bytes()
+        need(sha(p)==pre and stat.S_IMODE(p.stat().st_mode)==mode,'wrong actual compatibility preimage')
+        # Only this first-party downstream crate uses the old explicit name.
+        # Check all changed GN files and stock GN tree; leave third-party names alone.
+        hits=[]
+        for n,h,_ in fixed:
+            if h is not None and n.endswith(('.gn','.gni')) and b'adblock_cxx' in safe_path(src,n).read_bytes():hits.append(n)
+        need(hits==[path],'another changed GN file refers to unique crate name '+repr(hits))
+        if not fixture:
+            g=subprocess.run(['git','-C',str(src),'grep','-n','-F','adblock_cxx','HEAD','--','*.gn','*.gni'],capture_output=True,text=True,timeout=600)
+            need(g.returncode==1 and not g.stdout,'stock M159 GN crate name collision or Git audit failure')
+        old=b'  crate_name = "adblock_cxx"\n';new=b'  unsafe_globally_unique_crate_name = "adblock_cxx"\n'
+        need(raw.count(old)==1 and new not in raw,'wrong exact M159 GN anchor')
+        out=raw.replace(old,new,1);need(digest(out)==post and out.replace(new,old,1)==raw,'compatibility inverse/postimage failure')
+        p.write_bytes(out);need(sha(p)==post and stat.S_IMODE(p.stat().st_mode)==mode,'compatibility source write drift')
+        fixed[fixed.index((path,pre,mode))]=(path,post,mode)
+        proof.append(dict(v,stock_gn_name_collision=False,all_overlay_gn_unique=True,exact_inverse=True))
+    (artifact/'m159-compatibility-fixes.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
+    return fixed
+
 def verify_overlay_postimages(src,rows):
     for name,final,mode in rows:
         p=safe_path(src,name)
@@ -277,6 +305,7 @@ def prepare(head,mode,n,a):
     trusted_source(a)
     ART.mkdir(parents=True,exist_ok=True)
     overlay=ART/'admitted-overlay.zip';download_overlay(a,overlay);rows=apply_reviewed_overlay(SRC,overlay,a);overlay.unlink()
+    rows=apply_m159_compat_fixes(SRC,rows,a,ART)
     (ART/'admitted-overlay-postimages.json').write_text(json.dumps(rows,separators=(',',':'))+'\n')
     args=(ROOT/'ci/args.gn').read_bytes().rstrip(b'\n')+b'\n\n'+(ROOT/'ci/experiments/raws-1538-ubo-apk/args.gn.fragment').read_bytes()
     need(digest(args)==a['args_sha256'] and not OUT.exists(),'wrong exact new output/args')
