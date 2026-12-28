@@ -10,8 +10,10 @@ OLD_HASH='c1cb098c0c0860403cb5ddc70d99365b14469647ce150477efdd7099db1414a7'
 PARENT='5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
 TREE='4edc77b42f8e1768ab7993f40a3e1cd06d8b354b'
 BRANCH='experiment/sandium-m159-overlay-export-dec28'
-EXPORT_PARENT='2b0dc037c26f8aef668d398038f93ce8ecff0ad7'
-EXPORT_PARENT_TREE='ccbed71dba2e0d75db76326b7922ff144ec27414'
+EXPORT_PARENT='5e7b6a9334350fd100f6434748dff099d284b53f'
+EXPORT_PARENT_TREE='abe4937ed7cc960e79c327bb888ef4a32b81ccdc'
+PRIOR_EXPORT='2b0dc037c26f8aef668d398038f93ce8ecff0ad7'
+PRIOR_EXPORT_TREE='ccbed71dba2e0d75db76326b7922ff144ec27414'
 FIRST_EXPORT='d6c735260e423e306b60ececf64c155fd4347eff'
 FIRST_EXPORT_TREE='48745f5ac5bbe06c919981ea882659e4a54cea2e'
 DRAW_STAGE='stage_startup_draw_hint_owner.py'
@@ -20,6 +22,9 @@ SRC=ROOT/'work/source/src'
 ART=ROOT/'artifacts/m159-overlay'
 LIMIT=64*1024*1024
 ALLOWED_TOP={'base','build','brave','chrome','chromeos','components','content','extensions','gpu','media','net','services','third_party','ui','v8','pdf','printing','device','tools'}
+
+# Exact seven reviewed paths flagged by #2026, no broad root or file-kind relaxation.
+EXACT_EXTRA_SOURCE_PATHS={'cc/paint/color_filter.h', 'cc/base/features.cc', 'cc/input/browser_controls_offset_manager.cc', 'cc/mojo_embedder/async_layer_tree_frame_sink.cc', 'cc/scheduler/scheduler.cc', 'testing/variations/fieldtrial_testing_config.json', 'cc/paint/color_filter.cc'}
 
 def need(v,m):
     if not v:raise ValueError(m)
@@ -32,7 +37,7 @@ def gate():
     need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing credentials prohibited')
     head=git(ROOT,'rev-parse','HEAD')
     need(head==os.environ.get('CIRCLE_SHA1'),'wrong checkout')
-    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,EXPORT_PARENT] and git(ROOT,'rev-parse',EXPORT_PARENT+'^{tree}')==EXPORT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',EXPORT_PARENT).split()==[EXPORT_PARENT,FIRST_EXPORT] and git(ROOT,'rev-parse',FIRST_EXPORT+'^{tree}')==FIRST_EXPORT_TREE and git(ROOT,'rev-list','--parents','-n','1',FIRST_EXPORT).split()==[FIRST_EXPORT,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact source export parent')
+    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,EXPORT_PARENT] and git(ROOT,'rev-parse',EXPORT_PARENT+'^{tree}')==EXPORT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',EXPORT_PARENT).split()==[EXPORT_PARENT,PRIOR_EXPORT] and git(ROOT,'rev-parse',PRIOR_EXPORT+'^{tree}')==PRIOR_EXPORT_TREE and git(ROOT,'rev-list','--parents','-n','1',PRIOR_EXPORT).split()==[PRIOR_EXPORT,FIRST_EXPORT] and git(ROOT,'rev-parse',FIRST_EXPORT+'^{tree}')==FIRST_EXPORT_TREE and git(ROOT,'rev-list','--parents','-n','1',FIRST_EXPORT).split()==[FIRST_EXPORT,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact source export parent')
     need(set(git(ROOT,'diff','--no-renames','--name-status',EXPORT_PARENT,head).splitlines())=={'M\tci/upgrade159/export_feature_source.py'},'unexpected inventory-only delta')
     need(set(git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())=={'M\t.circleci/config.yml','A\tci/upgrade159/export_feature_source.py'},'unexpected source-only delta')
     need(sha(ORIGINAL.read_bytes())==OLD_HASH,'verified old product recipe drift')
@@ -103,7 +108,7 @@ def export(root,before,repos,post,archive,prechanged=None,tracked_new=None):
             missing.append({'path':name,'reason':'tracked Git change is missing from metadata inventory'})
         for name in changed:
             a,b=before.get(name),post.get(name);p=root/name
-            if Path(name).parts[0] not in ALLOWED_TOP or (a and a[0]!='file') or (b and b[0]!='file') or (a and a[1]>LIMIT) or (b and b[1]>LIMIT):
+            if (Path(name).parts[0] not in ALLOWED_TOP and name not in EXACT_EXTRA_SOURCE_PATHS) or (a and a[0]!='file') or (b and b[0]!='file') or (a and a[1]>LIMIT) or (b and b[1]>LIMIT):
                 missing.append({'path':name,'reason':'non-source root, size or kind requires explicit review'});continue
             repo=related_repo(name,repos);repo_path=root/repo;rel=str(Path(name).relative_to(repo_path.relative_to(root))) if repo else name
             if repo not in heads:heads[repo]=git(repo_path,'rev-parse','HEAD')
@@ -195,6 +200,7 @@ def selftest():
         a,repos=inventory(t);(t/'chrome/a').write_text('new');(t/'chrome/b').unlink();(t/'chrome/c').write_text('added');b,_=inventory(t)
         result=export(t,a,repos,b,t/'test.zip');need(result['complete'] and len(result['files'])==3,'fixture export failure')
         modified,heads=tracked_delta(t,repos);need(modified=={'chrome/a','chrome/b'},'fixture tracked diff failed')
+        known=t/'cc/base/features.cc';known.parent.mkdir(parents=True);known.write_text('known');unlisted=t/'cc/unreviewed.cc';unlisted.write_text('new');before2,rr=inventory(t);known.write_text('new');unlisted.write_text('changed');subprocess.run(['git','-C',str(t),'add','cc/base/features.cc'],check=True);subprocess.run(['git','-C',str(t),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','known'],check=True);known.write_text('final');before2,rr=inventory(t);known.write_text('updated');unlisted.write_text('changed again');after2,_=inventory(t);res=export(t,before2,rr,after2,t/'fixture2.zip',{'cc/base/features.cc':b'final'});need(any(x['path']=='cc/base/features.cc' for x in res['files']) and any(x['path']=='cc/unreviewed.cc' for x in res['unresolved']),'exact additional path guard failed')
         nested=t/'third_party'/'nested';nested.mkdir(parents=True);subprocess.run(['git','init','-q',str(nested)],check=True);(nested/'x').write_text('old');subprocess.run(['git','-C',str(nested),'add','x'],check=True);subprocess.run(['git','-C',str(nested),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','nested'],check=True);(nested/'x').write_text('new');_,nr=inventory(t);delta,_=tracked_delta(t,nr);need('third_party/nested/x' in delta,'nested tracked delta missing')
     print('M158_FEATURE_EXPORT_SELFTEST_PASS')
 if __name__=='__main__':
