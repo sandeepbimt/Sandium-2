@@ -147,5 +147,13 @@
     "mode": 436,
     "old": "                && !mLocationBarDataProvider.isIncognitoBranded()\n",
     "new": "                && !mResourceProvider.isIncognito()\n"
+  },
+  "m159_extensions_menu_compatibility": {
+    "path": "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java",
+    "pre_sha256": "bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93",
+    "post_sha256": "05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114",
+    "mode": 436,
+    "old": "import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n",
+    "new": "import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n"
   }
 }
