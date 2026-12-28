@@ -1,200 +1,57 @@
 version: 2.1
-parameters:
-  raws_ubo_single_stage:
-    type: boolean
-    default: false
-  raws_ubo_reseed_enabled:
-    type: boolean
-    default: true
 jobs:
-  raws-1538-ubo-apk:
-    parameters:
-      slice:
-        type: integer
+  m158-exact-feature-source-export:
     machine:
       image: ubuntu-2404:current
     resource_class: large
     environment:
       RAWS_STAGE: '1'
-      RAWS_UBO_SINGLE_STAGE: '<< pipeline.parameters.raws_ubo_single_stage >>'
-      RAWS_UBO_SLICE: '<< parameters.slice >>'
+      RAWS_UBO_SINGLE_STAGE: 'false'
+      RAWS_UBO_SLICE: '1'
       RAWS_UBO_COMPLETED_SEED: ''
-      RAWS_UBO_RESEED_FROM_1980: '<< pipeline.parameters.raws_ubo_reseed_enabled >>'
-      RAWS_PIPELINE_NUMBER: << pipeline.number >>
+      RAWS_UBO_RESEED_FROM_1980: 'true'
+      RAWS_PIPELINE_NUMBER: '2017'
       RAWS_CHECKPOINT_REVIEWED: 'true'
       RAWS_ALLOW_FRESH_SEED: 'false'
     steps:
       - checkout
       - run:
-          name: Verify experiment context and install archive tools
+          name: Verify source-only materialization tools
           command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28"
+            set -euo pipefail
+            test "$CIRCLE_BRANCH" = "experiment/sandium-m159-overlay-export-dec28"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_RESEED_FROM_1980" = true && test "$RAWS_UBO_SINGLE_STAGE" = false && test -z "$RAWS_UBO_COMPLETED_SEED" && test "$RAWS_ALLOW_FRESH_SEED" = false || { echo "Exact #1980 reseed-only mode not admitted"; exit 1; }
-            if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
+            if ! command -v zstd || ! python3 -c 'import yaml'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml
-            fi'
-      - when:
-          condition:
-            not:
-              equal: [1, << parameters.slice >>]
-          steps:
-            - attach_workspace:
-                at: .ubo-slices
-            - run:
-                name: Stop cleanly if the APK already exists
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py skip-if-done python3 -u ci/experiments/raws-1538-ubo-apk/build.py skip-if-done
+            fi
+            python3 ci/upgrade159/export_feature_source.py selftest
       - restore_cache:
           name: Restore exact read-only RawS baseline receipt
           keys:
             - raws-final-receipt-v1-js7LHD1Ci4w_UzJhUYQM3xWaFGcwDG+VWicb1HRhiLA=
       - run:
-          name: Validate the #1980 baseline receipt
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
+          name: Validate exact #1980 baseline receipt
+          command: python3 -u ci/upgrade159/export_feature_source.py select
       - restore_cache:
           name: Restore exact read-only RawS baseline archive
           keys:
             - raws-final-base-v1-{{ checksum ".checkpoint-state/base.key" }}
       - run:
-          name: Extract and verify exact #1980 baseline
-          command: |
-            python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py restore-baseline bash -eo pipefail -c 'python3 -u ci/experiments/raws-1538-ubo-apk/build.py restore
-            python3 -u ci/experiments/raws-1538-ubo-apk/build.py finish
-            echo "RESTORED_RAWS_BASELINE=#1980"'
+          name: Extract and verify exact baseline
+          command: python3 -u ci/upgrade159/export_feature_source.py restore
+          no_output_timeout: 25m
       - run:
-          name: Apply corrected #1538 and build isolated ARM64 APK
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py compile python3 -u ci/experiments/raws-1538-ubo-apk/build.py compile
-          no_output_timeout: 45m
-      # Give the actual uploaded file its run number; keep the internal build
-      # filename only for existing verification/checkpoint tools. Publish one APK.
-      - run:
-          name: Verify and stage uniquely numbered APK artifact
-          command: |
-            python3 - \<<'PY_NUMBERED_APK'
-            from pathlib import Path
-            import hashlib, json, os, re, shutil
-            root = Path('.ubo-apk')
-            source = root / 'RawS-Extensions-MV2-test.apk'
-            receipt = root / 'apk-receipt.json'
-            number = os.environ['RAWS_PIPELINE_NUMBER']
-            if not re.fullmatch(r'[1-9][0-9]{0,9}', number):
-                raise ValueError('Invalid pipeline number')
-            if not source.is_file() and not receipt.is_file():
-                if os.environ.get('RAWS_UBO_SINGLE_STAGE') == 'true' or os.environ.get('RAWS_UBO_SLICE') == '4':
-                    raise ValueError('Expected signed APK missing')
-                raise SystemExit(0)
-            if source.is_symlink() or receipt.is_symlink() or not source.is_file() or not receipt.is_file():
-                raise ValueError('Signed APK or receipt missing')
-            r = json.loads(receipt.read_text())
-            if r.get('sandium_about_pipeline_number') != int(number) or r.get('apk_signature_verified') is not True:
-                raise ValueError('Wrong run or unsigned APK')
-            def digest(path):
-                with path.open('rb') as handle:
-                    return hashlib.file_digest(handle, 'sha256').hexdigest()
-            expected = r.get('apk_sha256')
-            if not isinstance(expected, str) or not re.fullmatch(r'[a-f0-9]{64}', expected) or digest(source) != expected:
-                raise ValueError('Signed APK digest mismatch')
-            proof = root / 'he3-cookie-native-proof.json'
-            metadata = r.get('sandium_he3_cookie_candidate_proof')
-            if (not isinstance(metadata, dict) or proof.is_symlink() or not proof.is_file()
-                    or metadata.get('production_compile_verified') is not True
-                    or metadata.get('native_proof_sha256') != digest(proof)):
-                raise ValueError('Missing or unbound HE3/cookie native proof')
-            native = json.loads(proof.read_bytes())
-            if (native.get('schema') != 'sandium-2011-he3-cookie-native-v1'
-                    or native.get('apk_sha256') != expected
-                    or native.get('candidate_checkout') != r.get('checkout')
-                    or native.get('parent_checkout') != '3d4ee17db16c4198754a051ebe0383b4b5f444be'
-                    or native.get('production_compile_verified') is not True
-                    or native.get('runtime_verified') is not False):
-                raise ValueError('Wrong HE3/cookie native proof provenance')
-            print('HE3_COOKIE_NATIVE_PROOF_BOUND ' + digest(proof), flush=True)
-            target = root / ('Sandium-' + number + '.apk')
-            if target.exists() or target.is_symlink():
-                raise ValueError('Refusing overwrite of numbered APK')
-            shutil.copyfile(source, target)
-            if digest(target) != expected:
-                raise ValueError('Numbered APK is not byte-identical')
-            print('NUMBERED_APK_VERIFIED ' + target.name + ' ' + expected, flush=True)
-            PY_NUMBERED_APK
+          name: Materialize every #2017 source-stage change and export merge input
+          command: python3 -u ci/upgrade159/export_feature_source.py materialize
+          no_output_timeout: 40m
       - store_artifacts:
-          path: .ubo-apk/he3-cookie-native-proof.json
-          destination: raws-1538-ubo-experiment/he3-cookie-native-proof.json
-      - store_artifacts:
-          path: .ubo-apk/Sandium-<< pipeline.number >>.apk
-          destination: raws-1538-ubo-experiment/Sandium-<< pipeline.number >>.apk
-      - store_artifacts:
-          path: .ubo-apk/apk-receipt.json
-          destination: raws-1538-ubo-experiment/apk-receipt.json
-      - store_artifacts:
-          path: artifacts
-          destination: raws-1538-ubo-experiment
-      - store_artifacts:
-          path: .ubo-ci-logs/build.log
-          destination: raws-1538-ubo-experiment/full-build.log
-      - unless:
-          condition: << pipeline.parameters.raws_ubo_single_stage >>
-          steps:
-            - when:
-                condition:
-                  not:
-                    equal: [4, << parameters.slice >>]
-                steps:
-                  - persist_to_workspace:
-                      root: .ubo-slices
-                      paths:
-                        - stage-<< parameters.slice >>
-            - run:
-                name: Archive completed compile after publishing the verified APK
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py save-completed python3 -u ci/experiments/raws-1538-ubo-apk/build.py save-completed
-                no_output_timeout: 15m
-            - store_artifacts:
-                path: .ubo-ci-logs/checkpoint.log
-                destination: raws-1538-ubo-experiment/checkpoint.log
-            - save_cache:
-                name: Save completed experiment checkpoint across workflows
-                key: raws-ubo-completed-v1-{{ .Revision }}
-                paths:
-                  - .ubo-completed
-            - store_artifacts:
-                path: .ubo-completed/receipt.json
-                destination: raws-1538-ubo-experiment/completed-checkpoint.json
+          path: artifacts/m159-overlay
+          destination: sandium-m159-overlay
 workflows:
-  RawS 1980 explicit verified reseed:
-    when:
-      and:
-        - << pipeline.parameters.raws_ubo_reseed_enabled >>
-        - not: << pipeline.parameters.raws_ubo_single_stage >>
+  Sandium M159 exact M158 feature source export:
     jobs:
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-1
-          slice: 1
+      - m158-exact-feature-source-export:
           filters:
             branches:
-              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-2
-          slice: 2
-          filters:
-            branches:
-              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
-          requires:
-            - raws-1538-ubo-apk-1
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-3
-          slice: 3
-          filters:
-            branches:
-              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
-          requires:
-            - raws-1538-ubo-apk-2
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-4
-          slice: 4
-          filters:
-            branches:
-              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
-          requires:
-            - raws-1538-ubo-apk-3
+              only: experiment/sandium-m159-overlay-export-dec28

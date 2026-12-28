@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Reconstruct exact #2017 M158 product source only and emit a reviewed merge input."""
+from __future__ import annotations
+import argparse, ast, hashlib, json, os, stat, subprocess, sys, zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+KIT=ROOT/'ci/experiments/raws-1538-ubo-apk'
+ORIGINAL=KIT/'build.py'
+OLD_HASH='c1cb098c0c0860403cb5ddc70d99365b14469647ce150477efdd7099db1414a7'
+PARENT='5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
+TREE='4edc77b42f8e1768ab7993f40a3e1cd06d8b354b'
+BRANCH='experiment/sandium-m159-overlay-export-dec28'
+SRC=ROOT/'work/source/src'
+ART=ROOT/'artifacts/m159-overlay'
+LIMIT=64*1024*1024
+ALLOWED_TOP={'base','build','brave','chrome','chromeos','components','content','extensions','gpu','media','net','services','third_party','ui','v8','pdf','printing','device','tools'}
+
+def need(v,m):
+    if not v:raise ValueError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def git(root,*args,raw=False):
+    r=subprocess.run(['git','-C',str(root),*args],check=True,capture_output=True,timeout=120)
+    return r.stdout if raw else r.stdout.decode().strip()
+def gate():
+    need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB')=='m158-exact-feature-source-export','wrong source-only job')
+    need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing credentials prohibited')
+    head=git(ROOT,'rev-parse','HEAD')
+    need(head==os.environ.get('CIRCLE_SHA1'),'wrong checkout')
+    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact #2017 parent')
+    need(set(git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())=={'M\t.circleci/config.yml','A\tci/upgrade159/export_feature_source.py'},'unexpected source-only delta')
+    need(sha(ORIGINAL.read_bytes())==OLD_HASH,'verified old product recipe drift')
+    need(os.environ.get('RAWS_PIPELINE_NUMBER')=='2017','source materialization must use exact #2017 About source')
+def module():
+    sys.path.insert(0,str(KIT))
+    import build as b
+    need(Path(b.__file__).resolve()==ORIGINAL.resolve(),'wrong source recipe import')
+    d=b.ro.full.D;d.operation_budget=1100
+    return b
+
+def stage_prefix(text):
+    """Extract only exact reviewed pre-GN source materialization; never native compile."""
+    need(sha(text.encode())==OLD_HASH,'wrong exact source recipe')
+    f=next(x for x in ast.parse(text).body if isinstance(x,ast.FunctionDef) and x.name=='compile_apk')
+    need(f.body[0].lineno==2583 and f.body[476].end_lineno==3466 and f.body[477].lineno==3467 and f.body[478].lineno==3468 and 'install_experiment_host_and_hooks' in ast.unparse(f.body[478]),'source preparation boundary drift')
+    # Exact 477 source-prep statements, including every source/pin check, but no
+    # hooks, GN, native compilation, ART staging, cache save or signer.
+    f.name='materialize_m158_only';f.body=f.body[:477]+[ast.Return(value=ast.Tuple(elts=[ast.Name(id='src',ctx=ast.Load()),ast.Name(id='args',ctx=ast.Load())],ctx=ast.Load()))]
+    return compile(ast.fix_missing_locations(ast.Module(body=[f],type_ignores=[])),'<exact-reviewed-M158-source-preparation>','exec')
+
+def inventory(root):
+    files={};repos={''}
+    for here,dirs,fnames in os.walk(root,followlinks=False):
+        h=Path(here);rel=h.relative_to(root).as_posix()
+        if '.git' in dirs or '.git' in fnames:repos.add('' if rel=='.' else rel)
+        for name in list(dirs):
+            p=h/name
+            if name=='.git' or (h==root and name=='out'):
+                dirs.remove(name);continue
+            if p.is_symlink():
+                dirs.remove(name);fnames.append(name)
+        for name in fnames:
+            if name=='.git' or (h==root and name=='out'):continue
+            p=h/name;s=p.lstat();kind='file' if stat.S_ISREG(s.st_mode) else 'link' if stat.S_ISLNK(s.st_mode) else 'special'
+            files[p.relative_to(root).as_posix()]=(kind,s.st_size,s.st_mtime_ns,s.st_ctime_ns,stat.S_IMODE(s.st_mode))
+    return files,repos
+
+def related_repo(path,repos):
+    p=Path(path)
+    for a in p.parents:
+        k=a.as_posix()
+        if k=='.':return ''
+        if k in repos:return k
+    return ''
+
+def tracked_delta(root,repos):
+    modified=set(); heads={}
+    for repo in sorted(repos):
+        path=root/repo
+        heads[repo]=git(path,'rev-parse','HEAD')
+        for raw in git(path,'diff','--no-ext-diff','--name-only','-z','HEAD','--',raw=True).split(b'\0'):
+            if raw: modified.add((Path(repo)/os.fsdecode(raw)).as_posix())
+    return modified,heads
+
+def export(root,before,repos,post,archive,prechanged=None,tracked_new=None):
+    prechanged=prechanged or {}
+    rows=[];missing=[];seen=set();heads={}
+    with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3) as z:
+        def put(blob):
+            h=sha(blob)
+            if h not in seen:z.writestr('blobs/'+h,blob);seen.add(h)
+            return h
+        changed=[k for k in sorted(before.keys()|post.keys()) if before.get(k)!=post.get(k)]
+        for name in sorted((tracked_new or set())-set(changed)):
+            # Directory-level Gitlinks are not silently accepted as file modifications.
+            missing.append({'path':name,'reason':'tracked Git change is missing from metadata inventory'})
+        for name in changed:
+            a,b=before.get(name),post.get(name);p=root/name
+            if Path(name).parts[0] not in ALLOWED_TOP or (a and a[0]!='file') or (b and b[0]!='file') or (a and a[1]>LIMIT) or (b and b[1]>LIMIT):
+                missing.append({'path':name,'reason':'non-source root, size or kind requires explicit review'});continue
+            repo=related_repo(name,repos);repo_path=root/repo;rel=str(Path(name).relative_to(repo_path.relative_to(root))) if repo else name
+            if repo not in heads:heads[repo]=git(repo_path,'rev-parse','HEAD')
+            old=None
+            if a:
+                try:old=prechanged[name] if name in prechanged else git(repo_path,'show','HEAD:'+rel,raw=True)
+                except (subprocess.CalledProcessError,subprocess.TimeoutExpired):missing.append({'path':name,'reason':'preexisting untracked source requires actual original preimage'});continue
+                if len(old)!=a[1]:missing.append({'path':name,'reason':'old tracked preimage size mismatch'});continue
+            new=p.read_bytes() if b else None
+            if new is not None:need(len(new)==b[1],'source changed during export')
+            if old==new and a and b and a[4]==b[4]:continue
+            row={'path':name,'old_repo':repo,'old_repo_head':heads[repo],'old_path':rel,'old_sha256':put(old) if old is not None else None,'new_sha256':put(new) if new is not None else None,'old_mode':a[4] if a else None,'new_mode':b[4] if b else None}
+            rows.append(row)
+        report={'schema':'sandium-m158-feature-overlay-v1','exact_product_parent':PARENT,'old_build_sha256':OLD_HASH,'changed_metadata_paths':len(changed),'files':rows,'unresolved':missing,'old_repo_heads':heads,'complete':not missing,'source_only':True,'compile_attempted':False,'apk_produced':False,'old_out_and_ART_not_exported':True}
+        z.writestr('manifest.json',json.dumps(report,sort_keys=True,indent=2)+'\n')
+    return report
+
+def materialize():
+    b=module();d=b.ro.full.D
+    need(git(SRC,'rev-parse','HEAD')=='52bdd21723d5db0c9ab11716d38feac74828cf84','wrong exact old Chromium')
+    old,roots=inventory(SRC)
+    prechanged={}
+    # Existing tracked modifications in restored root (e.g. strict Siso adapter)
+    # are preserved as actual preimages if the source stage touches them.
+    baseline_modified,baseline_heads=tracked_delta(SRC,roots)
+    for name in baseline_modified:
+        if name in old and old[name][0]=='file' and old[name][1]<=LIMIT:prechanged[name]=(SRC/name).read_bytes()
+    print('M158_BASE_SOURCE_INVENTORY files=%d repos=%d'%(len(old),len(roots)),flush=True)
+    exec(stage_prefix(ORIGINAL.read_text()),b.__dict__)
+    src,args=b.materialize_m158_only()
+    need(src.resolve()==SRC.resolve(),'wrong materialized tree')
+    new,new_roots=inventory(SRC)
+    need(new_roots==roots,'nested Git inventory changed during feature staging')
+    final_modified,final_heads=tracked_delta(SRC,roots)
+    need(final_heads==baseline_heads,'nested Git revisions changed during feature staging')
+    ART.mkdir(parents=True,exist_ok=True)
+    report=export(SRC,old,roots,new,ART/'overlay.zip',prechanged,final_modified-baseline_modified)
+    (ART/'overlay-manifest.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+    (ART/'m158-effective-args-reference.txt').write_bytes(args)
+    with (ART/'overlay.zip').open('rb') as f:archive_sha=hashlib.file_digest(f,'sha256').hexdigest()
+    receipt={'schema':'sandium-m158-feature-export-receipt-v1','checkout':os.environ['CIRCLE_SHA1'],'product_parent':PARENT,'sha256':archive_sha,'bytes':(ART/'overlay.zip').stat().st_size,'files':len(report['files']),'unresolved':len(report['unresolved']),'complete':report['complete'],'source_only':True,'apk_produced':False}
+    (ART/'overlay-receipt.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+    print('M158_FEATURE_SOURCE_EXPORT '+json.dumps(receipt,sort_keys=True),flush=True)
+    need(report['complete'],'unresolved preimages require review; partial overlay cannot be admitted')
+
+def selftest():
+    import tempfile
+    stage_prefix(ORIGINAL.read_text())
+    with tempfile.TemporaryDirectory() as td:
+        t=Path(td);subprocess.run(['git','init','-q',str(t)],check=True);(t/'chrome').mkdir();(t/'chrome/a').write_text('old');(t/'chrome/b').write_text('delete')
+        subprocess.run(['git','-C',str(t),'add','chrome'],check=True)
+        subprocess.run(['git','-C',str(t),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],check=True)
+        a,repos=inventory(t);(t/'chrome/a').write_text('new');(t/'chrome/b').unlink();(t/'chrome/c').write_text('added');b,_=inventory(t)
+        result=export(t,a,repos,b,t/'test.zip');need(result['complete'] and len(result['files'])==3,'fixture export failure')
+        modified,heads=tracked_delta(t,repos);need(modified=={'chrome/a','chrome/b'},'fixture tracked diff failed')
+    print('M158_FEATURE_EXPORT_SELFTEST_PASS')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('action',choices=['selftest','select','restore','materialize']);a=p.parse_args()
+    if a.action=='selftest':selftest()
+    else:
+        gate();b=module()
+        if a.action=='select':b.select()
+        elif a.action=='restore':b.ro.full.f.restore_base();b.ro.full.f.restore_finish()
+        else:materialize()
