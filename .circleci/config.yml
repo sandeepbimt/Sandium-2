@@ -2,10 +2,10 @@ version: 2.1
 parameters:
   raws_ubo_single_stage:
     type: boolean
+    default: false
+  raws_ubo_reseed_enabled:
+    type: boolean
     default: true
-  raws_ubo_completed_seed:
-    type: string
-    default: "cee5ab1795d7f90886cad4ce947947566dc9fced"
 jobs:
   raws-1538-ubo-apk:
     parameters:
@@ -18,7 +18,8 @@ jobs:
       RAWS_STAGE: '1'
       RAWS_UBO_SINGLE_STAGE: '<< pipeline.parameters.raws_ubo_single_stage >>'
       RAWS_UBO_SLICE: '<< parameters.slice >>'
-      RAWS_UBO_COMPLETED_SEED: '<< pipeline.parameters.raws_ubo_completed_seed >>'
+      RAWS_UBO_COMPLETED_SEED: ''
+      RAWS_UBO_RESEED_FROM_1980: '<< pipeline.parameters.raws_ubo_reseed_enabled >>'
       RAWS_PIPELINE_NUMBER: << pipeline.number >>
       RAWS_CHECKPOINT_REVIEWED: 'true'
       RAWS_ALLOW_FRESH_SEED: 'false'
@@ -28,9 +29,9 @@ jobs:
           name: Verify experiment context and install archive tools
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/sandium-he3-slow-quic-cookie-held-dec28"
+            test "$CIRCLE_BRANCH" = "experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
-            test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
+            test "$RAWS_UBO_RESEED_FROM_1980" = true && test "$RAWS_UBO_SINGLE_STAGE" = false && test -z "$RAWS_UBO_COMPLETED_SEED" && test "$RAWS_ALLOW_FRESH_SEED" = false || { echo "Exact #1980 reseed-only mode not admitted"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd python3-yaml
@@ -52,20 +53,6 @@ jobs:
       - run:
           name: Validate the #1980 baseline receipt
           command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py select python3 -u ci/experiments/raws-1538-ubo-apk/build.py select
-      - when:
-          condition:
-            equal: [1, << parameters.slice >>]
-          steps:
-            - run:
-                name: Validate requested completed checkpoint producer
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py verify-completed-seed python3 -u ci/experiments/raws-1538-ubo-apk/build.py verify-completed-seed
-            - restore_cache:
-                name: Restore the named completed experiment checkpoint
-                keys:
-                  - raws-ubo-completed-v1-<< pipeline.parameters.raws_ubo_completed_seed >>
-            - run:
-                name: Verify restored experiment checkpoint before fetching the full baseline
-                command: python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py seed-preflight python3 -u ci/experiments/raws-1538-ubo-apk/build.py preflight-completed-seed
       - restore_cache:
           name: Restore exact read-only RawS baseline archive
           keys:
@@ -175,21 +162,24 @@ jobs:
                 path: .ubo-completed/receipt.json
                 destination: raws-1538-ubo-experiment/completed-checkpoint.json
 workflows:
-  RawS 1538 uBO experiment:
-    unless: << pipeline.parameters.raws_ubo_single_stage >>
+  RawS 1980 explicit verified reseed:
+    when:
+      and:
+        - << pipeline.parameters.raws_ubo_reseed_enabled >>
+        - not: << pipeline.parameters.raws_ubo_single_stage >>
     jobs:
       - raws-1538-ubo-apk:
           name: raws-1538-ubo-apk-1
           slice: 1
           filters:
             branches:
-              only: experiment/raws-1538-ubo-apk
+              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
       - raws-1538-ubo-apk:
           name: raws-1538-ubo-apk-2
           slice: 2
           filters:
             branches:
-              only: experiment/raws-1538-ubo-apk
+              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
           requires:
             - raws-1538-ubo-apk-1
       - raws-1538-ubo-apk:
@@ -197,7 +187,7 @@ workflows:
           slice: 3
           filters:
             branches:
-              only: experiment/raws-1538-ubo-apk
+              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
           requires:
             - raws-1538-ubo-apk-2
       - raws-1538-ubo-apk:
@@ -205,15 +195,6 @@ workflows:
           slice: 4
           filters:
             branches:
-              only: experiment/raws-1538-ubo-apk
+              only: experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28
           requires:
             - raws-1538-ubo-apk-3
-  RawS 1538 uBO candidate single stage:
-    when: << pipeline.parameters.raws_ubo_single_stage >>
-    jobs:
-      - raws-1538-ubo-apk:
-          name: raws-1538-ubo-apk-1
-          slice: 1
-          filters:
-            branches:
-              only: experiment/sandium-he3-slow-quic-cookie-held-dec28

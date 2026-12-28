@@ -88,7 +88,11 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/sandium-he3-slow-quic-cookie-held-dec28'
+BRANCH = 'experiment/sandium-he3-slow-quic-cookie-reseed-held-dec28'
+RESEED_PARENT = 'dc036654fc10b2922b87d3a6eb51f97ce44d1d27'
+RESEED_PARENT_BUILD = '4cd09ec25ad0ea49f52187f00e27877d11cf8dbe'
+RESEED_PARENT_CONFIG = '78fd671cb0e8b9dd00721f5fc9116893932198d3'
+RESEED_CONFIG = '1d5c8eb4df298265f7bc85a16d7b476773135c71'
 SUCCESSOR_PARENT = '3d4ee17db16c4198754a051ebe0383b4b5f444be'
 SUCCESSOR_PARENT_TREE = 'c2cb3b5e54342b1149513e9ad328e4312ac13e4e'
 SUCCESSOR_PARENT_BUILD = '2671e426cfc3cd827d43df22418a5902f66887f6'
@@ -522,7 +526,8 @@ def single_stage():
 def slice_identity(n):
     return dict(schema=3, stage=n, workflow=os.environ['CIRCLE_WORKFLOW_ID'],
                 checkout=os.environ['CIRCLE_SHA1'], base=BASE, recipe=RECIPE, patch=PATCH,
-                args_fragment=file_sha(KIT/'args.gn.fragment'))
+                args_fragment=file_sha(KIT/'args.gn.fragment'),
+                reseed_exact_baseline=reseed_baseline_identity())
 
 
 def git(cwd, *args):
@@ -781,16 +786,27 @@ def gate():
     if any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING'))
            for k in os.environ):
         raise ValueError('Experiment must not receive RawS signing credentials')
-    if not single_stage():
-        raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
+    if (single_stage() or os.environ.get('RAWS_UBO_RESEED_FROM_1980') != 'true'
+            or os.environ.get('RAWS_UBO_COMPLETED_SEED') != ''
+            or os.environ.get('RAWS_ALLOW_FRESH_SEED') != 'false'):
+        raise ValueError('Exact held #1980 reseed-only mode required; no completed seed substitution')
     actual_head = git(ROOT,'rev-parse','HEAD')
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,SUCCESSOR_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,RESEED_PARENT]
+            or git(ROOT,'rev-parse',RESEED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_PARENT_BUILD
+            or git(ROOT,'rev-parse',RESEED_PARENT+':.circleci/config.yml')!=RESEED_PARENT_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml')!=RESEED_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',RESEED_PARENT,actual_head).splitlines())!={
+                'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py'}):
+        raise ValueError('Wrong exact CI-only reseed child; no product source delta permitted')
+    feature_head = RESEED_PARENT
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',feature_head).split()!=[feature_head,SUCCESSOR_PARENT]
             or git(ROOT,'rev-parse',SUCCESSOR_PARENT+'^{tree}')!=SUCCESSOR_PARENT_TREE
             or git(ROOT,'rev-parse',SUCCESSOR_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=SUCCESSOR_PARENT_BUILD
             or git(ROOT,'rev-parse',SUCCESSOR_PARENT+':.circleci/config.yml')!=UBO_BETA_CONFIG
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml')!=SUCCESSOR_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',SUCCESSOR_PARENT,actual_head).splitlines())!={
+            or git(ROOT,'rev-parse',feature_head+':.circleci/config.yml')!=SUCCESSOR_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',SUCCESSOR_PARENT,feature_head).splitlines())!={
                 'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SLOW_QUIC_STAGE,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+COOKIE_NOTICES_STAGE}):
@@ -2050,6 +2066,12 @@ def valid_deamp_badge_proof(proof, *, native=False):
 
 
 
+def reseed_baseline_identity():
+    return {'pipeline':1980,'source':RECOVERY_SOURCE,'receipt':RECOVERY_RECEIPT,
+            'receipt_sha256':RECOVERY_RECEIPT_SHA,'archive_manifest_sha256':RECOVERY_MANIFEST_SHA,
+            'base':RECOVERY_BASE,'completed_input':None,'dedicated_output_fresh':True}
+
+
 def save_completed():
     n = slice_index()
     proof = slice_state.receipt_at(HANDOFF/f'stage-{n}',slice_identity(n))
@@ -2064,6 +2086,8 @@ def save_completed():
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
+    if receipt.get('reseed_exact_baseline') != reseed_baseline_identity():
+        raise ValueError('Completed reseed baseline proof mismatch')
     successor_saved=receipt.get('sandium_he3_cookie_candidate_proof')
     successor_path=APK_ART/'he3-cookie-native-proof.json'
     if (not isinstance(successor_saved,dict) or successor_saved.get('production_compile_verified') is not True
@@ -2267,7 +2291,8 @@ def save_completed():
         import shutil
         shutil.rmtree(COMPLETED)
     identity = completed_identity(os.environ['CIRCLE_SHA1'], args)
-    identity.update(recipe=RECIPE, patch=PATCH, apk_sha256=receipt['apk_sha256'])
+    identity.update(recipe=RECIPE, patch=PATCH, apk_sha256=receipt['apk_sha256'],
+                    reseed_exact_baseline=reseed_baseline_identity())
     with checkpoint('Archiving the completed build for future runs.'):
         slice_state.save(out,COMPLETED,identity,'compiled_apk',WORK)
     print('RAWS_COMPLETED_CHECKPOINT_ARCHIVED='+os.environ['CIRCLE_SHA1'],flush=True)
@@ -2473,6 +2498,10 @@ def compile_apk():
     feature.apply(src, data, baseline_verifier=verify_cold_restore)
     check_pins(src,'before')
     git(src,'apply','--check',str(KIT/'pinned-ubo.patch'))
+    # #1980 is independently verified above; never consume an old candidate output.
+    dedicated_out=src/OUTPUT.parent
+    if dedicated_out.exists() or dedicated_out.is_symlink():
+        raise ValueError('Fresh reseed requires absent dedicated candidate output before preparation')
     args=desktop_prepare(src,(ROOT/'ci/args.gn').read_bytes(),apply=True)
     git(src,'apply','--whitespace=error',str(KIT/'pinned-ubo.patch'))
     check_pins(src,'after')
@@ -3303,18 +3332,14 @@ def compile_apk():
         slice_state.restore(out,previous,proof,args,WORK)
         print(f'RESTORED_EXPERIMENT_SLICE={n-1}',flush=True)
     else:
-        producer = verify_completed_seed()
-        proof = slice_state.receipt_at(COMPLETED,completed_identity(producer,args))
-        if (proof['status'] != 'compiled_apk'
-                or proof.get('bytes') != COMPLETED_PRODUCER_ARCHIVE_BYTES
-                or proof.get('sha256') != COMPLETED_PRODUCER_ARCHIVE_SHA256):
-            raise ValueError('Requested seed is not the verified Sandium #1776 completed archive')
-        slice_state.restore(out,COMPLETED,proof,args,WORK)
-        # Clear the input archive once restored; it should never be re-saved
-        # as an output of the current commit.
-        import shutil
-        shutil.rmtree(COMPLETED)
-        print(f'RESTORED_COMPLETED_EXPERIMENT={producer}',flush=True)
+        # Explicit #1980 baseline-only bootstrap. No #1776 receipt is fabricated.
+        if COMPLETED.exists() or COMPLETED.is_symlink():
+            raise ValueError('Unexpected completed archive in baseline-only reseed')
+        if out.is_symlink() or not out.is_dir() or sorted(p.name for p in out.iterdir()) != ['args.gn']:
+            raise ValueError('Fresh reseed output must contain only exact generated args.gn')
+        if (out/'args.gn').is_symlink() or (out/'args.gn').read_bytes() != args:
+            raise ValueError('Fresh reseed output args mismatch')
+        print('RAWS_EXACT_1980_BASELINE_RESEED_NO_COMPLETED_INPUT='+RECOVERY_RECEIPT,flush=True)
     orderfile_inputs = stage_public_orderfile(src, out, args)
     run_logged(['timeout','--kill-after=30s','5m',str(depot/'gn'),'gen',str(out),
                 '--fail-on-unused-args'],ART/'gn.log',phase='ubo-gn',cwd=src,env=env,check=True)
@@ -3428,9 +3453,8 @@ def compile_apk():
     # Fast runs build the same explicit Android checks and the APK in one
     # strict-remote graph, so Siso need not scan and schedule twice. Do not
     # treat a partial graph or an output file as proof of a successful build.
-    apk_targets = ['chrome_public_apk']
+    apk_targets = ['chrome_public_apk', *toolbar_targets]
     if short_candidate:
-        apk_targets.extend(toolbar_targets)
         print('RAWS_FAST_COMBINED_COMPILE_BUDGET_SECONDS='+str(budget),flush=True)
     if SAT_LATE_SCOPE_COMPILE_TARGET not in apk_targets:
         raise ValueError('Exact SAT production TU not in combined compile targets')
@@ -3666,6 +3690,7 @@ def compile_apk():
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
     (APK_ART/'apk-receipt.json').write_text(json.dumps({
+        'reseed_exact_baseline':reseed_baseline_identity(),
         **DEFAULTS_RECEIPT,
         **LOW_REVEAL_RECEIPT,
         'sandium_about_pipeline_number':int(pipeline_number),
