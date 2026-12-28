@@ -28,7 +28,7 @@ jobs:
           name: Verify experiment context and install archive tools
           command: |
             python3 -u ci/experiments/raws-1538-ubo-apk/record_ci_step.py setup bash -eo pipefail -c 'set -eu
-            test "$CIRCLE_BRANCH" = "experiment/sandium-ubo-beta-crx-picker-held-dec28"
+            test "$CIRCLE_BRANCH" = "experiment/sandium-he3-slow-quic-cookie-held-dec28"
             test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             test "$RAWS_UBO_COMPLETED_SEED" = "cee5ab1795d7f90886cad4ce947947566dc9fced" || { echo "Required verified Sandium completed seed #1776 was not selected"; exit 1; }
             if ! command -v zstd || ! python3 -c '"'"'import yaml'"'"'; then
@@ -109,6 +109,21 @@ jobs:
             expected = r.get('apk_sha256')
             if not isinstance(expected, str) or not re.fullmatch(r'[a-f0-9]{64}', expected) or digest(source) != expected:
                 raise ValueError('Signed APK digest mismatch')
+            proof = root / 'he3-cookie-native-proof.json'
+            metadata = r.get('sandium_he3_cookie_candidate_proof')
+            if (not isinstance(metadata, dict) or proof.is_symlink() or not proof.is_file()
+                    or metadata.get('production_compile_verified') is not True
+                    or metadata.get('native_proof_sha256') != digest(proof)):
+                raise ValueError('Missing or unbound HE3/cookie native proof')
+            native = json.loads(proof.read_bytes())
+            if (native.get('schema') != 'sandium-2011-he3-cookie-native-v1'
+                    or native.get('apk_sha256') != expected
+                    or native.get('candidate_checkout') != r.get('checkout')
+                    or native.get('parent_checkout') != '3d4ee17db16c4198754a051ebe0383b4b5f444be'
+                    or native.get('production_compile_verified') is not True
+                    or native.get('runtime_verified') is not False):
+                raise ValueError('Wrong HE3/cookie native proof provenance')
+            print('HE3_COOKIE_NATIVE_PROOF_BOUND ' + digest(proof), flush=True)
             target = root / ('Sandium-' + number + '.apk')
             if target.exists() or target.is_symlink():
                 raise ValueError('Refusing overwrite of numbered APK')
@@ -117,6 +132,9 @@ jobs:
                 raise ValueError('Numbered APK is not byte-identical')
             print('NUMBERED_APK_VERIFIED ' + target.name + ' ' + expected, flush=True)
             PY_NUMBERED_APK
+      - store_artifacts:
+          path: .ubo-apk/he3-cookie-native-proof.json
+          destination: raws-1538-ubo-experiment/he3-cookie-native-proof.json
       - store_artifacts:
           path: .ubo-apk/Sandium-<< pipeline.number >>.apk
           destination: raws-1538-ubo-experiment/Sandium-<< pipeline.number >>.apk
@@ -198,4 +216,4 @@ workflows:
           slice: 1
           filters:
             branches:
-              only: experiment/sandium-ubo-beta-crx-picker-held-dec28
+              only: experiment/sandium-he3-slow-quic-cookie-held-dec28

@@ -88,7 +88,24 @@ C80_MULTITARGET_RECOVERY_PLAN_SHA256 = '87701f699c2b8404c97434057259dd91562d8d53
 C80_MULTITARGET_SCOPE = 'exact_four_slot_public_main_GET_direct_navigation_id_independent_transport_resolver_owner_numeric_only_no_policy_change'
 C80_MULTITARGET_FINAL_POST = {**C80_MULTITARGET_GUARDS, **C80_MULTITARGET_POST}
 C80_MULTITARGET_OBJECTS = {**OWNED_DNS_QA_OBJECTS, 'obj/content/browser/browser/navigation_request.o':'content/browser/renderer_host/navigation_request.cc'}
-BRANCH = 'experiment/sandium-ubo-beta-crx-picker-held-dec28'
+BRANCH = 'experiment/sandium-he3-slow-quic-cookie-held-dec28'
+SUCCESSOR_PARENT = '3d4ee17db16c4198754a051ebe0383b4b5f444be'
+SUCCESSOR_PARENT_TREE = 'c2cb3b5e54342b1149513e9ad328e4312ac13e4e'
+SUCCESSOR_PARENT_BUILD = '2671e426cfc3cd827d43df22418a5902f66887f6'
+SUCCESSOR_CONFIG = '78fd671cb0e8b9dd00721f5fc9116893932198d3'
+SLOW_QUIC_STAGE = 'stage_he3_slow_quic_grace_r1.py'
+SLOW_QUIC_STAGE_SHA = 'd3161d9729454d71a05c31f2df3c2b38fdd4db1b7f40843b7d32df83124114ba'
+SLOW_QUIC_TARGET = 'net/http/http_stream_pool_attempt_manager.cc'
+SLOW_QUIC_PRE = 'fcb2dd2c0b2d8cce350af969129fc7c3aac4f20b5d4ffe103a20c3b4a8d0333b'
+SLOW_QUIC_POST = '2e851b797e049be92057e604f122673bf8ea35fe8e542d5367e216d0ae128528'
+SLOW_QUIC_TEST_TARGET = 'net/http/http_stream_pool_attempt_manager_unittest.cc'
+SLOW_QUIC_TEST_PRE = '0ca715103fcf224536650551a61e380abe711af098f5818117ae5746ab317acc'
+SLOW_QUIC_TEST_POST = 'd31a96074bf2971b9bc8e78130439fc86c70d3184532e1a26a8b8d9dcec82604'
+COOKIE_NOTICES_STAGE = 'stage_ubo_easylist_cookie_notices_default.py'
+COOKIE_NOTICES_STAGE_SHA = '977b7605e7abe25d08069768193675beccf6099af58466e5ca5bc8e6ef35beb8'
+COOKIE_NOTICES_TARGET = 'extensions/browser/crx_installer.cc'
+COOKIE_NOTICES_PRE = 'bb1ba98b23a73c8c9e762b2d3ef9d4a093d28545bb2e32fc0d326e95271c8aab'
+SUCCESSOR_NATIVE_OWNERS = {SLOW_QUIC_TARGET: ('obj/net/net/http_stream_pool_attempt_manager.o', 'obj/net/net.ninja', b'AttemptManager::TcpUnblockedSlowQuic'), COOKIE_NOTICES_TARGET: ('obj/extensions/browser/crx_installer/crx_installer.o','obj/extensions/browser/crx_installer.ninja',b'fanboy-cookiemonster')}
 UBO_BETA_PARENT = 'ad1ec80b5c414ddbc45e746e85eb8955cd3efd88'
 UBO_BETA_PARENT_TREE = '809d6ca3cd46a3133b11904e288bc86392eecd1b'
 UBO_BETA_PARENT_BUILD = 'd62f61706fae91054afa06c2b055629c2d7b6c1d'
@@ -767,15 +784,28 @@ def gate():
     if not single_stage():
         raise ValueError('ManualBeginFrame QA candidate requires bounded single-stage mode')
     actual_head = git(ROOT,'rev-parse','HEAD')
+    if (actual_head != os.environ.get('CIRCLE_SHA1')
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,SUCCESSOR_PARENT]
+            or git(ROOT,'rev-parse',SUCCESSOR_PARENT+'^{tree}')!=SUCCESSOR_PARENT_TREE
+            or git(ROOT,'rev-parse',SUCCESSOR_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=SUCCESSOR_PARENT_BUILD
+            or git(ROOT,'rev-parse',SUCCESSOR_PARENT+':.circleci/config.yml')!=UBO_BETA_CONFIG
+            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml')!=SUCCESSOR_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',SUCCESSOR_PARENT,actual_head).splitlines())!={
+                'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py',
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+SLOW_QUIC_STAGE,
+                'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+COOKIE_NOTICES_STAGE}):
+        raise ValueError('Wrong exact #2011 HE3/cookie candidate child')
+    successor_stage_paths()
+    beta_head=SUCCESSOR_PARENT
     beta_stage=KIT/'next_no_pause'/UBO_BETA_STAGE
     crx_stage=KIT/'next_no_pause'/CRX_PICKER_STAGE
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,UBO_BETA_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',beta_head).split()!=[beta_head,UBO_BETA_PARENT]
             or git(ROOT,'rev-parse',UBO_BETA_PARENT+'^{tree}')!=UBO_BETA_PARENT_TREE
             or git(ROOT,'rev-parse',UBO_BETA_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=UBO_BETA_PARENT_BUILD
             or git(ROOT,'rev-parse',UBO_BETA_PARENT+':.circleci/config.yml')!=FIREFOX_UA_CANDIDATE_CONFIG
-            or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml')!=UBO_BETA_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',UBO_BETA_PARENT,actual_head).splitlines()) != {
+            or git(ROOT,'rev-parse',beta_head+':.circleci/config.yml')!=UBO_BETA_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',UBO_BETA_PARENT,beta_head).splitlines()) != {
                 'M\t.circleci/config.yml','M\tci/experiments/raws-1538-ubo-apk/build.py',
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+UBO_BETA_STAGE,
                 'A\tci/experiments/raws-1538-ubo-apk/next_no_pause/'+CRX_PICKER_STAGE}
@@ -1599,9 +1629,145 @@ def crx_picker_final_proof(src,out,apk):
         'production_compile_verified':True,'runtime_verified':False}
 
 
-def c81_no_diagnostics_source(src,firefox_applied=False):
+def successor_stage_paths():
+    paths={name:KIT/'next_no_pause'/name for name in (SLOW_QUIC_STAGE,COOKIE_NOTICES_STAGE)}
+    for name,digest in ((SLOW_QUIC_STAGE,SLOW_QUIC_STAGE_SHA),(COOKIE_NOTICES_STAGE,COOKIE_NOTICES_STAGE_SHA)):
+        p=paths[name]
+        if p.is_symlink() or not p.is_file() or file_sha(p)!=digest:
+            raise ValueError('Exact successor source stage drift: '+name)
+    return paths
+
+def successor_cookie_run(src,beta,mode):
+    if beta.is_symlink() or not beta.is_file() or file_sha(beta)!=UBO_BETA_CRX:
+        raise ValueError('Wrong exact signed beta for fresh-install cookie stage')
+    path=successor_stage_paths()[COOKIE_NOTICES_STAGE]
+    source=safe_path(src,COOKIE_NOTICES_TARGET)
+    old=file_sha(source)
+    args=[sys.executable,'-B',str(path),str(src),'--crx',str(beta)]
+    if mode not in ('check','apply','verify'):
+        raise ValueError('Invalid cookie stage mode')
+    if mode!='apply':
+        args.append('--'+mode)
+    out=subprocess.check_output(args,text=True,timeout=120).strip()
+    prefix=('SANDIUM_COOKIE_NOTICES_DEFAULT_VERIFIED=' if mode=='verify' else 'SANDIUM_COOKIE_NOTICES_DEFAULT_POST_SHA256=')
+    if not re.fullmatch(re.escape(prefix)+r'[0-9a-f]{64}',out):
+        raise ValueError('Missing exact cookie source proof output')
+    post=out[len(prefix):]
+    if post==COOKIE_NOTICES_PRE or file_sha(beta)!=UBO_BETA_CRX:
+        raise ValueError('Cookie postimage or publisher package drift')
+    actual=file_sha(source)
+    if ((mode=='check' and (old!=COOKIE_NOTICES_PRE or actual!=old))
+            or (mode=='apply' and (old!=COOKIE_NOTICES_PRE or actual!=post))
+            or (mode=='verify' and (actual!=old or actual!=post))):
+        raise ValueError('Exact cookie source mode/postimage mismatch')
+    return post
+
+def successor_he3_run(src,mode):
+    path=successor_stage_paths()[SLOW_QUIC_STAGE]
+    if mode not in ('check','apply','verify'):
+        raise ValueError('Invalid slow QUIC stage mode')
+    before={SLOW_QUIC_TARGET:file_sha(safe_path(src,SLOW_QUIC_TARGET)),SLOW_QUIC_TEST_TARGET:file_sha(safe_path(src,SLOW_QUIC_TEST_TARGET))}
+    pre={SLOW_QUIC_TARGET:SLOW_QUIC_PRE,SLOW_QUIC_TEST_TARGET:SLOW_QUIC_TEST_PRE}
+    post={SLOW_QUIC_TARGET:SLOW_QUIC_POST,SLOW_QUIC_TEST_TARGET:SLOW_QUIC_TEST_POST}
+    if before!=(post if mode=='verify' else pre):
+        raise ValueError('Exact slow QUIC production/test source preimage drift')
+    subprocess.run([sys.executable,'-B',str(path),str(src),'--with-tests','--'+mode],check=True,timeout=120)
+    if any(file_sha(safe_path(src,n))!=h for n,h in (pre if mode=='check' else post).items()):
+        raise ValueError('Exact slow QUIC stage mode/postimage mismatch')
+
+def successor_source_record(cookie_post):
+    if not re.fullmatch(r'[0-9a-f]{64}',cookie_post) or cookie_post==COOKIE_NOTICES_PRE:
+        raise ValueError('Invalid exact cookie source postimage')
+    return {'slow_quic_stage_sha256':SLOW_QUIC_STAGE_SHA,
+        'cookie_stage_sha256':COOKIE_NOTICES_STAGE_SHA,
+        'production_pre_sha256':{SLOW_QUIC_TARGET:SLOW_QUIC_PRE,COOKIE_NOTICES_TARGET:COOKIE_NOTICES_PRE},
+        'production_post_sha256':{SLOW_QUIC_TARGET:SLOW_QUIC_POST,COOKIE_NOTICES_TARGET:cookie_post},
+        'native_test_source_pre_sha256':SLOW_QUIC_TEST_PRE,
+        'native_test_source_post_sha256':SLOW_QUIC_TEST_POST,
+        'native_tests_run':False, 'publisher_crx_sha256':UBO_BETA_CRX,
+        'cookie_scope':'fresh_install_pinned_empty_store_only',
+        'transport_scope':'actual_slow_quic_first_job_existing_tcp_grace_only'}
+
+def successor_apply(src,beta):
+    predicted=successor_cookie_run(src,beta,'check')
+    successor_he3_run(src,'check')
+    if successor_cookie_run(src,beta,'apply')!=predicted or successor_cookie_run(src,beta,'verify')!=predicted:
+        raise ValueError('Cookie source predicted postimage/inverse mismatch')
+    successor_he3_run(src,'apply')
+    successor_he3_run(src,'verify')
+    return successor_source_record(predicted)
+
+def successor_verify_source(src,beta,record):
+    successor_he3_run(src,'verify')
+    cookie_post=successor_cookie_run(src,beta,'verify')
+    if successor_source_record(cookie_post)!=record:
+        raise ValueError('Final successor exact source receipt drift')
+    return cookie_post
+
+def successor_final_proof(src,out,apk,beta,record,checkout):
+    import zipfile
+    successor_verify_source(src,beta,record)
+    if checkout!=os.environ.get('CIRCLE_SHA1') or git(ROOT,'rev-parse','HEAD')!=checkout:
+        raise ValueError('Wrong successor build identity')
+    if git(src,'rev-parse','HEAD')!='52bdd21723d5db0c9ab11716d38feac74828cf84':
+        raise ValueError('Wrong exact Chromium source identity')
+    owners={}
+    for source,(target,graph_rel,marker) in SUCCESSOR_NATIVE_OWNERS.items():
+        obj=out/target;graph=out/graph_rel;expected=safe_path(src,source).resolve()
+        if (obj.is_symlink() or graph.is_symlink() or not obj.is_file() or not graph.is_file()
+                or graph.stat().st_size>32*1024*1024
+                or not obj.resolve().is_relative_to(out.resolve()) or not graph.resolve().is_relative_to(out.resolve())
+                or file_sha(expected)!=record['production_post_sha256'][source]):
+            raise ValueError('Missing or drifted exact successor production owner: '+source)
+        raw=graph.read_bytes();edges=[]
+        for line in re.sub(rb'\$\r?\n[ \t]*',b'',raw).splitlines():
+            if not line.startswith(b'build '+target.encode('ascii')+b':'):continue
+            fields=line.split()
+            if (len(fields)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',fields[2])
+                    or (out/fields[3].decode('utf-8')).resolve()!=expected):
+                raise ValueError('Wrong exact successor owning compile edge: '+source)
+            edges.append(hashlib.sha256(line).hexdigest())
+        data=obj.read_bytes()
+        if (len(edges)!=1 or len(data)<16
+                or not data.startswith((b'\x7fELF',b'BC\xc0\xde',b'\xde\xc0\x17\x0b'))
+                or (data.startswith(b'\x7fELF') and (data[4:6]!=b'\x02\x01' or int.from_bytes(data[18:20],'little')!=183))
+                or marker not in data):
+            raise ValueError('Wrong exact successor native object/marker: '+source)
+        owners[source]={'target':target,'ninja_graph':graph_rel,'ninja_graph_sha256':hashlib.sha256(raw).hexdigest(),
+            'ninja_edge_sha256':edges[0],'source_sha256':file_sha(expected),
+            'object_sha256':hashlib.sha256(data).hexdigest(),'object_bytes':len(data),'marker':marker.decode('ascii')}
+    required={m for _,_,m in SUCCESSOR_NATIVE_OWNERS.values()}
+    overlap=max(map(len,required))-1;tail=b''
+    with zipfile.ZipFile(apk) as z, z.open('lib/arm64-v8a/libchrome.so') as lib:
+        for chunk in iter(lambda:lib.read(1024*1024),b''):
+            buf=tail+chunk
+            required={m for m in required if m not in buf}
+            if not required:break
+            tail=buf[-overlap:]
+    if required:
+        raise ValueError('Missing linked successor native markers: '+repr(sorted(required)))
+    return {'schema':'sandium-2011-he3-cookie-native-v1','parent_checkout':SUCCESSOR_PARENT,
+        'candidate_checkout':checkout,'apk_sha256':file_sha(apk),'sources':record,'owners':owners,
+        'production_compile_verified':True,'runtime_verified':False}
+
+def successor_raw_proof(data):
+    return (json.dumps(data,sort_keys=True,separators=(',',':'))+'\n').encode('utf-8')
+
+def successor_receipt(data,raw):
+    return {'sources':data['sources'],'native_proof_sha256':hashlib.sha256(raw).hexdigest(),
+        'production_compile_verified':True,'runtime_verified':False}
+
+def c81_no_diagnostics_source(src,firefox_applied=False,successor_applied=False):
     pins={**OWNED_DNS_QA_PRE, 'content/browser/renderer_host/navigation_request.cc':C80_MULTITARGET_PRE['content/browser/renderer_host/navigation_request.cc']}
-    if any((firefox_ua_prior_hash(src,name,digest) if firefox_applied else file_sha(safe_path(src,name)))!=digest for name,digest in pins.items()):
+    if successor_applied:
+        successor_he3_run(src,'verify')
+    def prior(name,digest):
+        if successor_applied and name==SLOW_QUIC_TARGET and digest==SLOW_QUIC_PRE:
+            if file_sha(safe_path(src,name))!=SLOW_QUIC_POST:
+                raise ValueError('Wrong exact slow QUIC postimage')
+            return digest  # exact stage verification above reconstructed the historical preimage
+        return firefox_ua_prior_hash(src,name,digest) if firefox_applied else file_sha(safe_path(src,name))
+    if any(prior(name,digest)!=digest for name,digest in pins.items()):
         raise ValueError('Stable original C79/C80 pre-diagnostic transport/navigation source pin mismatch')
     header=src/'net/http/sandium_owned_connection_qa.h'
     if header.is_symlink() or header.exists():
@@ -1898,6 +2064,12 @@ def save_completed():
     if apk_receipt.is_symlink() or not apk_receipt.is_file():
         raise ValueError('Missing verified APK receipt')
     receipt = json.loads(apk_receipt.read_text())
+    successor_saved=receipt.get('sandium_he3_cookie_candidate_proof')
+    successor_path=APK_ART/'he3-cookie-native-proof.json'
+    if (not isinstance(successor_saved,dict) or successor_saved.get('production_compile_verified') is not True
+            or successor_saved.get('runtime_verified') is not False or successor_path.is_symlink()
+            or not successor_path.is_file() or file_sha(successor_path)!=successor_saved.get('native_proof_sha256')):
+        raise ValueError('Missing exact successor completion native proof')
     crx_picker_receipt=receipt.get('sandium_crx_picker_source_native_webui_proof')
     if (not isinstance(crx_picker_receipt,dict)
             or crx_picker_receipt.get('stage_sha256')!=CRX_PICKER_STAGE_SHA
@@ -2077,7 +2249,11 @@ def save_completed():
     if badge_completed != badge_record:
         raise ValueError('Final De-AMP badge completion source/object/linked script proof mismatch')
     c81_completed_native=c81_facet_native_proof(badge_src,out,built)
-    if c81_receipt_fields(c81_no_diagnostics_source(badge_src),c81_completed_native) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
+    successor_completed=successor_final_proof(badge_src,out,built,safe_path(badge_src,'chrome/browser/resources/sandium_ublock/ublock_origin.crx'),successor_saved['sources'],os.environ['CIRCLE_SHA1'])
+    successor_completed_raw=successor_raw_proof(successor_completed)
+    if successor_completed_raw!=successor_path.read_bytes() or successor_receipt(successor_completed,successor_completed_raw)!=successor_saved:
+        raise ValueError('Exact successor native checkpoint proof drift')
+    if c81_receipt_fields(c81_no_diagnostics_source(badge_src,successor_applied=True),c81_completed_native) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
         raise ValueError('Final exact C81 source/native/QA-removal proof mismatch')
     if deamp_partial_selfclose_final_proof(badge_src,c81_completed_native)!=receipt['sandium_deamp_partial_selfclose_source_proof']:
         raise ValueError('Final exact De-AMP partial self-close completion proof mismatch')
@@ -3104,6 +3280,8 @@ def compile_apk():
         raise ValueError('Unexpected beta source stage or historical stable CRX drift')
     print('SANDIUM_EXACT_UBO_BETA_SOURCE_STAGED='+UBO_BETA_TAG,flush=True)
     crx_picker_apply(src)
+    successor_source=successor_apply(src,resolved_beta)
+    print('SANDIUM_HE3_COOKIE_EXACT_SOURCE_STAGED',flush=True)
     print('REVIEWED_COMBINED_POST_1617_STAGED', flush=True)
     import shutil
     shutil.copyfile(KIT/'LICENSE-Bare-extensions',ART/'LICENSE-Bare-extensions.txt')
@@ -3423,7 +3601,7 @@ def compile_apk():
     crx_picker_proof=crx_picker_final_proof(src,out,apk)
     if COMBINED_EXTENSIONS_WEBUI_SHA not in crx_picker_proof['generated_webui_sha256'].values():
         raise ValueError('Unexpected combined compiled extension manager WebUI bytes')
-    if c81_no_diagnostics_source(src,firefox_applied=True) != c81_stable_source:
+    if c81_no_diagnostics_source(src,firefox_applied=True,successor_applied=True) != c81_stable_source:
         raise ValueError('Stable original transport/navigation source drift')
     c81_facet_final=c81_facet_native_proof(src,out,apk)
     deamp_partial_final=deamp_partial_selfclose_final_proof(src,c81_facet_final)
@@ -3446,8 +3624,14 @@ def compile_apk():
     if any(file_sha(safe_path(src,name))!=h for name,h in low_post.items()):
         raise ValueError('Final exact Low reveal source drift')
     print('SANDIUM_LOW_FAST_READY_REVEAL_PRODUCTION_COMPILE_VERIFIED='+checkout,flush=True)
+    successor_native=successor_final_proof(src,out,apk,resolved_beta,successor_source,checkout)
+    successor_native_raw=successor_raw_proof(successor_native)
+    successor_native_receipt=successor_receipt(successor_native,successor_native_raw)
     for name,digest in DEFAULTS_RECEIPT['sandium_seven_defaults_source_post_sha256'].items():
-        if file_sha(safe_path(src,name))!=digest:
+        if name==COOKIE_NOTICES_TARGET and digest==COOKIE_NOTICES_PRE:
+            if successor_cookie_run(src,resolved_beta,'verify')!=successor_source['production_post_sha256'][name]:
+                raise ValueError('Exact cookie inverse/historical default source drift')
+        elif file_sha(safe_path(src,name))!=digest:
             raise ValueError('Final exact default source drift: '+name)
     for name,digest in UBO_READY_NOTIFICATION_SOURCE_POST_SHA256.items():
         if file_sha(safe_path(src,name))!=digest:
@@ -3475,6 +3659,9 @@ def compile_apk():
         raise ValueError('Final critical-frontier source drift')
     import shutil
     APK_ART.mkdir(exist_ok=False)
+    (APK_ART/'he3-cookie-native-proof.json').write_bytes(successor_native_raw)
+    if file_sha(APK_ART/'he3-cookie-native-proof.json')!=successor_native_receipt['native_proof_sha256']:
+        raise ValueError('Exact successor native proof publication drift')
     shutil.copyfile(art_verify,APK_ART/'art-profile-final-verified.json')
     staged_apk = APK_ART/'.apk.tmp'
     shutil.copyfile(apk,staged_apk)
@@ -3484,6 +3671,7 @@ def compile_apk():
         'sandium_about_pipeline_number':int(pipeline_number),
         'sandium_firefox_ua_candidate_source_native_proof':firefox_ua_proof,
         'sandium_crx_picker_source_native_webui_proof':crx_picker_proof,
+        'sandium_he3_cookie_candidate_proof':successor_native_receipt,
         'sandium_additive_masthead_stage_sha256':MASTHEAD_STAGE_SHA,
         'sandium_additive_masthead_source_post_sha256':MASTHEAD_POST,
         'sandium_additive_masthead_production_compile_verified':True,
