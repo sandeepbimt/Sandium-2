@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "chromium": {
+    "repository": "https://chromium.googlesource.com/chromium/src.git",
+    "revision": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "version": "159.0.8154.113",
+    "provenance": "https://chromium.googlesource.com/chromium/src/+/refs/tags/159.0.8154.113/chrome/VERSION",
+    "comparison": "Brave v1.101.68 official release; canonical Chromium tag, not claim of Android Stable .113"
+  },
+  "depot_tools": {
+    "repository": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+    "revision": "f16280dcfa3b87960a46ddd57f019f0f6a66c683",
+    "provenance": "git ls-remote official HEAD on 2026-12-28"
+  },
+  "target": "chrome_public_apk",
+  "cpu": "arm64",
+  "gclient_custom_vars": {
+    "checkout_pgo_profiles": true
+  },
+  "reviewed_source_files": [
+    {
+      "path": "chrome/VERSION",
+      "sha256": "86de7ef0a51db81112942e88cfd4dc8b4b7e9886c4cea6d842ccb6f2855d69c5",
+      "bytes": 39
+    },
+    {
+      "path": "DEPS",
+      "sha256": "2a585ee0d898b23218933f253fcd25f1910466e1b53921ac36c695dfdf00db9e",
+      "bytes": 189790
+    },
+    {
+      "path": "build/config/compiler/pgo/pgo.gni",
+      "sha256": "754dc82d9e86932d36dabf69554f69d79c56a592cb1fbab2f3d5da936030caac",
+      "bytes": 2449
+    },
+    {
+      "path": "build/config/compiler/compiler.gni",
+      "sha256": "251c239416334d20a7c34eebd2b345dfe81359e83ab2c57d196bb96c8cb0a0c4",
+      "bytes": 19173
+    },
+    {
+      "path": "build/config/siso/main.star",
+      "sha256": "dc985c3236fc8dd14a4be26daf4925e5939906e79c699fae377917055bde0a62",
+      "bytes": 4905
+    },
+    {
+      "path": "tools/clang/scripts/update.py",
+      "sha256": "048caec38e1de4baec1963168d512543cecb0f7b79058907fd62991ed740bf96",
+      "bytes": 14960
+    },
+    {
+      "path": "tools/update_pgo_profiles.py",
+      "sha256": "1e823ff28dec322be62a50ec016b5db40384f19259200527e060e33f04429a7e",
+      "bytes": 7071
+    },
+    {
+      "path": "chrome/build/android-arm64.orderfile.txt",
+      "sha256": "649835111f2d4920080687c21eae41761c48e3e186f5a58328f87dba71edc727",
+      "bytes": 45
+    },
+    {
+      "path": "extensions/common/manifest.cc",
+      "sha256": "dfcf50a9582bc926ab97df0d8fbd147f91f8433d3e69799d3306cd31ddb2c0f4",
+      "bytes": 12253
+    },
+    {
+      "path": "extensions/common/extension.cc",
+      "sha256": "bd98629908903a03d680ef8964909a58404f0b0fb8ec54972bed6db76cbe1ad6",
+      "bytes": 26747
+    },
+    {
+      "path": "extensions/browser/crx_installer.cc",
+      "sha256": "4d1f3181aa07a0181b8b60617cf557bacab38e1a2d0d6362a94db8dcebb713ea",
+      "bytes": 54396
+    },
+    {
+      "path": "chrome/browser/extensions/extension_service.cc",
+      "sha256": "b4037f572c7016bc56381d79b512b7681599075a135713b4aaf7c7cc603ce8a0",
+      "bytes": 39398
+    },
+    {
+      "path": "chrome/android/BUILD.gn",
+      "sha256": "24c416c06cecc21aadfac2ecd6228648f3e874cfbbe171d3dc2a2a48b4b45691",
+      "bytes": 159556
+    }
+  ]
+}
