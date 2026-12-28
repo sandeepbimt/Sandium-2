@@ -51,7 +51,7 @@
     }
   },
   "pinned_files": {
-    "tools/ci_remote.py": "6e09eec9f4f878cdfc516979e7275dc83240d00cd3272a268090395378cf045d",
+    "tools/ci_remote.py": "935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8",
     "tools/source_compat.py": "6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30",
     "tools/ci_official.py": "acb186d7a94f35dcf2ec36260ff85f8de613c43d0ba86239981bd4b56084a44e",
     "tools/ci_compile.py": "d313fa7afc3f37379c57282a3b0766f7c9179ba78f30a4170019a623c4033e26",

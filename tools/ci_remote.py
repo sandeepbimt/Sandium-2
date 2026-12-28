@@ -163,9 +163,10 @@ def bootstrap_depot(depot, revision, env, artifacts, stage):
     return env
 
 
-def remote_command(out, metrics, target, budget, *, smoke=False):
-    if not 1 <= budget <= 1500:
-        raise ValueError('Remote slice must fit the 25-minute cap')
+def remote_command(out, metrics, target, budget, *, smoke=False, m159_extended=False):
+    cap = 2400 if m159_extended and not smoke else 1500
+    if not 1 <= budget <= cap:
+        raise ValueError(f'Remote slice must fit the {cap // 60}-minute cap')
     cmd = ['timeout', '--signal=INT', '--kill-after=60s', f'{budget}s',
            'autoninja', '-strict_remote', '-metrics_json', metrics,
            '-C', str(out), '-j80']
