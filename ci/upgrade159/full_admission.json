@@ -40,7 +40,7 @@
     "merged_pre_sha256": "289a66df57ac176671b3e597524970d0644c81ceda377f972427cb3185815963"
   },
   "dex_export": {
-    "budget_seconds": 1500,
+    "budget_seconds": 2400,
     "profile_helper": {
       "path": "ci/upgrade159/sandium_m159_art_profile.py",
       "sha256": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f"

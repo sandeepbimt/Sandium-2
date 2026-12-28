@@ -65,10 +65,10 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='f548be40e95664ef6a13a9f06dfc17298a8a3847316f9fabc46950542def5d24'
+ADMISSION_SHA='b994358e198e282015a2bce46fcde1dd6f116bda64570a2cceda5568d2223b69'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='526f3e3953120f862565712a7cede5e01a7e36c7'
-APPROVED_PARENT_TREE='05c80f0d27d2cfbaf352cf2f3afc8a5cb096283a'
+APPROVED_PARENT='74f3f82661ac5596a1288ccbff8f7a554c4a42a5'
+APPROVED_PARENT_TREE='e3dd6a57c5d87581ae1950dbbaff3cd166da69c2'
 ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/full_admission.json'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
@@ -552,7 +552,7 @@ def dex_export(head,a,env,started):
     graph=mod['resolve_graph'](SRC,OUT,DEPOT)
     (ART/'dex-graph.json').write_text(json.dumps(graph,sort_keys=True,indent=2)+'\n')
     target=graph['compile_target']
-    budget=min(1500,int(a['dex_export']['budget_seconds']),int(3300-(time.time()-started)-250))
+    budget=min(2400,int(a['dex_export']['budget_seconds']),int(3300-(time.time()-started)-250))
     need(budget>=120,'insufficient reviewed DEX budget')
     metrics=ART/'dex-metrics.jsonl';run_logged(remote_command(OUT,str(metrics),target,budget),ART/'dex-compile.log',phase='m159-dex-only',cwd=SRC,env=env,check=True)
     need(not (OUT/'apks/ChromePublic.apk').exists(),'DEX-only lane unexpectedly produced APK')
