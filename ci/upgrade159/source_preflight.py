@@ -23,8 +23,11 @@ EXPECTED_DIFF = {
  'A\tci/upgrade159/source_preflight.py',
  'A\tci/upgrade159/source_lock.json',
  'A\tci/upgrade159/README.md',
+ 'A\tci/upgrade159/source_shards.py',
 }
-SHARDS = ROOT / '.circleci/scripts/sandium-checkpoint-shards.py'
+SHARDS = HERE / 'source_shards.py'
+AUDIT_PARENT='9c47eeec47fdc764dbbe4720f75f2246ec17c2fc'
+AUDIT_PARENT_TREE='8c5b8d018e9b9c36e91d65c18ca8935ed2afabcb'
 MANIFEST = ROOT / 'raw-workspace-checkpoint.manifest.json'
 SHARD_DIR = ROOT / 'raw-workspace-checkpoint.shards'
 START = time.monotonic()
@@ -59,8 +62,9 @@ def gate():
     need(os.environ.get('CIRCLE_JOB') in ('m159-source-bootstrap','m159-source-readback'),'wrong source-only job')
     need(not any(k.startswith('RAWS_') and any(t in k for t in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing material prohibited')
     head=git(ROOT,'rev-parse','HEAD')
-    need(head==os.environ.get('CIRCLE_SHA1') and git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT],'wrong exact migration parent')
-    need(git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong parent tree')
+    need(head==os.environ.get('CIRCLE_SHA1') and git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,AUDIT_PARENT],'wrong exact migration parent')
+    need(git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE and git(ROOT,'rev-parse',AUDIT_PARENT+'^{tree}')==AUDIT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',AUDIT_PARENT).split()==[AUDIT_PARENT,PARENT],'wrong parent tree')
+    need(set(git(ROOT,'diff','--no-renames','--name-status',AUDIT_PARENT,head).splitlines())=={'M\tci/upgrade159/source_preflight.py','A\tci/upgrade159/source_shards.py'},'unexpected source-only correction')
     need(set(git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==EXPECTED_DIFF,'unexpected change outside source-only lane')
     need(digest(ROOT/'raws-adblock/production-restore-recipe.json')==PROD_RECIPE_SHA,'old recipe drift')
     need(digest(ROOT/'ci/experiments/raws-1538-ubo-apk/build.py')==OLD_BUILD_SHA,'old verified product recipe drift')
@@ -138,7 +142,9 @@ def readback(lock):
     rec=json.loads((ART/'source-receipt.json').read_text())
     need(rec['checkout']==os.environ['CIRCLE_SHA1'] and rec['parent']==PARENT and rec['chromium']==TARGET and rec['depot_tools']==DEPOT and rec['lock_sha256']==digest(HERE/'source_lock.json') and rec['source_only'] is True and rec['apk_produced'] is False,'wrong source receipt')
     need(digest(MANIFEST)==rec['manifest_sha256'],'restored manifest digest mismatch')
-    run([sys.executable,'-u',str(SHARDS),'verify','--root',str(ROOT)],timeout=600)
+    need(not WORK.exists(),'source readback requires fresh worker')
+    run([sys.executable,'-u',str(SHARDS),'restore','--root',str(ROOT)],timeout=900)
+    verify_source(lock)
     write_json(ART/'readback-proof.json',{'source_receipt_sha256':digest(ART/'source-receipt.json'),'manifest_sha256':digest(MANIFEST),'physical_key':'sandium-m159-source-v1-'+TARGET+'-'+os.environ['CIRCLE_SHA1'],'verified':True,'compile_attempted':False,'apk_produced':False})
     print('M159_SOURCE_FRESH_READBACK_PASS',flush=True)
 
