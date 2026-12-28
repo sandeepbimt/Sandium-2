@@ -25,7 +25,7 @@ HEX=re.compile(r'[a-f0-9]{64}\Z')
 PROOF_FILES=('admitted-overlay-postimages.json','actual-source-postimages.json','apk-receipt.json',
  'art-profile-final-verified.json','art-profile-independent-regeneration.json','native-owner-graph.json',
  'base64-native-owner-graph.json','m159-base64-compatibility.json','m159-style-compatibility.json',
- 'm159-compatibility-fixes.json','m159-omnibox-scrim-compatibility.json','m159-extensions-menu-compatibility.json','m159-sequence-token-compatibility.json','m159-sheet-back-compatibility.json','stock-signing-graph.json','full-remote-audit.json')
+ 'm159-compatibility-fixes.json','m159-omnibox-scrim-compatibility.json','m159-extensions-menu-compatibility.json','m159-sequence-token-compatibility.json','m159-sheet-back-compatibility.json','m159-client-hint-map-compatibility.json','stock-signing-graph.json','full-remote-audit.json')
 
 def need(v,m):
  if not v:raise ValueError(m)
@@ -148,6 +148,7 @@ def check_outputs(src,proof,apksha):
  menu=dict(a['m159_extensions_menu_compatibility'],exact_inverse=True);need(r['extensions_menu_compatibility_proof']==menu==js(proof/'m159-extensions-menu-compatibility.json'),'wrong restored exact extensions menu source proof')
  sequence=dict(a['m159_sequence_token_compatibility'],exact_inverse=True);need(r['sequence_token_compatibility_proof']==sequence==js(proof/'m159-sequence-token-compatibility.json'),'wrong restored exact sequence token source proof')
  sheet=[dict(v,exact_inverse=True) for v in a['m159_sheet_back_compatibility']];need(r['sheet_back_compatibility_proof']==sheet==js(proof/'m159-sheet-back-compatibility.json'),'wrong restored exact sheet/back source proof')
+ hintmap=[dict(v,exact_inverse=True) for v in a['m159_client_hint_map_compatibility']];need(r['client_hint_map_compatibility_proof']==hintmap==js(proof/'m159-client-hint-map-compatibility.json'),'wrong restored exact client hint map source proof')
  need((out/'build.ninja').is_file() and (out/'obj').is_dir() and (out/'gen').is_dir() and any(out.glob('.siso*')),'missing reusable GN/generated/native/Siso state')
  need(r['exact_final_art_receipt_sha256']==sha(proof/'art-profile-final-verified.json') and art['apk_sha256']==apksha and art['independent_regeneration_byte_equal'] is True and art['independent_regeneration_sha256']==sha(proof/'art-profile-independent-regeneration.json'),'wrong exact final DEX/ART proof')
  with zipfile.ZipFile(apk) as z:

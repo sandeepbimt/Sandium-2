@@ -7,7 +7,7 @@ PRODUCT='5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
 CHROMIUM='d5259508ce2741a8a95a777bc5322901f84ffbf2'
 SIGNER='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
 ABOUT='chrome/android/java/res/xml/about_chrome_preferences.xml'
-GATES=['all_reviewed_postimages','dynamic_about_source','original_67_native_markers_plus_he3_cookie','original_20_forbidden_markers_absent','original_3_omnibox_dex_markers','signed_ubo_exact_crx_mv2','original_2_crx_webui_markers','native_owner_edges','base64_exact_0_22_stock_0_23_and_native_graph','m159_controls_style_exact_body_relocation','m159_omnibox_scrim_exact_provider_correction','m159_extensions_menu_exact_nested_type','m159_sequence_token_exact_width','m159_sheet_back_exact_api','m159_orderfile_link_and_apk','independent_signer_version_fresh_art']
+GATES=['all_reviewed_postimages','dynamic_about_source','original_67_native_markers_plus_he3_cookie','original_20_forbidden_markers_absent','original_3_omnibox_dex_markers','signed_ubo_exact_crx_mv2','original_2_crx_webui_markers','native_owner_edges','base64_exact_0_22_stock_0_23_and_native_graph','m159_controls_style_exact_body_relocation','m159_omnibox_scrim_exact_provider_correction','m159_extensions_menu_exact_nested_type','m159_sequence_token_exact_width','m159_sheet_back_exact_api','m159_client_hint_map_exact_api','m159_orderfile_link_and_apk','independent_signer_version_fresh_art']
 def need(v,m):
  if not v:raise ValueError(m)
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -45,6 +45,7 @@ def asset_gate(z,g):
  need(not dex,'missing original omnibox DEX marker '+repr(dex))
  return {'ubo_crx_sha256':sha(crx),'ubo_manifest_sha256':sha(manifest),'native_positive_markers':len(g['linked_native_required'])+2,'native_negative_markers':len(g['linked_native_forbidden']),'dex_markers':len(g['linked_dex_required'])}
 M159_SHEET_BACK_COMPAT=[{'path': 'chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java', 'pre_sha256': '03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6', 'post_sha256': 'cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867', 'mode': 436, 'changes': [{'old': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n', 'new': 'import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n'}, {'old': '    @Override public int getPriority() { return ContentPriority.LOW; }\n', 'new': '    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n'}]}, {'path': 'chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java', 'pre_sha256': 'ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490', 'post_sha256': 'bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48', 'mode': 436, 'changes': [{'old': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n', 'new': '                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n'}]}]
+M159_CLIENT_HINT_MAP_COMPAT=[{'path': 'content/browser/client_hints/client_hints.cc', 'pre_sha256': '564d09348849564a4c8ec356ea6055b8ba3b1b27f1ff548b31a726744301e169', 'post_sha256': '36317c96b80e6d8f45ff117285403f3bfd0f17ad9c5d4738c982ea83c6022839', 'mode': 384, 'changes': [{'old': '    for (const auto& item : network::GetClientHintToNameMap()) {\n', 'new': '    for (const auto& item : network::kClientHintToNameMap) {\n'}]}, {'path': 'content/browser/renderer_host/navigation_request.cc', 'pre_sha256': '97665554dc20ae137ab3196a73418fdf7950615b26cc95e7757291a0568431e3', 'post_sha256': '0cdb8ca61a28564dd61a91436190a1309e15d52e841add5ee1903502d8a302fd', 'mode': 384, 'changes': [{'old': '  for (const auto& item : network::GetClientHintToNameMap()) {\n', 'new': '  for (const auto& item : network::kClientHintToNameMap) {\n'}]}]
 M159_SEQUENCE_TOKEN_COMPAT={'path': 'base/task/thread_pool/task_tracker.cc', 'pre_sha256': '15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920', 'post_sha256': 'e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79', 'mode': 436, 'changes': [{'old': '#include <atomic>\n', 'new': '#include <atomic>\n#include <cstdint>\n'}, {'old': '  int token_ = -1;\n', 'new': '  int64_t token_ = -1;\n'}]}
 M159_EXTENSIONS_MENU_COMPAT={'path': 'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java', 'pre_sha256': 'bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93', 'post_sha256': '05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114', 'mode': 436, 'old': 'import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n', 'new': 'import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n'}
 M159_OMNIBOX_SCRIM_COMPAT={'path': 'chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java', 'pre_sha256': 'dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7', 'post_sha256': '6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d', 'mode': 436, 'old': '                && !mLocationBarDataProvider.isIncognitoBranded()\n', 'new': '                && !mResourceProvider.isIncognito()\n'}
@@ -238,6 +239,28 @@ def sheet_back_compatibility_proof(src,artifact,a,post):
     need(json.loads((artifact/'m159-sheet-back-compatibility.json').read_text())==expected,'wrong sheet/back exact stage proof')
     return expected
 
+def client_hint_map_compatibility_proof(src,artifact,a,post):
+    need(a['m159_client_hint_map_compatibility']==M159_CLIENT_HINT_MAP_COMPAT,'wrong exact M159 client hint map admission')
+    expected=[]
+    for v in M159_CLIENT_HINT_MAP_COMPAT:
+        name=v['path'];p=safe(src,name);raw=p.read_bytes()
+        need(post[name]==v['post_sha256']==sha(raw) and stat.S_IMODE(p.stat().st_mode)==v['mode'],'wrong actual client hint map source postimage '+name)
+        before=raw
+        for c in reversed(v['changes']):
+            old=c['old'].encode();new=c['new'].encode()
+            need(before.count(new)==1,'wrong exact new client hint map anchor '+name)
+            before=before.replace(new,old,1)
+        need(sha(before)==v['pre_sha256'],'wrong exact client hint map inverse preimage '+name)
+        after=before
+        for c in v['changes']:
+            old=c['old'].encode();new=c['new'].encode()
+            need(after.count(old)==1 and new not in after,'wrong exact old client hint map anchor '+name)
+            after=after.replace(old,new,1)
+        need(after==raw,'client hint map replay/source drift '+name)
+        expected.append(dict(v,exact_inverse=True))
+    need(json.loads((artifact/'m159-client-hint-map-compatibility.json').read_text())==expected,'wrong client hint map exact stage proof')
+    return expected
+
 def postimages(src,artifact,a):
  entries=json.loads((artifact/'admitted-overlay-postimages.json').read_text())
  need(a['overlay_file_count']==2517 and a['compatibility_additions_count']==40 and a['style_compatibility_added_paths']==1 and len(entries)==2558==a['overlay_file_count']+a['compatibility_additions_count']+a['style_compatibility_added_paths'] and len({r[0] for r in entries})==len(entries),'wrong final postimage coverage')
@@ -304,6 +327,7 @@ def main():
  menu=extensions_menu_compatibility_proof(src,art,a,post)
  sequence=sequence_token_compatibility_proof(src,art,a,post)
  sheet=sheet_back_compatibility_proof(src,art,a,post)
+ hintmap=client_hint_map_compatibility_proof(src,art,a,post)
  base64=base64_package_proof(root,src,art,a,post)
  graph=base64_graph_proof(src,out,compiled=True);pre=json.loads((art/'base64-native-owner-graph.json').read_text())
  need({k:v for k,v in graph.items() if k not in ('rlib_sha256','rlib_bytes')}==pre,'actual Base64 production graph drift after compile');base64['native_graph']=graph
@@ -316,6 +340,6 @@ def main():
  artproof=json.loads((art/'art-profile-final-verified.json').read_text());need(artproof['apk_sha256']==apk_sha and artproof['dex_sha256']==a['art']['dex_sha256'] and artproof['roundtrip_coverage']==1.0 and artproof['flags_lost']==0,'missing independent exact final ART proof')
  checkout=os.environ['CIRCLE_SHA1'];need(subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True,timeout=60).strip()==checkout,'checkout mismatch')
  need(subprocess.check_output(['git','-C',str(src),'rev-parse','HEAD'],text=True,timeout=60).strip()==CHROMIUM,'Chromium mismatch')
- receipt={'schema':'sandium-m159-full-feature-proof-v1','checkout':checkout,'chromium':CHROMIUM,'apk_sha256':apk_sha,'apk_signature_verified':True,'apk_signer_sha256':SIGNER,'apk_package':'io.github.sandeepbimt.raws','apk_abis':['arm64-v8a'],'apk_version':'159.0.8154.113','native_art_exact_dex_verified':True,'native_art_roundtrip_coverage':1.0,'native_art_flags_lost':0,'all_reviewed_feature_proofs_verified':True,'official_release':False,'runtime_verified':False,'sandium_about_pipeline_number':int(number),'verified_feature_gate_ids':GATES,'reviewed_source_paths':len(post),'linked_asset_proof':proof,'compiled_native_owners':owners,'base64_compatibility_proof':base64,'style_compatibility_proof':style,'omnibox_scrim_compatibility_proof':scrim,'extensions_menu_compatibility_proof':menu,'sequence_token_compatibility_proof':sequence,'sheet_back_compatibility_proof':sheet,'generated_webui_sha256':webui,'exact_final_art_receipt_sha256':file_sha(art/'art-profile-final-verified.json'),'admitted_postimages_sha256':file_sha(art/'admitted-overlay-postimages.json')}
+ receipt={'schema':'sandium-m159-full-feature-proof-v1','checkout':checkout,'chromium':CHROMIUM,'apk_sha256':apk_sha,'apk_signature_verified':True,'apk_signer_sha256':SIGNER,'apk_package':'io.github.sandeepbimt.raws','apk_abis':['arm64-v8a'],'apk_version':'159.0.8154.113','native_art_exact_dex_verified':True,'native_art_roundtrip_coverage':1.0,'native_art_flags_lost':0,'all_reviewed_feature_proofs_verified':True,'official_release':False,'runtime_verified':False,'sandium_about_pipeline_number':int(number),'verified_feature_gate_ids':GATES,'reviewed_source_paths':len(post),'linked_asset_proof':proof,'compiled_native_owners':owners,'base64_compatibility_proof':base64,'style_compatibility_proof':style,'omnibox_scrim_compatibility_proof':scrim,'extensions_menu_compatibility_proof':menu,'sequence_token_compatibility_proof':sequence,'sheet_back_compatibility_proof':sheet,'client_hint_map_compatibility_proof':hintmap,'generated_webui_sha256':webui,'exact_final_art_receipt_sha256':file_sha(art/'art-profile-final-verified.json'),'admitted_postimages_sha256':file_sha(art/'admitted-overlay-postimages.json')}
  o.report.write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n');print('M159_ALL_REVIEWED_SOURCE_AND_LINKED_FEATURE_GATES_VERIFIED',flush=True)
 if __name__=='__main__':main()
