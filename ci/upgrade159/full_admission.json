@@ -29,7 +29,7 @@
     "internal_pre_sha256": "13877878a61c9efc71e4a087bd91534666415b7ceba282000f8ee292d380bffb",
     "observed_profile_path": "ci/experiments/raws-1538-ubo-apk/next_no_pause/1908-startup-only-profile.txt",
     "profile_path": "ci/upgrade159/art/m159-derived-profile.txt",
-    "rules_post_sha256": "cc139b2591089d0f89fb2eae2704d0c832b430d6e44f8870f5d6f24ef3152358",
+    "rules_post_sha256": "4754664c31997c627a83c7a497825808eade95824b2cf23b48dcde141454814b",
     "rules_pre_sha256": "36a0803ecd945f4877a90e02666ece81fded327c6e02b33efd1fb4b12cc6933c",
     "stage": {
       "path": "ci/upgrade159/stage_m159_art_profile.py",
