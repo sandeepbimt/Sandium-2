@@ -3,7 +3,7 @@
 This lane never invokes target build, remote execution, or signing. It is not
 a byte-for-byte capture of the original worker; its receipt says reconstructed.
 """
-import hashlib, json, os, shutil, stat, subprocess, sys, urllib.request
+import hashlib, json, os, shutil, stat, subprocess, sys, urllib.request, tempfile, re
 from pathlib import Path
 import full_mode as f
 import full_workspace_backup as b
@@ -18,7 +18,9 @@ CONFIG_BLOB='53206dda62b33403d03eb8ec6aebdee91ff586e6'
 BRANCH='experiment/sandium-m159-reconstruct-backup-dec29'
 BASE='https://output.circle-artifacts.com/output/job/b05ddc4c-2529-4e66-b526-57e651eaedb5/artifacts/0/sandium-m159-full/'
 APK_SHA='31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6'
-EXPECT_DELTA={'M\t.circleci/config.yml','A\tci/upgrade159/reconstruct_full_backup.py','A\tci/upgrade159/reconstruction-proof-pins.json'}
+PARENT='a3f7e829cd9cf2a918fac7d17fbca0d9ee6eab14'
+PARENT_TREE='df348a29002656d9e6d0b22d1d4634b3089c5a58'
+EXPECT_DELTA={'M\tci/upgrade159/reconstruct_full_backup.py'}
 PINS=f.HERE/'reconstruction-proof-pins.json'
 PROOF=f.ROOT/'artifacts/m159-recovery-proof'
 ORIGINAL=PROOF/'original'
@@ -29,8 +31,8 @@ def gate():
     # strip the key before creating subprocess environments. No remote calls.
     os.environ.pop('BUILDBUDDY_API_KEY',None)
     head=f.git(f.ROOT,'rev-parse','HEAD')
-    f.need(head==os.environ['CIRCLE_SHA1'] and f.git(f.ROOT,'rev-list','--parents','-n','1',head).split()==[head,PRODUCER] and f.git(f.ROOT,'rev-parse',PRODUCER+'^{tree}')==PRODUCER_TREE,'wrong exact producer lineage')
-    f.need(f.git(f.ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG_BLOB and set(f.git(f.ROOT,'diff','--no-renames','--name-status',PRODUCER,head).splitlines())==EXPECT_DELTA,'wrong reconstruction-only delta')
+    f.need(head==os.environ['CIRCLE_SHA1'] and f.git(f.ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and f.git(f.ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE and f.git(f.ROOT,'rev-parse',PRODUCER+'^{tree}')==PRODUCER_TREE,'wrong exact producer lineage')
+    f.need(f.git(f.ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG_BLOB and set(f.git(f.ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==EXPECT_DELTA,'wrong reconstruction-only delta')
     f.need(f.sha(Path(f.__file__))==DRIVER_SHA and f.sha(Path(b.__file__))==HELPER_SHA and f.sha(PINS)==PINS_SHA,'wrong original helper or proof pins')
     a=f.load_json(f.HERE/'full_admission.json')
     f.need(f.sha(f.HERE/'full_admission.json')==f.ADMISSION_SHA and a['approved'] and a['mode']=='full','wrong exact original admission')
@@ -66,6 +68,27 @@ def configured_source(env):
     lines=(folder/'.sisoenv').read_text().splitlines()
     f.need(all(x in lines for x in (f'SISO_REAPI_ADDRESS={cr.ADDRESS}',f'SISO_REAPI_INSTANCE={cr.INSTANCE}',f'SISO_CREDENTIAL_HELPER={helper}')) and f.sha(f.SRC/'build/config/siso/main.star')==f.SISO_POST,'wrong exact reconstructed Siso metadata')
     return env
+
+JAVA_SOURCE='import com.android.apksig.ApkVerifier;\nimport java.io.File;\nimport java.security.MessageDigest;\nimport java.util.HexFormat;\nclass VerifyM159Signer {\n  public static void main(String[] args) throws Exception {\n    var result = new ApkVerifier.Builder(new File(args[0])).build().verify();\n    if (!result.isVerified() || result.isVerifiedUsingV31Scheme() || result.getSignerCertificates().size()!=1)\n      throw new IllegalArgumentException("Unexpected APK signer or rotation");\n    String actual=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(result.getSignerCertificates().get(0).getEncoded()));\n    if (!actual.equals(args[1])) throw new IllegalArgumentException("Unexpected verified signer");\n    System.out.println("SANDIUM_VERIFIED_APK_SIGNER_SHA256="+actual);\n  }\n}\n'
+
+def verify_signing(src,apk):
+    # Reuse the exact successful #2046 structured apksig certificate gate.
+    # The SDK CLI human-readable digest output is not a stable protocol.
+    f.need(f.sha(apk)==APK_SHA,'wrong exact original APK')
+    sdk=src/'third_party/android_sdk/public/build-tools/37.0.0'
+    jdk=src/'third_party/jdk/current'
+    env=dict(os.environ,JAVA_HOME=str(jdk),PATH=str(jdk/'bin')+os.pathsep+os.environ['PATH'])
+    subprocess.run([str(sdk/'apksigner'),'verify',str(apk)],env=env,check=True,timeout=120)
+    with tempfile.TemporaryDirectory(prefix='m159-verify-reconstructed-signer-') as d:
+        java=Path(d)/'VerifyM159Signer.java'
+        java.write_text(JAVA_SOURCE,encoding='ascii')
+        result=subprocess.check_output([str(jdk/'bin/java'),'--class-path',str(sdk/'lib/apksigner.jar'),str(java),str(apk),f.SIGNER],env=env,text=True,timeout=120)
+        f.need(result.strip()=='SANDIUM_VERIFIED_APK_SIGNER_SHA256='+f.SIGNER,'wrong structured verified signer result')
+    badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],env=env,text=True,timeout=120)
+    fields=re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging,re.M)
+    f.need(fields is not None and fields.groups()==(f.PACKAGE,f.VERSION_CODE,'159.0.8154.113'),'wrong actual reconstructed package/version')
+    print('M159_RECONSTRUCTED_SIGNER_AND_VERSION_VERIFIED',flush=True)
+    return f.SIGNER
 
 def reconstruct(head,a):
     sys.path[:0]=[str(f.ROOT/'tools'),str(f.ROOT/'ci/experiments/raws-1538-ubo-apk')]
@@ -106,7 +129,7 @@ def reconstruct(head,a):
     count=b.check_postimages(f.SRC,ORIGINAL)
     slice_state.restore(f.OUT,f.COMPLETED,done,args,f.WORK)
     outputs=b.check_outputs(f.SRC,ORIGINAL,APK_SHA)
-    signer=b.verify_signing(f.SRC,f.OUT/'apks/ChromePublic.apk')
+    signer=verify_signing(f.SRC,f.OUT/'apks/ChromePublic.apk')
     official=verify_official(f.SRC,f.DEPOT,f.OUT,env,f.ART,2)
     f.need(official==f.load_json(ORIGINAL/'official-inputs-2.json'),'actual reconstructed official compiler/profile settings differ')
     f.need(f.sha(f.ART/'official-inputs-2.json')==f.sha(ORIGINAL/'official-inputs-2.json'),'official inputs serialized proof differs')
