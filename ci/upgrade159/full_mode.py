@@ -50,7 +50,7 @@ ABOUT_VERIFIER_SHA='cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c
 DEX_EXPORT_SHA='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
 ART_HELPER_SHA='a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f'
 ART_STAGE_SHA='50d32f8a11e2c63ddfb314299c42c52d240e9f2c0fd45267be7af184234a3b29'
-OWNER_RESOLVER_SHA='4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64'
+OWNER_RESOLVER_SHA='567828ce7ec713c0c3bb37574e67e33657a54840266835094284511dde751d06'
 FULL_WORKSPACE_BACKUP_SHA='e17a6414b0bfac52e4f9b177b4432056cb3fa94b7f32ea24a18ccd618cfe67d2'
 FINAL_VERIFIER_SHA='02fa75779026d263f645dc5421873c3497c88c6d43692f00cc75ab3180bd4d3d'
 PRIOR_GATES_SHA='bdd57e4776dbf30bad9f3aea16837ee661246fd99eb1ada2399e6da94dbabd9f'
@@ -62,12 +62,12 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='391de23c6b838c671856a5b22947378286cb72e55f2393b11467cc3b4dbd5bd3'
+ADMISSION_SHA='3aced629dbf145d9c87b85ab683f9d6f21b1848712a30590f8fc6ed39ec0b4b9'
 CONFIG_BLOB='2ac3d55f6ce799dd3efe096c54ef2376a91ad918'
-APPROVED_PARENT='f6fccd16f7be0747ec6aa8470641bc5f8d8d7ec1'
+APPROVED_PARENT='ce529f8e6922970c4394e0c0c1f7450496359dcb'
 APPROVED_DEX_DIAGNOSTIC='c33fe569d1a2ee3114af38da0b95e0f8341bdcb5'
-APPROVED_PARENT_TREE='18fb1b13937223f6c5238c8a8047f06954da4993'
-ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py'}
+APPROVED_PARENT_TREE='62381df78b446dc38508c2ea20102f2a02bb855f'
+ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/resolve_native_owners.py'}
 M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
 M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]

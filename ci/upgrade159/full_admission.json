@@ -58,7 +58,7 @@
     "approved": true,
     "owner_resolver": {
       "path": "ci/upgrade159/resolve_native_owners.py",
-      "sha256": "4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64"
+      "sha256": "567828ce7ec713c0c3bb37574e67e33657a54840266835094284511dde751d06"
     },
     "path": "ci/upgrade159/verify_m159_feature_proofs.py",
     "prior_gates_path": "ci/upgrade159/prior-feature-gates.json",
@@ -234,7 +234,7 @@
     "ci/upgrade159/full_workspace_backup.py": "e17a6414b0bfac52e4f9b177b4432056cb3fa94b7f32ea24a18ccd618cfe67d2",
     "ci/upgrade159/merge_feature_overlay.py": "957b6f7c82a93c951df17b541909679e119a67b390eb6b7a4ed37d1875ee6a93",
     "ci/upgrade159/prior-feature-gates.json": "bdd57e4776dbf30bad9f3aea16837ee661246fd99eb1ada2399e6da94dbabd9f",
-    "ci/upgrade159/resolve_native_owners.py": "4495918be4bd11aed5cb5f26ecef9af653e1fb6f4ae27d5e47a04243fd4c3e64",
+    "ci/upgrade159/resolve_native_owners.py": "567828ce7ec713c0c3bb37574e67e33657a54840266835094284511dde751d06",
     "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9",
     "ci/upgrade159/sandium_m159_art_profile.py": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f",
     "ci/upgrade159/source_lock.json": "3c305af9e83b20330d402396bf5ab6c18b9b99ae109f2530c573f769a13e899d",
