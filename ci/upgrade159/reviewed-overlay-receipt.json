@@ -1,0 +1,21 @@
+{
+  "apk_produced": false,
+  "base_path_count": 2032,
+  "compile_attempted": false,
+  "conflicts_resolved": 64,
+  "feature_export_sha256": "6cac86367d70b94d7f5dd3921a986bbca53cd49d7b737212a5138ca76233a45c",
+  "merge_plan_sha256": "abfa2503b69333da2ed456184560171525634f03a1bda2b79a378cc0876c2fb1",
+  "original_complete_merge_plan_sha256": "d2cacd9c6aa115d8a2e55befe68f6fde249e12b3d2ca063cfcde02dc61080cac",
+  "original_source_paths": 2513,
+  "overlay_bytes": 16595374,
+  "overlay_sha256": "ef3b3998bdb4b8d05642cee8584563da1a5b0e4be0e6d93df3c199d81c1b484b",
+  "port_only_paths": [
+    "cc/input/browser_controls_offset_manager.h",
+    "cc/input/browser_controls_offset_manager_client.h",
+    "cc/trees/layer_tree_host_impl.h",
+    "chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java"
+  ],
+  "resolution_sha256": "7cf8de3c6317684a24883722da38f7f0d3fca0fcd13060724c2e1426ec943b00",
+  "schema": "sandium-m159-reviewed-overlay-package-v1",
+  "source_paths": 2517
+}

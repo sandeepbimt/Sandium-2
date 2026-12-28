@@ -2,17 +2,15 @@
   "schema": 1,
   "chromium": {
     "repository": "https://chromium.googlesource.com/chromium/src.git",
-    "revision": "52bdd21723d5db0c9ab11716d38feac74828cf84",
-    "version": "158.0.8127.42",
-    "provenance": "https://chromium.googlesource.com/chromium/src/+/52bdd21723d5db0c9ab11716d38feac74828cf84/chrome/VERSION",
-    "rationale": "Latest official Android Stable from ChromiumDash, independently matched to exact chrome/VERSION; separate official-build upgrade from preserved 156 baseline.",
-    "release_metadata": "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Android&num=2",
-    "verified_date": "2026-11-18"
+    "revision": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "version": "159.0.8154.113",
+    "provenance": "https://chromium.googlesource.com/chromium/src/+/refs/tags/159.0.8154.113/chrome/VERSION",
+    "comparison": "Brave v1.101.68 official release; canonical Chromium tag, not claim of Android Stable .113"
   },
   "depot_tools": {
     "repository": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
-    "revision": "fed8b43f48c4f4c2ac0c34aafbf0ec07a4e600cb",
-    "provenance": "Verified via git ls-remote official repository HEAD on 2026-11-18"
+    "revision": "f16280dcfa3b87960a46ddd57f019f0f6a66c683",
+    "provenance": "git ls-remote official HEAD on 2026-12-28"
   },
   "target": "chrome_public_apk",
   "cpu": "arm64",
