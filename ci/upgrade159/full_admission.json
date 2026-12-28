@@ -171,5 +171,35 @@
         "new": "  int64_t token_ = -1;\n"
       }
     ]
-  }
+  },
+  "m159_sheet_back_compatibility": [
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java",
+      "pre_sha256": "03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6",
+      "post_sha256": "cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867",
+      "mode": 436,
+      "changes": [
+        {
+          "old": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n",
+          "new": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n"
+        },
+        {
+          "old": "    @Override public int getPriority() { return ContentPriority.LOW; }\n",
+          "new": "    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n"
+        }
+      ]
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java",
+      "pre_sha256": "ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490",
+      "post_sha256": "bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48",
+      "mode": 436,
+      "changes": [
+        {
+          "old": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n",
+          "new": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n"
+        }
+      ]
+    }
+  ]
 }
