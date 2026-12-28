@@ -32,7 +32,7 @@
     "receipt_path": "ci/upgrade159/reviewed-overlay-receipt.json",
     "receipt_sha256": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9"
   },
-  "args_sha256": "a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d",
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
   "version_code": "815411302",
   "about_stage": {
     "path": "ci/upgrade159/stage_about_m159.py",
@@ -53,10 +53,10 @@
   "pinned_files": {
     "tools/ci_remote.py": "6e09eec9f4f878cdfc516979e7275dc83240d00cd3272a268090395378cf045d",
     "tools/source_compat.py": "6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30",
-    "tools/ci_official.py": "08dd403356785c171c3522cf25f18f2df74fbc99ce17120077d691f98aa06afd",
+    "tools/ci_official.py": "acb186d7a94f35dcf2ec36260ff85f8de613c43d0ba86239981bd4b56084a44e",
     "tools/ci_compile.py": "d313fa7afc3f37379c57282a3b0766f7c9179ba78f30a4170019a623c4033e26",
     "tools/raw.py": "2b465b17ac7ffe642c6469bde55a73f95f5185653b7e42e3a5f377d64598fb0f",
-    "ci/args.gn": "978dbc344dde76631bb301585cf2b80d2020b45553a9757092fe24c32344e5d3",
+    "ci/args.gn": "388e342b4a1e2fd95067aa473c0ae0475355775822a0b4d78d82fb710e278435",
     "ci/experiments/raws-1538-ubo-apk/args.gn.fragment": "dc5497bc93f9374632951f1d001369d9f6f05529aa5d877d0bf2b7d5460b758d",
     "ci/experiments/raws-1538-ubo-apk/slice_state.py": "e91edcf9ed44b4b1846e6bd14b82b4819fde0ab9bd7644a866acc3df9d7f20c7",
     "ci/upgrade159/source_readback_2021.py": "191c472fbb5178ebd4f343bbb3c4e6247f178da53f8eb6bf92f67133d10173f2",
@@ -73,7 +73,8 @@
     "ci/upgrade159/stage_about_m159.py": "f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c",
     "ci/upgrade159/export_m159_dex.py": "fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c",
     "ci/upgrade159/sandium_m159_art_profile.py": "a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f",
-    "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9"
+    "ci/upgrade159/reviewed-overlay-receipt.json": "c90028b3b452769d18f655890d5ca3d1424693a09bd9fe8c1541b68724737ed9",
+    "ci/upgrade159/base64-v0_22-reviewed.zip": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b"
   },
   "m159_compatibility_fixes": [
     {
@@ -84,5 +85,18 @@
       "mode": 420,
       "crate": "adblock_cxx"
     }
-  ]
+  ],
+  "m159_base64_compatibility": {
+    "id": "m159_base64_v0_22_exact_compat",
+    "archive_path": "ci/upgrade159/base64-v0_22-reviewed.zip",
+    "archive_sha256": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b",
+    "archive_bytes": 106615,
+    "manifest_sha256": "b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8",
+    "vendor_tree_git_sha1": "112a8043bf2e14211c527faba34ce2c38d2bbe70",
+    "existing_wrapper_sha256": "5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6",
+    "existing_wrapper_post_sha256": "c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc",
+    "added_source_paths": 41,
+    "product_entry_count": 42
+  },
+  "compatibility_additions_count": 41
 }

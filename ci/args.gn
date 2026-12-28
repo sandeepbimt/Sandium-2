@@ -8,7 +8,6 @@ is_official_build = true
 # Shared authorized BuildBuddy service; independently identified RawS outputs.
 use_remoteexec = true
 use_siso = true
-use_reclient = false
 # BuildBuddy forbids parent-relative declared outputs. GN's supported override
 # keeps compiler crash reports inside the action working directory.
 clang_diagnostic_dir = "clang-crashreports"

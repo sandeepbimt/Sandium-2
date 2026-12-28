@@ -24,11 +24,12 @@ SOURCE_READBACK='9bcb6a973d109a424751ab9b2bdaf47e81cedfe8ed9b6e4e6eed5a104c7db7f
 SOURCE_CACHE='sandium-m159-source-v1-'+CHROMIUM+'-0e761798912093dc26a1def5232b0d05ea8146ba'
 MERGE_PARENT='5fc80bef32f4bc92a5fe1d358d1da48dffbd1187'
 MERGE_PARENT_TREE='35ab12ac9aa0ca8c0df7360d278f216c0d894bf3'
-ARGS_SHA='a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d'
+ARGS_SHA='a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640'
 ORDER_STAGE_SHA='ee9d9cfa9aef8c3b361a909859a8f721b965b362f1f86a4ce7b54eb005d1de6b'
 SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
 CLANG_STAMP=CLANG
+M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 41, 'product_entry_count': 42}
 M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 # M159 uses first-class GCS dependencies, not legacy update.py stamps.
 CLANG_PACKAGE_FILES={
@@ -59,11 +60,11 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='dc6fb2d78553dad9702ef3c4166e17c9060679a7ac8023f53a2fb42b0399040d'
+ADMISSION_SHA='a28722613d99f7cee5f26b6b6ede2efa2903c0cd7fa7dc00ccfceb01baaf3df1'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='706158f755d2ce66770757e8ba57b5195e1585b2'
-APPROVED_PARENT_TREE='c820dd2b0f5d09ef587b7386c0df1e477c363b61'
-ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py'}
+APPROVED_PARENT='c66acf8301085e6da463b122f6720cf69962a43e'
+APPROVED_PARENT_TREE='1462f53c83ddd29acfe50d617175e76af68c814f'
+ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'A\tci/upgrade159/base64-v0_22-reviewed.zip', 'M\tci/args.gn', 'M\ttools/ci_official.py', 'M\tci/upgrade159/full_mode.py'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
 PORT_ONLY_EXPECTED={
@@ -120,6 +121,7 @@ def gate():
     need(a['schema']=='sandium-m159-full-admission-v1' and a['approved'] is True and a['mode']==mode and a['product_parent']==PRODUCT and a['chromium']==CHROMIUM and a['source_readback_sha256']==SOURCE_READBACK and a['source_receipt_sha256']==SOURCE_RECEIPT and a['source_manifest_sha256']==SOURCE_MANIFEST,'wrong exact admission provenance')
     need(a['overlay_complete'] is True and not a['unresolved_export_paths'] and a['all_conflicts_reviewed'] is True and a['base_coverage_reviewed'] is True and a['original_export_file_count']==2513,'incomplete overlay is not build admission')
     need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'unreviewed M159 compatibility correction')
+    need(a['m159_base64_compatibility']==M159_BASE64_COMPAT and a['compatibility_additions_count']==41,'unreviewed exact Base64 compatibility package')
     recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
     rec=load_json(recpath)
     expected={'schema':'sandium-m159-reviewed-overlay-package-v1','feature_export_sha256':a['feature_export_sha256'],'merge_plan_sha256':a['merge_plan_sha256'],'resolution_sha256':a['resolution_sha256'],'original_complete_merge_plan_sha256':a['original_complete_merge_plan_sha256'],'overlay_sha256':a['reviewed_overlay']['sha256'],'overlay_bytes':a['reviewed_overlay']['bytes'],'source_paths':a['overlay_file_count'],'original_source_paths':2513,'conflicts_resolved':a['conflict_count'],'base_path_count':2032,'port_only_paths':a['port_only_paths'],'compile_attempted':False,'apk_produced':False}
@@ -286,6 +288,45 @@ def apply_m159_compat_fixes(src,rows,a,artifact,fixture=False):
     (artifact/'m159-compatibility-fixes.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
     return fixed
 
+def apply_m159_base64_compat(src,rows,a,artifact,archive=None):
+    v=a['m159_base64_compatibility'];need(v==M159_BASE64_COMPAT and a['compatibility_additions_count']==41,'wrong exact Base64 compatibility manifest')
+    archive=archive or safe_path(ROOT,v['archive_path'])
+    need(archive.stat().st_size==v['archive_bytes'] and sha(archive)==v['archive_sha256'],'wrong exact Base64 package bytes')
+    prior={n:(h,m) for n,h,m in rows};fixed=list(rows);proof=[]
+    wrapper='brave/third_party/rust/base64/v0_22/BUILD.gn'
+    vendor='brave/third_party/rust/chromium_crates_io/vendor/base64-v0_22/'
+    readme='brave/third_party/rust/base64/v0_22/README.chromium'
+    with zipfile.ZipFile(archive) as z:
+        names=z.namelist();need(len(names)==len(set(names)) and len(names)==v['product_entry_count']+1 and z.testzip() is None,'wrong Base64 archive inventory')
+        mraw=z.read('review-manifest.json');need(digest(mraw)==v['manifest_sha256'],'wrong exact Base64 source review manifest')
+        m=json.loads(mraw);need(m['vendor_tree_git_sha1']==v['vendor_tree_git_sha1'] and m['existing_wrapper_sha256']==v['existing_wrapper_sha256'],'wrong Base64 old source identity')
+        products=m['files'];need(len(products)==v['product_entry_count'] and len({r['path'] for r in products})==len(products) and set(names)=={'review-manifest.json',*(r['path'] for r in products)},'wrong Base64 product paths')
+        need(sum(r['path'].startswith(vendor) for r in products)==40 and {r['path'] for r in products if not r['path'].startswith(vendor)}=={wrapper,readme},'wrong exact Base64 destination scope')
+        # Validate every path, extracted hash, Git blob identity, and actual preimage before write.
+        staged=[]
+        for r in products:
+            name=r['path'];dest=safe_path(src,name);b=z.read(name)
+            need(r['mode'] in MODESET and len(b)==r['bytes'] and digest(b)==r['sha256'],'wrong Base64 source blob '+name)
+            need(hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==r['git_blob'],'wrong reviewed Base64 Git blob '+name)
+            if name==wrapper:
+                need(r['pre_sha256']==v['existing_wrapper_sha256'] and r['sha256']==v['existing_wrapper_post_sha256'] and prior.get(name)==(r['pre_sha256'],r['mode']) and sha(dest)==r['pre_sha256'] and stat.S_IMODE(dest.stat().st_mode)==r['mode'],'wrong admitted Base64 wrapper preimage')
+            else:
+                need(r['pre_sha256'] is None and name not in prior and not dest.exists(),'Base64 compatibility would overwrite existing source '+name)
+            staged.append((r,dest,b))
+        for r,dest,b in staged:
+            name=r['path'];dest.parent.mkdir(parents=True,exist_ok=True);safe_path(src,name)
+            tmp=dest.with_name(dest.name+'.m159-base64.tmp');need(not tmp.exists() and not tmp.is_symlink(),'unexpected Base64 staging path')
+            with tmp.open('xb') as f:f.write(b)
+            tmp.chmod(r['mode']);tmp.replace(dest)
+            need(sha(dest)==r['sha256'] and stat.S_IMODE(dest.stat().st_mode)==r['mode'],'Base64 postimage drift')
+            if name==wrapper:fixed[fixed.index((name,r['pre_sha256'],r['mode']))]=(name,r['sha256'],r['mode'])
+            else:fixed.append((name,r['sha256'],r['mode']))
+            proof.append(r)
+    need(len(fixed)==len(rows)+v['added_source_paths'] and len({x[0] for x in fixed})==len(fixed),'wrong Base64 supplemental source coverage')
+    (artifact/'m159-base64-compatibility.json').write_text(json.dumps({'archive_sha256':v['archive_sha256'],'manifest_sha256':v['manifest_sha256'],'vendor_tree_git_sha1':v['vendor_tree_git_sha1'],'existing_wrapper_replaced':1,'added_source_paths':41,'entries':proof},sort_keys=True,indent=2)+'\n')
+    print('M159_EXACT_BASE64_0_22_1_COMPATIBILITY_STAGED 42',flush=True)
+    return sorted(fixed,key=lambda r:r[0])
+
 def verify_overlay_postimages(src,rows):
     for name,final,mode in rows:
         p=safe_path(src,name)
@@ -306,6 +347,7 @@ def prepare(head,mode,n,a):
     ART.mkdir(parents=True,exist_ok=True)
     overlay=ART/'admitted-overlay.zip';download_overlay(a,overlay);rows=apply_reviewed_overlay(SRC,overlay,a);overlay.unlink()
     rows=apply_m159_compat_fixes(SRC,rows,a,ART)
+    rows=apply_m159_base64_compat(SRC,rows,a,ART)
     (ART/'admitted-overlay-postimages.json').write_text(json.dumps(rows,separators=(',',':'))+'\n')
     args=(ROOT/'ci/args.gn').read_bytes().rstrip(b'\n')+b'\n\n'+(ROOT/'ci/experiments/raws-1538-ubo-apk/args.gn.fragment').read_bytes()
     need(digest(args)==a['args_sha256'] and not OUT.exists(),'wrong exact new output/args')
