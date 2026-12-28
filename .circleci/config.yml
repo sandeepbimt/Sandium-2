@@ -1,55 +1,43 @@
 version: 2.1
 jobs:
-  m159-reconstruct-backup:
+  m159-reconstructed-readback:
     machine:
       image: ubuntu-2404:current
     resource_class: large
     steps:
       - checkout
       - run:
-          name: Admit exact reconstruction-only checkout
-          command: python3 -u ci/upgrade159/reconstruct_full_backup.py preflight
+          name: Exact reconstructed producer and fresh worker admission
+          command: python3 -u ci/upgrade159/reconstructed_readback.py preflight
       - run:
-          name: Prepare archive tools
+          name: Prepare archive tools only
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
+          name: Restore exact reconstructed immutable workspace only
           keys:
-            - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
-      - restore_cache:
-          keys:
-            - sandium-m159-compiled-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-44714e69e51d418290024970f31e7413a9451d09
+            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Reconstruct exact reviewed source and original compiled output without compilation or signing
-          command: timeout --kill-after=30s 32m python3 -u ci/upgrade159/reconstruct_full_backup.py reconstruct
+          name: Independently restore and authenticate all source and original compiled output
+          command: timeout --kill-after=30s 35m python3 -u ci/upgrade159/reconstructed_readback.py restore
           no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/m159-recovery-proof
-          destination: sandium-m159-recovery-proof
+          path: artifacts/m159-reconstructed-readback
+          destination: sandium-m159-reconstructed-readback
       - run:
-          name: Archive reconstructed verified full workspace
-          command: timeout --kill-after=30s 20m python3 -u ci/upgrade159/reconstruct_full_backup.py archive
-          no_output_timeout: 20m
+          name: Verify unchanged target reuse offline; never compile
+          command: timeout --kill-after=30s 5m python3 -u ci/upgrade159/reconstructed_readback.py dryrun
+          no_output_timeout: 5m
       - store_artifacts:
-          path: .m159-full-workspace-receipt.json
-          destination: sandium-m159-recovery-proof/full-workspace-receipt.json
-      - store_artifacts:
-          path: .m159-full-workspace.manifest.json
-          destination: sandium-m159-recovery-proof/full-workspace-manifest.json
-      - save_cache:
-          name: Publish unique reconstructed full workspace
-          key: sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
-          paths:
-            - .m159-full-workspace.shards
-            - .m159-full-workspace.manifest.json
-            - .m159-full-workspace-receipt.json
+          path: artifacts/m159-reconstructed-readback
+          destination: sandium-m159-reconstructed-readback
 workflows:
-  M159 verified reconstruction without recompilation:
+  M159 independent reconstructed workspace readback:
     jobs:
-      - m159-reconstruct-backup:
+      - m159-reconstructed-readback:
           filters:
             branches:
-              only: experiment/sandium-m159-reconstruct-backup-dec29
+              only: experiment/sandium-m159-reconstructed-readback-dec29

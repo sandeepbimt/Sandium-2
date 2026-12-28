@@ -1,0 +1,48 @@
+{
+  "archive_bytes": 32586291168,
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "completed_output_receipt_sha256": "cdc582387ab548a2aaadc6441d3ff2944584a39628efac6eb6d5f80796934d43",
+  "depot": "f16280dcfa3b87960a46ddd57f019f0f6a66c683",
+  "final_apk_receipt_sha256": "725b7db1470de3bd8bada5976ae2003a056e208917fed9632f913fa36861dc89",
+  "fresh_worker_readback_verified": false,
+  "full_workspace_archive_created": true,
+  "manifest_sha256": "3c14d10f639d2a80c27eb46011e1038d960071c0c144cb2c1086f30b28f8a4ab",
+  "original_worker_snapshot": false,
+  "output_name": "SandiumM159Full",
+  "output_proof": {
+    "apk_bytes": 340719143,
+    "apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+    "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+    "art_profile_sha256": "a70e2248af8ccb128af96b4aa396abef6f59af59a230a18591b69b6303ecde55",
+    "base64_rlib_sha256": "c0a7c3a1fd71a8cf40f9600ad2e2ae68d092a3f60a2518338b6be79684ddd498",
+    "build_ninja_sha256": "5f08c58088ec4b883fb378022f1bf714305b62c87ab9d2fec508d2763fa063b1",
+    "dex_sha256": {
+      "classes.dex": "3e294d0b3bf5fc517e2cadc54c79d8beb8cbe189a355d7e38be72804e722cbd3",
+      "classes2.dex": "fa916646b986529a163a0d0f7b9ccfcbb449bdc3ac7b968a489f8f059718631f"
+    },
+    "native_owner_objects_verified": 14,
+    "native_owner_paths_verified": 14,
+    "sdk_verifier_sha256": {
+      "aapt2": "0f1c0e560f99db510a76ebc99ad5c3e68438f62e8e8617018a716ca4a589a699",
+      "apksigner": "b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0",
+      "jdk_release": "8545053a54a73969a65db2c8157f40f89bcdcf7526ae90a7ce9b3061c01bc34a",
+      "lib/apksigner.jar": "2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180",
+      "siso_binary": "293cfb3146c803484567bd02e43e7a48586ab34b303c22fe4a0c935c2486ae29"
+    }
+  },
+  "physical_key": "sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38",
+  "producer_checkout": "44714e69e51d418290024970f31e7413a9451d09",
+  "producer_config_blob": "2ac3d55f6ce799dd3efe096c54ef2376a91ad918",
+  "producer_pipeline_number": 2046,
+  "producer_tree": "5b34cea6273b85fa7d8ea8daf164a413d3c7cc26",
+  "proof_bundle_sha256": "358ad05d67f0dea8ec78b07beda862a33ff5fa6d53cde261ae1a5ef57891b79b",
+  "reconstruction_checkout": "f4810e59d43cd87ccb5b94070867afc5b3005a38",
+  "reconstruction_job_number": "6138",
+  "reconstruction_workflow": "d171f818-1018-417d-925c-81c77e26775c",
+  "runtime_verified": false,
+  "schema": "sandium-m159-full-workspace-receipt-v1",
+  "shard_count": 8,
+  "source_postimages_verified": 2566,
+  "v8": "ac27cdef9f6b34eb0df0842974001cc4fcca4dbc",
+  "workspace_absolute_path": "/home/circleci/project/work/source"
+}
