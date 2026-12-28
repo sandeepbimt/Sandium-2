@@ -43,7 +43,7 @@ ORDERFILE_COMPILER_POST='7c53cdb496bce85874d556922616a593d5220343bd9c32bba431e55
 ABOUT_REL='chrome/android/java/res/xml/about_chrome_preferences.xml'
 SIGNER='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
 PACKAGE='io.github.sandeepbimt.raws'
-VERSION_CODE='815411302'
+VERSION_CODE='815411374'
 SIGNING_GRAPH_SHA='e463c070a8f099ca1e5372337defa685ce726f391e6b1ded8a8ffeb0cf9c2c33'
 ABOUT_STAGE_SHA='f358a6053b0b8213c7cf9bb654fe6d071b1aaa0ab0d9d408be0824de20468c3c'
 ABOUT_VERIFIER_SHA='cb37adcf8d8c13898ce8b3c36b04a24ff3162a47891ae47fb3e565be648c6fa5'
@@ -51,7 +51,7 @@ DEX_EXPORT_SHA='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c
 ART_HELPER_SHA='a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f'
 ART_STAGE_SHA='50d32f8a11e2c63ddfb314299c42c52d240e9f2c0fd45267be7af184234a3b29'
 OWNER_RESOLVER_SHA='567828ce7ec713c0c3bb37574e67e33657a54840266835094284511dde751d06'
-FULL_WORKSPACE_BACKUP_SHA='e6444bb9414c7557c0846b4af63733f4c973f64cd27db8a047595da9a9a90d4e'
+FULL_WORKSPACE_BACKUP_SHA='d1c836bb6479a0cd3a2386441525482db6c9301a4672f0e708d8dceb6761a7ee'
 FINAL_VERIFIER_SHA='75e2d64260f2f5e5a641d42b28ec74b4a7db23efa648e6dc38ec3d19ac133516'
 PRIOR_GATES_SHA='bdd57e4776dbf30bad9f3aea16837ee661246fd99eb1ada2399e6da94dbabd9f'
 BRANCH='experiment/sandium-m159-full-dec28'
@@ -62,12 +62,12 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='ab1f67a00b33ab2ca788646446019c6d7ca65abe3c02142a3c7310541b595bbe'
+ADMISSION_SHA='566917731554d171d01c961eed80e3570b8f4084f1b3d60885bf9d10bf22e6d2'
 CONFIG_BLOB='2ac3d55f6ce799dd3efe096c54ef2376a91ad918'
-APPROVED_PARENT='c16b6aae06387dfd2f10a03f05b4fdb2f021f7aa'
+APPROVED_PARENT='5765465e29ff8aae6462c4347276d7a60b840327'
 APPROVED_DEX_DIAGNOSTIC='c33fe569d1a2ee3114af38da0b95e0f8341bdcb5'
-APPROVED_PARENT_TREE='680a0c5084d2f8d67faa3536a34e826ef0c1994c'
-ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/verify_m159_feature_proofs.py', 'M\tci/upgrade159/full_workspace_backup.py'}
+APPROVED_PARENT_TREE='edfd3f95489b69264e62705b5ebcc0aebc6924fc'
+ALLOWED_DELTA={'M\tci/upgrade159/full_admission.json', 'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/full_workspace_backup.py'}
 M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
 M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]
@@ -666,6 +666,7 @@ def independent_apk_gate(apk,a,env):
     subprocess.run([str(sdk/'apksigner'),'verify',str(apk)],env=env,check=True,timeout=120)
     badging=subprocess.check_output([str(sdk/'aapt2'),'dump','badging',str(apk)],env=env,text=True,timeout=120)
     fields=re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging,re.M)
+    print('M159_SIGNED_PACKAGE_VERSION_ACTUAL='+repr(fields.groups() if fields else None),flush=True)
     need(fields is not None and fields.groups()==(PACKAGE,str(a['version_code']),'159.0.8154.113'),'wrong actual signed package/version')
     with tempfile.TemporaryDirectory() as d:
         java=Path(d)/'VerifyM159Signer.java'

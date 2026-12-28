@@ -231,7 +231,7 @@ def verify_signing(src,apk):
  need([x.lower() for x in certs]==[SIGNER] and 'Verified using v3.1 scheme (APK Signature Scheme v3.1): true' not in result,'wrong actual restored signed APK certificate')
  badging=subprocess.check_output([str(aapt),'dump','badging',str(apk)],text=True,timeout=120)
  m=re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging,re.M)
- need(m is not None and m.groups()==(PACKAGE,'815411302','159.0.8154.113'),'wrong restored signed package/version')
+ need(m is not None and m.groups()==(PACKAGE,'815411374','159.0.8154.113'),'wrong restored signed package/version')
  return SIGNER
 
 def zero_steps_proof(output):
