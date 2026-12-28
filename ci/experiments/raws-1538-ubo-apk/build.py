@@ -93,6 +93,9 @@ RESEED_PARENT = 'dc036654fc10b2922b87d3a6eb51f97ce44d1d27'
 RESEED_PARENT_BUILD = '4cd09ec25ad0ea49f52187f00e27877d11cf8dbe'
 RESEED_PARENT_CONFIG = '78fd671cb0e8b9dd00721f5fc9116893932198d3'
 RESEED_CONFIG = '1d5c8eb4df298265f7bc85a16d7b476773135c71'
+RESEED_PROOF_PARENT = '5e237e6f6bc0a4f6e757c76bacc3e753c5a70eb1'
+RESEED_PROOF_PARENT_TREE = '56230b973c7ee4124ddec7d4352bf73dff717f29'
+RESEED_PROOF_PARENT_BUILD = '2d26fa26c893b8add12499eb660558f1655dcba2'
 SUCCESSOR_PARENT = '3d4ee17db16c4198754a051ebe0383b4b5f444be'
 SUCCESSOR_PARENT_TREE = 'c2cb3b5e54342b1149513e9ad328e4312ac13e4e'
 SUCCESSOR_PARENT_BUILD = '2671e426cfc3cd827d43df22418a5902f66887f6'
@@ -792,7 +795,12 @@ def gate():
         raise ValueError('Exact held #1980 reseed-only mode required; no completed seed substitution')
     actual_head = git(ROOT,'rev-parse','HEAD')
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,RESEED_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,RESEED_PROOF_PARENT]
+            or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+'^{tree}')!=RESEED_PROOF_PARENT_TREE
+            or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_PROOF_PARENT_BUILD
+            or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+':.circleci/config.yml')!=RESEED_CONFIG
+            or set(git(ROOT,'diff','--no-renames','--name-status',RESEED_PROOF_PARENT,actual_head).splitlines())!={'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or git(ROOT,'rev-list','--parents','-n','1',RESEED_PROOF_PARENT).split()!=[RESEED_PROOF_PARENT,RESEED_PARENT]
             or git(ROOT,'rev-parse',RESEED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_PARENT_BUILD
             or git(ROOT,'rev-parse',RESEED_PARENT+':.circleci/config.yml')!=RESEED_PARENT_CONFIG
             or git(ROOT,'rev-parse',actual_head+':.circleci/config.yml')!=RESEED_CONFIG
@@ -1720,6 +1728,160 @@ def successor_verify_source(src,beta,record):
         raise ValueError('Final successor exact source receipt drift')
     return cookie_post
 
+
+def successor_graph_edge(src,out,source,target,graph_rel):
+    expected=safe_path(src,source).resolve()
+    gd=(out/graph_rel).parent
+    if gd.is_symlink() or not gd.is_dir() or not gd.resolve().is_relative_to(out.resolve()):
+        raise ValueError('Wrong successor graph directory: '+source)
+    paths=sorted(gd.glob('*.ninja'))
+    if not paths or len(paths)>256:
+        raise ValueError('Wrong successor graph file count: '+source)
+    hits=[]
+    for graph in paths:
+        if graph.is_symlink() or not graph.is_file() or graph.stat().st_size>32*1024*1024:
+            raise ValueError('Wrong successor graph file: '+graph.name)
+        raw=graph.read_bytes()
+        lines=re.sub(rb'\$\r?\n[ \t]*',b'',raw).splitlines()
+        for i,line in enumerate(lines):
+            if not line.startswith(b'build '+target.encode('ascii')+b':'):
+                continue
+            fields=line.split()
+            if len(fields)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',fields[2]):
+                raise ValueError('Wrong exact successor compile rule: '+source)
+            if (out/fields[3].decode('utf-8')).resolve()!=expected:
+                raise ValueError('Wrong exact successor owning compile input: '+source)
+            # GN emits per-edge or per-file flags. Prefer the flags on the
+            # exact matched edge; otherwise require one unambiguous file flag.
+            edge_flags=[]
+            for following in lines[i+1:]:
+                if not following.startswith((b' ',b'\t')):
+                    break
+                edge_flags.append(following)
+            pattern=rb'(?:--target=|-target[ =])([A-Za-z0-9_-]+)'
+            triples=set(re.findall(pattern,b'\n'.join(edge_flags))) or set(re.findall(pattern,raw))
+            if len(triples)!=1:
+                raise ValueError('Missing/ambiguous exact successor target flag: '+source)
+            triple=next(iter(triples)).decode('ascii')
+            if not re.fullmatch(r'aarch64-(?:[a-z0-9_]+-)*linux-android[0-9]*',triple):
+                raise ValueError('Wrong successor Android ARM64 graph target: '+source)
+            hits.append((graph,raw,line,triple))
+    if len(hits)!=1:
+        raise ValueError('Exact successor C++ edge count '+str(len(hits))+': '+source)
+    return hits[0]
+
+
+def successor_ir_payload(ir,source,marker):
+    triples=re.findall(rb'(?m)^target triple = "([^"\r\n]+)"$',ir)
+    if len(triples)!=1 or not re.fullmatch(rb'aarch64-(?:[a-z0-9_]+-)*linux-android[0-9]*',triples[0]):
+        raise ValueError('Missing/wrong decoded Android ARM64 triple: '+source)
+    names=re.findall(rb'(?m)^source_filename = "([^"\r\n]+)"$',ir)
+    if len(names)!=1 or not (names[0]==source.encode('ascii') or names[0].endswith(b'/'+source.encode('ascii'))):
+        raise ValueError('Wrong decoded successor module source filename: '+source)
+    # Count only LLVM IR c-string constants, not a debug line/source name or
+    # arbitrary symbol. The proof marker is literal printable ASCII.
+    constants=re.findall(rb'c"((?:[^"\\\r\n]|\\[0-9A-Fa-f]{2})*)"',ir)
+    def unescape(value):
+        return re.sub(rb'\\([0-9A-Fa-f]{2})',lambda m:bytes([int(m[1],16)]),value)
+    if not any(marker in unescape(value) for value in constants):
+        raise ValueError('Exact successor decoded object marker missing: '+source)
+    return triples[0].decode('ascii')
+
+
+def successor_clang_decoder_selftest(src,target_triple):
+    import tempfile
+    clang=src/'third_party/llvm-build/Release+Asserts/bin/clang'
+    if not clang.is_file() or not clang.resolve().is_relative_to(src.resolve()):
+        raise ValueError('Missing exact Chromium compiler for successor decoder selftest')
+    with tempfile.TemporaryDirectory(prefix='sandium-ir-proof-') as folder:
+        work=Path(folder)
+        source=work/'decoder_selftest.c'
+        obj=work/'decoder_selftest.bc'
+        source.write_bytes(b'__attribute__((used)) const char sandium_fixture[] = "SANDIUM_IR_DECODER_SELFTEST";\n')
+        result=subprocess.run([str(clang),'--target='+target_triple,'-O2',
+            '-emit-llvm','-c',str(source),'-o',str(obj)],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=90)
+        if result.returncode!=0 or not obj.is_file():
+            raise ValueError('Exact Chromium ARM64 bitcode decoder selftest compile failed')
+        ir=successor_clang_ir(src,obj,target_triple)
+        successor_ir_payload(ir,source.name,b'SANDIUM_IR_DECODER_SELFTEST')
+        wrong=subprocess.run([str(clang),'--target=x86_64-linux-gnu',
+            '-Werror=override-module','-S','-emit-llvm','-x','ir',str(obj),'-o','-'],
+            stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+        if wrong.returncode==0 or b'override-module' not in wrong.stderr:
+            raise ValueError('Exact Chromium decoder wrong-target negative control failed')
+        bad=work/'malformed.bc'
+        bad.write_bytes(b'BC\xc0\xde' + bytes(32))
+        invalid=subprocess.run([str(clang),'--target='+target_triple,
+            '-Werror=override-module','-S','-emit-llvm','-x','ir',str(bad),'-o','-'],
+            stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+        if invalid.returncode==0:
+            raise ValueError('Exact Chromium decoder malformed-bitcode negative control failed')
+        print('SUCCESSOR_PINNED_CLANG_DECODER_SELFTEST_PASS '+target_triple,flush=True)
+
+
+def successor_clang_ir(src,obj,target_triple):
+    import tempfile
+    clang=src/'third_party/llvm-build/Release+Asserts/bin/clang'
+    if not clang.is_file() or not clang.resolve().is_relative_to(src.resolve()):
+        raise ValueError('Missing exact Chromium compiler for successor IR verification')
+    with tempfile.TemporaryFile() as stream:
+        result=subprocess.run([str(clang),'--target='+target_triple,
+            '-Werror=override-module','-S','-emit-llvm','-x','ir',str(obj),'-o','-'],
+            stdout=stream,stderr=subprocess.PIPE,timeout=90)
+        if result.returncode!=0:
+            # Do not dump IR/compiler paths or arbitrary diagnostics.
+            raise ValueError('Exact Chromium IR decoder rejected bitcode or target: exit='+str(result.returncode))
+        size=stream.tell()
+        if not 16<=size<=128*1024*1024:
+            raise ValueError('Invalid decoded successor IR size: '+str(size))
+        stream.seek(0)
+        return stream.read()
+
+
+def successor_native_owner(src,out,source,target,graph_rel,marker,post_sha):
+    obj=out/target;expected=safe_path(src,source).resolve()
+    if obj.is_symlink() or not obj.is_file() or not obj.resolve().is_relative_to(out.resolve()):
+        raise ValueError('Missing exact successor production object: '+source)
+    if file_sha(expected)!=post_sha:
+        raise ValueError('Wrong exact successor production source hash: '+source)
+    graph,raw,line,triple=successor_graph_edge(src,out,source,target,graph_rel)
+    data=obj.read_bytes()
+    print('SUCCESSOR_NATIVE_OWNER_INPUT '+source+' bytes='+str(len(data))+
+          ' magic='+data[:4].hex()+' raw_marker='+str(marker in data)+
+          ' graph='+graph.relative_to(out).as_posix()+' graph_target='+triple,flush=True)
+    if len(data)<20:
+        raise ValueError('Short successor native object: '+source)
+    if data.startswith(b'\x7fELF'):
+        if data[4:6]!=b'\x02\x01' or int.from_bytes(data[18:20],'little')!=183:
+            raise ValueError('Wrong successor ELF ARM64 object: '+source)
+        if marker not in data:
+            raise ValueError('Exact successor ELF object marker missing: '+source)
+        kind='elf'; ir_sha=None; decoded_triple=None
+    elif data.startswith((b'BC\xc0\xde',b'\xde\xc0\x17\x0b')):
+        successor_clang_decoder_selftest(src,triple)
+        ir=successor_clang_ir(src,obj,triple)
+        decoded_triple=successor_ir_payload(ir,source,marker)
+        kind='llvm_bitcode'; ir_sha=hashlib.sha256(ir).hexdigest()
+    else:
+        raise ValueError('Unknown successor native object format: '+source)
+    return {'target':target,'ninja_graph':graph.relative_to(out).as_posix(),
+        'ninja_graph_sha256':hashlib.sha256(raw).hexdigest(),
+        'ninja_edge_sha256':hashlib.sha256(line).hexdigest(),
+        'source_sha256':file_sha(expected),'object_sha256':hashlib.sha256(data).hexdigest(),
+        'object_bytes':len(data),'marker':marker.decode('ascii'),'object_format':kind,
+        'object_raw_marker_present':marker in data,'decoded_ir_sha256':ir_sha,
+        'decoded_target_triple':decoded_triple,'graph_target':triple}
+
+
+def successor_native_owners(src,out,record):
+    owners={}
+    for source,(target,graph_rel,marker) in SUCCESSOR_NATIVE_OWNERS.items():
+        owners[source]=successor_native_owner(src,out,source,target,graph_rel,marker,
+                                                record['production_post_sha256'][source])
+    return owners
+
+
 def successor_final_proof(src,out,apk,beta,record,checkout):
     import zipfile
     successor_verify_source(src,beta,record)
@@ -1727,31 +1889,7 @@ def successor_final_proof(src,out,apk,beta,record,checkout):
         raise ValueError('Wrong successor build identity')
     if git(src,'rev-parse','HEAD')!='52bdd21723d5db0c9ab11716d38feac74828cf84':
         raise ValueError('Wrong exact Chromium source identity')
-    owners={}
-    for source,(target,graph_rel,marker) in SUCCESSOR_NATIVE_OWNERS.items():
-        obj=out/target;graph=out/graph_rel;expected=safe_path(src,source).resolve()
-        if (obj.is_symlink() or graph.is_symlink() or not obj.is_file() or not graph.is_file()
-                or graph.stat().st_size>32*1024*1024
-                or not obj.resolve().is_relative_to(out.resolve()) or not graph.resolve().is_relative_to(out.resolve())
-                or file_sha(expected)!=record['production_post_sha256'][source]):
-            raise ValueError('Missing or drifted exact successor production owner: '+source)
-        raw=graph.read_bytes();edges=[]
-        for line in re.sub(rb'\$\r?\n[ \t]*',b'',raw).splitlines():
-            if not line.startswith(b'build '+target.encode('ascii')+b':'):continue
-            fields=line.split()
-            if (len(fields)<4 or not re.fullmatch(rb'[A-Za-z_0-9]*cxx[A-Za-z_0-9]*',fields[2])
-                    or (out/fields[3].decode('utf-8')).resolve()!=expected):
-                raise ValueError('Wrong exact successor owning compile edge: '+source)
-            edges.append(hashlib.sha256(line).hexdigest())
-        data=obj.read_bytes()
-        if (len(edges)!=1 or len(data)<16
-                or not data.startswith((b'\x7fELF',b'BC\xc0\xde',b'\xde\xc0\x17\x0b'))
-                or (data.startswith(b'\x7fELF') and (data[4:6]!=b'\x02\x01' or int.from_bytes(data[18:20],'little')!=183))
-                or marker not in data):
-            raise ValueError('Wrong exact successor native object/marker: '+source)
-        owners[source]={'target':target,'ninja_graph':graph_rel,'ninja_graph_sha256':hashlib.sha256(raw).hexdigest(),
-            'ninja_edge_sha256':edges[0],'source_sha256':file_sha(expected),
-            'object_sha256':hashlib.sha256(data).hexdigest(),'object_bytes':len(data),'marker':marker.decode('ascii')}
+    owners=successor_native_owners(src,out,record)
     required={m for _,_,m in SUCCESSOR_NATIVE_OWNERS.values()}
     overlap=max(map(len,required))-1;tail=b''
     with zipfile.ZipFile(apk) as z, z.open('lib/arm64-v8a/libchrome.so') as lib:
@@ -3428,6 +3566,7 @@ def compile_apk():
         'obj/third_party/blink/renderer/core/core/text_fragment_painter.o',
         'obj/third_party/blink/renderer/core/core/text_painter.o',
         'obj/third_party/blink/renderer/modules/webaudio/webaudio/audio_context.o',
+        *(owner[0] for owner in SUCCESSOR_NATIVE_OWNERS.values()),
     ]
     if not short_candidate and not preflight_done.is_file():
         # Full mode can checkpoint the focused gate separately.
@@ -3437,6 +3576,7 @@ def compile_apk():
             checkpoint_compile_slice(out,target,n,preflight_log)
             return
         preflight.check_returncode()
+        successor_native_owners(src,out,successor_source)
         preflight_done.write_text(checkout+'\n')
         print('RAWS_FOCUSED_COMPILE_VERIFIED='+checkout,flush=True)
     full_compile_cap = 2700 if short_candidate else 1380
