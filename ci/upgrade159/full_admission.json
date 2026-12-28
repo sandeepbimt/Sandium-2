@@ -87,16 +87,18 @@
     }
   ],
   "m159_base64_compatibility": {
-    "id": "m159_base64_v0_22_exact_compat",
+    "added_source_paths": 40,
+    "archive_bytes": 106615,
     "archive_path": "ci/upgrade159/base64-v0_22-reviewed.zip",
     "archive_sha256": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b",
-    "archive_bytes": 106615,
-    "manifest_sha256": "b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8",
-    "vendor_tree_git_sha1": "112a8043bf2e14211c527faba34ce2c38d2bbe70",
-    "existing_wrapper_sha256": "5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6",
+    "existing_readme_post_sha256": "0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c",
+    "existing_readme_sha256": "279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964",
     "existing_wrapper_post_sha256": "c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc",
-    "added_source_paths": 41,
-    "product_entry_count": 42
+    "existing_wrapper_sha256": "5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6",
+    "id": "m159_base64_v0_22_exact_compat",
+    "manifest_sha256": "b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8",
+    "product_entry_count": 42,
+    "vendor_tree_git_sha1": "112a8043bf2e14211c527faba34ce2c38d2bbe70"
   },
-  "compatibility_additions_count": 41
+  "compatibility_additions_count": 40
 }
