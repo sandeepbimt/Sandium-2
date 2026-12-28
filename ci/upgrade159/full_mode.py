@@ -30,6 +30,7 @@ SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
 CLANG_STAMP=CLANG
 M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
+M159_SEQUENCE_TOKEN_COMPAT={'path': 'base/task/thread_pool/task_tracker.cc', 'pre_sha256': '15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920', 'post_sha256': 'e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79', 'mode': 436, 'changes': [{'old': '#include <atomic>\n', 'new': '#include <atomic>\n#include <cstdint>\n'}, {'old': '  int token_ = -1;\n', 'new': '  int64_t token_ = -1;\n'}]}
 M159_EXTENSIONS_MENU_COMPAT={'path': 'chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java', 'pre_sha256': 'bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93', 'post_sha256': '05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114', 'mode': 436, 'old': 'import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n', 'new': 'import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n'}
 M159_OMNIBOX_SCRIM_COMPAT={'path': 'chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java', 'pre_sha256': 'dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7', 'post_sha256': '6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d', 'mode': 436, 'old': '                && !mLocationBarDataProvider.isIncognitoBranded()\n', 'new': '                && !mResourceProvider.isIncognito()\n'}
 M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]
@@ -63,10 +64,10 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='465c0e30410e0df8513bae0739b8621624c1066e96ceb9b3ba80286b5bd27ae7'
+ADMISSION_SHA='9f7334833df23d924f0f38521f59bd72b4eb9a2a375152746ca60819313d6cc9'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='81e448e9899d8ce43e28b8fadb16048112b2430b'
-APPROVED_PARENT_TREE='68dfda4636ee76f0035eedc96d033e7ef90b486a'
+APPROVED_PARENT='777d4d0500e45dfea0ddd2c050ff8a40e6eb89e5'
+APPROVED_PARENT_TREE='61dce92211067aac71c0dc5f16e18cb2e34fd650'
 ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/full_admission.json'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
@@ -127,6 +128,7 @@ def gate():
     need(a['m159_style_compatibility']==M159_STYLE_COMPAT and a['style_compatibility_added_paths']==1,'unreviewed exact M159 style compatibility')
     need(a['m159_omnibox_scrim_compatibility']==M159_OMNIBOX_SCRIM_COMPAT,'unreviewed exact M159 omnibox scrim provider correction')
     need(a['m159_extensions_menu_compatibility']==M159_EXTENSIONS_MENU_COMPAT,'unreviewed exact M159 extensions menu nested type correction')
+    need(a['m159_sequence_token_compatibility']==M159_SEQUENCE_TOKEN_COMPAT,'unreviewed exact M159 sequence token width correction')
     need(a['m159_base64_compatibility']==M159_BASE64_COMPAT and a['compatibility_additions_count']==40,'unreviewed exact Base64 compatibility package')
     recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
     rec=load_json(recpath)
@@ -406,6 +408,27 @@ def apply_m159_extensions_menu_compat(src, rows, a, artifact):
     return fixed
 
 
+def apply_m159_sequence_token_compat(src, rows, a, artifact):
+    v=a['m159_sequence_token_compatibility']
+    need(v==M159_SEQUENCE_TOKEN_COMPAT,'wrong exact M159 sequence token review')
+    name=v['path'];p=safe_path(src,name);mode=v['mode'];pre=v['pre_sha256'];post=v['post_sha256']
+    fixed=list(rows);need(fixed.count((name,pre,mode))==1 and sha(p)==pre and stat.S_IMODE(p.stat().st_mode)==mode,'wrong exact M159 sequence token preimage')
+    raw=p.read_bytes();out=raw
+    for change in v['changes']:
+        old=change['old'].encode();new=change['new'].encode()
+        need(out.count(old)==1 and new not in out,'wrong exact old sequence token anchor')
+        out=out.replace(old,new,1)
+    back=out
+    for change in reversed(v['changes']):
+        back=back.replace(change['new'].encode(),change['old'].encode(),1)
+    need(digest(out)==post and back==raw,'sequence token correction inverse/postimage failure')
+    p.write_bytes(out);need(sha(p)==post and stat.S_IMODE(p.stat().st_mode)==mode,'sequence token postimage drift')
+    fixed[fixed.index((name,pre,mode))]=(name,post,mode)
+    (artifact/'m159-sequence-token-compatibility.json').write_text(json.dumps(dict(v,exact_inverse=True),sort_keys=True,indent=2)+'\n')
+    print('M159_SEQUENCE_TOKEN_64_BIT_COMPATIBILITY_VERIFIED',flush=True)
+    return fixed
+
+
 def verify_overlay_postimages(src,rows):
     for name,final,mode in rows:
         p=safe_path(src,name)
@@ -430,6 +453,7 @@ def prepare(head,mode,n,a):
     rows=apply_m159_style_compat(SRC,rows,a,ART)
     rows=apply_m159_omnibox_scrim_compat(SRC,rows,a,ART)
     rows=apply_m159_extensions_menu_compat(SRC,rows,a,ART)
+    rows=apply_m159_sequence_token_compat(SRC,rows,a,ART)
     (ART/'admitted-overlay-postimages.json').write_text(json.dumps(rows,separators=(',',':'))+'\n')
     args=(ROOT/'ci/args.gn').read_bytes().rstrip(b'\n')+b'\n\n'+(ROOT/'ci/experiments/raws-1538-ubo-apk/args.gn.fragment').read_bytes()
     need(digest(args)==a['args_sha256'] and not OUT.exists(),'wrong exact new output/args')

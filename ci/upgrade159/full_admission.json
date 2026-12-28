@@ -155,5 +155,21 @@
     "mode": 436,
     "old": "import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n",
     "new": "import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n"
+  },
+  "m159_sequence_token_compatibility": {
+    "path": "base/task/thread_pool/task_tracker.cc",
+    "pre_sha256": "15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920",
+    "post_sha256": "e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79",
+    "mode": 436,
+    "changes": [
+      {
+        "old": "#include <atomic>\n",
+        "new": "#include <atomic>\n#include <cstdint>\n"
+      },
+      {
+        "old": "  int token_ = -1;\n",
+        "new": "  int64_t token_ = -1;\n"
+      }
+    ]
   }
 }
