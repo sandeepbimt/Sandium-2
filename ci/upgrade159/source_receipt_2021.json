@@ -1,0 +1,14 @@
+{
+  "apk_produced": false,
+  "base_overlay_drift_sha256": "c792556a68f20daa12ca58f5f601f7b13d9a1125302959bc75f421f9c6ef8eae",
+  "checkout": "0e761798912093dc26a1def5232b0d05ea8146ba",
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "compile_attempted": false,
+  "depot_tools": "f16280dcfa3b87960a46ddd57f019f0f6a66c683",
+  "lock_sha256": "3c305af9e83b20330d402396bf5ab6c18b9b99ae109f2530c573f769a13e899d",
+  "manifest_sha256": "f84204de72b8e9ff065c02fde68dd244f58bbc269f52addd9f18ef728ba80a4c",
+  "parent": "5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
+  "schema": "sandium-m159-source-v1",
+  "source_only": true,
+  "version": "159.0.8154.113"
+}

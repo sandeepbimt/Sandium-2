@@ -1,72 +1,33 @@
 version: 2.1
 jobs:
-  m159-source-bootstrap:
+  m159-source-readback-only:
     machine:
       image: ubuntu-2404:current
     resource_class: large
-    retention:
-      caches: 15d
     steps:
       - checkout
       - run:
-          name: Install source archive validation tools
+          name: Verify readback lineage and fresh worker
           command: |
             set -euo pipefail
-            test "$CIRCLE_BRANCH" = "experiment/sandium-m159-port-dec28"
-            test "$(git rev-parse HEAD)" = "$CIRCLE_SHA1"
             command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y zstd)
-            python3 ci/upgrade159/source_preflight.py selftest
-      - run:
-          name: Sync exact M159 Android source and audit first feature overlay
-          command: python3 -u ci/upgrade159/source_preflight.py bootstrap
-          no_output_timeout: 50m
-      - store_artifacts:
-          path: artifacts/m159-source
-          destination: sandium-m159-source
-      - store_artifacts:
-          path: raw-workspace-checkpoint.manifest.json
-          destination: sandium-m159-source/manifest.json
-      - save_cache:
-          name: Store immutable source-only M159 checkpoint
-          key: sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
-          paths:
-            - raw-workspace-checkpoint.shards
-            - raw-workspace-checkpoint.manifest.json
-      - persist_to_workspace:
-          root: .
-          paths:
-            - artifacts/m159-source/source-receipt.json
-  m159-source-readback:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    steps:
-      - checkout
-      - attach_workspace:
-          at: .
+            python3 ci/upgrade159/source_readback_2021.py selftest
+            python3 ci/upgrade159/source_readback_2021.py preflight
       - restore_cache:
-          name: Restore exact M159 source-only checkpoint for independent verification
+          name: Restore exact previously saved M159 source checkpoint
           keys:
-            - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
+            - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
       - run:
-          name: Verify all restored immutable source shards
-          command: |
-            set -euo pipefail
-            command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y zstd)
-            python3 -u ci/upgrade159/source_preflight.py readback
+          name: Independently extract and verify exact immutable source shards
+          command: python3 -u ci/upgrade159/source_readback_2021.py readback
+          no_output_timeout: 30m
       - store_artifacts:
           path: artifacts/m159-source/readback-proof.json
           destination: sandium-m159-source/readback-proof.json
 workflows:
-  Sandium M159 source migration:
+  Sandium M159 independent source readback:
     jobs:
-      - m159-source-bootstrap:
+      - m159-source-readback-only:
           filters:
             branches:
-              only: experiment/sandium-m159-port-dec28
-      - m159-source-readback:
-          requires:
-            - m159-source-bootstrap
-          filters:
-            branches:
-              only: experiment/sandium-m159-port-dec28
+              only: experiment/sandium-m159-source-readback-dec28
