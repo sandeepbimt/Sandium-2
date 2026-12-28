@@ -1,33 +1,36 @@
 version: 2.1
 jobs:
-  m159-source-readback-only:
+  m159-merge-review-only:
     machine:
       image: ubuntu-2404:current
     resource_class: large
     steps:
       - checkout
       - run:
-          name: Verify readback lineage and fresh worker
+          name: Verify exact review-only lineage and local fixtures
           command: |
             set -euo pipefail
             command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y zstd)
-            python3 ci/upgrade159/source_readback_2021.py selftest
-            python3 ci/upgrade159/source_readback_2021.py preflight
+            python3 ci/upgrade159/merge_feature_overlay.py selftest
+            python3 ci/upgrade159/plan_2026_partial.py preflight
       - restore_cache:
-          name: Restore exact previously saved M159 source checkpoint
+          name: Restore independently verified M159 source checkpoint
           keys:
             - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
       - run:
-          name: Independently extract and verify exact immutable source shards
-          command: python3 -u ci/upgrade159/source_readback_2021.py readback
-          no_output_timeout: 30m
+          name: Review 2506 source files in parallel with seven-path correction
+          command: python3 -u ci/upgrade159/plan_2026_partial.py review
+          no_output_timeout: 40m
       - store_artifacts:
-          path: artifacts/m159-source/readback-proof.json
-          destination: sandium-m159-source/readback-proof.json
+          path: artifacts/m159-merge-review/review/merge-plan.json
+          destination: sandium-m159-merge-review/merge-plan.json
+      - store_artifacts:
+          path: artifacts/m159-merge-review/merge-review.zip
+          destination: sandium-m159-merge-review/merge-review.zip
 workflows:
-  Sandium M159 independent source readback:
+  Sandium M159 source merge review only:
     jobs:
-      - m159-source-readback-only:
+      - m159-merge-review-only:
           filters:
             branches:
-              only: experiment/sandium-m159-source-readback-dec28
+              only: experiment/sandium-m159-merge-review-dec28
