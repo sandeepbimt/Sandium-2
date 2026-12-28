@@ -1,154 +1,55 @@
 version: 2.1
-parameters:
-  m159_dex_enabled:
-    type: boolean
-    default: false
-  m159_full_enabled:
-    type: boolean
-    default: true
 jobs:
-  m159-build:
-    parameters:
-      mode:
-        type: enum
-        enum: [dex, full]
-      slice:
-        type: integer
+  m159-reconstruct-backup:
     machine:
       image: ubuntu-2404:current
     resource_class: large
-    environment:
-      M159_MODE: << parameters.mode >>
-      M159_SLICE: << parameters.slice >>
-      M159_PIPELINE: << pipeline.number >>
     steps:
       - checkout
       - run:
-          name: Fail closed unless complete reviewed M159 admission is exact
-          command: python3 -u ci/upgrade159/full_mode.py preflight
-      - when:
-          condition:
-            and:
-              - equal: [full, << parameters.mode >>]
-              - not:
-                  equal: [1, << parameters.slice >>]
-          steps:
-            - attach_workspace:
-                at: .m159-slices
-            - run:
-                name: Stop if this workflow already has verified completed APK
-                command: python3 -u ci/upgrade159/full_mode.py skip-if-done
+          name: Admit exact reconstruction-only checkout
+          command: python3 -u ci/upgrade159/reconstruct_full_backup.py preflight
       - run:
-          name: Prepare source archive tools
+          name: Prepare archive tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore only the verified M159 source archive (not M158 output)
           keys:
             - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
+      - restore_cache:
+          keys:
+            - sandium-m159-compiled-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-44714e69e51d418290024970f31e7413a9451d09
       - run:
-          name: Exact source admission, pinned M159 toolchain, bounded strict compile and proof
-          command: python3 -u ci/upgrade159/full_mode.py run
-          no_output_timeout: 45m
+          name: Reconstruct exact reviewed source and original compiled output without compilation or signing
+          command: timeout --kill-after=30s 32m python3 -u ci/upgrade159/reconstruct_full_backup.py reconstruct
+          no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/m159-full
-          destination: sandium-m159-full
-      - when:
-          condition:
-            equal: [full, << parameters.mode >>]
-          steps:
-            - when:
-                condition:
-                  not:
-                    equal: [4, << parameters.slice >>]
-                steps:
-                  - persist_to_workspace:
-                      root: .m159-slices
-                      paths:
-                        - stage-<< parameters.slice >>
-            - run:
-                name: Archive completed verified M159 output once (partial slices halt)
-                command: python3 -u ci/upgrade159/full_mode.py save-completed
-                no_output_timeout: 15m
-            - save_cache:
-                name: Save new M159-only completed output pending independent readback
-                key: sandium-m159-compiled-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
-                paths:
-                  - .m159-completed
-            - store_artifacts:
-                path: .m159-completed/receipt.json
-                destination: sandium-m159-full/completed-checkpoint.json
-            - run:
-                name: Archive exact signed M159 full workspace after APK and compiled seed are preserved
-                command: timeout --kill-after=30s 20m python3 -u ci/upgrade159/full_mode.py save-full-backup
-                no_output_timeout: 20m
-            - save_cache:
-                name: Publish unique M159 full workspace backup pending independent fresh readback
-                key: sandium-m159-full-workspace-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
-                paths:
-                  - .m159-full-workspace.shards
-                  - .m159-full-workspace.manifest.json
-                  - .m159-full-workspace-receipt.json
-            - store_artifacts:
-                path: .m159-full-workspace-receipt.json
-                destination: sandium-m159-full/full-workspace-receipt.json
-            - store_artifacts:
-                path: .m159-full-workspace.manifest.json
-                destination: sandium-m159-full/full-workspace-manifest.json
+          path: artifacts/m159-recovery-proof
+          destination: sandium-m159-recovery-proof
+      - run:
+          name: Archive reconstructed verified full workspace
+          command: timeout --kill-after=30s 20m python3 -u ci/upgrade159/reconstruct_full_backup.py archive
+          no_output_timeout: 20m
+      - store_artifacts:
+          path: .m159-full-workspace-receipt.json
+          destination: sandium-m159-recovery-proof/full-workspace-receipt.json
+      - store_artifacts:
+          path: .m159-full-workspace.manifest.json
+          destination: sandium-m159-recovery-proof/full-workspace-manifest.json
+      - save_cache:
+          name: Publish unique reconstructed full workspace
+          key: sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}
+          paths:
+            - .m159-full-workspace.shards
+            - .m159-full-workspace.manifest.json
+            - .m159-full-workspace-receipt.json
 workflows:
-  M159 exact reviewed DEX-only code export:
-    when:
-      and:
-        - << pipeline.parameters.m159_dex_enabled >>
-        - not: << pipeline.parameters.m159_full_enabled >>
+  M159 verified reconstruction without recompilation:
     jobs:
-      - m159-build:
-          name: m159-dex-only
-          mode: dex
-          slice: 1
+      - m159-reconstruct-backup:
           filters:
             branches:
-              only: experiment/sandium-m159-full-dec28
-  M159 exact reviewed fresh Full Mode:
-    when:
-      and:
-        - << pipeline.parameters.m159_full_enabled >>
-        - not: << pipeline.parameters.m159_dex_enabled >>
-    jobs:
-      - m159-build:
-          name: m159-full-slice-1
-          mode: full
-          slice: 1
-          filters:
-            branches:
-              only: experiment/sandium-m159-full-dec28
-      - m159-build:
-          name: m159-full-slice-2
-          mode: full
-          slice: 2
-          requires:
-            - m159-full-slice-1
-          filters:
-            branches:
-              only: experiment/sandium-m159-full-dec28
-      - m159-build:
-          name: m159-full-slice-3
-          mode: full
-          slice: 3
-          requires:
-            - m159-full-slice-2
-          filters:
-            branches:
-              only: experiment/sandium-m159-full-dec28
-      - m159-build:
-          name: m159-full-slice-4
-          mode: full
-          slice: 4
-          requires:
-            - m159-full-slice-3
-          filters:
-            branches:
-              only: experiment/sandium-m159-full-dec28
+              only: experiment/sandium-m159-reconstruct-backup-dec29

@@ -1,0 +1,78 @@
+{
+  "actual-source-postimages.json": {
+    "bytes": 405072,
+    "sha256": "0a177a7d9c28ea8d865c7109ec77ff185c0aaf9b0c69ec2f0c316d73ba59bf12"
+  },
+  "admitted-overlay-postimages.json": {
+    "bytes": 404145,
+    "sha256": "e853bbeeb746f87ac1597662ae7946695a798c61b29452f221e099201ec4148b"
+  },
+  "apk-receipt.json": {
+    "bytes": 18854,
+    "sha256": "725b7db1470de3bd8bada5976ae2003a056e208917fed9632f913fa36861dc89"
+  },
+  "art-profile-final-verified.json": {
+    "bytes": 1193,
+    "sha256": "a3ad24ad36bf0b1864b1ed681343afb055ea42b39622b2604f6d268459f0594b"
+  },
+  "art-profile-independent-regeneration.json": {
+    "bytes": 1028,
+    "sha256": "547a739264c14efd9aae05cb6ccf4feaeb73d736a0b4ea173efb5be8fcb23449"
+  },
+  "base64-native-owner-graph.json": {
+    "bytes": 609,
+    "sha256": "2ceb3b7de22ac2d1b32e7d75de5ba89079f93b300f202f63c6d90a93d41b8a40"
+  },
+  "completed-checkpoint.json": {
+    "bytes": 958,
+    "sha256": "cdc582387ab548a2aaadc6441d3ff2944584a39628efac6eb6d5f80796934d43"
+  },
+  "full-remote-audit.json": {
+    "bytes": 77,
+    "sha256": "fb0b623d5043fac2c06ec5450479712618af8995f777c9c2967e1d769c02e7a5"
+  },
+  "m159-base64-compatibility.json": {
+    "bytes": 14102,
+    "sha256": "8fc4c23f810f0b0400607b5a57cd19a56405682406f52a1bab9d9def6e0c3891"
+  },
+  "m159-client-hint-map-compatibility.json": {
+    "bytes": 986,
+    "sha256": "d4ac45b4f417f727cb473bb6647ea6e97a5dcc356ec389ce0357d20a09c54f07"
+  },
+  "m159-compatibility-fixes.json": {
+    "bytes": 452,
+    "sha256": "b42a80394367658d473cd55a8fcec6410bc919b501c1493feb3a6c3c19215b32"
+  },
+  "m159-extensions-menu-compatibility.json": {
+    "bytes": 521,
+    "sha256": "3ca0b14f25c150c66ec8d7de8cc2296f398ec8b92e48227d0a6bd8e08307bdcb"
+  },
+  "m159-omnibox-scrim-compatibility.json": {
+    "bytes": 484,
+    "sha256": "c1ce5dfa715ad4d337a7f5ae9cc2729b7ab2eb5fce81882904c466ec6392d2d9"
+  },
+  "m159-sequence-token-compatibility.json": {
+    "bytes": 476,
+    "sha256": "1365fa5326af922b25579eb362f5b7b769757f66cf32a61c0948aa2c30b6879f"
+  },
+  "m159-sheet-back-compatibility.json": {
+    "bytes": 1634,
+    "sha256": "64d542865c69e7d5e76b1b67a7c036911d085bbb76d2975938dde95c22527f29"
+  },
+  "m159-style-compatibility.json": {
+    "bytes": 1272,
+    "sha256": "8be17c17ba2013f493cfd4b9692b43bfb9b964310fa389b381558a0cfcaea8de"
+  },
+  "native-owner-graph.json": {
+    "bytes": 6429,
+    "sha256": "2d2a6489a85f8d8799a50c3f5f978b43072ac742e02236585d0431adb587f814"
+  },
+  "official-inputs-2.json": {
+    "bytes": 1415,
+    "sha256": "f11ed18ca47b1936347f460fbd6b96e5af0f76395d539c216857875e454256c0"
+  },
+  "stock-signing-graph.json": {
+    "bytes": 468,
+    "sha256": "da9180763a784b9750fa509641c055c97dba2579fc5393f507238ecc84cad349"
+  }
+}
