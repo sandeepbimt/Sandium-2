@@ -96,6 +96,9 @@ RESEED_CONFIG = '1d5c8eb4df298265f7bc85a16d7b476773135c71'
 RESEED_PROOF_PARENT = '5e237e6f6bc0a4f6e757c76bacc3e753c5a70eb1'
 RESEED_PROOF_PARENT_TREE = '56230b973c7ee4124ddec7d4352bf73dff717f29'
 RESEED_PROOF_PARENT_BUILD = '2d26fa26c893b8add12499eb660558f1655dcba2'
+RESEED_ARCHIVE_PARENT = '63f8ec394e858f9b013a957140604eb96183afcf'
+RESEED_ARCHIVE_PARENT_TREE = '17ec9ad0795c53c6633bce50625a10080b7e4222'
+RESEED_ARCHIVE_PARENT_BUILD = '977fb35fe8b982dfd1a067f33e7add4d488c6d96'
 SUCCESSOR_PARENT = '3d4ee17db16c4198754a051ebe0383b4b5f444be'
 SUCCESSOR_PARENT_TREE = 'c2cb3b5e54342b1149513e9ad328e4312ac13e4e'
 SUCCESSOR_PARENT_BUILD = '2671e426cfc3cd827d43df22418a5902f66887f6'
@@ -795,11 +798,16 @@ def gate():
         raise ValueError('Exact held #1980 reseed-only mode required; no completed seed substitution')
     actual_head = git(ROOT,'rev-parse','HEAD')
     if (actual_head != os.environ.get('CIRCLE_SHA1')
-            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,RESEED_PROOF_PARENT]
+            or git(ROOT,'rev-list','--parents','-n','1',actual_head).split()!=[actual_head,RESEED_ARCHIVE_PARENT]
+            or git(ROOT,'rev-parse',RESEED_ARCHIVE_PARENT+'^{tree}')!=RESEED_ARCHIVE_PARENT_TREE
+            or git(ROOT,'rev-parse',RESEED_ARCHIVE_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_ARCHIVE_PARENT_BUILD
+            or git(ROOT,'rev-parse',RESEED_ARCHIVE_PARENT+':.circleci/config.yml')!=RESEED_CONFIG
+            or git(ROOT,'rev-list','--parents','-n','1',RESEED_ARCHIVE_PARENT).split()!=[RESEED_ARCHIVE_PARENT,RESEED_PROOF_PARENT]
+            or set(git(ROOT,'diff','--no-renames','--name-status',RESEED_ARCHIVE_PARENT,actual_head).splitlines())!={'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+'^{tree}')!=RESEED_PROOF_PARENT_TREE
             or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_PROOF_PARENT_BUILD
             or git(ROOT,'rev-parse',RESEED_PROOF_PARENT+':.circleci/config.yml')!=RESEED_CONFIG
-            or set(git(ROOT,'diff','--no-renames','--name-status',RESEED_PROOF_PARENT,actual_head).splitlines())!={'M\tci/experiments/raws-1538-ubo-apk/build.py'}
+            or set(git(ROOT,'diff','--no-renames','--name-status',RESEED_PROOF_PARENT,RESEED_ARCHIVE_PARENT).splitlines())!={'M\tci/experiments/raws-1538-ubo-apk/build.py'}
             or git(ROOT,'rev-list','--parents','-n','1',RESEED_PROOF_PARENT).split()!=[RESEED_PROOF_PARENT,RESEED_PARENT]
             or git(ROOT,'rev-parse',RESEED_PARENT+':ci/experiments/raws-1538-ubo-apk/build.py')!=RESEED_PARENT_BUILD
             or git(ROOT,'rev-parse',RESEED_PARENT+':.circleci/config.yml')!=RESEED_PARENT_CONFIG
@@ -2415,7 +2423,7 @@ def save_completed():
     successor_completed_raw=successor_raw_proof(successor_completed)
     if successor_completed_raw!=successor_path.read_bytes() or successor_receipt(successor_completed,successor_completed_raw)!=successor_saved:
         raise ValueError('Exact successor native checkpoint proof drift')
-    if c81_receipt_fields(c81_no_diagnostics_source(badge_src,successor_applied=True),c81_completed_native) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
+    if c81_receipt_fields(c81_no_diagnostics_source(badge_src,firefox_applied=True,successor_applied=True),c81_completed_native) != {k:v for k,v in receipt.items() if k.startswith('sandium_c81_')}:
         raise ValueError('Final exact C81 source/native/QA-removal proof mismatch')
     if deamp_partial_selfclose_final_proof(badge_src,c81_completed_native)!=receipt['sandium_deamp_partial_selfclose_source_proof']:
         raise ValueError('Final exact De-AMP partial self-close completion proof mismatch')
