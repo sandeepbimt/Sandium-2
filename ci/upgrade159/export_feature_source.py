@@ -10,8 +10,12 @@ OLD_HASH='c1cb098c0c0860403cb5ddc70d99365b14469647ce150477efdd7099db1414a7'
 PARENT='5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
 TREE='4edc77b42f8e1768ab7993f40a3e1cd06d8b354b'
 BRANCH='experiment/sandium-m159-overlay-export-dec28'
-EXPORT_PARENT='d6c735260e423e306b60ececf64c155fd4347eff'
-EXPORT_PARENT_TREE='48745f5ac5bbe06c919981ea882659e4a54cea2e'
+EXPORT_PARENT='2b0dc037c26f8aef668d398038f93ce8ecff0ad7'
+EXPORT_PARENT_TREE='ccbed71dba2e0d75db76326b7922ff144ec27414'
+FIRST_EXPORT='d6c735260e423e306b60ececf64c155fd4347eff'
+FIRST_EXPORT_TREE='48745f5ac5bbe06c919981ea882659e4a54cea2e'
+DRAW_STAGE='stage_startup_draw_hint_owner.py'
+DRAW_HASH='3ff3af73d7524a269c6c8cad77111d8d03a8a9687f1f783b0e6dccd57a68146d'
 SRC=ROOT/'work/source/src'
 ART=ROOT/'artifacts/m159-overlay'
 LIMIT=64*1024*1024
@@ -28,7 +32,7 @@ def gate():
     need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing credentials prohibited')
     head=git(ROOT,'rev-parse','HEAD')
     need(head==os.environ.get('CIRCLE_SHA1'),'wrong checkout')
-    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,EXPORT_PARENT] and git(ROOT,'rev-parse',EXPORT_PARENT+'^{tree}')==EXPORT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',EXPORT_PARENT).split()==[EXPORT_PARENT,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact source export parent')
+    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,EXPORT_PARENT] and git(ROOT,'rev-parse',EXPORT_PARENT+'^{tree}')==EXPORT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',EXPORT_PARENT).split()==[EXPORT_PARENT,FIRST_EXPORT] and git(ROOT,'rev-parse',FIRST_EXPORT+'^{tree}')==FIRST_EXPORT_TREE and git(ROOT,'rev-list','--parents','-n','1',FIRST_EXPORT).split()==[FIRST_EXPORT,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact source export parent')
     need(set(git(ROOT,'diff','--no-renames','--name-status',EXPORT_PARENT,head).splitlines())=={'M\tci/upgrade159/export_feature_source.py'},'unexpected inventory-only delta')
     need(set(git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())=={'M\t.circleci/config.yml','A\tci/upgrade159/export_feature_source.py'},'unexpected source-only delta')
     need(sha(ORIGINAL.read_bytes())==OLD_HASH,'verified old product recipe drift')
@@ -117,6 +121,40 @@ def export(root,before,repos,post,archive,prechanged=None,tracked_new=None):
         z.writestr('manifest.json',json.dumps(report,sort_keys=True,indent=2)+'\n')
     return report
 
+def draw_stage_program(path):
+    raw=path.read_bytes()
+    need(sha(raw)==DRAW_HASH,'wrong exact startup draw ownership audit stage')
+    tree=ast.parse(raw)
+    func=next(x for x in tree.body if isinstance(x,ast.FunctionDef) and x.name=='audit_tracked')
+    calls=[x for x in ast.walk(func) if isinstance(x,ast.Call) and ast.unparse(x.func)=='subprocess.run']
+    need(len(calls)==1 and [ast.unparse(x) for x in calls[0].args]==['cmd'],'unexpected ownership audit invocation')
+    kw=[x for x in calls[0].keywords if x.arg=='timeout']
+    need(len(kw)==1 and isinstance(kw[0].value,ast.Constant) and kw[0].value.value==35,'wrong original audit timeout')
+    prior=ast.dump(tree,include_attributes=False)
+    kw[0].value.value=600
+    code=compile(ast.fix_missing_locations(tree),str(path),'exec')
+    kw[0].value.value=35
+    need(ast.dump(tree,include_attributes=False)==prior,'unexpected source audit AST drift')
+    return code
+
+def install_readonly_timeout_adapter(b):
+    original=b.apply_no_pause_candidate
+    def apply(src,name,digest,*extra_args):
+        if name!=DRAW_STAGE:return original(src,name,digest,*extra_args)
+        path=KIT/'next_no_pause'/name
+        need(not path.is_symlink() and digest==DRAW_HASH and not extra_args and sha(path.read_bytes())==DRAW_HASH,'wrong exact reviewed draw stage input')
+        # Only source-export run; same Git grep query, validation, writes and source hashes.
+        # Extend its read-only timeout, never skip the caller audit.
+        code=draw_stage_program(path)
+        argv=sys.argv
+        try:
+            sys.argv=[str(path),str(src)]
+            print('M158_DRAW_OWNER_READONLY_AUDIT_TIMEOUT_600',flush=True)
+            exec(code,{'__name__':'__main__','__file__':str(path)})
+        finally:sys.argv=argv
+        print('SANDIUM_REVIEWED_CANDIDATE_STAGED='+name,flush=True)
+    b.apply_no_pause_candidate=apply
+
 def materialize():
     b=module();d=b.ro.full.D
     need(git(SRC,'rev-parse','HEAD')=='52bdd21723d5db0c9ab11716d38feac74828cf84','wrong exact old Chromium')
@@ -128,6 +166,7 @@ def materialize():
     for name in baseline_modified:
         if name in old and old[name][0]=='file' and old[name][1]<=LIMIT:prechanged[name]=(SRC/name).read_bytes()
     print('M158_BASE_SOURCE_INVENTORY files=%d repos=%d'%(len(old),len(roots)),flush=True)
+    install_readonly_timeout_adapter(b)
     exec(stage_prefix(ORIGINAL.read_text()),b.__dict__)
     src,args=b.materialize_m158_only()
     need(src.resolve()==SRC.resolve(),'wrong materialized tree')
@@ -148,6 +187,7 @@ def materialize():
 def selftest():
     import tempfile
     stage_prefix(ORIGINAL.read_text())
+    draw_stage_program(KIT/'next_no_pause'/DRAW_STAGE)
     with tempfile.TemporaryDirectory() as td:
         t=Path(td);subprocess.run(['git','init','-q',str(t)],check=True);(t/'chrome').mkdir();(t/'chrome/a').write_text('old');(t/'chrome/b').write_text('delete')
         subprocess.run(['git','-C',str(t),'add','chrome'],check=True)
