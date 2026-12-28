@@ -10,6 +10,8 @@ OLD_HASH='c1cb098c0c0860403cb5ddc70d99365b14469647ce150477efdd7099db1414a7'
 PARENT='5b15a87df6afb4fdbbe5482f4f9fdc461911e91c'
 TREE='4edc77b42f8e1768ab7993f40a3e1cd06d8b354b'
 BRANCH='experiment/sandium-m159-overlay-export-dec28'
+EXPORT_PARENT='d6c735260e423e306b60ececf64c155fd4347eff'
+EXPORT_PARENT_TREE='48745f5ac5bbe06c919981ea882659e4a54cea2e'
 SRC=ROOT/'work/source/src'
 ART=ROOT/'artifacts/m159-overlay'
 LIMIT=64*1024*1024
@@ -18,15 +20,16 @@ ALLOWED_TOP={'base','build','brave','chrome','chromeos','components','content','
 def need(v,m):
     if not v:raise ValueError(m)
 def sha(b):return hashlib.sha256(b).hexdigest()
-def git(root,*args,raw=False):
-    r=subprocess.run(['git','-C',str(root),*args],check=True,capture_output=True,timeout=120)
+def git(root,*args,raw=False,timeout=120):
+    r=subprocess.run(['git','-C',str(root),*args],check=True,capture_output=True,timeout=timeout)
     return r.stdout if raw else r.stdout.decode().strip()
 def gate():
     need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB')=='m158-exact-feature-source-export','wrong source-only job')
     need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing credentials prohibited')
     head=git(ROOT,'rev-parse','HEAD')
     need(head==os.environ.get('CIRCLE_SHA1'),'wrong checkout')
-    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact #2017 parent')
+    need(git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,EXPORT_PARENT] and git(ROOT,'rev-parse',EXPORT_PARENT+'^{tree}')==EXPORT_PARENT_TREE and git(ROOT,'rev-list','--parents','-n','1',EXPORT_PARENT).split()==[EXPORT_PARENT,PARENT] and git(ROOT,'rev-parse',PARENT+'^{tree}')==TREE,'wrong exact source export parent')
+    need(set(git(ROOT,'diff','--no-renames','--name-status',EXPORT_PARENT,head).splitlines())=={'M\tci/upgrade159/export_feature_source.py'},'unexpected inventory-only delta')
     need(set(git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())=={'M\t.circleci/config.yml','A\tci/upgrade159/export_feature_source.py'},'unexpected source-only delta')
     need(sha(ORIGINAL.read_bytes())==OLD_HASH,'verified old product recipe drift')
     need(os.environ.get('RAWS_PIPELINE_NUMBER')=='2017','source materialization must use exact #2017 About source')
@@ -74,10 +77,11 @@ def related_repo(path,repos):
 
 def tracked_delta(root,repos):
     modified=set(); heads={}
-    for repo in sorted(repos):
+    for i,repo in enumerate(sorted(repos)):
         path=root/repo
+        if i==0 or i%25==0:print('M158_TRACKED_INVENTORY repo=%d/%d'%(i+1,len(repos)),flush=True)
         heads[repo]=git(path,'rev-parse','HEAD')
-        for raw in git(path,'diff','--no-ext-diff','--name-only','-z','HEAD','--',raw=True).split(b'\0'):
+        for raw in git(path,'-c','core.preloadindex=true','-c','core.fsmonitor=false','diff','--ignore-submodules=all','--no-renames','--no-ext-diff','--name-only','-z','HEAD','--',raw=True,timeout=600).split(b'\0'):
             if raw: modified.add((Path(repo)/os.fsdecode(raw)).as_posix())
     return modified,heads
 
@@ -151,6 +155,7 @@ def selftest():
         a,repos=inventory(t);(t/'chrome/a').write_text('new');(t/'chrome/b').unlink();(t/'chrome/c').write_text('added');b,_=inventory(t)
         result=export(t,a,repos,b,t/'test.zip');need(result['complete'] and len(result['files'])==3,'fixture export failure')
         modified,heads=tracked_delta(t,repos);need(modified=={'chrome/a','chrome/b'},'fixture tracked diff failed')
+        nested=t/'third_party'/'nested';nested.mkdir(parents=True);subprocess.run(['git','init','-q',str(nested)],check=True);(nested/'x').write_text('old');subprocess.run(['git','-C',str(nested),'add','x'],check=True);subprocess.run(['git','-C',str(nested),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','nested'],check=True);(nested/'x').write_text('new');_,nr=inventory(t);delta,_=tracked_delta(t,nr);need('third_party/nested/x' in delta,'nested tracked delta missing')
     print('M158_FEATURE_EXPORT_SELFTEST_PASS')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('action',choices=['selftest','select','restore','materialize']);a=p.parse_args()
