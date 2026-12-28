@@ -139,5 +139,13 @@
       "new": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n"
     }
   ],
-  "style_compatibility_added_paths": 1
+  "style_compatibility_added_paths": 1,
+  "m159_omnibox_scrim_compatibility": {
+    "path": "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java",
+    "pre_sha256": "dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7",
+    "post_sha256": "6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d",
+    "mode": 436,
+    "old": "                && !mLocationBarDataProvider.isIncognitoBranded()\n",
+    "new": "                && !mResourceProvider.isIncognito()\n"
+  }
 }

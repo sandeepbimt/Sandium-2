@@ -30,6 +30,7 @@ SISO_POST='f13ef05b9e26b7f8d242cf5a5cfec7ef566c4b9041965f289c8f7f90f5215dcc'
 CLANG='llvmorg-24-init-17044-gc3223914-1'
 CLANG_STAMP=CLANG
 M159_BASE64_COMPAT={'id': 'm159_base64_v0_22_exact_compat', 'archive_path': 'ci/upgrade159/base64-v0_22-reviewed.zip', 'archive_sha256': 'f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b', 'archive_bytes': 106615, 'manifest_sha256': 'b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8', 'vendor_tree_git_sha1': '112a8043bf2e14211c527faba34ce2c38d2bbe70', 'existing_wrapper_sha256': '5bc8c194a191b320c5e7123a46a4bedabf9b35d25adeb5c420f7364be1c1cba6', 'existing_wrapper_post_sha256': 'c4917b05f3187a4ab6be547d007dcb6bb4ebd6829827b7d9fec14140e8db55dc', 'added_source_paths': 40, 'product_entry_count': 42, 'existing_readme_sha256': '279cd7861ae5c5730287a77ed56201e15e0381bc9613039dd82a0b8b990a3964', 'existing_readme_post_sha256': '0de07231b99facaaa5591b8fab44c5966868e1064e97601a70f532662318523c'}
+M159_OMNIBOX_SCRIM_COMPAT={'path': 'chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java', 'pre_sha256': 'dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7', 'post_sha256': '6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d', 'mode': 436, 'old': '                && !mLocationBarDataProvider.isIncognitoBranded()\n', 'new': '                && !mResourceProvider.isIncognito()\n'}
 M159_STYLE_COMPAT=[{'path': 'cc/input/browser_controls_offset_manager_client.h', 'pre_sha256': 'ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358', 'post_sha256': 'eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n', 'new': '  virtual base::TimeDelta CurrentFrameInterval() const;\n'}, {'path': 'cc/input/browser_controls_offset_manager.cc', 'pre_sha256': '3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756', 'post_sha256': '0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>', 'new': '}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>'}, {'path': 'cc/trees/layer_tree_host_impl.h', 'pre_sha256': '8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0', 'post_sha256': 'a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0', 'overlay_mode': 436, 'stock_git_blob': None, 'old': '  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n', 'new': '  base::TimeDelta CurrentFrameInterval() const override;\n'}, {'path': 'cc/trees/layer_tree_host_impl.cc', 'pre_sha256': 'bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf', 'post_sha256': '7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9', 'overlay_mode': None, 'stock_git_blob': '1b88721d6ea675528326309ed8f54795500d6dbd', 'old': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n', 'new': 'base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n'}]
 M159_COMPAT_FIXES=[{'id': 'm159_adblock_cxx_crate_name_api', 'path': 'brave/components/brave_shields/core/common/adblock/rs/BUILD.gn', 'pre_sha256': '05b9eed72605aba3e4c91412d397428cee954e6bce43168d69a535a8ed4c04ee', 'post_sha256': 'd035302ffb0180890585384b335ac412c6505f836b4537164a7e780cb803ecbe', 'mode': 420, 'crate': 'adblock_cxx'}]
 # M159 uses first-class GCS dependencies, not legacy update.py stamps.
@@ -61,10 +62,10 @@ APK_TARGET='chrome_public_apk'
 LAST=4
 # Intentionally impossible until complete #2027 export, all reviewed conflicts,
 # #2028 successor admission, and exact feature/ART verification are available.
-ADMISSION_SHA='f98fc43c1ec1d63878d6aabf885a893d990f602d17c4ddcf6c5233624ddcfedf'
+ADMISSION_SHA='b98e452a61c7df21333f6a3d51b38e9a8701d8bdf935dfac02f8c8eced246bcf'
 CONFIG_BLOB='b721fb4af09562107debf01e9bd99a5dad31d7ab'
-APPROVED_PARENT='0bb93a33562353c87a4ddab824ede076725bd944'
-APPROVED_PARENT_TREE='b6f0100dc5053ab028d376ad3972547b3a8ad549'
+APPROVED_PARENT='8c97a5829e2798c6123ffa1c092cd0826a81a29e'
+APPROVED_PARENT_TREE='c5122f6fc36ae17567dacb8a536cd4f8085217f2'
 ALLOWED_DELTA={'M\tci/upgrade159/full_mode.py', 'M\tci/upgrade159/full_admission.json'}
 HEX=re.compile(r'[a-f0-9]{64}\Z')
 MODESET={0o600,0o644,0o664,0o755}
@@ -123,6 +124,7 @@ def gate():
     need(a['overlay_complete'] is True and not a['unresolved_export_paths'] and a['all_conflicts_reviewed'] is True and a['base_coverage_reviewed'] is True and a['original_export_file_count']==2513,'incomplete overlay is not build admission')
     need(a['m159_compatibility_fixes']==M159_COMPAT_FIXES,'unreviewed M159 compatibility correction')
     need(a['m159_style_compatibility']==M159_STYLE_COMPAT and a['style_compatibility_added_paths']==1,'unreviewed exact M159 style compatibility')
+    need(a['m159_omnibox_scrim_compatibility']==M159_OMNIBOX_SCRIM_COMPAT,'unreviewed exact M159 omnibox scrim provider correction')
     need(a['m159_base64_compatibility']==M159_BASE64_COMPAT and a['compatibility_additions_count']==40,'unreviewed exact Base64 compatibility package')
     recpath=safe_path(ROOT,a['reviewed_overlay']['receipt_path']);need(sha(recpath)==a['reviewed_overlay']['receipt_sha256'],'wrong exact reviewed overlay package receipt')
     rec=load_json(recpath)
@@ -370,6 +372,22 @@ def apply_m159_style_compat(src, rows, a, artifact, fixture=False):
     return sorted(fixed,key=lambda r:r[0])
 
 
+def apply_m159_omnibox_scrim_compat(src, rows, a, artifact):
+    v=a['m159_omnibox_scrim_compatibility']
+    need(v==M159_OMNIBOX_SCRIM_COMPAT,'wrong exact M159 omnibox scrim provider review')
+    name=v['path'];p=safe_path(src,name);mode=v['mode'];pre=v['pre_sha256'];post=v['post_sha256']
+    fixed=list(rows);need(fixed.count((name,pre,mode))==1 and sha(p)==pre and stat.S_IMODE(p.stat().st_mode)==mode,'wrong exact M159 scrim preimage')
+    raw=p.read_bytes();old=v['old'].encode();new=v['new'].encode()
+    need(raw.count(old)==1 and raw.count(b'mLocationBarDataProvider')==1,'wrong exact old scrim provider reference')
+    out=raw.replace(old,new,1)
+    need(digest(out)==post and out.replace(new,old,1)==raw,'scrim provider correction inverse/postimage failure')
+    p.write_bytes(out);need(sha(p)==post and stat.S_IMODE(p.stat().st_mode)==mode,'scrim provider postimage drift')
+    fixed[fixed.index((name,pre,mode))]=(name,post,mode)
+    (artifact/'m159-omnibox-scrim-compatibility.json').write_text(json.dumps(dict(v,exact_inverse=True),sort_keys=True,indent=2)+'\n')
+    print('M159_OMNIBOX_SCRIM_PROVIDER_COMPATIBILITY_VERIFIED',flush=True)
+    return fixed
+
+
 def verify_overlay_postimages(src,rows):
     for name,final,mode in rows:
         p=safe_path(src,name)
@@ -392,6 +410,7 @@ def prepare(head,mode,n,a):
     rows=apply_m159_compat_fixes(SRC,rows,a,ART)
     rows=apply_m159_base64_compat(SRC,rows,a,ART)
     rows=apply_m159_style_compat(SRC,rows,a,ART)
+    rows=apply_m159_omnibox_scrim_compat(SRC,rows,a,ART)
     (ART/'admitted-overlay-postimages.json').write_text(json.dumps(rows,separators=(',',':'))+'\n')
     args=(ROOT/'ci/args.gn').read_bytes().rstrip(b'\n')+b'\n\n'+(ROOT/'ci/experiments/raws-1538-ubo-apk/args.gn.fragment').read_bytes()
     need(digest(args)==a['args_sha256'] and not OUT.exists(),'wrong exact new output/args')
