@@ -1,34 +1,74 @@
 version: 2.1
 jobs:
-  verify-sandium-2017-completed-cache:
+  copy-verified-2017-cache:
     machine:
       image: ubuntu-2404:current
     resource_class: large
+    environment:
+      CACHE_GENERATION_PIPELINE: << pipeline.number >>
     steps:
       - checkout
       - run:
-          name: Verify exact audit-only lineage and tool
+          name: Verify copy-only exact lineage and fresh worker
           command: |
-            python3 ci/experiments/raws-1538-ubo-apk/verify_2017_completed_cache.py lineage
+            python3 ci/experiments/raws-1538-ubo-apk/renew_2017_completed_cache.py preflight
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore exact Sandium 2017 completed checkpoint
+          name: Restore exact independently readback-verified producer cache
           keys:
             - raws-ubo-completed-v1-5b15a87df6afb4fdbbe5482f4f9fdc461911e91c
       - run:
-          name: Audit actual archive and embedded APK without extraction
-          command: python3 -u ci/experiments/raws-1538-ubo-apk/verify_2017_completed_cache.py verify
+          name: Verify full immutable source archive and embedded APK
+          command: python3 -u ci/experiments/raws-1538-ubo-apk/renew_2017_completed_cache.py verify
+          no_output_timeout: 15m
+      - save_cache:
+          name: Copy verified cache bytes to unique new generation
+          key: raws-ubo-completed-gen-v1-5b15a87df6afb4fdbbe5482f4f9fdc461911e91c-<< pipeline.number >>
+          paths:
+            - .ubo-completed
+      - store_artifacts:
+          path: .cache-renewal-copy-proof.json
+          destination: sandium-cache-renewal-copy-proof.json
+  readback-verified-2017-cache:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    environment:
+      CACHE_GENERATION_PIPELINE: << pipeline.number >>
+    steps:
+      - checkout
+      - run:
+          name: Verify independent readback-only lineage and fresh worker
+          command: |
+            python3 ci/experiments/raws-1538-ubo-apk/renew_2017_completed_cache.py preflight
+            if ! command -v zstd; then
+              sudo apt-get update -qq
+              sudo apt-get install -y zstd
+            fi
+      - restore_cache:
+          name: Independently restore exact new immutable generation
+          keys:
+            - raws-ubo-completed-gen-v1-5b15a87df6afb4fdbbe5482f4f9fdc461911e91c-<< pipeline.number >>
+      - run:
+          name: Independently verify copied archive and embedded APK
+          command: python3 -u ci/experiments/raws-1538-ubo-apk/renew_2017_completed_cache.py verify
           no_output_timeout: 15m
       - store_artifacts:
-          path: .cache-audit-2017-proof.json
-          destination: sandium-cache-audit-2017-proof.json
+          path: .cache-renewal-readback-proof.json
+          destination: sandium-cache-renewal-readback-proof.json
 workflows:
-  Read-only Sandium 2017 cache audit:
+  Sandium 2017 immutable compiled cache renewal:
     jobs:
-      - verify-sandium-2017-completed-cache:
+      - copy-verified-2017-cache:
           filters:
             branches:
-              only: experiment/sandium-2017-cache-restore-audit-dec28
+              only: experiment/sandium-2017-compiled-cache-renewal-dec28
+      - readback-verified-2017-cache:
+          requires:
+            - copy-verified-2017-cache
+          filters:
+            branches:
+              only: experiment/sandium-2017-compiled-cache-renewal-dec28

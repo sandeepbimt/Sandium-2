@@ -1,0 +1,35 @@
+{
+  "apk_sha256": "dee67b07490187f7943a35f32f0d5d212f302675466de042b486bb2d32681b23",
+  "archive_bytes": 6454810029,
+  "archive_sha256": "170d96b46aedfc91d77083088523905383a5d1bf30e81ed06f333d6686cd90ec",
+  "args_sha256": "a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d",
+  "audit_checkout": "d515d01ba01f8022448f413f6306d25904bc0e1a",
+  "audit_job": "verify-sandium-2017-completed-cache",
+  "audit_workflow": "c5e01d46-0a89-482f-86f8-28dfd4d329e6",
+  "cache_key": "raws-ubo-completed-v1-5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
+  "elapsed_seconds": 47.813,
+  "fresh_worker_restore_verified": true,
+  "no_build": true,
+  "no_cache_write": true,
+  "no_signing": true,
+  "producer_checkout": "5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
+  "receipt_sha256": "cf3414451e5ddf6523a68abc52bbd52f758f41bf802e58762576d5181640fa09",
+  "schema": "sandium-completed-cache-readback-v1",
+  "tar": {
+    "embedded": {
+      "RawSAfterbirdM158/apks/ChromePublic.apk": {
+        "bytes": 338412016,
+        "sha256": "dee67b07490187f7943a35f32f0d5d212f302675466de042b486bb2d32681b23"
+      },
+      "RawSAfterbirdM158/args.gn": {
+        "bytes": 842,
+        "sha256": "a65c61d31f74261227820155f090998d36b2364ffb2a9822547281ed4038a31d"
+      }
+    },
+    "members": 349306,
+    "no_extraction": true,
+    "posix_literal_backslash_counts": {
+      "member": 1001
+    }
+  }
+}
