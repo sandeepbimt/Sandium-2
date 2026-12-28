@@ -100,5 +100,44 @@
     "product_entry_count": 42,
     "vendor_tree_git_sha1": "112a8043bf2e14211c527faba34ce2c38d2bbe70"
   },
-  "compatibility_additions_count": 40
+  "compatibility_additions_count": 40,
+  "m159_style_compatibility": [
+    {
+      "path": "cc/input/browser_controls_offset_manager_client.h",
+      "pre_sha256": "ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358",
+      "post_sha256": "eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640",
+      "overlay_mode": 436,
+      "stock_git_blob": null,
+      "old": "  virtual base::TimeDelta CurrentFrameInterval() const { return {}; }\n",
+      "new": "  virtual base::TimeDelta CurrentFrameInterval() const;\n"
+    },
+    {
+      "path": "cc/input/browser_controls_offset_manager.cc",
+      "pre_sha256": "3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756",
+      "post_sha256": "0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c",
+      "overlay_mode": 436,
+      "stock_git_blob": null,
+      "old": "}  // namespace\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>",
+      "new": "}  // namespace\n\nbase::TimeDelta BrowserControlsOffsetManagerClient::CurrentFrameInterval() const {\n  return {};\n}\n\n// static\nstd::unique_ptr<BrowserControlsOffsetManager>"
+    },
+    {
+      "path": "cc/trees/layer_tree_host_impl.h",
+      "pre_sha256": "8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0",
+      "post_sha256": "a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0",
+      "overlay_mode": 436,
+      "stock_git_blob": null,
+      "old": "  base::TimeDelta CurrentFrameInterval() const override {\n    return CurrentBeginFrameInterval();\n  }\n",
+      "new": "  base::TimeDelta CurrentFrameInterval() const override;\n"
+    },
+    {
+      "path": "cc/trees/layer_tree_host_impl.cc",
+      "pre_sha256": "bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf",
+      "post_sha256": "7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9",
+      "overlay_mode": null,
+      "stock_git_blob": "1b88721d6ea675528326309ed8f54795500d6dbd",
+      "old": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\n",
+      "new": "base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {\n  return current_begin_frame_tracker_.Interval();\n}\n\nbase::TimeDelta LayerTreeHostImpl::CurrentFrameInterval() const {\n  return CurrentBeginFrameInterval();\n}\n\n"
+    }
+  ],
+  "style_compatibility_added_paths": 1
 }
