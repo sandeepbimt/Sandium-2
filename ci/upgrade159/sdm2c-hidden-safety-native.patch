@@ -1,0 +1,229 @@
+--- a/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
++++ b/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
+@@ -10,6 +10,9 @@
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/element.h"
+ #include "third_party/blink/renderer/core/dom/element_traversal.h"
++#include "third_party/blink/renderer/core/dom/document_lifecycle.h"
++#include "third_party/blink/renderer/core/dom/node-inl.h"
++#include "third_party/blink/renderer/core/dom/node_traversal.h"
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
+ #include "third_party/blink/renderer/core/html_names.h"
+@@ -271,12 +274,6 @@
+ inline bool HasSafeBackdrop(const Element& subject,
+                             const ComputedStyle& subject_style,
+                             bool owned_background_image) {
+-  // A sequence of partially transparent neutral dark surfaces over proven
+-  // opaque neutral dark paper remains dark under ordinary source-over
+-  // compositing. Restrict the new route to ordinary image mastheads; the
+-  // caller's existing artwork, manual override and document guards still
+-  // apply. Never infer an unknown underlying surface from a dark overlay.
+-  bool has_neutral_dark_overlay = false;
+   unsigned depth = 0;
+   for (const Element* e = &subject; e && depth < 9;
+        e = e->parentElement(), ++depth) {
+@@ -304,88 +301,13 @@
+         (depth == 0 || !HasSafeMastheadTranslation(*e, *s))) {
+       return false;
+     }
+-    if (bg.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
+-        bg.GetColorSpace() != Color::ColorSpace::kSRGB) {
++    if (!bg.IsOpaque() ||
++        (bg.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
++         bg.GetColorSpace() != Color::ColorSpace::kSRGB)) {
+       return false;
+     }
+     const int lo = std::min({bg.Red(), bg.Green(), bg.Blue()});
+     const int hi = std::max({bg.Red(), bg.Green(), bg.Blue()});
+-    if (!bg.IsOpaque()) {
+-      if (!subject.HasTagName(html_names::kImgTag) ||
+-          owned_background_image || subject_style.HasNonInitialOpacity() ||
+-          s->HasTransform() || s->HasBorderRadius() ||
+-          s->HasCurrentBackgroundColorAnimation() ||
+-          hi > 44 || hi - lo > 10) {
+-        return false;
+-      }
+-      has_neutral_dark_overlay = true;
+-      continue;
+-    }
+-    if (has_neutral_dark_overlay) {
+-      // No extra sampling/readback or layout: each contributing color is
+-      // bounded by the same neutral-dark limit. Require a definite,
+-      // non-animated opaque dark backing within the existing walk limit.
+-      if (s->HasTransform() || s->HasBorderRadius() ||
+-          s->HasCurrentBackgroundColorAnimation() ||
+-          hi > 44 || hi - lo > 10) {
+-        return false;
+-      }
+-      // An ancestor's color is not necessarily the painted backdrop:
+-      // independently ordered siblings and generated content can cover it.
+-      // Admit the new translucent route only when an opaque masthead itself
+-      // establishes paint containment and the branch from that backing to
+-      // the image has no siblings or independent painted decorations.
+-      // CSS paint containment creates a stacking context and clips content
+-      // to its padding edge. A border-box background covers that region.
+-      if (!IsMastheadContainer(*e) || !s->ContainsPaint() ||
+-          s->Display() != EDisplay::kBlock || !e->GetLayoutObject() ||
+-          !e->GetLayoutObject()->IsBox() ||
+-          s->BackgroundLayers().Clip() != EFillBox::kBorder ||
+-          s->BackgroundLayers().Next()) {
+-        return false;
+-      }
+-      const Element* child = nullptr;
+-      for (const Element* owner = &subject; owner;
+-           owner = owner->parentElement()) {
+-        const ComputedStyle* owner_style = owner == &subject
+-                                              ? &subject_style
+-                                              : owner->GetComputedStyle();
+-        if (!owner_style || owner->GetShadowRoot() ||
+-            owner_style->GetPosition() != EPosition::kStatic ||
+-            owner_style->IsFloating() || owner_style->SpecifiesColumns() ||
+-            (owner_style->Display() != EDisplay::kBlock &&
+-             owner_style->Display() != EDisplay::kInline &&
+-             owner_style->Display() != EDisplay::kInlineBlock) ||
+-            owner_style->HasEffectiveAppearance() ||
+-            owner_style->HasPseudoElementStyle(kPseudoIdBefore) ||
+-            owner_style->HasPseudoElementStyle(kPseudoIdAfter) ||
+-            owner_style->BoxShadow() || owner_style->HasOutline() ||
+-            owner_style->HasBorderDecoration() ||
+-            owner_style->HasBorderRadius() || owner_style->HasTransform() ||
+-            owner_style->HasCurrentBackgroundColorAnimation() ||
+-            (child && (owner->firstChild() != child ||
+-                       child->nextSibling()))) {
+-          return false;
+-        }
+-        if (owner == e)
+-          break;
+-        child = owner;
+-      }
+-      // An outer group opacity/filter/blend can defeat the proof even
+-      // when the backing itself is opaque. Inspect the rest of the known
+-      // ancestry within the same bounded budget; leave unknown groups alone.
+-      for (e = e->parentElement(), ++depth; e && depth < 9;
+-           e = e->parentElement(), ++depth) {
+-        s = e->GetComputedStyle();
+-        if (!s || s->HasNonInitialOpacity() || s->HasBlendMode() ||
+-            s->HasFilter() || s->HasBackdropFilter() || s->HasMask() ||
+-            s->HasClipPath() || s->HasTransform() ||
+-            s->SandiumManualColorOverride()) {
+-          return false;
+-        }
+-      }
+-      return !e;
+-    }
+     // Opaque paper can be slightly warm before Blink darkens it.
+     // Keep medium, saturated, layered and manually corrected surfaces excluded.
+     // Original light/neutral paper rules are unchanged. A compact,
+@@ -428,6 +350,96 @@
+   const double amount =
+       To<BasicComponentTransferFilterOperation>(*brightness).Amount();
+   return amount >= 1.0 && amount <= 1.25;
++}
++
++// A missing stored style is not proof of display:none. Blink retains styles
++// for display:contents, but other suppression/locking paths can omit them.
++// Prove current non-rendering of a very narrow
++// responsive duplicate branch without resolving style or forcing layout.
++inline int NonRenderedLogoDuplicateProof(const Element& sibling,
++                                         const Element& owner,
++                                         const Element& group,
++                                         unsigned& inspected) {
++  if (&owner != &group || !sibling.HasTagName(html_names::kDivTag) ||
++      !IsLogoClass(sibling) || sibling.GetComputedStyle() ||
++      sibling.HasCustomStyleCallbacks() ||
++      sibling.GetDocument().Lifecycle().GetState() !=
++          DocumentLifecycle::kInPaint ||
++      !owner.GetLayoutObject() || !owner.GetLayoutObject()->IsBox() ||
++      owner.GetDisplayLockContext() || owner.SkippedContainerStyleRecalc() ||
++      owner.HasAnimations() || owner.HasPseudoElements()) {
++    return 58;
++  }
++  const Element* link = nullptr;
++  const Element* picture = nullptr;
++  const Element* image = nullptr;
++  for (const Node& member : NodeTraversal::InclusiveDescendantsOf(sibling)) {
++    // The direct sibling has already consumed one visit. Count all other
++    // DOM descendants against the original shared finite branch budget.
++    if (&member != &sibling && ++inspected > 32)
++      return 62;
++    if (!member.IsInDocumentTree() || member.IsPseudoElement() ||
++        member.IsInShadowTree() || member.IsChildOfShadowHost() ||
++        member.GetStyleRecalcParent() != member.parentElement()) {
++      return 59;
++    }
++    if (member.GetLayoutObject() || member.HasPseudoElements())
++      return 60;
++    if (member.NeedsStyleRecalc() || member.ChildNeedsStyleRecalc() ||
++        member.NeedsReattachLayoutTree() ||
++        member.ChildNeedsReattachLayoutTree() ||
++        member.GetForceReattachLayoutTree()) {
++      return 61;
++    }
++    if (const auto* e = DynamicTo<Element>(member)) {
++      // Exactly one ordinary home-linked alternate logo. Reject arbitrary
++      // hidden content, independent links, authored dark alternatives and
++      // multiple images; allow only the standard optional picture wrapper.
++      if (NamesDarkArtwork(e->FastGetAttribute(html_names::kClassAttr)) ||
++          NamesDarkArtwork(e->FastGetAttribute(html_names::kIdAttr)) ||
++          NamesDarkArtwork(e->FastGetAttribute(html_names::kSrcAttr)) ||
++          NamesDarkArtwork(e->FastGetAttribute(html_names::kSrcsetAttr))) {
++        return 62;
++      }
++      if (e == &sibling) {
++        // Root was checked above.
++      } else if (e->HasTagName(html_names::kATag) && !link &&
++                 e->parentElement() == &sibling && IsHomeLink(*e)) {
++        link = e;
++      } else if (e->HasTagName(html_names::kPictureTag) && !picture && link &&
++                 e->parentElement() == link) {
++        picture = e;
++      } else if (e->HasTagName(html_names::kSourceTag) && picture &&
++                 !image && e->parentElement() == picture &&
++                 !e->FastGetAttribute(html_names::kMediaAttr)
++                      .ContainsIgnoringAsciiCase("prefers-color-scheme")) {
++        // Ordinary responsive source, not a dark/light artwork override.
++      } else if (e->HasTagName(html_names::kImgTag) && !image && link &&
++                 e->parentElement() == (picture ? picture : link) &&
++                 IsLogoClass(*e)) {
++        image = e;
++      } else {
++        return 62;
++      }
++      if (e->IsCustomElement() || e->GetShadowRoot() || e->IsInTopLayer() ||
++          e->ContainsFullScreenElement() || e->IsInCanvasSubtree() ||
++          e->GetDisplayLockContext() || e->SkippedContainerStyleRecalc() ||
++          e->HasAnimations()) {
++        return 60;
++      }
++      const auto* cached = e->GetComputedStyle();
++      if (cached &&
++          (cached->Display() == EDisplay::kContents ||
++           (!cached->IsEnsuredInDisplayNone() &&
++            cached->Display() != EDisplay::kNone))) {
++        return 61;
++      }
++    } else if (!member.IsTextNode() &&
++               member.getNodeType() != Node::kCommentNode) {
++      return 62;
++    }
++  }
++  return link && image ? 57 : 62;
+ }
+ 
+ inline bool HasOnlyRenderedLogoBranch(const Element& subject,
+@@ -458,8 +470,13 @@
+         return false;
+       if (const auto* element = DynamicTo<Element>(sibling)) {
+         const auto* sibling_style = element->GetComputedStyle();
+-        if (!sibling_style || sibling_style->Display() != EDisplay::kNone)
++        if (!sibling_style) {
++          if (NonRenderedLogoDuplicateProof(*element, *owner, group,
++                                           inspected) != 57)
++            return false;
++        } else if (sibling_style->Display() != EDisplay::kNone) {
+           return false;
++        }
+       }
+     }
+     if (owner == &group)
