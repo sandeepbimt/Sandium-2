@@ -1,0 +1,273 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2734,6 +2734,19 @@
+ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
+   DCHECK(IsMainThread());
+   DCHECK(ThreadState::Current()->IsAllocationAllowed());
++  // Trace-only path witness; no gate or lifecycle behavior is changed.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_) {
++    const unsigned flags =
++        (ScriptForbiddenScope::IsScriptForbidden() ? 1u : 0u) |
++        (ScriptForbiddenScope::WillBeScriptForbidden() ? 2u : 0u) |
++        (IsActive() ? 4u : 0u) |
++        (View() ? 8u : 0u) |
++        (View() && View()->ShouldThrottleRendering() ? 16u : 0u) |
++        (Lifecycle().LifecyclePostponed() ? 32u : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLifecyclePathEntry",
++                        "flags", flags, "attempts", sandium_hybrid_attempts_);
++  }
+   if (!IsActive() || !View() || View()->ShouldThrottleRendering() ||
+       Lifecycle().LifecyclePostponed()) {
+     return;
+@@ -2892,6 +2905,102 @@
+       (!sandium_hybrid_attempts_ || sandium_hybrid_version_ != DomTreeVersion()) &&
+       (!sandium_declared_live_prose_decided_ ||
+        !sandium_declared_live_prose_authored_);
++  // Report exactly why the local scope was not entered. The existing
++  // admission expression is untouched; don't evaluate the live classifier.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && IsInOutermostMainFrame() &&
++      !sandium_scoped_prepaint_sealed_) {
++    const unsigned reason = [&]() -> unsigned {
++      if (ScriptForbiddenScope::IsScriptForbidden())
++        return 29;
++      if (!ScriptForbiddenScope::WillBeScriptForbidden())
++        return 30;
++      if (sandium_scoped_prepaint_title_)
++        return 1;
++      if (sandium_scoped_prepaint_spent_)
++        return 2;
++      if (!sandium_scoped_prepaint_plan_.empty())
++        return 31;
++      if (!SandiumScopedBeforeFirstPaint())
++        return 3;
++      if (InStyleRecalc())
++        return 5;
++      if (!GetStyleEngine().MarkStyleDirtyAllowed())
++        return 6;
++      if (InvalidationDisallowed())
++        return 7;
++      if (GetStyleEngine().HasPendingScriptBlockingSheets())
++        return 8;
++      if (!GetSettings() || !GetSettings()->SandiumAutoTypography())
++        return 9;
++      if (!IsActive())
++        return 10;
++      if (!IsHTMLDocument())
++        return 11;
++      if (!IsInOutermostMainFrame())
++        return 12;
++      if (!Url().ProtocolIsInHttpFamily() || Url().GetPath().length() <= 1)
++        return 13;
++      if (InForcedColorsMode() || BeforePrintingOrPrinting())
++        return 14;
++      if (!body())
++        return 15;
++      if (!head())
++        return 16;
++      if (sandium_typography_title_)
++        return 17;
++      if (sandium_editorial_title_)
++        return 18;
++      if (!sandium_editorial_identity_title_.empty())
++        return 19;
++      if (!sandium_live_heading_.empty())
++        return 20;
++      if (!sandium_trial_live_document_.empty())
++        return 21;
++      if (sandium_trial_editorial_scope_)
++        return 22;
++      if (!sandium_schema_text_.empty())
++        return 23;
++      if (!sandium_schema_paragraphs_.empty())
++        return 24;
++      if (!sandium_explicit_first_style_parents_.empty())
++        return 25;
++      if (!sandium_mixed_prose_paragraphs_.empty())
++        return 32;
++      if (sandium_hybrid_attempts_ >= 2)
++        return 26;
++      if (sandium_hybrid_attempts_ && sandium_hybrid_version_ == DomTreeVersion())
++        return 27;
++      if (sandium_declared_live_prose_decided_ && sandium_declared_live_prose_authored_)
++        return 28;
++      return 0;
++    }();
++    const unsigned flags =
++        (ScriptForbiddenScope::IsScriptForbidden() ? 1u : 0u) |
++        (ScriptForbiddenScope::WillBeScriptForbidden() ? 2u : 0u) |
++        (try_normal_hybrid_scope ? 4u : 0u);
++    const unsigned old_lanes =
++        (sandium_typography_title_ ? (1u << 0) : 0u) |
++        (!sandium_typography_prose_parents_.empty() ? (1u << 1) : 0u) |
++        (sandium_editorial_title_ ? (1u << 2) : 0u) |
++        (!sandium_editorial_identity_title_.empty() ? (1u << 3) : 0u) |
++        (!sandium_live_heading_.empty() ? (1u << 4) : 0u) |
++        (!sandium_trial_live_document_.empty() ? (1u << 5) : 0u) |
++        (sandium_trial_editorial_scope_ ? (1u << 6) : 0u) |
++        (!sandium_schema_text_.empty() ? (1u << 7) : 0u) |
++        (!sandium_schema_paragraphs_.empty() ? (1u << 8) : 0u) |
++        (!sandium_explicit_first_style_parents_.empty() ? (1u << 9) : 0u) |
++        (sandium_declared_live_prose_decided_ ? (1u << 10) : 0u) |
++        (sandium_declared_live_prose_authored_ ? (1u << 11) : 0u) |
++        (sandium_scoped_prepaint_spent_ ? (1u << 12) : 0u) |
++        (sandium_scoped_prepaint_sealed_ ? (1u << 13) : 0u) |
++        (!sandium_mixed_prose_paragraphs_.empty() ? (1u << 14) : 0u) |
++        (!sandium_scoped_prepaint_plan_.empty() ? (1u << 15) : 0u) |
++        (sandium_scoped_prepaint_title_ ? (1u << 16) : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATNormalLifecycleGate",
++                        "reason", reason, "flags", flags,
++                        "attempts", sandium_hybrid_attempts_, "old_lanes",
++                        old_lanes);
++  }
+   auto update_style_with_scoped_rollback = [this]() {
+     UpdateStyle();
+     if (FinishSandiumScopedPrepaintTypography())
+@@ -2903,6 +3012,16 @@
+     ScriptForbiddenScope forbid_sat_script;
+     PrepareSandiumScopedPrepaintTypography();
+     prepared = true;
++    if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      const unsigned state =
++          (sandium_scoped_prepaint_title_ ? 1u : 0u) |
++          (sandium_scoped_prepaint_spent_ ? 2u : 0u) |
++          (!sandium_scoped_prepaint_plan_.empty() ? 4u : 0u) |
++          (sandium_declared_live_prose_decided_ ? 8u : 0u) |
++          (sandium_declared_live_prose_authored_ ? 16u : 0u);
++      TRACE_EVENT_INSTANT("blink", "SandiumSATNormalLifecyclePrepared",
++                          "state", state, "attempts", sandium_hybrid_attempts_);
++    }
+     if (!sandium_scoped_prepaint_plan_.empty()) {
+       // Only the newly published hybrid owns this local scope across the
+       // existing style pass and its atomic commit/rollback. No arbitrary
+@@ -8433,6 +8552,33 @@
+ }
+ 
+ void Document::MarkFirstPaint() {
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && IsInOutermostMainFrame() &&
++      !sandium_scoped_prepaint_sealed_) {
++    const unsigned flags =
++        (ScriptForbiddenScope::IsScriptForbidden() ? 1u : 0u) |
++        (ScriptForbiddenScope::WillBeScriptForbidden() ? 2u : 0u);
++    const unsigned old_lanes =
++        (sandium_typography_title_ ? (1u << 0) : 0u) |
++        (!sandium_typography_prose_parents_.empty() ? (1u << 1) : 0u) |
++        (sandium_editorial_title_ ? (1u << 2) : 0u) |
++        (!sandium_editorial_identity_title_.empty() ? (1u << 3) : 0u) |
++        (!sandium_live_heading_.empty() ? (1u << 4) : 0u) |
++        (!sandium_trial_live_document_.empty() ? (1u << 5) : 0u) |
++        (sandium_trial_editorial_scope_ ? (1u << 6) : 0u) |
++        (!sandium_schema_text_.empty() ? (1u << 7) : 0u) |
++        (!sandium_schema_paragraphs_.empty() ? (1u << 8) : 0u) |
++        (!sandium_explicit_first_style_parents_.empty() ? (1u << 9) : 0u) |
++        (sandium_declared_live_prose_decided_ ? (1u << 10) : 0u) |
++        (sandium_declared_live_prose_authored_ ? (1u << 11) : 0u) |
++        (sandium_scoped_prepaint_spent_ ? (1u << 12) : 0u) |
++        (sandium_scoped_prepaint_sealed_ ? (1u << 13) : 0u) |
++        (!sandium_mixed_prose_paragraphs_.empty() ? (1u << 14) : 0u) |
++        (!sandium_scoped_prepaint_plan_.empty() ? (1u << 15) : 0u) |
++        (sandium_scoped_prepaint_title_ ? (1u << 16) : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATNormalLifecycleFirstPaint",
++                        "flags", flags, "attempts", sandium_hybrid_attempts_,
++                        "old_lanes", old_lanes);
++  }
+   sandium_scoped_prepaint_sealed_ = true;
+   DCHECK(sandium_scoped_prepaint_plan_.empty());
+   if (sandium_scoped_prepaint_plan_.empty())
+@@ -12090,6 +12236,95 @@
+ }
+ 
+ void Document::PrepareSandiumScopedPrepaintTypography() {
++  // A separate witness inside the original Prepare, including forced paths.
++  // The actual discovery condition and stateful classifier stay untouched.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && IsInOutermostMainFrame() &&
++      !sandium_scoped_prepaint_sealed_) {
++    const unsigned reason = [&]() -> unsigned {
++      if (sandium_scoped_prepaint_title_)
++        return 1;
++      if (sandium_scoped_prepaint_spent_)
++        return 2;
++      if (!SandiumScopedBeforeFirstPaint())
++        return 3;
++      if (!ScriptForbiddenScope::IsScriptForbidden())
++        return 4;
++      if (InStyleRecalc())
++        return 5;
++      if (!GetStyleEngine().MarkStyleDirtyAllowed())
++        return 6;
++      if (InvalidationDisallowed())
++        return 7;
++      if (GetStyleEngine().HasPendingScriptBlockingSheets())
++        return 8;
++      if (!GetSettings() || !GetSettings()->SandiumAutoTypography())
++        return 9;
++      if (!IsActive())
++        return 10;
++      if (!IsHTMLDocument())
++        return 11;
++      if (!IsInOutermostMainFrame())
++        return 12;
++      if (!Url().ProtocolIsInHttpFamily() || Url().GetPath().length() <= 1)
++        return 13;
++      if (InForcedColorsMode() || BeforePrintingOrPrinting())
++        return 14;
++      if (!body())
++        return 15;
++      if (!head())
++        return 16;
++      if (sandium_typography_title_)
++        return 17;
++      if (sandium_editorial_title_)
++        return 18;
++      if (!sandium_editorial_identity_title_.empty())
++        return 19;
++      if (!sandium_live_heading_.empty())
++        return 20;
++      if (!sandium_trial_live_document_.empty())
++        return 21;
++      if (sandium_trial_editorial_scope_)
++        return 22;
++      if (!sandium_schema_text_.empty())
++        return 23;
++      if (!sandium_schema_paragraphs_.empty())
++        return 24;
++      if (!sandium_explicit_first_style_parents_.empty())
++        return 25;
++      if (sandium_hybrid_attempts_ >= 2)
++        return 26;
++      if (sandium_hybrid_attempts_ && sandium_hybrid_version_ == DomTreeVersion())
++        return 27;
++      if (sandium_declared_live_prose_decided_ && sandium_declared_live_prose_authored_)
++        return 28;
++      return 0;
++    }();
++    const unsigned flags =
++        (ScriptForbiddenScope::IsScriptForbidden() ? 1u : 0u) |
++        (ScriptForbiddenScope::WillBeScriptForbidden() ? 2u : 0u);
++    const unsigned old_lanes =
++        (sandium_typography_title_ ? (1u << 0) : 0u) |
++        (!sandium_typography_prose_parents_.empty() ? (1u << 1) : 0u) |
++        (sandium_editorial_title_ ? (1u << 2) : 0u) |
++        (!sandium_editorial_identity_title_.empty() ? (1u << 3) : 0u) |
++        (!sandium_live_heading_.empty() ? (1u << 4) : 0u) |
++        (!sandium_trial_live_document_.empty() ? (1u << 5) : 0u) |
++        (sandium_trial_editorial_scope_ ? (1u << 6) : 0u) |
++        (!sandium_schema_text_.empty() ? (1u << 7) : 0u) |
++        (!sandium_schema_paragraphs_.empty() ? (1u << 8) : 0u) |
++        (!sandium_explicit_first_style_parents_.empty() ? (1u << 9) : 0u) |
++        (sandium_declared_live_prose_decided_ ? (1u << 10) : 0u) |
++        (sandium_declared_live_prose_authored_ ? (1u << 11) : 0u) |
++        (sandium_scoped_prepaint_spent_ ? (1u << 12) : 0u) |
++        (sandium_scoped_prepaint_sealed_ ? (1u << 13) : 0u) |
++        (!sandium_mixed_prose_paragraphs_.empty() ? (1u << 14) : 0u) |
++        (!sandium_scoped_prepaint_plan_.empty() ? (1u << 15) : 0u) |
++        (sandium_scoped_prepaint_title_ ? (1u << 16) : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATHybridGate",
++                        "reason", reason, "flags", flags,
++                        "attempts", sandium_hybrid_attempts_, "old_lanes",
++                        old_lanes);
++  }
+   if (!sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
+       SandiumScopedBeforeFirstPaint() && ScriptForbiddenScope::IsScriptForbidden() &&
+       !InStyleRecalc() && GetStyleEngine().MarkStyleDirtyAllowed() &&
