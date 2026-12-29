@@ -1,0 +1,85 @@
+{
+  "apk_produced": false,
+  "base_native_receipt_sha256": "86ce3767c08a97d0574cfea0b3ec77f6f53a50ad85f730ca5124df12f7bd8e75",
+  "base_patch_sha256": "224dfbbac9fdf6dc42caca5b2f1504fbfaf4d661d88dfc3d993933875a936882",
+  "checkout": "db0eba09a8ac5f0f8001b449a349f4c099e9fa2a",
+  "native_compile_verified": true,
+  "new_objects": {
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o": "de9549c69d3d179e6e14cf02731fd272ba825715fe8a6132614c91e62eb655b2",
+    "obj/third_party/blink/renderer/core/core/image_painter.o": "66b17e499597884e6f3e3064a92bd6261f1013a9e2fa1f4e9cdaf45b6fc2886a",
+    "obj/third_party/blink/renderer/core/core/svg_image_painter.o": "68450545157e93e8fd1ffb8b855129622fdd819f16bf872fcd8704ccf87f8c2f",
+    "obj/third_party/blink/renderer/core/core/svg_root_painter.o": "35879e1cc0a9481cdd195269e133bccbbab333358516803c18eeec5b0dfd9160",
+    "obj/third_party/blink/renderer/core/core/svg_shape_painter.o": "743917a9d611bd1ec48de991feb47b93a58af0ea19be8a3135fe6ee7f63a5494"
+  },
+  "old_objects": {
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o": "23da00b171b093172079d5eb32b22f7c599d72e9cd0f056c0b855a49aa43e540",
+    "obj/third_party/blink/renderer/core/core/image_painter.o": "5c9136d23ff5208323297b0c9a1eefa5b96461a3701dee042a2020fd5d9c1586",
+    "obj/third_party/blink/renderer/core/core/svg_image_painter.o": "63b7acb19c715028db99312dade9e513948751fb8c7335443ef92795c8032447",
+    "obj/third_party/blink/renderer/core/core/svg_root_painter.o": "b582150fa0dd5443dc510e567408b4e6420050d2744459af03128b1e49ff5b92",
+    "obj/third_party/blink/renderer/core/core/svg_shape_painter.o": "57c76d1731a3c9d36ba18b5335d44c4a0fa782ee0d93da30ccb9648dc719ecd1"
+  },
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "owners": [
+    {
+      "edge_sha256": "95fb999fff4e5f59d47d978141788e4f8daec0d52d6ecb081c6fc2563649dbc3",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/box_painter_base.cc",
+      "target": "obj/third_party/blink/renderer/core/core/box_painter_base.o"
+    },
+    {
+      "edge_sha256": "c14818014cafccce6e8009f7c1fd63e834db7a37a5c416afa2995b40dc4246c1",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/image_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/image_painter.o"
+    },
+    {
+      "edge_sha256": "ca291efef3b8d8a71d29bf73c6430625c5a69247ad31aa64025a90a139658c61",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_image_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_image_painter.o"
+    },
+    {
+      "edge_sha256": "2e20b14e7a35836e58879a05777113bc1ccc260044734483df6442635d053a04",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_root_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_root_painter.o"
+    },
+    {
+      "edge_sha256": "f4de0ec16d729b7e7e4491ad93fc11554bf6d9327aaf7fff37588d63a5ed57c4",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_shape_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_shape_painter.o"
+    }
+  ],
+  "parent": "effa32e0c387aeb87f56cfc1760ea017f6b70918",
+  "patch_sha256": "65bf2a757ff95e6a83700cb80b41ef2bdc142f59653cc4a1cbd16c2b787e8534",
+  "pipeline": null,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "safety_experimental_only": true,
+  "schema": "sandium-sdm2c-hidden-safety-native-diagnostic-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035",
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3"
+    ],
+    "third_party/blink/renderer/core/paint/sandium_brand_contrast.h": [
+      "76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79",
+      "103775c6d8df9dab3067d9f84e686cb9882ebe1d765c7164d9da015a932ad441"
+    ]
+  },
+  "targets": [
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o",
+    "obj/third_party/blink/renderer/core/core/image_painter.o",
+    "obj/third_party/blink/renderer/core/core/svg_image_painter.o",
+    "obj/third_party/blink/renderer/core/core/svg_root_painter.o",
+    "obj/third_party/blink/renderer/core/core/svg_shape_painter.o"
+  ]
+}
