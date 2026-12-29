@@ -1,0 +1,28 @@
+{
+  "apk_produced": false,
+  "checkout": "561355efbe4f04370ca6fe6475733ed0de4a6200",
+  "native_compile_verified": true,
+  "new_object_bytes": 6610836,
+  "new_object_sha256": "c697bc76f9f3b80bdc6e6b9dd39656991b9feb2028f8b90e0ef3799f5c02773d",
+  "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "parent": "4d73572fdbdb53c88a02500aa2da91ca960e59a9",
+  "patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "pipeline": null,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sat2b-byline-native-diagnostic-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697"
+    ]
+  },
+  "target": "obj/third_party/blink/renderer/core/core_hot/document.o"
+}

@@ -1,0 +1,125 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -8382,6 +8382,29 @@
+ }
+ 
+ void Document::MarkFirstPaint() {
++  // Held diagnostic only. This event observes the state that is about to
++  // seal the prepaint lane; it must neither force layout nor evaluate it.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame()) {
++    unsigned old_lanes = 0;
++    if (sandium_typography_title_) old_lanes |= 1u << 0;
++    if (!sandium_typography_prose_parents_.empty()) old_lanes |= 1u << 1;
++    if (sandium_editorial_title_) old_lanes |= 1u << 2;
++    if (!sandium_editorial_identity_title_.empty()) old_lanes |= 1u << 3;
++    if (!sandium_live_heading_.empty()) old_lanes |= 1u << 4;
++    if (!sandium_trial_live_document_.empty()) old_lanes |= 1u << 5;
++    if (sandium_trial_editorial_scope_) old_lanes |= 1u << 6;
++    if (!sandium_schema_text_.empty()) old_lanes |= 1u << 7;
++    if (!sandium_schema_paragraphs_.empty()) old_lanes |= 1u << 8;
++    if (!sandium_explicit_first_style_parents_.empty()) old_lanes |= 1u << 9;
++    if (sandium_declared_live_prose_decided_) old_lanes |= 1u << 10;
++    if (sandium_declared_live_prose_authored_) old_lanes |= 1u << 11;
++    if (sandium_scoped_prepaint_spent_) old_lanes |= 1u << 12;
++    if (sandium_scoped_prepaint_sealed_) old_lanes |= 1u << 13;
++    TRACE_EVENT_INSTANT("blink", "SandiumSATHybridFirstPaintGate",
++                        "attempts", sandium_hybrid_attempts_,
++                        "old_lanes", old_lanes);
++  }
+   sandium_scoped_prepaint_sealed_ = true;
+   DCHECK(sandium_scoped_prepaint_plan_.empty());
+   if (sandium_scoped_prepaint_plan_.empty())
+@@ -12039,6 +12062,91 @@
+ }
+ 
+ void Document::PrepareSandiumScopedPrepaintTypography() {
++  // Diagnostic-only observation of the first failing pure predicate in
++  // the existing short-circuit order. No article scan, author CSS probe,
++  // style/layout update, stateful declared-live evaluation or mutation.
++  // With the trace category disabled none of these reads executes.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_ &&
++      !sandium_hybrid_attempts_) {
++    unsigned reason = 0;
++    if (sandium_scoped_prepaint_title_)
++      reason = 1;
++    else if (sandium_scoped_prepaint_spent_)
++      reason = 2;
++    else if (!SandiumScopedBeforeFirstPaint())
++      reason = 3;
++    else if (!ScriptForbiddenScope::IsScriptForbidden())
++      reason = 4;
++    else if (InStyleRecalc())
++      reason = 5;
++    else if (!GetStyleEngine().MarkStyleDirtyAllowed())
++      reason = 6;
++    else if (InvalidationDisallowed())
++      reason = 7;
++    else if (GetStyleEngine().HasPendingScriptBlockingSheets())
++      reason = 8;
++    else if (!GetSettings() || !GetSettings()->SandiumAutoTypography())
++      reason = 9;
++    else if (!IsActive())
++      reason = 10;
++    else if (!IsHTMLDocument())
++      reason = 11;
++    else if (!IsInOutermostMainFrame())
++      reason = 12;
++    else if (!Url().ProtocolIsInHttpFamily() || Url().GetPath().length() <= 1)
++      reason = 13;
++    else if (InForcedColorsMode() || BeforePrintingOrPrinting())
++      reason = 14;
++    else if (!body())
++      reason = 15;
++    else if (!head())
++      reason = 16;
++    else if (sandium_typography_title_)
++      reason = 17;
++    else if (sandium_editorial_title_)
++      reason = 18;
++    else if (!sandium_editorial_identity_title_.empty())
++      reason = 19;
++    else if (!sandium_live_heading_.empty())
++      reason = 20;
++    else if (!sandium_trial_live_document_.empty())
++      reason = 21;
++    else if (sandium_trial_editorial_scope_)
++      reason = 22;
++    else if (!sandium_schema_text_.empty())
++      reason = 23;
++    else if (!sandium_schema_paragraphs_.empty())
++      reason = 24;
++    else if (!sandium_explicit_first_style_parents_.empty())
++      reason = 25;
++    else if (sandium_hybrid_attempts_ >= 2)
++      reason = 26;
++    else if (sandium_hybrid_attempts_ &&
++             sandium_hybrid_version_ == DomTreeVersion())
++      reason = 27;
++    else if (sandium_declared_live_prose_decided_ &&
++             sandium_declared_live_prose_authored_)
++      reason = 28;
++    unsigned old_lanes = 0;
++    if (sandium_typography_title_) old_lanes |= 1u << 0;
++    if (!sandium_typography_prose_parents_.empty()) old_lanes |= 1u << 1;
++    if (sandium_editorial_title_) old_lanes |= 1u << 2;
++    if (!sandium_editorial_identity_title_.empty()) old_lanes |= 1u << 3;
++    if (!sandium_live_heading_.empty()) old_lanes |= 1u << 4;
++    if (!sandium_trial_live_document_.empty()) old_lanes |= 1u << 5;
++    if (sandium_trial_editorial_scope_) old_lanes |= 1u << 6;
++    if (!sandium_schema_text_.empty()) old_lanes |= 1u << 7;
++    if (!sandium_schema_paragraphs_.empty()) old_lanes |= 1u << 8;
++    if (!sandium_explicit_first_style_parents_.empty()) old_lanes |= 1u << 9;
++    if (sandium_declared_live_prose_decided_) old_lanes |= 1u << 10;
++    if (sandium_declared_live_prose_authored_) old_lanes |= 1u << 11;
++    if (sandium_scoped_prepaint_spent_) old_lanes |= 1u << 12;
++    if (sandium_scoped_prepaint_sealed_) old_lanes |= 1u << 13;
++    TRACE_EVENT_INSTANT("blink", "SandiumSATHybridGate",
++                        "reason", reason, "attempts", sandium_hybrid_attempts_,
++                        "old_lanes", old_lanes);
++  }
+   if (!sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
+       SandiumScopedBeforeFirstPaint() && ScriptForbiddenScope::IsScriptForbidden() &&
+       !InStyleRecalc() && GetStyleEngine().MarkStyleDirtyAllowed() &&
