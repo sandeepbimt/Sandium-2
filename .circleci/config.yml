@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-sdm2b-native-compile:
+  m159-sdm2c-native-compile:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -8,7 +8,7 @@ jobs:
       - checkout
       - run:
           name: Admit exact compile-only SDM candidate and fresh worker
-          command: python3 -u ci/upgrade159/sdm2b_native_compile.py preflight
+          command: python3 -u ci/upgrade159/sdm2c_native_compile.py preflight
       - run:
           name: Prepare verified backup restore tools
           command: |
@@ -22,15 +22,15 @@ jobs:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
           name: Authenticate restore and apply exact SDM source delta; compile only native paint objects
-          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sdm2b_native_compile.py compile
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sdm2c_native_compile.py compile
           no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/sdm2b-native-compile
-          destination: sandium-sdm2b-native-compile
+          path: artifacts/sdm2c-native-compile
+          destination: sandium-sdm2c-native-compile
 workflows:
-  M159 SDM2B native compile-only diagnostic:
+  M159 SDM2C native compile-only diagnostic:
     jobs:
-      - m159-sdm2b-native-compile:
+      - m159-sdm2c-native-compile:
           filters:
             branches:
-              only: experiment/sandium-m159-sdm2b-native-compile-dec29
+              only: experiment/sandium-m159-sdm2c-retry-native-compile-dec29
