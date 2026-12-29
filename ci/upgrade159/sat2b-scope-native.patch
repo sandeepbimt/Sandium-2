@@ -1,0 +1,69 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2865,10 +2865,61 @@
+   // Sandium experimental segment-level SAT builds only.
+   if (SandiumSchemaPublicationTrialEnabled())
+     PrepareSandiumSchemaEntryTypography();
+-  PrepareSandiumScopedPrepaintTypography();
+-  UpdateStyle();
+-  if (FinishSandiumScopedPrepaintTypography())
+-    UpdateStyle();  // Whole-group rollback before any paint or author JS.
++
++  // The ordinary lifecycle may only set WillBeScriptForbidden(), unlike a
++  // forced style update. Do not relax the genuine-script-forbidden gate or
++  // wrap the upstream lifecycle. Admit only the new, unclaimed prepaint
++  // hybrid transaction in this exact existing per-document style update.
++  // The pure guards mirror its original discovery preconditions; the
++  // stateful live classifier remains solely inside Prepare.
++  const bool try_normal_hybrid_scope =
++      !ScriptForbiddenScope::IsScriptForbidden() &&
++      ScriptForbiddenScope::WillBeScriptForbidden() &&
++      !sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
++      sandium_scoped_prepaint_plan_.empty() &&
++      SandiumScopedBeforeFirstPaint() &&
++      !InStyleRecalc() && style_engine.MarkStyleDirtyAllowed() &&
++      !InvalidationDisallowed() && !style_engine.HasPendingScriptBlockingSheets() &&
++      GetSettings() && GetSettings()->SandiumAutoTypography() && IsActive() &&
++      IsHTMLDocument() && IsInOutermostMainFrame() && Url().ProtocolIsInHttpFamily() &&
++      Url().GetPath().length() > 1 && !InForcedColorsMode() &&
++      !BeforePrintingOrPrinting() && body() && head() && !sandium_typography_title_ &&
++      !sandium_editorial_title_ && sandium_editorial_identity_title_.empty() &&
++      sandium_live_heading_.empty() && sandium_trial_live_document_.empty() &&
++      !sandium_trial_editorial_scope_ && sandium_schema_text_.empty() &&
++      sandium_schema_paragraphs_.empty() && sandium_explicit_first_style_parents_.empty() &&
++      sandium_mixed_prose_paragraphs_.empty() && sandium_hybrid_attempts_ < 2 &&
++      (!sandium_hybrid_attempts_ || sandium_hybrid_version_ != DomTreeVersion()) &&
++      (!sandium_declared_live_prose_decided_ ||
++       !sandium_declared_live_prose_authored_);
++  auto update_style_with_scoped_rollback = [this]() {
++    UpdateStyle();
++    if (FinishSandiumScopedPrepaintTypography())
++      UpdateStyle();  // Same existing whole-group rollback, never a new normal pass.
++  };
++  bool prepared = false;
++  bool updated = false;
++  if (try_normal_hybrid_scope) {
++    ScriptForbiddenScope forbid_sat_script;
++    PrepareSandiumScopedPrepaintTypography();
++    prepared = true;
++    if (!sandium_scoped_prepaint_plan_.empty()) {
++      // Only the newly published hybrid owns this local scope across the
++      // existing style pass and its atomic commit/rollback. No arbitrary
++      // style update, subsequent layout/paint, or observer phase is wrapped.
++      DCHECK(sandium_scoped_prepaint_hybrid_);
++      TRACE_EVENT("blink", "SandiumSATNormalLifecycleTransaction",
++                  "members", sandium_scoped_prepaint_plan_.size());
++      update_style_with_scoped_rollback();
++      updated = true;
++    }
++    // Rejected/incomplete discovery releases the scope before ordinary
++    // UpdateStyle. Never repeat Prepare on this invocation.
++  }
++  if (!prepared)
++    PrepareSandiumScopedPrepaintTypography();
++  if (!updated)
++    update_style_with_scoped_rollback();
+   GetStyleResolver().ClearResizedForViewportUnits();
+   InvalidatePendingSVGResources();
+ 
