@@ -1,0 +1,1063 @@
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -3596,11 +3596,10 @@
+        (GetFrame()->Tree().Parent() &&
+         (Url().IsAboutBlankUrl() || Url().IsAboutSrcdocUrl())))) {
+     StringBuilder css;
+-    if (settings->SandiumAutoTypography() && GetFrame()->IsMainFrame() &&
+-        settings->GetTextSizeAdjustEnabled()) {
+-      css.Append(R"sandium(@media screen and (forced-colors: none){html{ -webkit-text-size-adjust:90% !important;text-size-adjust:90% !important;}:where(body,body *){-webkit-text-size-adjust:inherit !important;text-size-adjust:inherit !important;}})sandium");
+-    }
+-    if (settings->RawSPageTextScalePercent() != 100 &&
++    // Auto Typography selects article text directly. Never shrink the
++    // publisher's unrecognized text with the manual fallback.
++    if (!settings->SandiumAutoTypography() &&
++        settings->RawSPageTextScalePercent() != 100 &&
+         settings->GetTextSizeAdjustEnabled()) {
+       css.Append("*{-webkit-text-size-adjust:");
+       css.AppendNumber(settings->RawSPageTextScalePercent());
+@@ -3608,7 +3607,7 @@
+       css.AppendNumber(settings->RawSPageTextScalePercent());
+       css.Append("% !important;}");
+     }
+-    if (settings->RawSPageTextJustify()) {
++    if (!settings->SandiumAutoTypography() && settings->RawSPageTextJustify()) {
+       css.Append(R"sandium(:where(article,[role=article],[itemprop=articleBody]) p:not(:where(nav,header,footer,aside,form,button,textarea,input,select,figure,table,pre,code,[role=navigation],[role=button],[role=textbox],[role=dialog],[contenteditable]:not([contenteditable=false]),[aria-hidden=true],.comments,#comments)):not(:where(nav,header,footer,aside,form,button,textarea,input,select,figure,table,pre,code,[role=navigation],[role=button],[role=textbox],[role=dialog],[contenteditable]:not([contenteditable=false]),[aria-hidden=true],.comments,#comments) *){text-align:justify !important;})sandium");
+     }
+     if (!css.empty()) {
+@@ -8456,11 +8455,31 @@
+          element.getAttribute(testid) == "promo-box";
+ }
+ 
++// Additional ordinary phrasing semantics for the hybrid only. Keep the
++// original strict inline set in every previous typography/reading lane.
++bool SandiumHybridExtraInline(const Element& element) {
++  if (element.FastHasAttribute(html_names::kRoleAttr) ||
++      element.FastHasAttribute(html_names::kTabindexAttr) ||
++      element.FastHasAttribute(html_names::kHiddenAttr) ||
++      element.FastHasAttribute(html_names::kInertAttr) ||
++      element.FastHasAttribute(html_names::kContenteditableAttr) ||
++      element.FastGetAttribute(html_names::kAriaHiddenAttr) == "true")
++    return false;
++  return element.HasTagName(html_names::kUTag) ||
++         element.HasTagName(html_names::kCiteTag) ||
++         element.HasTagName(html_names::kAbbrTag) ||
++         element.HasTagName(html_names::kQTag) ||
++         element.HasTagName(html_names::kSTag) ||
++         element.HasTagName(html_names::kMarkTag) ||
++         element.HasTagName(html_names::kTimeTag);
++}
++
+ String SandiumReadingText(const Element& element,
+                           unsigned& budget,
+                           bool allow_bounded_prose_prefix = false,
+                           bool strict_inline = false,
+-                          bool skip_validated_native_buttons = false) {
++                          bool skip_validated_native_buttons = false,
++                          bool hybrid_extended_inline = false) {
+   StringBuilder text;
+   unsigned local = 64;
+   auto skip_control = [skip_validated_native_buttons](const Node& node) {
+@@ -8494,7 +8513,9 @@
+       text.Append(data);
+     } else if (strict_inline) {
+       if (auto* element_child = DynamicTo<Element>(n);
+-          element_child && !SandiumReutersProseInline(*element_child))
++          element_child && !SandiumReutersProseInline(*element_child) &&
++          !(hybrid_extended_inline &&
++            SandiumHybridExtraInline(*element_child)))
+         return String();
+     }
+   }
+@@ -8809,8 +8830,48 @@
+   bool in_main = false;
+ };
+ 
++// WordPress and compatible CMSs emit author taxonomy labels on a
++// published ARTICLE owner. Permit only the exact emitted token shape,
++// never an author component, arbitrary wrapper or a different deny class.
++bool SandiumHybridAuthorTaxonomyOnly(const Element& e) {
++  if (!e.HasTagName(html_names::kArticleTag) || !e.HasClass())
++    return false;
++  const auto& classes = e.ClassNames();
++  if (classes.size() > 40u || !classes.Contains(AtomicString("post")) ||
++      !classes.Contains(AtomicString("type-post")) ||
++      !classes.Contains(AtomicString("status-publish")))
++    return false;
++  bool post_id = false;
++  bool author = false;
++  for (wtf_size_t i = 0; i < classes.size(); ++i) {
++    const auto& token = classes[i];
++    const auto& value = token.GetString();
++    if (value.starts_with("post-") && value.length() > 5 &&
++        value.length() <= 19) {
++      bool id = true;
++      for (unsigned j = 5; j < value.length(); ++j)
++        id &= value[j] >= '0' && value[j] <= '9';
++      post_id |= id;
++    }
++    if (!value.contains("author"))
++      continue;
++    if (!value.starts_with("author-") || value.length() <= 7 ||
++        value.length() > 71)
++      return false;
++    for (unsigned j = 7; j < value.length(); ++j) {
++      const auto c = value[j];
++      if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
++            (c >= '0' && c <= '9') || c == '-' || c == '_'))
++        return false;
++    }
++    author = true;
++  }
++  return post_id && author;
++}
++
+ SandiumReadingPath SandiumReadPath(Element& element, const Element& body,
+-                                   bool editorial_outer_class_budget = false) {
++                                   bool editorial_outer_class_budget = false,
++                                   bool hybrid_semantic_owner = false) {
+   SandiumReadingPath p;
+   unsigned depth = 24;
+   unsigned extra_outer_class_units = 4096;
+@@ -8831,7 +8892,12 @@
+     // An already encountered semantic ARTICLE bounds where the editorial
+     // extension may spend this budget. The owner and its descendants keep
+     // the existing limits; legacy and dark reading modes do not opt in.
+-    const unsigned base_class_cap = named_body ? 384u : 256u;
++    const unsigned base_class_cap =
++        hybrid_semantic_owner &&
++                (e->HasTagName(html_names::kArticleTag) || SandiumIsMain(*e) ||
++                 e->FastGetAttribute(html_names::kRoleAttr) == "article")
++            ? 512u
++            : (named_body ? 384u : 256u);
+     if (cls.length() > base_class_cap) {
+       if (!editorial_outer_class_budget || !p.article ||
+           !p.article->HasTagName(html_names::kArticleTag) ||
+@@ -8844,7 +8910,9 @@
+     if (prop == "author" ||
+         id.length() > 256 ||
+         cls.GetString().contains("caption") || cls.GetString().contains("byline") ||
+-        cls.GetString().contains("author") || cls.GetString().contains("related") || cls.GetString().contains("comment") ||
++        (cls.GetString().contains("author") &&
++         !(hybrid_semantic_owner && SandiumHybridAuthorTaxonomyOnly(*e))) ||
++        cls.GetString().contains("related") || cls.GetString().contains("comment") ||
+         cls.GetString().contains("paywall") || cls.GetString().contains("teaser") ||
+         cls.GetString().contains("recommend") || cls.GetString().contains("consent") || cls.GetString().contains("subscription") ||
+         id.GetString().contains("paywall") || id.GetString().contains("teaser") ||
+@@ -10076,13 +10144,30 @@
+ }
+ 
+ bool SandiumEditorialSafePath(Element& element, const Element& body,
+-                              const Element* editorial_article) {
++                              const Element* editorial_article,
++                              bool hybrid_owner_ancestors = false) {
+   unsigned depth = 24;
+   for (Element* e = &element; e && e != &body && depth--; e = e->parentElement()) {
+     const auto& role = e->FastGetAttribute(html_names::kRoleAttr);
+     const auto& cls = e->FastGetAttribute(html_names::kClassAttr);
+-    if ((!role.empty() && role != "main" && role != "article") ||
+-        e->FastHasAttribute(html_names::kTabindexAttr) ||
++    // A skip-link destination can be an article or document landmark.
++    // Admit only the exact inert-in-sequential-navigation negative tabindex
++    // value on an ancestor; selected text and every other focusable or
++    // interactive role retain the original vetoes.
++    const bool hybrid_document_ancestor = hybrid_owner_ancestors &&
++        e != &element && role == "document" &&
++        (e->HasTagName(html_names::kDivTag) ||
++         e->HasTagName(html_names::kSectionTag) ||
++         e->HasTagName(html_names::kArticleTag) ||
++         e->HasTagName(html_names::kMainTag));
++    const bool hybrid_negative_tabindex = hybrid_owner_ancestors &&
++        e != &element && e->FastGetAttribute(html_names::kTabindexAttr) == "-1" &&
++        (hybrid_document_ancestor || SandiumIsMain(*e) ||
++         e->HasTagName(html_names::kArticleTag) || role == "article");
++    if ((!role.empty() && role != "main" && role != "article" &&
++         !hybrid_document_ancestor) ||
++        (e->FastHasAttribute(html_names::kTabindexAttr) &&
++         !hybrid_negative_tabindex) ||
+         cls.GetString().contains("card") ||
+         cls.GetString().contains("promo") ||
+         cls.GetString().contains("carousel") ||
+@@ -11143,6 +11228,602 @@
+   }
+ }
+ 
++
++namespace {
++
++// A lightweight consensus lane inspired by Readability's text/link
++// density and Trafilatura's bounded main-content ownership. It works on
++// the original DOM, never extracts or replaces a page.
++String SandiumHybridPublisher(const Element& head) {
++  String result;
++  unsigned remaining = 192;
++  for (const Element* e = ElementTraversal::FirstChild(head); e && remaining--;
++       e = ElementTraversal::NextSibling(*e)) {
++    const auto* meta = DynamicTo<HTMLMetaElement>(e);
++    if (!meta || meta->FastGetAttribute(html_names::kPropertyAttr) != "og:site_name" ||
++        meta->Content().length() > 80)
++      continue;
++    const String value = meta->Content().GetString().SimplifyWhiteSpace();
++    if (!result.empty() && result != value)
++      return String();
++    result = value;
++  }
++  return result;
++}
++
++bool SandiumHybridTitleMatches(const String& visible, const String& page_title,
++                               bool semantic_article, const String& publisher) {
++  if (visible.length() < 4 || visible.length() > 512 ||
++      page_title.length() > 512)
++    return false;
++  const String folded = SandiumFoldHeadlineTypography(visible);
++  if (folded.length() < 4)
++    return false;
++  if (folded == SandiumFoldHeadlineTypography(page_title))
++    return true;
++  // Preserve the previous ASCII suffix match. Other publisher separators
++  // need independent semantic ownership or the exact named publisher.
++  for (const StringView separator :
++       {StringView(u" | "), StringView(u" - "), StringView(u" — "),
++        StringView(u" – "), StringView(u" » "), StringView(u" · ")}) {
++    const bool ordinary = separator == StringView(u" | ") ||
++                          separator == StringView(u" - ");
++    if (!ordinary && !semantic_article && publisher.empty())
++      continue;
++    const auto at = page_title.rfind(separator);
++    if (at != String::npos && at >= 4 && page_title.length() - at <= 80 &&
++        SandiumFoldHeadlineTypography(page_title.substr(0, at)) == folded &&
++        (ordinary || semantic_article ||
++         SandiumFoldHeadlineTypography(page_title.substr(at + separator.length())) ==
++             SandiumFoldHeadlineTypography(publisher)))
++      return true;
++    // A publisher may instead put its exact named site before the title.
++    if (semantic_article && !publisher.empty() && publisher.length() <= 80 &&
++        page_title.starts_with(publisher) &&
++        page_title.length() > publisher.length() + separator.length() &&
++        StringView(page_title).substr(publisher.length(), separator.length()) ==
++            separator &&
++        SandiumFoldHeadlineTypography(
++            page_title.substr(publisher.length() + separator.length())) == folded)
++      return true;
++  }
++  return false;
++}
++
++// Low-link sibling paragraphs establish ownership. A strongly bound
++// cluster may additionally include ordinary narrative with inline
++// citations; high-link CTA rows still never qualify as reading text.
++struct SandiumHybridTextSample {
++  unsigned chars = 0;
++  unsigned linked = 0;
++  bool Seed() const { return chars && linked * 4 <= chars; }
++  bool Narrative() const {
++    return chars && linked * 2 <= chars && chars - linked >= 65;
++  }
++};
++
++SandiumHybridTextSample SandiumHybridSample(const Element& element,
++                                            bool heading) {
++  unsigned text_budget = 64;
++  const String text =
++      SandiumReadingText(element, text_budget, !heading, true, false, true);
++  if (text.empty())
++    return {};
++  unsigned linked = 0, scan = 64;
++  for (const Element& child : ElementTraversal::DescendantsOf(element)) {
++    if (!scan--)
++      return {};
++    if (!child.HasTagName(html_names::kATag))
++      continue;
++    if (heading)
++      return {};
++    unsigned link_budget = 64;
++    const String link =
++        SandiumReadingText(child, link_budget, true, true, false, true);
++    if (link.empty())
++      return {};
++    linked += link.length();
++    // Sample length remains bounded even if links extend beyond it.
++    if (linked > text.length())
++      return {};
++  }
++  return {text.length(), linked};
++}
++
++unsigned SandiumHybridTextUnits(const Element& element, bool heading) {
++  const auto sample = SandiumHybridSample(element, heading);
++  return sample.Seed() ? sample.chars : 0;
++}
++
++Element* SandiumHybridOwner(Element& title, const Element& body,
++                            const SandiumReadingPath& path) {
++  if (path.blocked || path.in_auxiliary_prose ||
++      !SandiumLiveUnlinkedHeading(title))
++    return nullptr;
++  if (path.article)
++    return path.article;
++  // Recognize semantic-free CMS wrappers, but never use the whole body.
++  // The independently corroborated title and dominant sibling flow remain
++  // required; a class name by itself is not article authority.
++  unsigned depth = 24;
++  unsigned owner_distance = 0;
++  for (Element* e = title.parentElement(); e && e != &body && depth--;
++       e = e->parentElement(), ++owner_distance) {
++    if (SandiumIsMain(*e))
++      return e;
++    if (owner_distance >= 5 ||
++        (!e->HasTagName(html_names::kDivTag) &&
++         !e->HasTagName(html_names::kSectionTag)))
++      continue;
++    if (SandiumIsNamedProseBody(*e))
++      return e;
++    if (!e->HasClass())
++      continue;
++    const auto& classes = e->ClassNames();
++    if (classes.Contains(AtomicString("article")) ||
++        classes.Contains(AtomicString("article-container")) ||
++        classes.Contains(AtomicString("article-wrapper")) ||
++        classes.Contains(AtomicString("story")) ||
++        classes.Contains(AtomicString("post")) ||
++        classes.Contains(AtomicString("post-container")) ||
++        classes.Contains(AtomicString("entry")))
++      return e;
++  }
++  return nullptr;
++}
++
++bool SandiumHybridTitleAuthority(Element& title, Element& owner,
++                                  Element& head, const String& visible,
++                                  const String& page_title) {
++  const bool semantic_article = owner.HasTagName(html_names::kArticleTag) ||
++      owner.FastGetAttribute(html_names::kRoleAttr) == "article";
++  if (SandiumHybridTitleMatches(visible, page_title, semantic_article,
++                                SandiumHybridPublisher(head)))
++    return true;
++  return semantic_article &&
++      SandiumMatchesEditorialTitle(title, head, false, true);
++}
++
++// Metadata is authority only when explicitly article-typed or dated.
++// For publishers with neither an ARTICLE nor a landmark/CMS wrapper
++// around their heading, infer the bounded enclosing owner only after this.
++bool SandiumHybridInferredTitleAuthority(Element& title, Element& head) {
++  bool article_intent = false;
++  unsigned remaining = 192;
++  for (const Element* e = ElementTraversal::FirstChild(head); e && remaining--;
++       e = ElementTraversal::NextSibling(*e)) {
++    const auto* meta = DynamicTo<HTMLMetaElement>(e);
++    if (!meta)
++      continue;
++    const auto& name = meta->FastGetAttribute(html_names::kPropertyAttr);
++    const auto& value = meta->Content();
++    article_intent |= (name == "og:type" &&
++                       (value == "article" || value == "Article")) ||
++                      (name == "article:published_time" && !value.empty());
++  }
++  return article_intent && SandiumMatchesEditorialTitle(title, head, false, true);
++}
++
++Element* SandiumHybridInferredStructureOwner(
++    Element& title, const Element& body, const SandiumReadingPath& path) {
++  if (path.blocked || path.in_auxiliary_prose ||
++      !SandiumLiveUnlinkedHeading(title) ||
++      !SandiumEditorialSafePath(title, body, path.article, true))
++    return nullptr;
++  unsigned remaining = 8;
++  Element* outer = nullptr;
++  for (Element* e = title.parentElement(); e && e != &body && remaining--;
++       e = e->parentElement()) {
++    if (e->HasTagName(html_names::kDivTag) ||
++        e->HasTagName(html_names::kSectionTag) || SandiumIsMain(*e) ||
++        e->HasTagName(html_names::kArticleTag))
++      outer = e;
++  }
++  return outer;
++}
++
++Element* SandiumHybridInferOwner(Element& title, const Element& body,
++                                  Element& head,
++                                  const SandiumReadingPath& path) {
++  Element* outer = SandiumHybridInferredStructureOwner(title, body, path);
++  return outer && SandiumHybridInferredTitleAuthority(title, head) ? outer
++                                                                   : nullptr;
++}
++
++bool SandiumHybridCurrentTitleMatches(Element& title, Element& owner,
++                                      Element& body, Element& head,
++                                      const String& saved,
++                                      const String& page_title) {
++  unsigned budget = 64;
++  if (!SandiumHybridTextUnits(title, true) ||
++      SandiumReadingText(title, budget).SimplifyWhiteSpace() != saved)
++    return false;
++  const auto path = SandiumReadPath(title, body, true, true);
++  Element* normal = SandiumHybridOwner(title, body, path);
++  return normal
++      ? normal == &owner &&
++            SandiumHybridTitleAuthority(title, owner, head, saved, page_title)
++      : SandiumHybridInferOwner(title, body, head, path) == &owner;
++}
++
++// Remove only subtrees that already fail the complete path test. This
++// keeps the existing 2048-element budget available to article content,
++// without a second pass over navigational/hidden widgets.
++bool SandiumHybridSkipClutter(const Element& e) {
++  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
++  return e.HasTagName(html_names::kScriptTag) ||
++         e.HasTagName(html_names::kStyleTag) ||
++         e.HasTagName(html_names::kTemplateTag) ||
++         e.HasTagName(html_names::kAsideTag) ||
++         e.HasTagName(html_names::kFooterTag) ||
++         e.HasTagName(html_names::kNavTag) ||
++         e.HasTagName(html_names::kFormTag) ||
++         e.HasTagName(html_names::kButtonTag) ||
++         e.HasTagName(html_names::kFigureTag) ||
++         e.HasTagName(html_names::kFigcaptionTag) ||
++         e.HasTagName(html_names::kTableTag) ||
++         e.HasTagName(html_names::kPreTag) ||
++         e.HasTagName(html_names::kVideoTag) ||
++         e.HasTagName(html_names::kAudioTag) ||
++         role == "navigation" || role == "banner" ||
++         role == "complementary" || role == "dialog" || role == "search" ||
++         e.FastHasAttribute(html_names::kHiddenAttr) ||
++         e.FastHasAttribute(html_names::kInertAttr) ||
++         e.FastHasAttribute(html_names::kContenteditableAttr) ||
++         e.FastGetAttribute(html_names::kAriaHiddenAttr) == "true";
++}
++
++bool SandiumHybridFindTitle(Element& body, Element& head,
++                            const String& page_title,
++                            Element*& title, Element*& owner) {
++  const String publisher = SandiumHybridPublisher(head);
++  // The hybrid has a fixed discovery budget independent of document size.
++  // Any unexamined competing heading means that ownership is unknown.
++  unsigned remaining = 2048, heading_probes = 64, metadata_probes = 8;
++  Element* inferred_title = nullptr;
++  Element* inferred_owner = nullptr;
++  bool inferred_tied = false;
++  for (Element* node = ElementTraversal::FirstWithin(body); node;) {
++    if (!remaining--)
++      return false;
++    Element& e = *node;
++    if (SandiumHybridSkipClutter(e)) {
++      node = ElementTraversal::NextSkippingChildren(e, &body);
++      continue;
++    }
++    node = ElementTraversal::Next(e, &body);
++    if (!e.HasTagName(html_names::kH1Tag) &&
++        !e.HasTagName(html_names::kH2Tag) &&
++        !e.HasTagName(html_names::kH3Tag))
++      continue;
++    if (!heading_probes--)
++      return false;
++    if (!SandiumHybridTextUnits(e, true))
++      continue;
++    unsigned budget = 64;
++    const String candidate = SandiumReadingText(e, budget).SimplifyWhiteSpace();
++    const auto path = SandiumReadPath(e, body, true, true);
++    Element* root = SandiumHybridOwner(e, body, path);
++    if (!root) {
++      if (title || inferred_tied ||
++          !SandiumHybridTitleMatches(candidate, page_title, false, publisher))
++        continue;
++      Element* inferred = SandiumHybridInferredStructureOwner(e, body, path);
++      if (!inferred)
++        continue;
++      if (inferred_title) {
++        inferred_tied = true;
++      } else {
++        inferred_title = &e;
++        inferred_owner = inferred;
++      }
++      continue;
++    }
++    if (!SandiumEditorialSafePath(e, body, path.article, true))
++      continue;
++    if (!SandiumHybridTitleMatches(candidate, page_title, !!path.article,
++                                   publisher)) {
++      if (!path.article || !metadata_probes)
++        continue;
++      --metadata_probes;
++      // The already-computed document-title comparison did not match.
++      // Avoid folding it again or rescanning publisher metadata.
++      if (!SandiumMatchesEditorialTitle(e, head, false, true))
++        continue;
++    }
++    if (title)
++      return false;  // Never select between equally corroborated titles.
++    title = &e;
++    owner = root;
++  }
++  if (title)
++    return !!owner;
++  if (inferred_tied || !inferred_title || !inferred_owner ||
++      !metadata_probes ||
++      !SandiumHybridInferredTitleAuthority(*inferred_title, head))
++    return false;
++  title = inferred_title;
++  owner = inferred_owner;
++  return true;
++}
++
++// A generic wrapper owns this paragraph group only if the headline and
++// paragraph parent meet at a compact (non-body) ancestor inside it.
++bool SandiumHybridTightSharedOwner(Element& title, Element& parent,
++                                     const Element& owner) {
++  unsigned title_depth = 8;
++  for (const Element* t = title.parentElement(); t && title_depth--;
++       t = t->parentElement()) {
++    unsigned prose_depth = 8;
++    for (const Element* p = &parent; p && prose_depth--;
++         p = p->parentElement()) {
++      if (p == t &&
++          (t->HasTagName(html_names::kDivTag) ||
++           t->HasTagName(html_names::kSectionTag) || SandiumIsMain(*t) ||
++           t->HasTagName(html_names::kArticleTag)))
++        return true;
++      if (p == &owner)
++        break;
++    }
++    if (t == &owner)
++      break;
++  }
++  return false;
++}
++
++// Measure only unlinked ordinary text. Embedded assets, script/style
++// source, or a link-only related-story row do not count as narrative.
++// Unknown bounded traversal is a veto rather than an assumption.
++bool SandiumHybridHasUnlinkedNarrative(const Element& paragraph,
++                                        unsigned& global_remaining) {
++  unsigned remaining = 96;
++  unsigned chars = 0;
++  for (Node* n = paragraph.firstChild(); n;) {
++    if (!remaining || !global_remaining)
++      return true;
++    --remaining;
++    --global_remaining;
++    const auto* child_element = DynamicTo<Element>(n);
++    const bool skip = child_element &&
++        (!child_element->IsHTMLElement() ||
++         child_element->HasTagName(html_names::kATag) ||
++         child_element->HasTagName(html_names::kScriptTag) ||
++         child_element->HasTagName(html_names::kStyleTag) ||
++         child_element->HasTagName(html_names::kIFrameTag) ||
++         child_element->HasTagName(html_names::kEmbedTag) ||
++         child_element->HasTagName(html_names::kObjectTag) ||
++         child_element->HasTagName(html_names::kImgTag) ||
++         child_element->HasTagName(html_names::kPictureTag) ||
++         SandiumHybridSkipClutter(*child_element));
++    if (const auto* text = DynamicTo<Text>(n)) {
++      const auto& data = text->data();
++      if (data.length() > 512)
++        return true;
++      chars += data.SimplifyWhiteSpace().length();
++      if (chars >= 65)
++        return true;
++    }
++    n = skip ? NodeTraversal::NextSkippingChildren(*n, &paragraph)
++             : NodeTraversal::Next(*n, &paragraph);
++  }
++  return false;
++}
++
++// A dominant group must not leave a substantial ordinary sibling
++// paragraph in an incompatible authored size. Non-prose controls and
++// decorative/hidden paths keep the existing exclusions.
++bool SandiumHybridCompleteSiblingFlow(
++    Element& parent, Element& body, const SandiumReadingPath& title_path,
++    const HeapVector<Member<Element>>& members, bool inferred_owner,
++    unsigned& global_sibling_budget, unsigned& global_text_budget) {
++  unsigned remaining = 192;
++  for (Element* p = ElementTraversal::FirstChild(parent); p;
++       p = ElementTraversal::NextSibling(*p)) {
++    if (!remaining || !global_sibling_budget)
++      return false;
++    --remaining;
++    --global_sibling_budget;
++    if (!p->HasTagName(html_names::kPTag) || members.Contains(p))
++      continue;
++    const auto path = SandiumReadPath(*p, body, true, true);
++    if (path.blocked || path.in_header || path.in_auxiliary_prose ||
++        (!inferred_owner && path.article != title_path.article))
++      continue;
++    if (SandiumHybridHasUnlinkedNarrative(*p, global_text_budget))
++      return false;
++  }
++  return true;
++}
++
++// Computed parent font alone does not prove the visible size of in-line
++// styled descendants. Preserve the intentional smaller superscript and
++// subscript semantics; other readable child fragments must agree with
++// the elected 20/16 CSS-pixel role before any paint can occur.
++bool SandiumHybridInlineSizesMatch(const Element& member, float target) {
++  unsigned remaining = 64;
++  for (const Element& child : ElementTraversal::DescendantsOf(member)) {
++    if (!remaining--)
++      return false;
++    const auto* style = child.GetComputedStyle();
++    if (!style || style->Display() == EDisplay::kNone ||
++        style->EffectiveZoom() <= 0.0f || style->Animations() ||
++        style->Transitions())
++      return false;
++    bool semantic_small = false;
++    unsigned depth = 64;
++    for (const Element* e = &child; e && e != &member && depth--;
++         e = e->parentElement()) {
++      semantic_small |= e->HasTagName(html_names::kSupTag) ||
++                        e->HasTagName(html_names::kSubTag);
++    }
++    if (!semantic_small &&
++        (style->ComputedFontSize() < (target - 0.05f) * style->EffectiveZoom() ||
++         style->ComputedFontSize() > (target + 0.05f) * style->EffectiveZoom()))
++      return false;
++  }
++  return true;
++}
++
++bool SandiumHybridCollectProse(Element& body, Element& title, Element& owner,
++                                SandiumEntryPlan& staged,
++                                bool inferred_owner) {
++  TRACE_EVENT("blink", "SandiumSATHybridProse");
++  // Only one dominant sibling flow may gain typography. Related stories,
++  // feeds, separate panels and other clusters cannot borrow its confidence.
++  struct Group {
++    STACK_ALLOCATED();
++   public:
++    Element* parent = nullptr;
++    Element* declared_body = nullptr;
++    unsigned chars = 0;
++    unsigned linked = 0;
++    unsigned seed_members = 0;
++    unsigned seed_chars = 0;
++    unsigned substantial = 0;
++    HeapVector<Member<Element>> members;
++    bool Qualifies(unsigned min_seed_members, unsigned min_substantial,
++                   unsigned min_seed_chars) const {
++      return seed_members >= min_seed_members &&
++             substantial >= min_substantial &&
++             seed_chars >= min_seed_chars && linked * 4 <= chars;
++    }
++  };
++  std::array<Group, 12> groups;
++  unsigned count = 0, total = 0, remaining = 2048, paragraph_probes = 192;
++  bool after_title = false;
++  const auto title_path = SandiumReadPath(title, body, true, true);
++  for (Element* node = ElementTraversal::FirstWithin(owner); node;) {
++    if (!remaining--)
++      return false;
++    Element& e = *node;
++    if (SandiumHybridSkipClutter(e)) {
++      node = ElementTraversal::NextSkippingChildren(e, &owner);
++      continue;
++    }
++    node = ElementTraversal::Next(e, &owner);
++    if (&e == &title) {
++      after_title = true;
++      continue;
++    }
++    if (!after_title || !e.HasTagName(html_names::kPTag))
++      continue;
++    const auto path = SandiumReadPath(e, body, true, true);
++    if (path.blocked || path.in_header || path.in_auxiliary_prose ||
++        (!inferred_owner && path.article != title_path.article) ||
++        !SandiumEditorialSafePath(e, body, path.article, true))
++      continue;
++    if (!paragraph_probes--)
++      return false;
++    const auto sample = SandiumHybridSample(e, false);
++    const bool seed = sample.Seed();
++    const unsigned chars = sample.chars;
++    if (chars < 8 || (!seed && !sample.Narrative()))
++      continue;
++    Element* parent = e.parentElement();
++    if (!parent)
++      continue;
++    Group* group = nullptr;
++    for (unsigned i = 0; i < count; ++i) {
++      if (groups[i].parent == parent) {
++        group = &groups[i];
++        break;
++      }
++    }
++    if (!group) {
++      if (count == groups.size())
++        return false;
++      group = &groups[count++];
++      group->parent = parent;
++      group->declared_body = path.body ? path.body : path.named_body;
++      // A declared ARTICLEBODY must be a real ancestor inside this owner.
++      // A named paragraph/outer container cannot establish a merged group.
++      if (group->declared_body &&
++          !(group->declared_body == &owner ||
++            group->declared_body->IsDescendantOf(&owner)))
++        group->declared_body = nullptr;
++    }
++    if (group->members.size() >= 96u)
++      return false;
++    group->chars += chars;
++    group->linked += sample.linked;
++    if (seed) {
++      ++group->seed_members;
++      group->seed_chars += chars;
++      group->substantial += chars >= 80;
++    }
++    group->members.push_back(&e);
++    total += chars;
++  }
++  const Group* best = nullptr;
++  for (unsigned i = 0; i < count; ++i) {
++    const auto& group = groups[i];
++    if (inferred_owner
++            ? (!group.Qualifies(4, 3, 320) ||
++               group.chars * 10 < total * 8 ||
++               !SandiumHybridTightSharedOwner(title, *group.parent, owner))
++            : (!group.Qualifies(3, 2, 240) ||
++               group.chars * 10 < total * 7))
++      continue;
++    if (best)
++      return false;
++    best = &group;
++  }
++  // Combined candidate-group audit remains bounded across all sections.
++  unsigned sibling_budget = 256, unlinked_text_budget = 1024;
++  if (best) {
++    if (!SandiumHybridCompleteSiblingFlow(*best->parent, body, title_path,
++                                          best->members, inferred_owner,
++                                          sibling_budget, unlinked_text_budget))
++      return false;
++    for (Element* member : best->members)
++      staged.Add(*member, SandiumEntryMemberKind::kParagraphStyle);
++    return true;
++  }
++  // Fallback solely for an explicitly declared or named articleBody within
++  // one semantic ARTICLE: separate sibling paragraph flows may be sections
++  // of that same article. Never merge independent body owners or small cards.
++  if (inferred_owner || !title_path.article)
++    return false;
++  const Group* merged = nullptr;
++  for (unsigned i = 0; i < count; ++i) {
++    const Group& seed = groups[i];
++    if (!seed.declared_body || !seed.Qualifies(2, 2, 160))
++      continue;
++    unsigned chars = 0, members = 0;
++    for (unsigned j = 0; j < count; ++j) {
++      const Group& candidate = groups[j];
++      if (candidate.declared_body == seed.declared_body &&
++          candidate.Qualifies(2, 2, 160)) {
++        chars += candidate.chars;
++        members += candidate.members.size();
++      }
++    }
++    if (members < 3 || members > 96 || chars < 240 ||
++        chars * 10 < total * 9)
++      continue;
++    if (merged && merged->declared_body != seed.declared_body)
++      return false;
++    merged = &seed;
++  }
++  if (!merged)
++    return false;
++  for (unsigned i = 0; i < count; ++i) {
++    const Group& candidate = groups[i];
++    if (candidate.declared_body == merged->declared_body &&
++        candidate.Qualifies(2, 2, 160)) {
++      if (!SandiumHybridCompleteSiblingFlow(*candidate.parent, body, title_path,
++                                            candidate.members, false,
++                                            sibling_budget, unlinked_text_budget))
++        return false;
++      for (Element* member : candidate.members)
++        staged.Add(*member, SandiumEntryMemberKind::kParagraphStyle);
++    }
++  }
++  return true;
++}
++
++}  // namespace
++
+ bool Document::SandiumScopedBeforeFirstPaint() const {
+   const auto* timing = PaintTiming::From(static_cast<const Document&>(*this));
+   return !sandium_scoped_prepaint_sealed_ &&
+@@ -11158,6 +11839,7 @@
+   sandium_scoped_prepaint_scope_ = nullptr;
+   sandium_scoped_prepaint_title_text_ = String();
+   sandium_scoped_prepaint_url_ = String();
++  sandium_scoped_prepaint_hybrid_ = false;
+ }
+ 
+ void Document::RememberSandiumScopedPrepaintCandidate(
+@@ -11188,13 +11870,24 @@
+   const auto* owner = sandium_scoped_prepaint_owner_.Get();
+   const auto* lead = sandium_scoped_prepaint_lead_.Get();
+   const auto* scope = sandium_scoped_prepaint_scope_.Get();
++  bool owner_matches = lead && owner && lead->parentElement() == owner;
++  if (sandium_scoped_prepaint_hybrid_) {
++    owner_matches = false;
++    unsigned depth = 24;
++    for (const Element* e = lead; e && depth--; e = e->parentElement()) {
++      if (e == owner) {
++        owner_matches = true;
++        break;
++      }
++    }
++  }
+   return title && owner && lead && scope && title->isConnected() &&
+          owner->isConnected() && lead->isConnected() && scope->isConnected() &&
+          &title->GetDocument() == this && &owner->GetDocument() == this &&
+          &lead->GetDocument() == this && &scope->GetDocument() == this &&
+          !title->IsInShadowTree() && !owner->IsInShadowTree() &&
+          !lead->IsInShadowTree() && !scope->IsInShadowTree() &&
+-         title->parentElement() == lead && lead->parentElement() == owner &&
++         title->parentElement() == lead && owner_matches &&
+          owner->parentElement() == scope &&
+          sandium_scoped_prepaint_url_ == Url().GetString();
+ }
+@@ -11217,6 +11910,44 @@
+ }
+ 
+ void Document::PrepareSandiumScopedPrepaintTypography() {
++  if (!sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
++      SandiumScopedBeforeFirstPaint() && ScriptForbiddenScope::IsScriptForbidden() &&
++      !InStyleRecalc() && GetStyleEngine().MarkStyleDirtyAllowed() &&
++      !InvalidationDisallowed() && !GetStyleEngine().HasPendingScriptBlockingSheets() &&
++      GetSettings() && GetSettings()->SandiumAutoTypography() && IsActive() &&
++      IsHTMLDocument() && IsInOutermostMainFrame() && Url().ProtocolIsInHttpFamily() &&
++      Url().GetPath().length() > 1 && !InForcedColorsMode() &&
++      !BeforePrintingOrPrinting() && body() && head() && !sandium_typography_title_ &&
++      !sandium_editorial_title_ && sandium_editorial_identity_title_.empty() &&
++      sandium_live_heading_.empty() && sandium_trial_live_document_.empty() &&
++      !sandium_trial_editorial_scope_ && sandium_schema_text_.empty() &&
++      sandium_schema_paragraphs_.empty() && sandium_explicit_first_style_parents_.empty() &&
++      sandium_hybrid_attempts_ < 2 &&
++      (!sandium_hybrid_attempts_ || sandium_hybrid_version_ != DomTreeVersion()) &&
++      !SandiumKeepDeclaredLiveProseAuthored()) {
++    TRACE_EVENT("blink", "SandiumSATHybridDiscovery");
++    ++sandium_hybrid_attempts_;
++    sandium_hybrid_version_ = DomTreeVersion();
++    const String page_title = this->title().SimplifyWhiteSpace();
++    Element* title = nullptr;
++    Element* owner = nullptr;
++    if (page_title.length() >= 4 && page_title.length() <= 512 &&
++        SandiumHybridFindTitle(*body(), *head(), page_title, title, owner) &&
++        owner->IsFinishedParsingChildren() && title->parentElement() &&
++        owner->parentElement() && !Url().GetString().empty() &&
++        Url().GetString().length() <= 2048) {
++      unsigned budget = 64;
++      sandium_scoped_prepaint_title_ = title;
++      sandium_scoped_prepaint_lead_ = title->parentElement();
++      sandium_scoped_prepaint_owner_ = owner;
++      sandium_scoped_prepaint_scope_ = owner->parentElement();
++      sandium_scoped_prepaint_title_text_ =
++          SandiumReadingText(*title, budget).SimplifyWhiteSpace();
++      sandium_scoped_prepaint_url_ = Url().GetString();
++      sandium_scoped_prepaint_spent_ = true;
++      sandium_scoped_prepaint_hybrid_ = true;
++    }
++  }
+   if (!sandium_scoped_prepaint_title_ || !SandiumScopedBeforeFirstPaint() ||
+       !ScriptForbiddenScope::IsScriptForbidden() || InStyleRecalc() ||
+       !GetStyleEngine().MarkStyleDirtyAllowed() || InvalidationDisallowed() ||
+@@ -11229,7 +11960,8 @@
+   Element& title = *sandium_scoped_prepaint_title_;
+   Element& owner = *sandium_scoped_prepaint_owner_;
+   if (!owner.IsFinishedParsingChildren() ||
+-      !sandium_scoped_prepaint_scope_->IsFinishedParsingChildren())
++      (!sandium_scoped_prepaint_hybrid_ &&
++       !sandium_scoped_prepaint_scope_->IsFinishedParsingChildren()))
+     return;
+ 
+   // This is the sole final prepaint attempt for this exact owner. Decline
+@@ -11250,13 +11982,22 @@
+   }
+   const uint64_t tree_version = DomTreeVersion();
+   auto& root = *body();
+-  const auto title_path = SandiumReadPath(title, root, true);
+-  if (title_path.blocked || !title_path.in_main || title_path.article ||
+-      !SandiumEditorialSafePath(title, root, nullptr) ||
+-      SandiumEditorialTitleOwner(title, title_path) != &owner ||
+-      SandiumEditorialIdentityTitle(title) != sandium_scoped_prepaint_title_text_ ||
+-      ElementTraversal::FirstChild(title) ||
+-      !SandiumMatchesEditorialTitle(title, *head(), true, false)) {
++  const bool hybrid = sandium_scoped_prepaint_hybrid_;
++  const auto title_path = SandiumReadPath(title, root, true, hybrid);
++  const bool inferred_owner = hybrid &&
++      !SandiumHybridOwner(title, root, title_path);
++  const bool title_ok = hybrid
++      ? SandiumEditorialSafePath(title, root, title_path.article, true) &&
++            SandiumHybridCurrentTitleMatches(title, owner, root, *head(),
++                                             sandium_scoped_prepaint_title_text_,
++                                             this->title().SimplifyWhiteSpace())
++      : !title_path.blocked && title_path.in_main && !title_path.article &&
++            SandiumEditorialSafePath(title, root, nullptr) &&
++            SandiumEditorialTitleOwner(title, title_path) == &owner &&
++            SandiumEditorialIdentityTitle(title) == sandium_scoped_prepaint_title_text_ &&
++            !ElementTraversal::FirstChild(title) &&
++            SandiumMatchesEditorialTitle(title, *head(), true, false);
++  if (!title_ok) {
+     ClearSandiumScopedPrepaintCandidate();
+     return;
+   }
+@@ -11276,11 +12017,19 @@
+     return !ElementTraversal::FirstChild(p) &&
+            SandiumEditorialBodyMember(p, owner, path);
+   };
+-  bool ready = SandiumCollectEntryProse(owner, owns, classify, 2048, 192, staged) &&
++  bool ready = (hybrid ? SandiumHybridCollectProse(root, title, owner, staged,
++                                                  inferred_owner)
++                       : SandiumCollectEntryProse(owner, owns, classify, 2048, 192, staged)) &&
+                staged.size() >= 3;
+-  unsigned probe_budget = 640;
++  // Only the new hybrid route gets the tighter, globally unique CSS-rule
++  // collection budget. Existing #2046 scoped prepaint remains unchanged.
++  unsigned probe_budget = hybrid ? 64u : 640u;
++  unsigned inline_probe_budget = 48u;
+   HeapVector<Member<const Element>, 16> checked;
++  HeapHashSet<Member<const Element>> hybrid_checked;
+   auto author_safe = [&](const Element& e) {
++    if (hybrid && hybrid_checked.Contains(&e))
++      return true;
+     if (!probe_budget || !e.isConnected() || e.IsInShadowTree() ||
+         e.GetShadowRoot() || e.FastHasAttribute(html_names::kContenteditableAttr) ||
+         &e.GetDocument() != this || DisplayLockUtilities::LockedAncestorPreventingStyle(e) ||
+@@ -11298,7 +12047,9 @@
+     }
+     if (!GetStyleResolver().SandiumCanPreflightReadingBox(e, true))
+       return false;
+-    if (checked.size() < 16u)
++    if (hybrid)
++      hybrid_checked.insert(&e);
++    else if (checked.size() < 16u)
+       checked.push_back(&e);
+     return true;
+   };
+@@ -11311,11 +12062,45 @@
+     }
+     return box == &root;
+   };
+-  ready = ready && reading_box_safe(title);
+-  for (Element* p : staged.elements) {
+-    if (!ready || !reading_box_safe(*p)) {
+-      ready = false;
+-      break;
++  // Only the new hybrid route admits bounded inline descendants. Probe
++  // their existing author rules too, so changing the parent's size does
++  // not trigger an independent transition or clipping in child fragments.
++  auto inline_safe = [&](const Element& e) {
++    if (!hybrid)
++      return true;
++    unsigned remaining = 64;
++    for (const Element& child : ElementTraversal::DescendantsOf(e)) {
++      if (!remaining || !inline_probe_budget)
++        return false;
++      --remaining;
++      --inline_probe_budget;
++      if (!author_safe(child))
++        return false;
++    }
++    return true;
++  };
++  auto check_members = [&] {
++    if (!ready || !reading_box_safe(title) || !inline_safe(title))
++      return false;
++    for (Element* p : staged.elements) {
++      if (!reading_box_safe(*p) || !inline_safe(*p))
++        return false;
++    }
++    return true;
++  };
++  if (hybrid) {
++    TRACE_EVENT("blink", "SandiumSATHybridAuthorPreflight", "members",
++                staged.size());
++    ready = check_members();
++    TRACE_EVENT_INSTANT("blink", "SandiumSATHybridProbeCount", "css",
++                        64u - probe_budget, "inline", 48u - inline_probe_budget);
++  } else {
++    ready = ready && reading_box_safe(title);
++    for (Element* p : staged.elements) {
++      if (!ready || !reading_box_safe(*p)) {
++        ready = false;
++        break;
++      }
+     }
+   }
+   if (!ready || tree_version != DomTreeVersion() ||
+@@ -11352,9 +12137,15 @@
+       sandium_schema_text_.empty() && sandium_schema_paragraphs_.empty() &&
+       sandium_explicit_first_style_parents_.empty() &&
+       sandium_mixed_prose_paragraphs_.empty() && head() &&
+-      SandiumEditorialIdentityTitle(*sandium_scoped_prepaint_title_) ==
+-          sandium_scoped_prepaint_title_text_ &&
+-      SandiumMatchesEditorialTitle(*sandium_scoped_prepaint_title_, *head(), true, false);
++      (sandium_scoped_prepaint_hybrid_
++          ? body() && SandiumHybridCurrentTitleMatches(*sandium_scoped_prepaint_title_,
++                                              *sandium_scoped_prepaint_owner_,
++                                              *body(), *head(),
++                                              sandium_scoped_prepaint_title_text_,
++                                              this->title().SimplifyWhiteSpace())
++          : SandiumEditorialIdentityTitle(*sandium_scoped_prepaint_title_) ==
++                sandium_scoped_prepaint_title_text_ &&
++            SandiumMatchesEditorialTitle(*sandium_scoped_prepaint_title_, *head(), true, false));
+   for (const auto& entry : sandium_scoped_prepaint_plan_) {
+     const auto* style = entry.key ? entry.key->GetComputedStyle() : nullptr;
+     const float target = entry.key.Get() == sandium_scoped_prepaint_title_.Get()
+@@ -11369,7 +12160,9 @@
+         style->ComputedFontSize() > (target + 0.05f) * style->EffectiveZoom() ||
+         entry.key->parentElement() != entry.value.Get() ||
+         !sandium_scoped_prepaint_seen_.Contains(entry.key.Get()) ||
+-        sandium_constrained_typography_.Contains(entry.key.Get()))
++        sandium_constrained_typography_.Contains(entry.key.Get()) ||
++        (sandium_scoped_prepaint_hybrid_ &&
++         !SandiumHybridInlineSizesMatch(*entry.key, target)))
+       complete = false;
+   }
+   const bool can_rollback = SandiumScopedBeforeFirstPaint() &&
+@@ -11377,8 +12170,23 @@
+   if (complete) {
+     TRACE_EVENT_INSTANT("blink", "SandiumSATScopedPrepaintCommitted",
+                         "members", sandium_scoped_prepaint_plan_.size());
+-    // Reuse #1916's established identity and subsequent rebind/retention path.
+-    sandium_editorial_title_ = sandium_scoped_prepaint_title_;
++    if (sandium_scoped_prepaint_hybrid_) {
++      // Reuse the existing legacy exact-element retention lane. No late
++      // insertion or live-entry expansion is enabled by the new fallback.
++      sandium_typography_decided_ = true;
++      sandium_typography_title_ = sandium_scoped_prepaint_title_;
++      sandium_typography_title_parent_ = sandium_scoped_prepaint_lead_;
++      sandium_typography_root_ = sandium_scoped_prepaint_owner_;
++      sandium_typography_root_parent_ = sandium_scoped_prepaint_scope_;
++      sandium_typography_live_probes_ = 0;
++      sandium_typography_late_budget_ = 0;
++      for (const auto& entry : sandium_scoped_prepaint_plan_) {
++        if (entry.key.Get() != sandium_scoped_prepaint_title_.Get())
++          sandium_typography_prose_parents_.Set(entry.key.Get(), entry.value.Get());
++      }
++    } else {
++      // Reuse #1916's established identity and subsequent rebind/retention path.
++      sandium_editorial_title_ = sandium_scoped_prepaint_title_;
+     sandium_editorial_title_parent_ = sandium_scoped_prepaint_lead_;
+     sandium_editorial_owner_ = sandium_scoped_prepaint_owner_;
+     sandium_editorial_owner_parent_ = sandium_scoped_prepaint_scope_;
+@@ -11387,6 +12195,7 @@
+     sandium_editorial_identity_main_fallback_ = true;
+     for (const auto& entry : sandium_scoped_prepaint_plan_)
+       sandium_explicit_first_style_parents_.Set(entry.key.Get(), entry.value.Get());
++    }
+   } else if (can_rollback) {
+     TRACE_EVENT_INSTANT("blink", "SandiumSATScopedPrepaintRollback",
+                         "members", sandium_scoped_prepaint_plan_.size(),
+--- a/third_party/blink/renderer/core/dom/document.h
++++ b/third_party/blink/renderer/core/dom/document.h
+@@ -3040,6 +3040,10 @@
+   String sandium_scoped_prepaint_title_text_;
+   String sandium_scoped_prepaint_url_;
+   bool sandium_scoped_prepaint_spent_ = false;
++  // Bounded secondary ownership discovery; old recognized lanes remain first.
++  bool sandium_scoped_prepaint_hybrid_ = false;
++  unsigned sandium_hybrid_attempts_ = 0;
++  uint64_t sandium_hybrid_version_ = 0;
+   bool sandium_scoped_prepaint_sealed_ = false;
+   bool sandium_scoped_prepaint_failed_ = false;
+   uint64_t sandium_scoped_prepaint_tree_version_ = 0;
