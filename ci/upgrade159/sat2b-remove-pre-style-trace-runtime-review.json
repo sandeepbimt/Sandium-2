@@ -1,0 +1,572 @@
+{
+  "schema": "sandium-sat2b-remove-pre-style-trace-runtime-review-v1",
+  "diagnostic_checkout": "54c0c4f06ded1085d94ef709d3dd44906053799f",
+  "diagnostic_apk_sha256": "7dd8da5fc23f65f5a407817113b4966124e18e1648391d1b9927df6503e3c395",
+  "diagnostic_candidate_receipt_sha256": "da31bf0cb233ee13cc60edabb544aa1392ca6c302a81b85c0795c69342e9bdf7",
+  "diagnostic_final_receipt_sha256": "6139fd20289f7909d56338280cf636c07d0ffae3bbc26e9a5d5bc417bb11e55c",
+  "independent_cloud_proof_sha256": "39e20e1709b4418c49668a27851d21ef21aedd46e8aa5b226a4061e55fe0d457",
+  "android_apksig_verified_by_root": true,
+  "windows_apk_bytes_hash_independently_verified": true,
+  "diagnostic_runtime_tested": true,
+  "device_pid_reported_by_root": 15194,
+  "native_product_checkout": "01c0e384e5909c1979b24302d36c4f5ffee5dd2f",
+  "native_product_receipt_sha256": "46d641d53fbe0448fd7ee8bd032c897074c9f91ae37c2fa81017678af400d321",
+  "post_initial_style_patch_sha256": "e1034b2ada7070ac84697d6a07ecb9a8de402abc9a7f786a73b379b941cba643",
+  "remove_pre_style_patch_sha256": "9a5fe3ff403cd4ac8013321c87e33a642fc3bc79ded0fdd732f12e0932861ec5",
+  "trace_receipts": [
+    {
+      "role": "ddnews",
+      "raw_receipt_sha256": "2b1d54cc82401f4457f0ef0d0228b6a2eb2089f47078b78d9029b629242ceac5",
+      "exact_target_and_loader_mapping_verified": true,
+      "exact_frame_fcp_verified": true,
+      "trace_complete_no_reported_data_loss_or_overflow": true,
+      "prebind_marker_count": 0,
+      "same_process_other_frame_observed": false,
+      "untagged_marker_association_caveat": "Mapped by unique renderer main-thread + CommitLoad and exact root frame/loader FCP; individual SAT markers are untagged.",
+      "wrong_loader_paints_excluded": 0,
+      "normal_reason30_pre_fcp_count": 5,
+      "hybrid_reason4_pre_fcp_count": 5,
+      "pre_fcp_markers": [
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 9887,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 9910,
+          "args": {
+            "reason": 15,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 381714,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 381722,
+          "args": {
+            "reason": 9,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 399501,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 399505,
+          "args": {
+            "reason": 9,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 408219,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 408223,
+          "args": {
+            "reason": 9,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 515743,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 515747,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 525885,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 525887,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 526191,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 2
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 526421,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 526422,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 526557,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 2
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 526592,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 2
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 529977,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 529979,
+          "args": {
+            "reason": 9,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 560263,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 560265,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 560554,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 2
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 560709,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 560711,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 560901,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 2
+          }
+        }
+      ],
+      "normal_transaction_count": 0,
+      "pre_fcp_us": 594769
+    },
+    {
+      "role": "normal-positive",
+      "raw_receipt_sha256": "10d987ee9d28361e53a8351ad1af953d1576d1990a1fad8de8e73bc384ff05ad",
+      "exact_target_and_loader_mapping_verified": true,
+      "exact_frame_fcp_verified": true,
+      "trace_complete_no_reported_data_loss_or_overflow": true,
+      "prebind_marker_count": 0,
+      "same_process_other_frame_observed": false,
+      "untagged_marker_association_caveat": "Mapped by unique renderer main-thread + CommitLoad and exact root frame/loader FCP; individual SAT markers are untagged.",
+      "wrong_loader_paints_excluded": 0,
+      "normal_reason30_pre_fcp_count": 1,
+      "hybrid_reason4_pre_fcp_count": 0,
+      "pre_fcp_markers": [
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 3064,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 3070,
+          "args": {
+            "reason": 15,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 7285,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 1024,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 7289,
+          "args": {
+            "reason": 0,
+            "attempts": 0,
+            "old_lanes": 1024,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridDiscovery",
+          "relative_us": 7292,
+          "args": {}
+        },
+        {
+          "name": "SandiumSATHybridProse",
+          "relative_us": 7315,
+          "args": {}
+        },
+        {
+          "name": "SandiumSATHybridAuthorPreflight",
+          "relative_us": 7332,
+          "args": {
+            "members": 4
+          }
+        },
+        {
+          "name": "SandiumSATHybridProbeCount",
+          "relative_us": 7363,
+          "args": {
+            "css": 7,
+            "inline": 0
+          }
+        },
+        {
+          "name": "SandiumSATScopedPrepaintPlanned",
+          "relative_us": 7490,
+          "args": {
+            "members": 5
+          }
+        },
+        {
+          "name": "SandiumSATScopedPrepaintCommitted",
+          "relative_us": 7807,
+          "args": {
+            "members": 5
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 25699,
+          "args": {
+            "reason": 30,
+            "attempts": 1,
+            "old_lanes": 5123,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 25702,
+          "args": {
+            "reason": 2,
+            "attempts": 1,
+            "old_lanes": 5123,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 26611,
+          "args": {
+            "attempts": 1,
+            "old_lanes": 5123,
+            "flags": 2
+          }
+        }
+      ],
+      "normal_transaction_count": 0,
+      "pre_fcp_us": 65981
+    },
+    {
+      "role": "P016",
+      "raw_receipt_sha256": "413605574fb94575d4c3d00ffeb175e82048c8b0bcb351438dbc2f534c896238",
+      "exact_target_and_loader_mapping_verified": true,
+      "exact_frame_fcp_verified": true,
+      "trace_complete_no_reported_data_loss_or_overflow": true,
+      "prebind_marker_count": 0,
+      "same_process_other_frame_observed": false,
+      "untagged_marker_association_caveat": "Mapped by unique renderer main-thread + CommitLoad and exact root frame/loader FCP; individual SAT markers are untagged.",
+      "wrong_loader_paints_excluded": 0,
+      "normal_reason30_pre_fcp_count": 1,
+      "hybrid_reason4_pre_fcp_count": 1,
+      "pre_fcp_markers": [
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 9197,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 9224,
+          "args": {
+            "reason": 15,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 39172,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 3,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 39174,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 3,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 49690,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 1551,
+            "flags": 2
+          }
+        }
+      ],
+      "normal_transaction_count": 0,
+      "pre_fcp_us": 99584
+    },
+    {
+      "role": "P022",
+      "raw_receipt_sha256": "1990f97d1f6dba5e8574c99ce4372870eb64ebe661497d40f1382103ceb08217",
+      "exact_target_and_loader_mapping_verified": true,
+      "exact_frame_fcp_verified": true,
+      "trace_complete_no_reported_data_loss_or_overflow": true,
+      "prebind_marker_count": 0,
+      "same_process_other_frame_observed": false,
+      "untagged_marker_association_caveat": "Mapped by unique renderer main-thread + CommitLoad and exact root frame/loader FCP; individual SAT markers are untagged.",
+      "wrong_loader_paints_excluded": 2,
+      "normal_reason30_pre_fcp_count": 1,
+      "hybrid_reason4_pre_fcp_count": 1,
+      "pre_fcp_markers": [
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 5452,
+          "args": {
+            "reason": 29,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 5466,
+          "args": {
+            "reason": 15,
+            "attempts": 0,
+            "old_lanes": 0,
+            "flags": 1
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleGate",
+          "relative_us": 81938,
+          "args": {
+            "reason": 30,
+            "attempts": 0,
+            "old_lanes": 3,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATHybridGate",
+          "relative_us": 81941,
+          "args": {
+            "reason": 4,
+            "attempts": 0,
+            "old_lanes": 3,
+            "flags": 0
+          }
+        },
+        {
+          "name": "SandiumSATNormalLifecycleFirstPaint",
+          "relative_us": 96039,
+          "args": {
+            "attempts": 0,
+            "old_lanes": 1555,
+            "flags": 2
+          }
+        }
+      ],
+      "normal_transaction_count": 0,
+      "pre_fcp_us": 141378
+    }
+  ],
+  "numeric_receipt_sha256": "b6215a2e9724436e170d7bdf9e7cd4e337169829cf86498066d5621c82f5202a",
+  "numeric_results": [
+    {
+      "role": "P016",
+      "samples": 4,
+      "title_px": 20,
+      "body_px": 18,
+      "body_count": 13,
+      "consistent_roles": true,
+      "consistent_fonts": true,
+      "all_four_20_16": false
+    },
+    {
+      "role": "P022",
+      "samples": 4,
+      "title_px": 20,
+      "body_px": 16,
+      "body_count": 14,
+      "consistent_roles": true,
+      "consistent_fonts": true,
+      "all_four_20_16": true
+    }
+  ],
+  "ddnews_normal_reason30_hybrid_reason4_confirmed": true,
+  "owned_positive_original_hybrid_commit_confirmed": true,
+  "p016_speculative_normal_scope_not_entered": true,
+  "p016_regression_causality_resolved": false,
+  "p016_20_16_passed": false,
+  "p022_20_16_passed": true,
+  "root_approved_isolated_test_apk_only": true,
+  "product_runtime_verified": false,
+  "quality_gate_complete": false,
+  "official_release": false,
+  "daily_promotion": false,
+  "reason": "Diagnostic confirms missing future-script allowance before ordinary style and first paint for DDNews. Product candidate tests positive-only post-initial style with speculative pre-style removed. P016 discrepancy persists and causal attribution unresolved; test-only, runtime acceptance remains mandatory."
+}

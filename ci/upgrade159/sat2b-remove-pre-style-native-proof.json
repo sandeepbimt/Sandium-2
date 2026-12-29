@@ -1,0 +1,82 @@
+{
+  "apk_produced": false,
+  "base_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "base_patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "checkout": "01c0e384e5909c1979b24302d36c4f5ffee5dd2f",
+  "frame_owner_matches_prior_native": true,
+  "native_compile_verified": true,
+  "new_object_bytes": {
+    "obj/third_party/blink/renderer/core/core/local_frame_view.o": 4092944,
+    "obj/third_party/blink/renderer/core/core_hot/document.o": 6636696
+  },
+  "new_objects": {
+    "obj/third_party/blink/renderer/core/core/local_frame_view.o": "89d8ec251fce6e52dc090e071ef0336d1f53994213e519ead74a0da38a56644e",
+    "obj/third_party/blink/renderer/core/core_hot/document.o": "ede0a46879bc8ac793a964378ee183d26cd34e0458fe2057ad1e3a1418f2f853"
+  },
+  "old_objects": {
+    "obj/third_party/blink/renderer/core/core/local_frame_view.o": "3a6e8adde553926e7425c2714fc6625710daebd4a2227f8d04fcd319bca35202",
+    "obj/third_party/blink/renderer/core/core_hot/document.o": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150"
+  },
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "owners": [
+    {
+      "edge_sha256": "3f7186f9820260011c6c766d57bf453c91bfde4f774ad6bf7997ff5bec0efb17",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/frame/local_frame_view.cc",
+      "target": "obj/third_party/blink/renderer/core/core/local_frame_view.o"
+    },
+    {
+      "edge_sha256": "8f8b1fef32856cfee37eee0ae6d232f5c17e3d8a56553e24d72d52662693f46d",
+      "graph": "obj/third_party/blink/renderer/core/core_hot.ninja",
+      "graph_sha256": "1b558b3526e3e0731562c3d6341d893dca6cd3f27639fc325b065cbe6b97352a",
+      "source": "third_party/blink/renderer/core/dom/document.cc",
+      "target": "obj/third_party/blink/renderer/core/core_hot/document.o"
+    }
+  ],
+  "parent": "16264b8d33f90d704ba5b2a2ca46326b26ad70c0",
+  "patch_sha256": "9a5fe3ff403cd4ac8013321c87e33a642fc3bc79ded0fdd732f12e0932861ec5",
+  "pipeline": null,
+  "post_initial_style_candidate": true,
+  "post_initial_style_native_receipt_sha256": "6ddc2bb37de41175b00fddd74376d9873512800f7daec7984a5db8997f82af48",
+  "post_initial_style_patch_sha256": "e1034b2ada7070ac84697d6a07ecb9a8de402abc9a7f786a73b379b941cba643",
+  "pre_style_scope_removed": true,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sat2b-remove-pre-style-native-diagnostic-v1",
+  "scope_native_receipt_sha256": "372c87ef5bf8271900a00bcb7315d7bb551730d4e4c0499316af17a22da6556a",
+  "scope_patch_sha256": "4f96f4a853393f2ef3ae1187ad67955b64347ee5295936f1ee36652a9294a13d",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "4fa7a170e5d8ab82fd5ddaac2d94d0c26adf3922b45201777b46a2835eaf0ce5"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "cc4ea63bfd5c5b58e90b857ac146c35be597dab639207f9adfe4f8bb5ef842b4"
+    ],
+    "third_party/blink/renderer/core/frame/local_frame_view.cc": [
+      "33e7f2362144f92db8070ea9a132e7e46a7d1fde66431d7844f831bbcc341f4d",
+      "e795eb276f0d237a182d986571f2902a3d9bfa60dea1a3a99ac61466dbc585e0"
+    ],
+    "third_party/blink/renderer/core/frame/local_frame_view.h": [
+      "10c2df7b9091979cd614869c1a5ca873769e6b3368f68a82937e6ea9144bdf36",
+      "af4de8c344d9d06774a1079a48a8578db0ac75ac4656ea3d2b505a54c8540a07"
+    ]
+  },
+  "stock_frame_git_blobs": {
+    "third_party/blink/renderer/core/frame/local_frame_view.cc": "3acca6ccb1476f633c3ea47236808ebf296420e7",
+    "third_party/blink/renderer/core/frame/local_frame_view.h": "c314787a653aa75b6976af410cbb9ec34b0edcc2"
+  },
+  "stock_frame_modes": {
+    "third_party/blink/renderer/core/frame/local_frame_view.cc": 436,
+    "third_party/blink/renderer/core/frame/local_frame_view.h": 436
+  },
+  "targets": [
+    "obj/third_party/blink/renderer/core/core/local_frame_view.o",
+    "obj/third_party/blink/renderer/core/core_hot/document.o"
+  ],
+  "trace_only": false
+}
