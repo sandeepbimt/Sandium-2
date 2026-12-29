@@ -1,0 +1,166 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2732,6 +2732,15 @@
+ }
+ 
+ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
++  UpdateStyleAndLayoutTreeForThisDocumentInternal(false);
++}
++
++void Document::UpdateStyleAndLayoutTreeForThisDocumentWithSandiumPrepaintRetry() {
++  UpdateStyleAndLayoutTreeForThisDocumentInternal(true);
++}
++
++void Document::UpdateStyleAndLayoutTreeForThisDocumentInternal(
++    bool try_post_initial_sat_style) {
+   DCHECK(IsMainThread());
+   DCHECK(ThreadState::Current()->IsAllocationAllowed());
+   if (!IsActive() || !View() || View()->ShouldThrottleRendering() ||
+@@ -2872,10 +2881,8 @@
+   // hybrid transaction in this exact existing per-document style update.
+   // The pure guards mirror its original discovery preconditions; the
+   // stateful live classifier remains solely inside Prepare.
+-  const bool try_normal_hybrid_scope =
+-      !ScriptForbiddenScope::IsScriptForbidden() &&
+-      ScriptForbiddenScope::WillBeScriptForbidden() &&
+-      !sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
++  auto can_try_unclaimed_hybrid = [this, &style_engine]() {
++    return !sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
+       sandium_scoped_prepaint_plan_.empty() &&
+       SandiumScopedBeforeFirstPaint() &&
+       !InStyleRecalc() && style_engine.MarkStyleDirtyAllowed() &&
+@@ -2892,6 +2899,11 @@
+       (!sandium_hybrid_attempts_ || sandium_hybrid_version_ != DomTreeVersion()) &&
+       (!sandium_declared_live_prose_decided_ ||
+        !sandium_declared_live_prose_authored_);
++  };
++  const bool try_normal_hybrid_scope =
++      !ScriptForbiddenScope::IsScriptForbidden() &&
++      ScriptForbiddenScope::WillBeScriptForbidden() &&
++      can_try_unclaimed_hybrid();
+   auto update_style_with_scoped_rollback = [this]() {
+     UpdateStyle();
+     if (FinishSandiumScopedPrepaintTypography())
+@@ -2920,6 +2932,42 @@
+     PrepareSandiumScopedPrepaintTypography();
+   if (!updated)
+     update_style_with_scoped_rollback();
++
++  // The first LocalFrameView pass deliberately allows UA script. Leave that
++  // ordinary style pass exactly as it was. Only when it completed cleanly,
++  // ordinary layout is already pending, and the new hybrid is still unclaimed
++  // may we run a separate, strictly prepaint SAT style transaction. The
++  // caller's existing PostStyleUpdateScope remains live; no layout, observer
++  // or other existing UA-script-enabled phase is placed in the new scope.
++  if (try_post_initial_sat_style && !updated &&
++      !ScriptForbiddenScope::IsScriptForbidden() &&
++      !ScriptForbiddenScope::WillBeScriptForbidden() &&
++      GetFrame() && IsActive() && View() && !View()->ShouldThrottleRendering() &&
++      Lifecycle().GetState() == DocumentLifecycle::kStyleClean &&
++      !Lifecycle().StateTransitionDisallowed() && View()->NeedsLayout() &&
++      can_try_unclaimed_hybrid() && sandium_typography_prose_parents_.empty() &&
++      !style_engine.SkippedContainerRecalc() && !style_engine.NeedsLayoutTreeRebuild() &&
++      !NeedsLayoutTreeUpdateForThisDocument() &&
++      svg_resources_needing_invalidation_.empty() && !GetViewTransitionsIfExists()) {
++    ScriptForbiddenScope forbid_sat_script;
++    {
++      TRACE_EVENT("blink", "SandiumSATPostInitialStylePreflight");
++      PrepareSandiumScopedPrepaintTypography();
++    }
++    if (!sandium_scoped_prepaint_plan_.empty()) {
++      DCHECK(sandium_scoped_prepaint_hybrid_);
++      TRACE_EVENT("blink", "SandiumSATPostInitialStyleTransaction",
++                  "members", sandium_scoped_prepaint_plan_.size());
++      // Prepare marked only the elected title/prose elements dirty. A
++      // style-clean -> pending -> style-recalc transition is supported.
++      Lifecycle().EnsureStateAtMost(DocumentLifecycle::kVisualUpdatePending);
++      update_style_with_scoped_rollback();
++      DCHECK(sandium_scoped_prepaint_plan_.empty());
++    }
++    // No plan crosses a script allowance or leaves this routine. Rejection
++    // performs no second style pass. Pending ordinary layout runs once below
++    // in the unchanged LocalFrameView path.
++  }
+   GetStyleResolver().ClearResizedForViewportUnits();
+   InvalidatePendingSVGResources();
+ 
+diff --git a/third_party/blink/renderer/core/dom/document.h b/third_party/blink/renderer/core/dom/document.h
+--- a/third_party/blink/renderer/core/dom/document.h
++++ b/third_party/blink/renderer/core/dom/document.h
+@@ -833,6 +833,9 @@
+   // the entire LocalFrame tree; or from Document::UpdateStyleAndLayout, which
+   // does its own ancestor tree walk).
+   void UpdateStyleAndLayoutTreeForThisDocument();
++  // Only the initial UA-script-allowed LocalFrameView style/layout path calls
++  // this entry, before its ordinary layout. All other callers stay unchanged.
++  void UpdateStyleAndLayoutTreeForThisDocumentWithSandiumPrepaintRetry();
+ 
+   // `only_cv_auto` is passed to the constructor of
+   // DisplayLockUtilities::ScopedForcedUpdate. When set to true, this element
+@@ -2639,6 +2642,8 @@
+   void EvaluateMediaQueryListIfNeeded();
+ 
+   void UpdateStyleInvalidationIfNeeded();
++  void UpdateStyleAndLayoutTreeForThisDocumentInternal(
++      bool try_post_initial_sat_style);
+   void UpdateStyle();
+   bool ChildrenCanHaveStyle() const final;
+ 
+diff --git a/third_party/blink/renderer/core/frame/local_frame_view.cc b/third_party/blink/renderer/core/frame/local_frame_view.cc
+--- a/third_party/blink/renderer/core/frame/local_frame_view.cc
++++ b/third_party/blink/renderer/core/frame/local_frame_view.cc
+@@ -3809,8 +3809,13 @@
+   {
+     // Script is allowed during the initial style and layout as we will rerun
+     // at least once more if anything was invalidated.
++    // Capture the actual outer lifecycle provenance before the deliberate
++    // initial UA-script allowance resets both script-forbidden counters.
++    const bool try_post_initial_sat_style =
++        ScriptForbiddenScope::WillBeScriptForbidden() &&
++        frame_->GetDocument()->IsInOutermostMainFrame();
+     ScriptForbiddenScope::AllowUserAgentScript allow_script;
+-    did_layout = UpdateStyleAndLayoutInternal();
++    did_layout = UpdateStyleAndLayoutInternal(try_post_initial_sat_style);
+   }
+ 
+   // Update counters after layout since counters may be added during layout for
+@@ -3887,14 +3892,23 @@
+   UpdateGeometriesIfNeeded();
+ }
+ 
+-bool LocalFrameView::UpdateStyleAndLayoutInternal() {
++bool LocalFrameView::UpdateStyleAndLayoutInternal(
++    bool try_post_initial_sat_style) {
+   PostStyleUpdateScope post_style_update_scope(*frame_->GetDocument());
+ 
+   bool layout_updated = false;
+ 
+   do {
+     {
+-      frame_->GetDocument()->UpdateStyleAndLayoutTreeForThisDocument();
++      if (try_post_initial_sat_style) {
++        // Only this first pass (before its ordinary layout) may try SAT.
++        // PostStyleUpdateScope reruns and later layout passes stay unchanged.
++        try_post_initial_sat_style = false;
++        frame_->GetDocument()
++            ->UpdateStyleAndLayoutTreeForThisDocumentWithSandiumPrepaintRetry();
++      } else {
++        frame_->GetDocument()->UpdateStyleAndLayoutTreeForThisDocument();
++      }
+ 
+       // Update style for all embedded SVG documents underneath this frame, so
+       // that intrinsic size computation for any embedded objects has up-to-date
+diff --git a/third_party/blink/renderer/core/frame/local_frame_view.h b/third_party/blink/renderer/core/frame/local_frame_view.h
+--- a/third_party/blink/renderer/core/frame/local_frame_view.h
++++ b/third_party/blink/renderer/core/frame/local_frame_view.h
+@@ -1089,7 +1089,8 @@
+   bool HasPendingResponsiveIframeResize();
+   void UpdateResponsiveIframeSizesIfNeeded();
+   void UpdateStyleAndLayoutIfNeededRecursive();
+-  bool UpdateStyleAndLayoutInternal();
++  bool UpdateStyleAndLayoutInternal(
++      bool try_post_initial_sat_style = false);
+   void UpdateLayout();
+   void PerformLayout();
+   void PerformPostLayoutTasks(bool view_size_changed);
