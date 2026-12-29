@@ -1,0 +1,107 @@
+--- a/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
++++ b/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
+@@ -269,6 +269,12 @@
+ inline bool HasSafeBackdrop(const Element& subject,
+                             const ComputedStyle& subject_style,
+                             bool owned_background_image) {
++  // A sequence of partially transparent neutral dark surfaces over proven
++  // opaque neutral dark paper remains dark under ordinary source-over
++  // compositing. Restrict the new route to ordinary image mastheads; the
++  // caller's existing artwork, manual override and document guards still
++  // apply. Never infer an unknown underlying surface from a dark overlay.
++  bool has_neutral_dark_overlay = false;
+   unsigned depth = 0;
+   for (const Element* e = &subject; e && depth < 9;
+        e = e->parentElement(), ++depth) {
+@@ -296,13 +302,88 @@
+         (depth == 0 || !HasSafeMastheadTranslation(*e, *s))) {
+       return false;
+     }
+-    if (!bg.IsOpaque() ||
+-        (bg.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
+-         bg.GetColorSpace() != Color::ColorSpace::kSRGB)) {
++    if (bg.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
++        bg.GetColorSpace() != Color::ColorSpace::kSRGB) {
+       return false;
+     }
+     const int lo = std::min({bg.Red(), bg.Green(), bg.Blue()});
+     const int hi = std::max({bg.Red(), bg.Green(), bg.Blue()});
++    if (!bg.IsOpaque()) {
++      if (!subject.HasTagName(html_names::kImgTag) ||
++          owned_background_image || subject_style.HasNonInitialOpacity() ||
++          s->HasTransform() || s->HasBorderRadius() ||
++          s->HasCurrentBackgroundColorAnimation() ||
++          hi > 44 || hi - lo > 10) {
++        return false;
++      }
++      has_neutral_dark_overlay = true;
++      continue;
++    }
++    if (has_neutral_dark_overlay) {
++      // No extra sampling/readback or layout: each contributing color is
++      // bounded by the same neutral-dark limit. Require a definite,
++      // non-animated opaque dark backing within the existing walk limit.
++      if (s->HasTransform() || s->HasBorderRadius() ||
++          s->HasCurrentBackgroundColorAnimation() ||
++          hi > 44 || hi - lo > 10) {
++        return false;
++      }
++      // An ancestor's color is not necessarily the painted backdrop:
++      // independently ordered siblings and generated content can cover it.
++      // Admit the new translucent route only when an opaque masthead itself
++      // establishes paint containment and the branch from that backing to
++      // the image has no siblings or independent painted decorations.
++      // CSS paint containment creates a stacking context and clips content
++      // to its padding edge. A border-box background covers that region.
++      if (!IsMastheadContainer(*e) || !s->ContainsPaint() ||
++          s->Display() != EDisplay::kBlock || !e->GetLayoutObject() ||
++          !e->GetLayoutObject()->IsBox() ||
++          s->BackgroundLayers().Clip() != EFillBox::kBorder ||
++          s->BackgroundLayers().Next()) {
++        return false;
++      }
++      const Element* child = nullptr;
++      for (const Element* owner = &subject; owner;
++           owner = owner->parentElement()) {
++        const ComputedStyle* owner_style = owner == &subject
++                                              ? &subject_style
++                                              : owner->GetComputedStyle();
++        if (!owner_style || owner->GetShadowRoot() ||
++            owner_style->GetPosition() != EPosition::kStatic ||
++            owner_style->IsFloating() || owner_style->SpecifiesColumns() ||
++            (owner_style->Display() != EDisplay::kBlock &&
++             owner_style->Display() != EDisplay::kInline &&
++             owner_style->Display() != EDisplay::kInlineBlock) ||
++            owner_style->HasEffectiveAppearance() ||
++            owner_style->HasPseudoElementStyle(kPseudoIdBefore) ||
++            owner_style->HasPseudoElementStyle(kPseudoIdAfter) ||
++            owner_style->BoxShadow() || owner_style->HasOutline() ||
++            owner_style->HasBorderDecoration() ||
++            owner_style->HasBorderRadius() || owner_style->HasTransform() ||
++            owner_style->HasCurrentBackgroundColorAnimation() ||
++            (child && (owner->firstChild() != child ||
++                       child->nextSibling()))) {
++          return false;
++        }
++        if (owner == e)
++          break;
++        child = owner;
++      }
++      // An outer group opacity/filter/blend can defeat the proof even
++      // when the backing itself is opaque. Inspect the rest of the known
++      // ancestry within the same bounded budget; leave unknown groups alone.
++      for (e = e->parentElement(), ++depth; e && depth < 9;
++           e = e->parentElement(), ++depth) {
++        s = e->GetComputedStyle();
++        if (!s || s->HasNonInitialOpacity() || s->HasBlendMode() ||
++            s->HasFilter() || s->HasBackdropFilter() || s->HasMask() ||
++            s->HasClipPath() || s->HasTransform() ||
++            s->SandiumManualColorOverride()) {
++          return false;
++        }
++      }
++      return !e;
++    }
+     // Opaque paper can be slightly warm before Blink darkens it.
+     // Keep medium, saturated, layered and manually corrected surfaces excluded.
+     // Original light/neutral paper rules are unchanged. A compact,
