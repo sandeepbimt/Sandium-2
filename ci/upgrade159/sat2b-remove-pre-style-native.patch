@@ -1,0 +1,73 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2875,12 +2875,10 @@
+   if (SandiumSchemaPublicationTrialEnabled())
+     PrepareSandiumSchemaEntryTypography();
+ 
+-  // The ordinary lifecycle may only set WillBeScriptForbidden(), unlike a
+-  // forced style update. Do not relax the genuine-script-forbidden gate or
+-  // wrap the upstream lifecycle. Admit only the new, unclaimed prepaint
+-  // hybrid transaction in this exact existing per-document style update.
+-  // The pure guards mirror its original discovery preconditions; the
+-  // stateful live classifier remains solely inside Prepare.
++  // Keep existing ordinary first-style/legacy lanes authoritative. Only
++  // the explicit post-initial retry below can add a genuine local scope.
++  // Its pure guards mirror the original hybrid discovery preconditions;
++  // the stateful live classifier remains solely inside Prepare.
+   auto can_try_unclaimed_hybrid = [this, &style_engine]() {
+     return !sandium_scoped_prepaint_title_ && !sandium_scoped_prepaint_spent_ &&
+       sandium_scoped_prepaint_plan_.empty() &&
+@@ -2900,38 +2898,16 @@
+       (!sandium_declared_live_prose_decided_ ||
+        !sandium_declared_live_prose_authored_);
+   };
+-  const bool try_normal_hybrid_scope =
+-      !ScriptForbiddenScope::IsScriptForbidden() &&
+-      ScriptForbiddenScope::WillBeScriptForbidden() &&
+-      can_try_unclaimed_hybrid();
+   auto update_style_with_scoped_rollback = [this]() {
+     UpdateStyle();
+     if (FinishSandiumScopedPrepaintTypography())
+       UpdateStyle();  // Same existing whole-group rollback, never a new normal pass.
+   };
+-  bool prepared = false;
+-  bool updated = false;
+-  if (try_normal_hybrid_scope) {
+-    ScriptForbiddenScope forbid_sat_script;
+-    PrepareSandiumScopedPrepaintTypography();
+-    prepared = true;
+-    if (!sandium_scoped_prepaint_plan_.empty()) {
+-      // Only the newly published hybrid owns this local scope across the
+-      // existing style pass and its atomic commit/rollback. No arbitrary
+-      // style update, subsequent layout/paint, or observer phase is wrapped.
+-      DCHECK(sandium_scoped_prepaint_hybrid_);
+-      TRACE_EVENT("blink", "SandiumSATNormalLifecycleTransaction",
+-                  "members", sandium_scoped_prepaint_plan_.size());
+-      update_style_with_scoped_rollback();
+-      updated = true;
+-    }
+-    // Rejected/incomplete discovery releases the scope before ordinary
+-    // UpdateStyle. Never repeat Prepare on this invocation.
+-  }
+-  if (!prepared)
+-    PrepareSandiumScopedPrepaintTypography();
+-  if (!updated)
+-    update_style_with_scoped_rollback();
++  // Preserve the pre-existing genuine-scope route and exact ordinary style
++  // ordering. Do not preempt old first-style admission under a synthetic
++  // scope in a normal secondary lifecycle pass.
++  PrepareSandiumScopedPrepaintTypography();
++  update_style_with_scoped_rollback();
+ 
+   // The first LocalFrameView pass deliberately allows UA script. Leave that
+   // ordinary style pass exactly as it was. Only when it completed cleanly,
+@@ -2939,7 +2915,7 @@
+   // may we run a separate, strictly prepaint SAT style transaction. The
+   // caller's existing PostStyleUpdateScope remains live; no layout, observer
+   // or other existing UA-script-enabled phase is placed in the new scope.
+-  if (try_post_initial_sat_style && !updated &&
++  if (try_post_initial_sat_style &&
+       !ScriptForbiddenScope::IsScriptForbidden() &&
+       !ScriptForbiddenScope::WillBeScriptForbidden() &&
+       GetFrame() && IsActive() && View() && !View()->ShouldThrottleRendering() &&
