@@ -1,0 +1,214 @@
+--- a/third_party/blink/renderer/platform/graphics/image_frame_generator.h
++++ b/third_party/blink/renderer/platform/graphics/image_frame_generator.h
+@@ -112,6 +112,16 @@
+ 
+   bool HasAlpha(wtf_size_t index) const;
+ 
++  // Diagnostic only: 0 unknown; otherwise 1 + all transparent sample count
++  // + (interior transparent sample count << 5). No decode is requested here.
++  unsigned SandiumAlphaWitnessForDiagnostic() const {
++    return sandium_alpha_witness_for_diagnostic_.load(std::memory_order_relaxed);
++  }
++  unsigned SandiumAlphaDiagnosticId() const;
++  void RecordSandiumAlphaWitnessForDiagnostic(unsigned state) const {
++    sandium_alpha_witness_for_diagnostic_.store(state, std::memory_order_relaxed);
++  }
++
+   // TODO(crbug.com/943519): Do not call unless the SkROBuffer has all the data.
+   bool GetYUVAInfo(
+       SegmentReader*,
+@@ -167,6 +177,8 @@
+   const bool is_multi_frame_;
+   const Vector<SkISize> supported_sizes_;
+ 
++  mutable std::atomic<unsigned> sandium_alpha_witness_for_diagnostic_{0};
++  mutable std::atomic<unsigned> sandium_alpha_diagnostic_id_{0};
+   std::atomic<bool> decode_failed_{false};
+   std::atomic<bool> yuv_decoding_failed_{false};
+ 
+--- a/third_party/blink/renderer/platform/graphics/image_frame_generator.cc
++++ b/third_party/blink/renderer/platform/graphics/image_frame_generator.cc
+@@ -255,6 +255,21 @@
+   }
+ }
+ 
++unsigned ImageFrameGenerator::SandiumAlphaDiagnosticId() const {
++  unsigned id = sandium_alpha_diagnostic_id_.load(std::memory_order_relaxed);
++  if (id)
++    return id;
++  static std::atomic<unsigned> next_id{1};
++  const unsigned allocated = next_id.fetch_add(1, std::memory_order_relaxed);
++  if (!allocated)
++    return 0;
++  // The concurrent paint/decode paths agree on a process-local numeric ID.
++  if (sandium_alpha_diagnostic_id_.compare_exchange_strong(
++          id, allocated, std::memory_order_relaxed))
++    return allocated;
++  return id;
++}
++
+ bool ImageFrameGenerator::HasAlpha(wtf_size_t index) const {
+   base::AutoLock lock(has_alpha_lock_);
+   if (index < has_alpha_.size())
+--- a/third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc
++++ b/third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc
+@@ -4,7 +4,9 @@
+ 
+ #include "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.h"
+ 
++#include "base/logging.h"
+ #include "base/system/sys_info.h"
++#include "third_party/skia/include/core/SkColor.h"
+ #include "base/trace_event/trace_event.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/renderer/platform/graphics/image_decoding_store.h"
+@@ -174,6 +176,49 @@
+          scaled_size_bitmap.getPixels() == pixmap_.addr());
+ 
+   *has_alpha = !scaled_size_bitmap.isOpaque();
++
++  // Sandium diagnostic only: sample the pixels the ordinary decoder already
++  // produced, never request a new decode or readback. Complete means both
++  // all encoded bytes AND a definitely complete single decoded frame; the
++  // existing cache-removal OR condition below is not a proof of completion.
++  const int diagnostic_w = scaled_size_bitmap.width();
++  const int diagnostic_h = scaled_size_bitmap.height();
++  if (all_data_received_ && frame->GetStatus() == ImageFrame::kFrameComplete &&
++      !decoder->Failed() && frame_count == 1u && frame_index_ == 0u &&
++      !generator_->IsMultiFrame() &&
++      generator_->GetFullSize() == scaled_size_bitmap.dimensions() &&
++      diagnostic_h >= 4 && diagnostic_h <= 768 && diagnostic_w <= 4608 &&
++      diagnostic_w >= diagnostic_h * 5 &&
++      !generator_->SandiumAlphaWitnessForDiagnostic()) {
++    unsigned transparent = 0;
++    unsigned interior = 0;
++    bool witnessed = scaled_size_bitmap.isOpaque();
++    SkPixmap sampled;
++    if (!witnessed && scaled_size_bitmap.peekPixels(&sampled) &&
++        sampled.colorType() == kN32_SkColorType) {
++      witnessed = true;
++      for (int row = 0; row < 4; ++row) {
++        for (int col = 0; col < 4; ++col) {
++          const int x = col * (diagnostic_w - 1) / 3;
++          const int y = row * (diagnostic_h - 1) / 3;
++          if (SkColorGetA(sampled.getColor(x, y)) <= 8) {
++            ++transparent;
++            if (row > 0 && row < 3 && col > 0 && col < 3)
++              ++interior;
++          }
++        }
++      }
++    }
++    if (witnessed) {
++      const unsigned state = 1u + transparent + (interior << 5);
++      generator_->RecordSandiumAlphaWitnessForDiagnostic(state);
++      LOG(INFO) << "SandiumSDMAlphaDecode id="
++                << generator_->SandiumAlphaDiagnosticId()
++                << " w=" << diagnostic_w
++                << " h=" << diagnostic_h << " state=" << state
++                << " metadata_alpha=" << *has_alpha;
++    }
++  }
+   if (!decode_to_external_memory)
+     scaled_size_bitmap.readPixels(pixmap_);
+ 
+--- a/third_party/blink/renderer/platform/graphics/deferred_image_decoder.h
++++ b/third_party/blink/renderer/platform/graphics/deferred_image_decoder.h
+@@ -90,6 +90,8 @@
+   gfx::Size DensityCorrectedSizeAtIndex(wtf_size_t index) const;
+   bool HotSpot(gfx::Point&) const;
+   SkAlphaType AlphaType() const;
++  unsigned SandiumAlphaWitnessForDiagnostic() const;
++  unsigned SandiumAlphaDiagnosticId() const;
+ 
+   // A less expensive method for getting the number of bytes thus far received
+   // for the image. Checking Data()->size() involves copying bytes to a
+--- a/third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc
++++ b/third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc
+@@ -287,6 +287,14 @@
+   return alpha_type;
+ }
+ 
++unsigned DeferredImageDecoder::SandiumAlphaWitnessForDiagnostic() const {
++  return frame_generator_ ? frame_generator_->SandiumAlphaWitnessForDiagnostic() : 0u;
++}
++
++unsigned DeferredImageDecoder::SandiumAlphaDiagnosticId() const {
++  return frame_generator_ ? frame_generator_->SandiumAlphaDiagnosticId() : 0u;
++}
++
+ bool DeferredImageDecoder::FrameIsReceivedAtIndex(wtf_size_t index) const {
+   if (metadata_decoder_)
+     return metadata_decoder_->FrameIsReceivedAtIndex(index);
+--- a/third_party/blink/renderer/platform/graphics/bitmap_image.h
++++ b/third_party/blink/renderer/platform/graphics/bitmap_image.h
+@@ -100,6 +100,8 @@
+   scoped_refptr<Image> ImageForDefaultFrame() override;
+ 
+   bool IsOpaque() override;
++  unsigned SandiumAlphaWitnessForDiagnostic() const;
++  unsigned SandiumAlphaDiagnosticId() const;
+   bool FirstFrameIsComplete() override;
+   bool IsLazyDecoded() override;
+   size_t FrameCount() override;
+--- a/third_party/blink/renderer/platform/graphics/bitmap_image.cc
++++ b/third_party/blink/renderer/platform/graphics/bitmap_image.cc
+@@ -624,6 +624,14 @@
+   return decoder_ ? decoder_->AlphaType() == kOpaque_SkAlphaType : false;
+ }
+ 
++unsigned BitmapImage::SandiumAlphaWitnessForDiagnostic() const {
++  return decoder_ ? decoder_->SandiumAlphaWitnessForDiagnostic() : 0u;
++}
++
++unsigned BitmapImage::SandiumAlphaDiagnosticId() const {
++  return decoder_ ? decoder_->SandiumAlphaDiagnosticId() : 0u;
++}
++
+ bool BitmapImage::FirstFrameIsComplete() {
+   return decoder_ && decoder_->FrameIsReceivedAtIndex(0);
+ }
+--- a/third_party/blink/renderer/core/paint/image_painter.cc
++++ b/third_party/blink/renderer/core/paint/image_painter.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "third_party/blink/renderer/core/paint/image_painter.h"
+ #include "build/build_config.h"
++#include "base/logging.h"
+ #include "cc/paint/color_filter.h"
+ 
+ #include "third_party/blink/renderer/core/animation/css/css_image_animations.h"
+@@ -34,6 +35,7 @@
+ #include "third_party/blink/renderer/platform/geometry/path.h"
+ #include "third_party/blink/renderer/platform/geometry/path_builder.h"
+ #include "third_party/blink/renderer/platform/graphics/color.h"
++#include "third_party/blink/renderer/platform/graphics/bitmap_image.h"
+ #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
+ #include "third_party/blink/renderer/platform/graphics/graphics_context_state_saver.h"
+ #include "third_party/blink/renderer/platform/graphics/image_node_animation_info.h"
+@@ -317,8 +319,23 @@
+         image->height() <= 768 && image->width() <= 4608 &&
+         image->width() >= image->height() * 5 &&
+         dest_rect.Width() >= dest_rect.Height() * 4 &&
+-        sandium_brand::HasSafeDoubleInvertedImageBackdrop(*image_element,
+-                                                          style))) &&
++        ([&] {
++          // This reads a previously recorded numeric witness only. Preserve
++          // every original rendering decision; never gate C on this log.
++          const auto& bitmap = To<BitmapImage>(*image);
++          const unsigned state = bitmap.SandiumAlphaWitnessForDiagnostic();
++          const unsigned id = bitmap.SandiumAlphaDiagnosticId();
++          const bool accepted =
++              sandium_brand::HasSafeDoubleInvertedImageBackdrop(*image_element, style);
++          LOG(INFO) << "SandiumSDMAlphaPaint id=" << id
++                    << " w=" << image->width()
++                    << " h=" << image->height()
++                    << " state=" << state
++                    << " metadata_opaque=" << image->IsOpaque()
++                    << " bytes_complete=" << image->FirstFrameIsComplete()
++                    << " accepted=" << accepted;
++          return accepted;
++        })())) &&
+       sandium_brand::EligibleImageAsset(*image, image_content->GetImage())) {
+     automatic_filter = cc::ColorFilter::MakeSandiumLogoContrast();
+     if (automatic_filter) {
