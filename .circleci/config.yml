@@ -1,43 +1,36 @@
 version: 2.1
 jobs:
-  m159-reconstructed-readback:
+  m159-sdm2-native-compile:
     machine:
       image: ubuntu-2404:current
     resource_class: large
     steps:
       - checkout
       - run:
-          name: Exact reconstructed producer and fresh worker admission
-          command: python3 -u ci/upgrade159/reconstructed_readback.py preflight
+          name: Admit exact compile-only SDM candidate and fresh worker
+          command: python3 -u ci/upgrade159/sdm2_native_compile.py preflight
       - run:
-          name: Prepare archive tools only
+          name: Prepare verified backup restore tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore exact reconstructed immutable workspace only
+          name: Restore exact verified Chromium 159 backup
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Independently restore and authenticate all source and original compiled output
-          command: timeout --kill-after=30s 35m python3 -u ci/upgrade159/reconstructed_readback.py restore
+          name: Authenticate restore and apply exact SDM source delta; compile only native paint objects
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sdm2_native_compile.py compile
           no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/m159-reconstructed-readback
-          destination: sandium-m159-reconstructed-readback
-      - run:
-          name: Verify unchanged target reuse offline; never compile
-          command: timeout --kill-after=30s 5m python3 -u ci/upgrade159/reconstructed_readback.py dryrun
-          no_output_timeout: 5m
-      - store_artifacts:
-          path: artifacts/m159-reconstructed-readback
-          destination: sandium-m159-reconstructed-readback
+          path: artifacts/sdm2-native-compile
+          destination: sandium-sdm2-native-compile
 workflows:
-  M159 independent reconstructed workspace readback:
+  M159 SDM2 native compile-only diagnostic:
     jobs:
-      - m159-reconstructed-readback:
+      - m159-sdm2-native-compile:
           filters:
             branches:
-              only: experiment/sandium-m159-reconstructed-readback-dec29
+              only: experiment/sandium-m159-sdm2-native-compile-dec29
