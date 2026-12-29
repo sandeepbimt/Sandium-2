@@ -1,0 +1,155 @@
+{
+  "abi_safe_link_verified": false,
+  "all_reachable_header_dependents_proven": false,
+  "apk_produced": false,
+  "base_native_receipt_sha256": "86ce3767c08a97d0574cfea0b3ec77f6f53a50ad85f730ca5124df12f7bd8e75",
+  "base_patch_sha256": "224dfbbac9fdf6dc42caca5b2f1504fbfaf4d661d88dfc3d993933875a936882",
+  "checkout": "c004bfe69721e63c5f5eb440231e54df6c3580f2",
+  "compiled_extra_targets": [],
+  "dependency_audit": {
+    "all_reachable_header_dependents_proven": false,
+    "compiled_all_discovered_matches": false,
+    "direct_records": [],
+    "direct_targets": [
+      "obj/third_party/blink/renderer/core/core/image_painter.o",
+      "obj/third_party/blink/renderer/platform/platform/bitmap_image.o",
+      "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o",
+      "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o",
+      "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o"
+    ],
+    "fallback_reason": "pinned wrapper did not permit or could not read dependency journal",
+    "full_header_closure_proven": false,
+    "journal_readable": false,
+    "matching_objects": {},
+    "method": "pinned ninja -t deps (read-only, optional)",
+    "reachable_object_count": 39708,
+    "reachable_object_records": 0,
+    "selected_extra_targets": [],
+    "stale_records": 0,
+    "tool_exit": 1,
+    "valid_records": 0
+  },
+  "dependency_audit_sha256": "dcf4181b1f6ccc30e5ae1666c02b62df9838d31ae7aed1e3427f2290e47e58ce",
+  "direct_targets": [
+    "obj/third_party/blink/renderer/core/core/image_painter.o",
+    "obj/third_party/blink/renderer/platform/platform/bitmap_image.o",
+    "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o",
+    "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o",
+    "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o"
+  ],
+  "hidden_native_receipt_sha256": "14d8c016ee43b1c2e72030057c737291b113808006289a2880563cb6bd9a64a0",
+  "hidden_safety_patch_sha256": "65bf2a757ff95e6a83700cb80b41ef2bdc142f59653cc4a1cbd16c2b787e8534",
+  "native_compile_verified": true,
+  "new_objects": {
+    "obj/third_party/blink/renderer/core/core/image_painter.o": "4c678713ad227d3a90fce59d63effe997a5fefe00b74620bd7937416e51fdbaa",
+    "obj/third_party/blink/renderer/platform/platform/bitmap_image.o": "1fd2d5df7e711f6df91a8c6abc48cc2f17729f1b532c62695ef893267d3ca9c8",
+    "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o": "fab23b656f073dce10631b16f884561e626db5c22174c7ba80fd5c83f1ea6c40",
+    "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o": "a0cb2b4fb89554ab9daa3ccdf9f942e53db7382e8d6fe1fba0769df8e6faca11",
+    "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o": "1121d73e24d7eb00a672f7f5ccb7774ceea05f50ecd550912748d92a78caf930"
+  },
+  "old_objects": {
+    "obj/third_party/blink/renderer/core/core/image_painter.o": "5c9136d23ff5208323297b0c9a1eefa5b96461a3701dee042a2020fd5d9c1586",
+    "obj/third_party/blink/renderer/platform/platform/bitmap_image.o": "ddf330a6685c3b4edf7c3ce59d541dcdded0d02dd30fa3e1afe6ea2a3e55445e",
+    "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o": "6a4c8ad84e571f6ab458044c6095d38519799096394531c6d28524526b4b9ae6",
+    "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o": "53859f49c21edf4cdf959fec79c4d4493c85a43f4c80dacf589f5d545ef000ae",
+    "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o": "522b2183bc451534219b3ea7c98bede8b245131ddb46447f7a74a88f810d8398"
+  },
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "owners": [
+    {
+      "edge_sha256": "c14818014cafccce6e8009f7c1fd63e834db7a37a5c416afa2995b40dc4246c1",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/image_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/image_painter.o"
+    },
+    {
+      "edge_sha256": "f4665cad7d3d45951ec3a0f6877d5d287206b14a87bae1cda27ad33de5a6a98b",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/bitmap_image.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/bitmap_image.o"
+    },
+    {
+      "edge_sha256": "37a88065636477942f0995327fc2b32a82af3ca4e0a9aff6c40da118ab7b7ed6",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o"
+    },
+    {
+      "edge_sha256": "89e09549c4a2983a2cd35334bed40d492b76e2c9298fc0c82d2e04b5043a7348",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o"
+    },
+    {
+      "edge_sha256": "e5829305b7420a56c83a53a6a2b492bd7d7cecddd5a2b49edbf9837221c40dda",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/image_frame_generator.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o"
+    }
+  ],
+  "parent": "ee2d00485c62df432d5860eea9412a0465872304",
+  "patch_sha256": "13e0ee3afdf436f43a0e0c537238274289eb87ac11c7e47dac838b8a7fd8badb",
+  "pipeline": null,
+  "prior_product_source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035",
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3"
+    ],
+    "third_party/blink/renderer/core/paint/sandium_brand_contrast.h": [
+      "76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79",
+      "103775c6d8df9dab3067d9f84e686cb9882ebe1d765c7164d9da015a932ad441"
+    ]
+  },
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sdm2c-alpha-witness-trace-native-diagnostic-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3",
+      "49e723b23a98c2970de51ce65815cee37e71e4948e2192c4848209db9c73afc3"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.cc": [
+      "4b6fac97ea3ea692ef08cfb6dba9ca4adc06b63d036d5c02ef43b247442452cf",
+      "79effc55b42ebdbffda201edd1594ed89103e44b96700050b40d299b4da83203"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.h": [
+      "fa01a2fbf22953c2e866432aeaa05f2fe45ed56283d3ee9a4a6ca3f82c3d5c5b",
+      "f6bd6ece06ef6d120ab459bd21cd5b848b1f2edb02978a0c9e035222089fae95"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc": [
+      "49b39b9a7da92701da46da83761828c75747b28e973588e5b2c755c317570920",
+      "58d7c4a02792c8e9dba3438d79b8428a760e70d103600cfc5b420e3a3496caea"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.h": [
+      "6e84ed1f0763b595611c9144e14edb94325cc24f5219e37fc05fb426eae49316",
+      "1c199c2fd60bb59433130a1b29e52dcfd10a9539865c3ee64531a05dcc8d1a6f"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc": [
+      "96b19d4f002da173187f0797d25f8089ffdcdb906e561d174af822a0c01c60a7",
+      "f15a65c7a22ab1af223ec1738e3f9dc9371718cab1df302cac5695c3e5f9ee70"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.cc": [
+      "7ffa1463018c118df174e093f001f5d0936559badb1ffbc60f781aace27a81b0",
+      "8be4f4f4601f6a445fe9949ccbd95a757ce8ba749e111b55ffc09a62763da1c2"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.h": [
+      "dbe7c8935635a4fb52260f5b5e1f6471f235fdf1404fbdc18626df522938e12d",
+      "b35bab7938a991c2353b947102aa4b80d2346ac792931a20910ed2029cf10e4f"
+    ]
+  },
+  "targets": [
+    "obj/third_party/blink/renderer/core/core/image_painter.o",
+    "obj/third_party/blink/renderer/platform/platform/bitmap_image.o",
+    "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o",
+    "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o",
+    "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o"
+  ],
+  "trace_only": true
+}
