@@ -1,38 +1,36 @@
 version: 2.1
 jobs:
-  m159-sdm2c-test-apk:
+  m159-sdm2c-gate-trace-native:
     machine:
       image: ubuntu-2404:current
     resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
     steps:
       - checkout
       - run:
-          name: Verify exact reviewed SDM2C test-build admission
-          command: python3 -u ci/upgrade159/sdm2c_test_apk.py preflight
+          name: Admit exact compile-only SDM candidate and fresh worker
+          command: python3 -u ci/upgrade159/sdm2c_gate_trace_native.py preflight
       - run:
-          name: Prepare verified restore tools
+          name: Prepare verified backup restore tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore immutable verified #2046 full workspace
+          name: Restore exact verified Chromium 159 backup
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore audited baseline, compile exact SDM source, verify full signed test APK
-          command: python3 -u ci/upgrade159/sdm2c_test_apk.py run
-          no_output_timeout: 45m
+          name: Authenticate restore and apply exact SDM source delta; compile only native paint objects
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sdm2c_gate_trace_native.py compile
+          no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/sdm2c-test-apk
-          destination: sandium-sdm2c-test-apk
+          path: artifacts/sdm2c-gate-trace-native
+          destination: sandium-sdm2c-gate-trace-native
 workflows:
-  M159 SDM2C signed isolated test:
+  M159 SDM2C gate trace-only native diagnostic:
     jobs:
-      - m159-sdm2c-test-apk:
+      - m159-sdm2c-gate-trace-native:
           filters:
             branches:
-              only: experiment/sandium-m159-sdm2c-test-apk-dec29
+              only: experiment/sandium-m159-sdm2c-gate-trace-native-dec29

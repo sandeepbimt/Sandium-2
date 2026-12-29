@@ -1,0 +1,235 @@
+--- a/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
++++ b/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
+@@ -431,7 +431,7 @@
+ }
+ 
+ inline bool HasOnlyRenderedLogoBranch(const Element& subject,
+-                                      const Element& group) {
++                                      const Element& group, int& detail) {
+   // Responsive duplicate artwork can be kept in display:none. Reject
+   // other painted siblings (including text/layout objects), unstyled or
+   // display:contents branches, and generated/independent paint effects.
+@@ -446,88 +446,104 @@
+         style->HasBorderDecoration() || style->HasBorderRadius() ||
+         style->BoxShadow() || style->HasOutline() ||
+         style->HasEffectiveAppearance()) {
+-      return false;
++      return (detail = 51, false);
+     }
+     for (const Node* sibling = owner->firstChild(); sibling;
+          sibling = sibling->nextSibling()) {
+       if (++inspected > 32)
+-        return false;
++        return (detail = 52, false);
+       if (sibling == child)
+         continue;
+       if (sibling->GetLayoutObject())
+-        return false;
++        return (detail = 53, false);
+       if (const auto* element = DynamicTo<Element>(sibling)) {
+         const auto* sibling_style = element->GetComputedStyle();
+-        if (!sibling_style || sibling_style->Display() != EDisplay::kNone)
+-          return false;
++        if (!sibling_style)
++          return (detail = 54, false);
++        if (sibling_style->Display() != EDisplay::kNone)
++          return (detail = 55, false);
+       }
+     }
+     if (owner == &group)
+       return true;
+   }
+-  return false;
++  return (detail = 56, false);
+ }
+ 
+ inline bool HasSafeDoubleInvertedImageBackdrop(
+     const Element& subject,
+-    const ComputedStyle& subject_style) {
+-  if (!subject.HasTagName(html_names::kImgTag) || !IsLogoClass(subject) ||
+-      !IsLogoMarker(subject.FastGetAttribute(html_names::kAltAttr)) ||
+-      subject_style.HasNonInitialOpacity() || !subject_style.HasFilter() ||
+-      !IsFullLogoInversion(subject_style, true)) {
+-    return false;
+-  }
++    const ComputedStyle& subject_style,
++    int& detail, int& audit_depth) {
++  if (!subject.HasTagName(html_names::kImgTag) || !IsLogoClass(subject))
++    return (detail = 31, false);
++  if (!IsLogoMarker(subject.FastGetAttribute(html_names::kAltAttr)))
++    return (detail = 32, false);
++  if (subject_style.HasNonInitialOpacity() || !subject_style.HasFilter())
++    return (detail = 33, false);
++  if (!IsFullLogoInversion(subject_style, true))
++    return (detail = 34, false);
+   const Element* inverted_group = nullptr;
+   bool backing_proven = false;
+   unsigned depth = 0;
+   const Element* e = &subject;
+   for (; e && depth < 12; e = e->parentElement(), ++depth) {
++    audit_depth = static_cast<int>(depth);
+     const ComputedStyle* s = depth == 0 ? &subject_style : e->GetComputedStyle();
+-    if (!s || e->IsInShadowTree() || e->GetShadowRoot() ||
++    if (!s)
++      return (detail = 35, false);
++    if (e->IsInShadowTree() || e->GetShadowRoot() ||
+         s->HasNonInitialOpacity() || s->HasBlendMode() ||
+         s->HasBackdropFilter() || s->HasMask() || s->HasClipPath() ||
+         s->SandiumManualColorOverride() || s->HasTransform() ||
+         s->HasCurrentFilterAnimation() ||
+         s->HasWillChangeProperty(CSSPropertyID::kFilter)) {
+-      return false;
++      return (detail = 36, false);
+     }
+     const Color bg =
+         s->VisitedDependentColorFast(GetCSSPropertyBackgroundColor());
+     if (s->HasFilter()) {
+       if (backing_proven || !bg.IsFullyTransparent())
+-        return false;
++        return (detail = 37, false);
+       if (depth != 0) {
+-        if (inverted_group || !IsLogoClass(*e) ||
+-            !IsFullLogoInversion(*s, false) ||
+-            !HasOnlyRenderedLogoBranch(subject, *e)) {
++        if (inverted_group || !IsLogoClass(*e))
++          return (detail = 38, false);
++        if (!IsFullLogoInversion(*s, false))
++          return (detail = 39, false);
++        if (!HasOnlyRenderedLogoBranch(subject, *e, detail))
+           return false;
+-        }
+         inverted_group = e;
+       }
+     }
+     if (backing_proven)
+       continue;
+     if (s->HasBackgroundImage() || s->HasCurrentBackgroundColorAnimation())
+-      return false;
++      return (detail = 40, false);
+     if (bg.IsFullyTransparent())
+       continue;
+     // First actual paper must be authored neutral light and already
+     // covered by the ordinary forced-dark background policy. Do not
+     // admit authored colored, translucent or unknown backing.
+-    if (!inverted_group || !s->ForceDark() || !bg.IsOpaque() ||
++    if (!inverted_group)
++      return (detail = 41, false);
++    if (!s->ForceDark())
++      return (detail = 42, false);
++    if (!bg.IsOpaque() ||
+         (bg.GetColorSpace() != Color::ColorSpace::kSRGBLegacy &&
+-         bg.GetColorSpace() != Color::ColorSpace::kSRGB)) {
+-      return false;
+-    }
++         bg.GetColorSpace() != Color::ColorSpace::kSRGB))
++      return (detail = 43, false);
+     const int lo = std::min({bg.Red(), bg.Green(), bg.Blue()});
+     const int hi = std::max({bg.Red(), bg.Green(), bg.Blue()});
+     if (lo < 224 || hi - lo > 32)
+-      return false;
++      return (detail = 44, false);
+     backing_proven = true;
+   }
+   // Unknown outer groups could contain a third inversion. Never infer
+   // parity from a truncated chain.
+-  return !e && backing_proven && inverted_group;
++  if (e)
++    return (detail = 45, false);
++  if (!backing_proven || !inverted_group)
++    return (detail = 46, false);
++  return (detail = 47, true);
+ }
+ 
+ inline bool IsCoolReadingPaperColor(const Color& color) {
+--- a/third_party/blink/renderer/core/paint/image_painter.cc
++++ b/third_party/blink/renderer/core/paint/image_painter.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/core/paint/image_painter.h"
++#include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
+ #include "cc/paint/color_filter.h"
+ 
+@@ -305,21 +306,48 @@
+   sk_sp<cc::ColorFilter> automatic_filter;
+   GraphicsContextStateSaver automatic_clip(context, false);
+   const auto& style = layout_image_.Style();
+-  if (!image_foreground && !context.IsAutoDarkModePaused() && image_element &&
+-      image_content &&
+-      image_content->IsLoaded() &&
+-      sandium_brand::EligibleCssSize(dest_rect.Width(), dest_rect.Height(), style) &&
+-      sandium_brand::EligibleDocument(layout_image_.GetDocument()) &&
+-      sandium_brand::IsImageMasthead(*image_element) &&
+-      (sandium_brand::HasSafeBackdrop(*image_element, style, false) ||
+-       (image->IsBitmapImage() && image->HasDefaultOrientation() &&
+-        content_rect.Contains(dest_rect) && image->height() > 0 &&
+-        image->height() <= 768 && image->width() <= 4608 &&
+-        image->width() >= image->height() * 5 &&
+-        dest_rect.Width() >= dest_rect.Height() * 4 &&
+-        sandium_brand::HasSafeDoubleInvertedImageBackdrop(*image_element,
+-                                                          style))) &&
+-      sandium_brand::EligibleImageAsset(*image, image_content->GetImage())) {
++  int gate = 0;
++  int detail = 0;
++  int depth = -1;
++  int lane = 0;
++  const bool admitted = [&]() {
++    if (image_foreground)
++      return (gate = 1, false);
++    if (context.IsAutoDarkModePaused())
++      return (gate = 2, false);
++    if (!image_element)
++      return (gate = 3, false);
++    if (!image_content || !image_content->IsLoaded())
++      return (gate = 4, false);
++    if (!sandium_brand::EligibleCssSize(dest_rect.Width(), dest_rect.Height(),
++                                        style))
++      return (gate = 5, false);
++    if (!sandium_brand::EligibleDocument(layout_image_.GetDocument()))
++      return (gate = 6, false);
++    if (!sandium_brand::IsImageMasthead(*image_element))
++      return (gate = 7, false);
++    if (sandium_brand::HasSafeBackdrop(*image_element, style, false)) {
++      lane = 1;
++    } else {
++      if (!image->IsBitmapImage() || !image->HasDefaultOrientation())
++        return (gate = 8, false);
++      if (!content_rect.Contains(dest_rect))
++        return (gate = 9, false);
++      if (!(image->height() > 0 && image->height() <= 768 &&
++            image->width() <= 4608 && image->width() >= image->height() * 5))
++        return (gate = 10, false);
++      if (!(dest_rect.Width() >= dest_rect.Height() * 4))
++        return (gate = 11, false);
++      if (!sandium_brand::HasSafeDoubleInvertedImageBackdrop(
++              *image_element, style, detail, depth))
++        return (gate = 12, false);
++      lane = 2;
++    }
++    if (!sandium_brand::EligibleImageAsset(*image, image_content->GetImage()))
++      return (gate = 13, false);
++    return (gate = 14, true);
++  }();
++  if (admitted) {
+     automatic_filter = cc::ColorFilter::MakeSandiumLogoContrast();
+     if (automatic_filter) {
+       image_auto_dark_mode = ImageAutoDarkMode::Disabled();
+@@ -327,6 +355,17 @@
+       context.Clip(pixel_snapped_dest_rect);
+       context.BeginLayer(automatic_filter);
+     }
++  }
++  // Numeric-only diagnostic, enabled explicitly in a trace session. No page
++  // identifiers, URLs, text, pixel sampling, or new style/layout queries.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && image_element &&
++      style.HasFilter()) {
++    // Packed numeric arguments keep the event compatible with the existing
++    // Blink trace category. Depth is encoded as depth+1 (zero = not walked).
++    const int state = detail | ((depth + 1) << 6) | (lane << 10) |
++                      ((automatic_filter ? 1 : 0) << 12);
++    TRACE_EVENT_INSTANT("blink", "SandiumSDMDoubleGate", "gate", gate,
++                        "state", state);
+   }
+ #endif
+   context.DrawImage(
