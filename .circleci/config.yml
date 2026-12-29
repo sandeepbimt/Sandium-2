@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-sat2-native-compile:
+  m159-sat2b-native-compile:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -8,7 +8,7 @@ jobs:
       - checkout
       - run:
           name: Admit exact compile-only SAT candidate and fresh worker
-          command: python3 -u ci/upgrade159/sat2_native_compile.py preflight
+          command: python3 -u ci/upgrade159/sat2b_native_compile.py preflight
       - run:
           name: Prepare verified backup restore tools
           command: |
@@ -22,15 +22,15 @@ jobs:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
           name: Authenticate restore and apply exact SAT source delta; compile only native Document object
-          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sat2_native_compile.py compile
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sat2b_native_compile.py compile
           no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/sat2-native-compile
-          destination: sandium-sat2-native-compile
+          path: artifacts/sat2b-native-compile
+          destination: sandium-sat2b-native-compile
 workflows:
-  M159 SAT2 native compile-only diagnostic:
+  M159 SAT2B native compile-only diagnostic:
     jobs:
-      - m159-sat2-native-compile:
+      - m159-sat2b-native-compile:
           filters:
             branches:
-              only: experiment/sandium-m159-sat2-native-compile-dec29
+              only: experiment/sandium-m159-sat2b-native-compile-dec29
