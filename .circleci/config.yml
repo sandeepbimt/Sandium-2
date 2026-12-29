@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-sdm2c-alpha-native-link-evidence:
+  m159-sdm2c-alpha-native-link-evidence-graph:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -10,7 +10,7 @@ jobs:
       - checkout
       - run:
           name: Verify exact reviewed SDM2C native link evidence-only admission
-          command: python3 -u ci/upgrade159/sdm2c_alpha_native_link_evidence.py preflight
+          command: python3 -u ci/upgrade159/sdm2c_alpha_native_link_evidence_graph.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -24,15 +24,15 @@ jobs:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
           name: Restore audited baseline, complete native link only, compare independent object hashes
-          command: python3 -u ci/upgrade159/sdm2c_alpha_native_link_evidence.py run
+          command: python3 -u ci/upgrade159/sdm2c_alpha_native_link_evidence_graph.py run
           no_output_timeout: 45m
       - store_artifacts:
-          path: artifacts/sdm2c-alpha-native-link-evidence
-          destination: sandium-sdm2c-alpha-native-link-evidence
+          path: artifacts/sdm2c-alpha-native-link-evidence-graph
+          destination: sandium-sdm2c-alpha-native-link-evidence-graph
 workflows:
-  M159 SDM2C unsigned native link evidence diagnostic:
+  M159 SDM2C unsigned native link evidence graph diagnostic:
     jobs:
-      - m159-sdm2c-alpha-native-link-evidence:
+      - m159-sdm2c-alpha-native-link-evidence-graph:
           filters:
             branches:
-              only: experiment/sandium-m159-sdm2c-alpha-native-link-evidence-dec29
+              only: experiment/sandium-m159-sdm2c-alpha-native-link-evidence-graph-dec29
