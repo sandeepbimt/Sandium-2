@@ -1,0 +1,34 @@
+{
+  "apk_produced": false,
+  "base_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "base_patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "checkout": "d4a1a217431f87b19993bf70e5bf2fcf7c72949d",
+  "native_compile_verified": true,
+  "new_object_bytes": 6695508,
+  "new_object_sha256": "36f82b228508996c960299f8e10a6c8b163f942aa67b1b182912ee2a83c5eba8",
+  "normal_lifecycle_scope_candidate": true,
+  "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "parent": "b4ff518a1199fc886cc27fbb63f696573799191a",
+  "patch_sha256": "d3b0fc0140d170bbfc22aa992f3d13ebcc5b93408aa487861f2ec683503660bc",
+  "pipeline": null,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sat2b-normal-gate-trace-native-diagnostic-v1",
+  "scope_native_receipt_sha256": "372c87ef5bf8271900a00bcb7315d7bb551730d4e4c0499316af17a22da6556a",
+  "scope_patch_sha256": "4f96f4a853393f2ef3ae1187ad67955b64347ee5295936f1ee36652a9294a13d",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "64b38e697a76400ec26f8361dc06a8c9d18b219368749f5bc1d94eb689287605"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697"
+    ]
+  },
+  "target": "obj/third_party/blink/renderer/core/core_hot/document.o",
+  "trace_only": true
+}
