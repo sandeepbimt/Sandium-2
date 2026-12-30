@@ -1,38 +1,36 @@
 version: 2.1
 jobs:
-  m159-sat2b-remove-pre-style-test-apk:
+  m159-sat2b-numeric-trace-2080-native:
     machine:
       image: ubuntu-2404:current
     resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
     steps:
       - checkout
       - run:
-          name: Verify exact reviewed SAT2B test-build admission
-          command: python3 -u ci/upgrade159/sat2b_remove_pre_style_test_apk.py preflight
+          name: Admit exact compile-only SAT candidate and fresh worker
+          command: python3 -u ci/upgrade159/sat2b_numeric_trace_2080_native.py preflight
       - run:
-          name: Prepare verified restore tools
+          name: Prepare verified backup restore tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore immutable verified #2046 full workspace
+          name: Restore exact verified Chromium 159 backup
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore audited baseline, compile exact SAT source, verify full signed test APK
-          command: python3 -u ci/upgrade159/sat2b_remove_pre_style_test_apk.py run
-          no_output_timeout: 45m
+          name: Authenticate restore and apply exact SAT source delta; compile only exact Document and LocalFrameView owners
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sat2b_numeric_trace_2080_native.py compile
+          no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/sat2b-remove-pre-style-test-apk
-          destination: sandium-sat2b-remove-pre-style-test-apk
+          path: artifacts/sat2b-numeric-trace-2080-native
+          destination: sandium-sat2b-numeric-trace-2080-native
 workflows:
-  M159 SAT2B preserve old first-style product signed isolated test:
+  M159 SAT2B 2080 numeric trace compile-only:
     jobs:
-      - m159-sat2b-remove-pre-style-test-apk:
+      - m159-sat2b-numeric-trace-2080-native:
           filters:
             branches:
-              only: experiment/sandium-m159-sat2b-remove-pre-style-test-apk-dec29
+              only: experiment/sandium-m159-sat2b-numeric-trace-2080-native-dec30

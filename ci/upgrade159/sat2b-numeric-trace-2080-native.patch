@@ -1,0 +1,314 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2915,6 +2915,90 @@
+   // may we run a separate, strictly prepaint SAT style transaction. The
+   // caller's existing PostStyleUpdateScope remains live; no layout, observer
+   // or other existing UA-script-enabled phase is placed in the new scope.
++  // Trace the first failed pure condition of the existing post-initial gate.
++  // Do not call stateful discovery or change the real admission expression.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_) {
++    const unsigned reason = [&]() -> unsigned {
++      if (!try_post_initial_sat_style) return 1;
++      if (ScriptForbiddenScope::IsScriptForbidden()) return 2;
++      if (ScriptForbiddenScope::WillBeScriptForbidden()) return 3;
++      if (!IsActive() || !View() || View()->ShouldThrottleRendering()) return 4;
++      if (Lifecycle().GetState() != DocumentLifecycle::kStyleClean) return 5;
++      if (Lifecycle().StateTransitionDisallowed()) return 6;
++      if (!View()->NeedsLayout()) return 7;
++      if (!can_try_unclaimed_hybrid()) {
++        // Same pure predicates as the unclaimed-hybrid lambda. Never call
++        // the stateful live classifier or inspect any new DOM subtree.
++        if (sandium_scoped_prepaint_title_) return 20;
++        if (sandium_scoped_prepaint_spent_) return 21;
++        if (!sandium_scoped_prepaint_plan_.empty()) return 22;
++        if (!SandiumScopedBeforeFirstPaint()) return 23;
++        if (InStyleRecalc()) return 24;
++        if (!style_engine.MarkStyleDirtyAllowed()) return 25;
++        if (InvalidationDisallowed()) return 26;
++        if (style_engine.HasPendingScriptBlockingSheets()) return 27;
++        if (!GetSettings() || !GetSettings()->SandiumAutoTypography()) return 28;
++        if (!IsActive()) return 29;
++        if (!IsHTMLDocument()) return 30;
++        if (!IsInOutermostMainFrame()) return 31;
++        if (!Url().ProtocolIsInHttpFamily() || Url().GetPath().length() <= 1) return 32;
++        if (InForcedColorsMode() || BeforePrintingOrPrinting()) return 33;
++        if (!body()) return 34;
++        if (!head()) return 35;
++        if (sandium_typography_title_) return 36;
++        if (sandium_editorial_title_) return 37;
++        if (!sandium_editorial_identity_title_.empty()) return 38;
++        if (!sandium_live_heading_.empty()) return 39;
++        if (!sandium_trial_live_document_.empty()) return 40;
++        if (sandium_trial_editorial_scope_) return 41;
++        if (!sandium_schema_text_.empty()) return 42;
++        if (!sandium_schema_paragraphs_.empty()) return 43;
++        if (!sandium_explicit_first_style_parents_.empty()) return 44;
++        if (!sandium_mixed_prose_paragraphs_.empty()) return 45;
++        if (sandium_hybrid_attempts_ >= 2) return 46;
++        if (sandium_hybrid_attempts_ && sandium_hybrid_version_ == DomTreeVersion()) return 47;
++        if (sandium_declared_live_prose_decided_ &&
++            sandium_declared_live_prose_authored_) return 48;
++        return 49;
++      }
++      if (!sandium_typography_prose_parents_.empty()) return 9;
++      if (style_engine.SkippedContainerRecalc()) return 10;
++      if (style_engine.NeedsLayoutTreeRebuild()) return 11;
++      if (NeedsLayoutTreeUpdateForThisDocument()) return 12;
++      if (!svg_resources_needing_invalidation_.empty()) return 13;
++      if (GetViewTransitionsIfExists()) return 14;
++      return 0;
++    }();
++    const unsigned flags =
++        (try_post_initial_sat_style ? 1u : 0u) |
++        (ScriptForbiddenScope::IsScriptForbidden() ? 2u : 0u) |
++        (ScriptForbiddenScope::WillBeScriptForbidden() ? 4u : 0u) |
++        (SandiumScopedBeforeFirstPaint() ? 8u : 0u) |
++        (View() && View()->NeedsLayout() ? 16u : 0u) |
++        (sandium_typography_decided_ ? 32u : 0u);
++    const unsigned old_lanes =
++        (sandium_typography_title_ ? 1u : 0u) |
++        (!sandium_typography_prose_parents_.empty() ? 2u : 0u) |
++        (sandium_editorial_title_ ? 4u : 0u) |
++        (!sandium_editorial_identity_title_.empty() ? 8u : 0u) |
++        (!sandium_live_heading_.empty() ? 16u : 0u) |
++        (!sandium_trial_live_document_.empty() ? 32u : 0u) |
++        (sandium_trial_editorial_scope_ ? 64u : 0u) |
++        (!sandium_schema_text_.empty() ? 128u : 0u) |
++        (!sandium_schema_paragraphs_.empty() ? 256u : 0u) |
++        (!sandium_explicit_first_style_parents_.empty() ? 512u : 0u) |
++        (sandium_declared_live_prose_decided_ ? 1024u : 0u) |
++        (sandium_declared_live_prose_authored_ ? 2048u : 0u) |
++        (sandium_scoped_prepaint_spent_ ? 4096u : 0u) |
++        (sandium_scoped_prepaint_sealed_ ? 8192u : 0u) |
++        (!sandium_mixed_prose_paragraphs_.empty() ? 16384u : 0u) |
++        (!sandium_scoped_prepaint_plan_.empty() ? 32768u : 0u) |
++        (sandium_scoped_prepaint_title_ ? 65536u : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATPostInitialStyleGate",
++                        "reason", reason, "flags", flags, "old_lanes",
++                        old_lanes, "attempts", sandium_hybrid_attempts_);
++  }
+   if (try_post_initial_sat_style &&
+       !ScriptForbiddenScope::IsScriptForbidden() &&
+       !ScriptForbiddenScope::WillBeScriptForbidden() &&
+@@ -2929,6 +3013,16 @@
+     {
+       TRACE_EVENT("blink", "SandiumSATPostInitialStylePreflight");
+       PrepareSandiumScopedPrepaintTypography();
++    }
++    if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      const unsigned state =
++          (sandium_scoped_prepaint_title_ ? 1u : 0u) |
++          (sandium_scoped_prepaint_spent_ ? 2u : 0u) |
++          (!sandium_scoped_prepaint_plan_.empty() ? 4u : 0u) |
++          (sandium_declared_live_prose_decided_ ? 8u : 0u) |
++          (sandium_declared_live_prose_authored_ ? 16u : 0u);
++      TRACE_EVENT_INSTANT("blink", "SandiumSATPostInitialStylePrepared",
++                          "state", state, "attempts", sandium_hybrid_attempts_);
+     }
+     if (!sandium_scoped_prepaint_plan_.empty()) {
+       DCHECK(sandium_scoped_prepaint_hybrid_);
+@@ -8457,6 +8551,143 @@
+ }
+ 
+ void Document::MarkFirstPaint() {
++  // Diagnostic only: inspect existing bounded exact-element maps. Do not
++  // collect page text, walk the DOM outside stored members, or force style.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_) {
++    constexpr unsigned kMapAuditCap = 256;
++    auto pack4 = [](unsigned a, unsigned b, unsigned c, unsigned d) -> uint64_t {
++      // Each count is <=256; four independent 9-bit fields remain exact in JS.
++      return static_cast<uint64_t>(a) |
++             (static_cast<uint64_t>(b) << 9) |
++             (static_cast<uint64_t>(c) << 18) |
++             (static_cast<uint64_t>(d) << 27);
++    };
++    const auto* legacy_root = sandium_typography_root_.Get();
++    const auto* legacy_title = sandium_typography_title_.Get();
++    const bool legacy_root_current =
++        legacy_root && legacy_root->isConnected() &&
++        &legacy_root->GetDocument() == this &&
++        legacy_root->parentElement() == sandium_typography_root_parent_.Get();
++    const bool legacy_title_current =
++        legacy_title && legacy_title->isConnected() &&
++        &legacy_title->GetDocument() == this &&
++        legacy_title->parentElement() == sandium_typography_title_parent_.Get();
++    const auto* editorial_root = sandium_editorial_owner_.Get();
++    const auto* editorial_title = sandium_editorial_title_.Get();
++    const bool editorial_root_current =
++        editorial_root && editorial_root->isConnected() &&
++        &editorial_root->GetDocument() == this &&
++        editorial_root->parentElement() == sandium_editorial_owner_parent_.Get();
++    const bool editorial_title_current =
++        editorial_title && editorial_title->isConnected() &&
++        &editorial_title->GetDocument() == this &&
++        editorial_title->parentElement() == sandium_editorial_title_parent_.Get();
++    auto audit_map = [&](const auto& map, bool legacy) {
++      unsigned inspected = 0, paragraphs = 0, connected = 0, parent_exact = 0;
++      unsigned owner_exact_or_overlap = 0, font16 = 0, font18 = 0, other = 0;
++      unsigned missing = 0, constrained = 0, rejected = 0, mixed = 0;
++      unsigned animated = 0, hidden = 0;
++      for (const auto& entry : map) {
++        if (inspected++ >= kMapAuditCap)
++          break;
++        Element* member = entry.key.Get();
++        if (!member || !member->HasTagName(html_names::kPTag))
++          continue;
++        ++paragraphs;
++        if (!member->isConnected() || &member->GetDocument() != this)
++          continue;
++        ++connected;
++        const bool parent_current =
++            entry.value && entry.value.Get() == member->parentElement();
++        if (parent_current) {
++          ++parent_exact;
++          if (legacy && legacy_root_current) {
++            // Mirror the existing legacy exact-member ancestor cap.
++            unsigned depth = 24;
++            for (const Element* a = entry.value.Get(); a && depth--;
++                 a = a->parentElement()) {
++              if (a == legacy_root) {
++                ++owner_exact_or_overlap;
++                break;
++              }
++            }
++          } else if (!legacy &&
++                     sandium_typography_prose_parents_.Contains(member)) {
++            ++owner_exact_or_overlap;
++          }
++        }
++        constrained += sandium_constrained_typography_.Contains(member);
++        rejected += sandium_scoped_prepaint_rejected_.Contains(member);
++        mixed += sandium_mixed_prose_paragraphs_.Contains(member);
++        const auto* style = member->GetComputedStyle();
++        if (!style || style->EffectiveZoom() <= 0.0f) {
++          ++missing;
++          continue;
++        }
++        animated += !!style->Animations() || !!style->Transitions();
++        hidden += style->Display() == EDisplay::kNone;
++        const float px = style->ComputedFontSize() / style->EffectiveZoom();
++        if (px >= 15.95f && px <= 16.05f)
++          ++font16;
++        else if (px >= 17.95f && px <= 18.05f)
++          ++font18;
++        else
++          ++other;
++      }
++      const uint64_t identity = pack4(paragraphs, connected, parent_exact,
++                                      owner_exact_or_overlap);
++      const uint64_t fonts = pack4(font16, font18, other, missing);
++      const uint64_t veto = pack4(constrained, rejected, mixed, animated);
++      if (legacy) {
++        const unsigned flags =
++            (legacy_root_current ? 1u : 0u) |
++            (legacy_title_current ? 2u : 0u) |
++            (map.size() > kMapAuditCap ? 4u : 0u) |
++            (legacy_root ? 8u : 0u) | (legacy_title ? 16u : 0u) |
++            (sandium_typography_decided_ ? 32u : 0u) |
++            (sandium_legacy_hydration_rebound_ ? 64u : 0u) |
++            (sandium_declared_live_prose_authored_ ? 128u : 0u);
++        TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyMapIdentity",
++                            "total", map.size(), "counts", identity,
++                            "flags", flags);
++        TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyMapFonts",
++                            "counts", fonts, "veto", veto, "hidden", hidden);
++      } else {
++        const unsigned flags =
++            (editorial_root_current ? 1u : 0u) |
++            (editorial_title_current ? 2u : 0u) |
++            (map.size() > kMapAuditCap ? 4u : 0u) |
++            (!sandium_live_heading_.empty() ? 8u : 0u) |
++            (sandium_trial_editorial_scope_ ? 16u : 0u) |
++            (!sandium_trial_live_document_.empty() ? 32u : 0u) |
++            (!sandium_schema_paragraphs_.empty() ||
++                     !sandium_schema_text_.empty() ? 64u : 0u) |
++            (sandium_declared_live_prose_authored_ ? 128u : 0u);
++        TRACE_EVENT_INSTANT("blink", "SandiumSATExplicitMapIdentity",
++                            "total", map.size(), "counts", identity,
++                            "flags", flags);
++        TRACE_EVENT_INSTANT("blink", "SandiumSATExplicitMapFonts",
++                            "counts", fonts, "veto", veto, "hidden", hidden);
++      }
++    };
++    audit_map(sandium_typography_prose_parents_, true);
++    audit_map(sandium_explicit_first_style_parents_, false);
++    const unsigned credential_flags =
++        (!sandium_legacy_hydration_title_.empty() ? 1u : 0u) |
++        (!sandium_legacy_hydration_prose_.empty() ? 2u : 0u) |
++        (sandium_legacy_hydration_rebound_ ? 4u : 0u) |
++        (sandium_legacy_hydration_url_ == Url().GetString() ? 8u : 0u);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyRetention",
++                        "late", sandium_typography_late_budget_,
++                        "live", sandium_typography_live_probes_,
++                        "hydration", sandium_legacy_hydration_prose_.size(),
++                        "applied", sandium_legacy_hydration_applied_prose_);
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyCredential",
++                        "flags", credential_flags, "constrained",
++                        sandium_constrained_typography_.size(), "rejected",
++                        sandium_scoped_prepaint_rejected_.size());
++  }
+   sandium_scoped_prepaint_sealed_ = true;
+   DCHECK(sandium_scoped_prepaint_plan_.empty());
+   if (sandium_scoped_prepaint_plan_.empty())
+@@ -9237,11 +9468,25 @@
+   // The original selection was already visible, but the title and its full
+   // reading owner are gone. Re-run the existing classifier once before any
+   // styles of the replacement. A failed or incomplete attempt stays authored.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame()) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyRebind",
++                        "old_map", sandium_typography_prose_parents_.size(),
++                        "hydration", sandium_legacy_hydration_prose_.size(),
++                        "applied", sandium_legacy_hydration_applied_prose_);
++  }
+   sandium_legacy_hydration_rebound_ = true;
+   sandium_typography_attempts_ = 0;
+   sandium_typography_decided_ = false;
+   MaybeSetSandiumTypographyBeforeFirstStyle();
+   sandium_typography_decided_ = true;
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame()) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyRebindResult",
++                        "new_map", sandium_typography_prose_parents_.size(),
++                        "title", sandium_typography_title_ ? 1u : 0u,
++                        "root", sandium_typography_root_ ? 1u : 0u);
++  }
+ }
+ 
+ void Document::MaybeSetSandiumTypographyBeforeFirstStyle() {
+@@ -10485,6 +10730,32 @@
+ }  // namespace
+ 
+ void Document::RejectSandiumTypographyConstrained(Element& element) {
++  // Existing matched-author rejection witness, restricted to old mapped P.
++  // The existing permanent-set size bounds this to at most 64 new entries.
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && element.HasTagName(html_names::kPTag) &&
++      !sandium_scoped_prepaint_plan_.Contains(&element) &&
++      sandium_constrained_typography_.size() < 64u &&
++      !sandium_constrained_typography_.Contains(&element)) {
++    const auto legacy = sandium_typography_prose_parents_.find(&element);
++    const auto explicit_style = sandium_explicit_first_style_parents_.find(&element);
++    const bool has_legacy = legacy != sandium_typography_prose_parents_.end();
++    const bool has_explicit =
++        explicit_style != sandium_explicit_first_style_parents_.end();
++    if (has_legacy || has_explicit) {
++      const unsigned lanes =
++          (has_legacy ? 1u : 0u) |
++          (has_legacy && legacy->value.Get() == element.parentElement() ? 2u : 0u) |
++          (has_explicit ? 4u : 0u) |
++          (has_explicit && explicit_style->value.Get() == element.parentElement() ? 8u : 0u) |
++          (sandium_mixed_prose_paragraphs_.Contains(&element) ? 16u : 0u) |
++          (sandium_schema_paragraphs_.Contains(&element) ? 32u : 0u);
++      TRACE_EVENT_INSTANT("blink", "SandiumSATOldMapAuthorVeto",
++                          "lanes", lanes, "prepaint",
++                          SandiumScopedBeforeFirstPaint() ? 1u : 0u,
++                          "constrained", sandium_constrained_typography_.size());
++    }
++  }
+   if (sandium_scoped_prepaint_plan_.Contains(&element)) {
+     sandium_scoped_prepaint_failed_ = true;
+     return;  // Provisional veto has no permanent legacy/editorial side effects.

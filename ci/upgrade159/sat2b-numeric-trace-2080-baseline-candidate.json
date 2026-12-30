@@ -1,0 +1,55 @@
+{
+  "apk_bytes": 340719143,
+  "apk_sha256": "b2fb13a680c70307692c8dad411daf38331b0bfed0dcaa0afd0205af5612d958",
+  "base_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "base_patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "baseline_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "changed_apk_entries": [
+    "lib/arm64-v8a/libchrome.so",
+    "res/ScI.xml"
+  ],
+  "checkout": "c244bbae589f80633ea433a1a28e3d4f31a1d919",
+  "final_apk_receipt_sha256": "79cd74da43d1abe6c81e7cc70d187d4bd46ab5cf3989f1e25bafc765106bf6ab",
+  "frame_owner_matches_prior_native": true,
+  "native_candidate_objects": {
+    "obj/third_party/blink/renderer/core/core/local_frame_view.o": "89d8ec251fce6e52dc090e071ef0336d1f53994213e519ead74a0da38a56644e",
+    "obj/third_party/blink/renderer/core/core_hot/document.o": "ede0a46879bc8ac793a964378ee183d26cd34e0458fe2057ad1e3a1418f2f853"
+  },
+  "native_compile_object_match": true,
+  "native_compile_receipt_sha256": "46d641d53fbe0448fd7ee8bd032c897074c9f91ae37c2fa81017678af400d321",
+  "parent": "01c0e384e5909c1979b24302d36c4f5ffee5dd2f",
+  "patch_sha256": "9a5fe3ff403cd4ac8013321c87e33a642fc3bc79ded0fdd732f12e0932861ec5",
+  "pipeline_number": 2080,
+  "post_initial_style_candidate": true,
+  "post_initial_style_native_receipt_sha256": "6ddc2bb37de41175b00fddd74376d9873512800f7daec7984a5db8997f82af48",
+  "post_initial_style_patch_sha256": "e1034b2ada7070ac84697d6a07ecb9a8de402abc9a7f786a73b379b941cba643",
+  "pre_style_scope_removed": true,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-m159-sat2b-remove-pre-style-isolated-product-test-apk-v1",
+  "scope_native_receipt_sha256": "372c87ef5bf8271900a00bcb7315d7bb551730d4e4c0499316af17a22da6556a",
+  "scope_patch_sha256": "4f96f4a853393f2ef3ae1187ad67955b64347ee5295936f1ee36652a9294a13d",
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "4fa7a170e5d8ab82fd5ddaac2d94d0c26adf3922b45201777b46a2835eaf0ce5"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "cc4ea63bfd5c5b58e90b857ac146c35be597dab639207f9adfe4f8bb5ef842b4"
+    ],
+    "third_party/blink/renderer/core/frame/local_frame_view.cc": [
+      "33e7f2362144f92db8070ea9a132e7e46a7d1fde66431d7844f831bbcc341f4d",
+      "e795eb276f0d237a182d986571f2902a3d9bfa60dea1a3a99ac61466dbc585e0"
+    ],
+    "third_party/blink/renderer/core/frame/local_frame_view.h": [
+      "10c2df7b9091979cd614869c1a5ca873769e6b3368f68a82937e6ea9144bdf36",
+      "af4de8c344d9d06774a1079a48a8578db0ac75ac4656ea3d2b505a54c8540a07"
+    ]
+  },
+  "supplemental_native_object_equality_sha256": "b17f72ff2fece55181d7e3e62141239b8b40cbc628081c8fe892656c001382c8",
+  "supplemental_stock_source_proof_sha256": "600b0441b9b68f2aa0832f41fae1dbf849df48c8f182f4c982cd91bcca6776c7",
+  "test_only": true,
+  "trace_only": false,
+  "trace_runtime_review_sha256": "b46480cc72c61de96c6acee8ad1e26068608ba9611f93314c0ec504f34ce61ff"
+}
