@@ -1,0 +1,772 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -31,6 +31,7 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <initializer_list>
+ 
+ #include "base/json/json_reader.h"
+ #include "base/values.h"
+@@ -10631,11 +10632,551 @@
+ 
+ }  // namespace
+ 
++// SAT general text roles are deliberately separate from the established
++// article/prose transactions. The 100-series role markers cannot be confused
++// with the legacy 20/15 markers used by admission tracing.
++namespace {
++enum SandiumGeneralRole : unsigned {
++  kSatGeneralNone = 0,
++  kSatGeneralMain = 120,
++  kSatGeneralSubheading = 118,
++  kSatGeneralReading = 116,
++  kSatGeneralSecondary = 114,
++};
++
++bool SandiumGeneralHasClass(const Element& e,
++                            std::initializer_list<const char*> tokens) {
++  if (!e.HasClass() ||
++      e.FastGetAttribute(html_names::kClassAttr).length() > 512)
++    return false;
++  const auto& classes = e.ClassNames();
++  if (classes.size() > 48)
++    return false;
++  for (wtf_size_t i = 0; i < classes.size(); ++i) {
++    for (const char* token : tokens) {
++      if (classes[i] == token)
++        return true;
++    }
++  }
++  return false;
++}
++
++bool SandiumGeneralMetadata(const Element& e) {
++  if (e.HasTagName(html_names::kFigcaptionTag))
++    return true;
++  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
++  const auto& prop = e.FastGetAttribute(html_names::kItempropAttr);
++  if (role == "doc-footnote" || role == "doc-endnote" ||
++      role == "doc-endnotes" || role == "doc-biblioentry" ||
++      role == "doc-bibliography" || role == "caption" ||
++      prop == "author" || prop == "datePublished" ||
++      prop == "dateModified" || prop == "caption" || prop == "creditText" ||
++      prop == "keywords")
++    return true;
++  // These are explicit generic editorial markers, not publisher names.
++  // Do not promote whole ARTICLE/MAIN/SECTION regions to metadata through
++  // a taxonomy or utility class. Their text descendants need separate proof.
++  return (e.HasTagName(html_names::kPTag) ||
++          e.HasTagName(html_names::kDivTag) ||
++          e.HasTagName(html_names::kSpanTag) ||
++          e.HasTagName(html_names::kLiTag) ||
++          e.HasTagName(html_names::kOlTag) ||
++          e.HasTagName(html_names::kUlTag) ||
++          e.HasTagName(html_names::kSmallTag) ||
++          e.HasTagName(html_names::kAddressTag)) &&
++         SandiumGeneralHasClass(e,
++             {"byline", "author-name", "timestamp", "article-date",
++              "post-meta", "photo-credit", "image-credit", "caption",
++              "figcaption", "footnote", "footnotes", "citation",
++              "references", "keywords", "tag-list"});
++}
++
++unsigned SandiumGeneralSeed(const Element& e) {
++  // Cheap positive tag filter first, including native reading/list semantics.
++  if (e.HasTagName(html_names::kH1Tag))
++    return kSatGeneralMain;
++  if (e.HasTagName(html_names::kH2Tag) ||
++      e.HasTagName(html_names::kH3Tag) ||
++      e.HasTagName(html_names::kH4Tag) ||
++      e.HasTagName(html_names::kH5Tag) ||
++      e.HasTagName(html_names::kH6Tag))
++    return kSatGeneralSubheading;
++  if (e.HasTagName(html_names::kPTag) ||
++      e.HasTagName(html_names::kLiTag) ||
++      e.HasTagName(html_names::kDtTag) ||
++      e.HasTagName(html_names::kDdTag) ||
++      e.HasTagName(html_names::kBlockquoteTag))
++    return kSatGeneralReading;
++  if (e.HasTagName(html_names::kFigcaptionTag) ||
++      e.HasTagName(html_names::kTimeTag) ||
++      e.HasTagName(html_names::kCiteTag) ||
++      e.HasTagName(html_names::kSmallTag) ||
++      e.HasTagName(html_names::kAddressTag))
++    return kSatGeneralSecondary;
++  // Generic wrappers need affirmative structural/semantic evidence; the text
++  // content and class substring alone never establish a primary-flow box.
++  if (!e.HasTagName(html_names::kDivTag) &&
++      !e.HasTagName(html_names::kSpanTag))
++    return kSatGeneralNone;
++  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
++  if (role == "heading") {
++    const auto& level = e.FastGetAttribute(html_names::kAriaLevelAttr);
++    if (level == "1")
++      return kSatGeneralMain;
++    if (level == "2" || level == "3" || level == "4" || level == "5" ||
++        level == "6")
++      return kSatGeneralSubheading;
++    return kSatGeneralNone;
++  }
++  if (SandiumGeneralMetadata(e))
++    return kSatGeneralSecondary;
++  const auto& prop = e.FastGetAttribute(html_names::kItempropAttr);
++  if (prop == "name")
++    return kSatGeneralSubheading;  // Needs exact schema Question path below.
++  if (role == "paragraph" || role == "listitem" || role == "definition" ||
++      role == "term" || prop == "description" || prop == "articleBody" ||
++      prop == "text" ||
++      SandiumGeneralHasClass(e, {"description", "product-description",
++          "summary", "snippet", "excerpt", "abstract", "comment-body",
++          "comment-text"}))
++    return kSatGeneralReading;
++  return kSatGeneralNone;
++}
++
++bool SandiumGeneralPrimaryLandmark(const Element& e) {
++  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
++  return e.HasTagName(html_names::kMainTag) ||
++         e.HasTagName(html_names::kArticleTag) ||
++         role == "main" || role == "article" || role == "document" ||
++         e.FastGetAttribute(html_names::kItempropAttr) == "articleBody";
++}
++
++bool SandiumGeneralSafeRole(const Element& e, bool is_candidate) {
++  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
++  // A positive allowlist avoids interpreting unknown widgets as reading boxes.
++  // A tab panel may contain ordinary content; tabs themselves are protected.
++  if (role.empty() || role == "main" || role == "article" ||
++      role == "document" || role == "region" || role == "group" ||
++      role == "none" || role == "presentation" || role == "tabpanel" ||
++      role == "list" || role == "listitem" || role == "paragraph" ||
++      role == "definition" || role == "term" || role == "figure" ||
++      role == "caption" || role == "note" || role == "doc-footnote" ||
++      role == "doc-endnote" || role == "doc-endnotes" ||
++      role == "doc-biblioentry" || role == "doc-bibliography")
++    return !is_candidate || (role != "none" && role != "presentation");
++  return is_candidate && role == "heading";
++}
++
++bool SandiumGeneralDOMSafe(const Element& e, bool candidate) {
++  const auto& cls = e.FastGetAttribute(html_names::kClassAttr);
++  const auto& id = e.FastGetAttribute(html_names::kIdAttr);
++  const bool skip_target = !candidate && SandiumGeneralPrimaryLandmark(e) &&
++      e.FastGetAttribute(html_names::kTabindexAttr) == "-1";
++  if (!e.IsHTMLElement() || e.IsInShadowTree() || e.GetShadowRoot() ||
++      cls.length() > 512 || id.length() > 256 ||
++      !SandiumGeneralSafeRole(e, candidate) ||
++      e.FastHasAttribute(html_names::kHiddenAttr) ||
++      e.FastHasAttribute(html_names::kInertAttr) ||
++      e.FastHasAttribute(html_names::kContenteditableAttr) ||
++      e.FastGetAttribute(html_names::kAriaHiddenAttr) == "true" ||
++      (e.FastHasAttribute(html_names::kTabindexAttr) && !skip_target) ||
++      e.FastHasAttribute(html_names::kAriaExpandedAttr) ||
++      e.FastHasAttribute(html_names::kAriaHaspopupAttr) ||
++      e.FastHasAttribute(html_names::kOnclickAttr) ||
++      e.FastHasAttribute(html_names::kOnkeydownAttr))
++    return false;
++  if (e.HasTagName(html_names::kNavTag) ||
++      e.HasTagName(html_names::kAsideTag) ||
++      e.HasTagName(html_names::kFormTag) ||
++      e.HasTagName(html_names::kLabelTag) ||
++      e.HasTagName(html_names::kButtonTag) ||
++      e.HasTagName(html_names::kInputTag) ||
++      e.HasTagName(html_names::kSelectTag) ||
++      e.HasTagName(html_names::kTextareaTag) ||
++      e.HasTagName(html_names::kOptionTag) ||
++      e.HasTagName(html_names::kOptgroupTag) ||
++      e.HasTagName(html_names::kFieldsetTag) ||
++      e.HasTagName(html_names::kLegendTag) ||
++      e.HasTagName(html_names::kSummaryTag) ||
++      e.HasTagName(html_names::kMenuTag) ||
++      e.HasTagName(html_names::kDialogTag) ||
++      e.HasTagName(html_names::kTableTag) ||
++      e.HasTagName(html_names::kPreTag) ||
++      e.HasTagName(html_names::kCodeTag) ||
++      e.HasTagName(html_names::kKbdTag) ||
++      e.HasTagName(html_names::kSampTag) ||
++      e.HasTagName(html_names::kVarTag) ||
++      e.HasTagName(html_names::kDataTag) ||
++      e.HasTagName(html_names::kRubyTag) ||
++      e.HasTagName(html_names::kAudioTag) ||
++      e.HasTagName(html_names::kVideoTag) ||
++      e.HasTagName(html_names::kCanvasTag) ||
++      e.HasTagName(html_names::kIframeTag) ||
++      e.HasTagName(html_names::kObjectTag) ||
++      e.HasTagName(html_names::kEmbedTag))
++    return false;
++  // Class/id evidence is negative or a role hint only, never proof of
++  // reading ownership. Unknown controls remain on their authored cascade.
++  const auto& classes = cls.GetString();
++  const auto& identity = id.GetString();
++  return !(classes.contains("cookie-consent") ||
++           classes.contains("paywall") || classes.contains("carousel") ||
++           classes.contains("ad-slot") || classes.contains("price-badge") ||
++           identity.contains("paywall") ||
++           identity.contains("cookie-consent") ||
++           SandiumGeneralHasClass(e, {"nav", "navbar", "navigation",
++               "menu", "toolbar", "breadcrumb", "breadcrumbs", "sidebar",
++               "dialog", "modal", "popup", "overlay", "consent", "cookie",
++               "button", "btn", "controls", "pagination", "pager",
++               "tab", "tablist", "chip", "badge", "price", "promo",
++               "advertisement", "social-share", "share-buttons",
++               "screen-reader-text", "sr-only", "visually-hidden", "icon",
++               "icon-font", "toc", "table-of-contents"}));
++}
++
++bool SandiumGeneralBoxSafe(const Element& e) {
++  if (SandiumHasExplicitSizingConstraint(e, true))
++    return false;
++  if (const auto* style = e.GetComputedStyle()) {
++    if (style->Display() == EDisplay::kNone ||
++        style->HasOutOfFlowPosition() ||
++        style->GetPosition() == EPosition::kSticky ||
++        style->HasLineClamp() || !style->ShouldWrapLine() ||
++        !style->LogicalHeight().IsAuto() ||
++        !style->LogicalMaxHeight().IsNone() ||
++        style->ContainsPaint() || style->ContainsAnySize() ||
++        style->Animations() || style->Transitions() ||
++        style->HasPseudoElementStyle(kPseudoIdFirstLine) ||
++        style->HasPseudoElementStyle(kPseudoIdFirstLetter))
++      return false;
++  }
++  return true;
++}
++
++// Plain published documents need not advertise a landmark. Only support a
++// narrow direct body/one-wrapper flow, with a leading H1 and substantial
++// sibling paragraphs, never an arbitrary body-wide text-density guess.
++bool SandiumGeneralPlainDocument(const Element& owner, unsigned& path_budget) {
++  bool heading = false;
++  unsigned paragraphs = 0;
++  unsigned scan = 12;
++  for (const Element* child = ElementTraversal::FirstChild(owner);
++       child && scan--; child = ElementTraversal::NextSibling(*child)) {
++    if (!path_budget)
++      return false;
++    --path_budget;
++    if (!heading) {
++      if (!child->HasTagName(html_names::kH1Tag))
++        return false;
++      heading = true;
++    } else if (child->HasTagName(html_names::kPTag)) {
++      // This is a cheap conservative witness. The actual candidate receives
++      // a full bounded structural/text proof below.
++      if (const auto* t = DynamicTo<Text>(child->firstChild());
++          t && t->data().length() >= 48 && ++paragraphs >= 2)
++        return true;
++    }
++  }
++  return false;
++}
++
++struct SandiumGeneralPath {
++  bool safe = false;
++  bool metadata = false;
++  bool card = false;
++  bool question = false;
++  bool in_link = false;
++  bool in_nested_reading = false;
++};
++SandiumGeneralPath SandiumGeneralReadPath(const Element& element,
++                                          const Element& body,
++                                          unsigned& budget) {
++  SandiumGeneralPath path;
++  bool primary = false;
++  bool footer = false;
++  const bool need_question =
++      element.FastGetAttribute(html_names::kItempropAttr) == "name" &&
++      element.FastGetAttribute(html_names::kRoleAttr) != "heading";
++  const Element* near_body = nullptr;
++  unsigned depth = 24;
++  for (const Element* e = &element; e && e != &body;
++       e = e->parentElement()) {
++    if (!depth-- || !budget)
++      return {};
++    --budget;
++    const bool candidate = e == &element;
++    if (!SandiumGeneralDOMSafe(*e, candidate) || !SandiumGeneralBoxSafe(*e) ||
++        (!candidate && !e->GetComputedStyle()))
++      return {};
++    if (!candidate &&
++        (e->HasTagName(html_names::kPTag) ||
++         e->HasTagName(html_names::kH1Tag) ||
++         e->HasTagName(html_names::kH2Tag) ||
++         e->HasTagName(html_names::kH3Tag) ||
++         e->HasTagName(html_names::kH4Tag) ||
++         e->HasTagName(html_names::kH5Tag) ||
++         e->HasTagName(html_names::kH6Tag) ||
++         e->FastGetAttribute(html_names::kRoleAttr) == "heading"))
++      path.in_nested_reading = true;
++    if (!candidate && e->HasTagName(html_names::kATag))
++      path.in_link = true;
++    if (!candidate && e->HasTagName(html_names::kFooterTag))
++      footer = true;
++    path.metadata |= SandiumGeneralMetadata(*e);
++    if (need_question && !path.question) {
++      // Blink recognizes arbitrary HTML attributes, but itemtype has no
++      // generated html_names constant in the pinned M159 tag-name table.
++      DEFINE_STATIC_LOCAL(const AtomicString, itemtype, ("itemtype"));
++      const auto& schema_type = e->getAttribute(itemtype);
++      path.question = schema_type == "https://schema.org/Question" ||
++                      schema_type == "http://schema.org/Question";
++    }
++    path.card |= SandiumGeneralHasClass(*e, {"card", "content-card",
++        "search-result", "result-card", "product-card", "teaser"});
++    if (SandiumGeneralPrimaryLandmark(*e))
++      primary = true;
++    if (e->parentElement() == &body)
++      near_body = e;
++  }
++  if (!near_body || !SandiumGeneralDOMSafe(body, false) ||
++      path.in_nested_reading)
++    return {};
++  if (footer && !primary)
++    return {};
++  if (!primary) {
++    const Element* owner = element.parentElement();
++    if (!owner || (owner != &body && owner != near_body) ||
++        !SandiumGeneralPlainDocument(*owner, budget))
++      return {};
++  }
++  path.safe = true;
++  return path;
++}
++
++// No wrapper-level font rule may reach a nested control, code sample,
++// table, math, card layout, or non-phrasing child through inheritance.
++// Only bounded ordinary phrasing children are accepted. If an inline has
++// independent author class/id/style or a protected role, defer that mixed box.
++bool SandiumGeneralInline(const Element& e) {
++  if (!SandiumGeneralDOMSafe(e, false) ||
++      e.FastHasAttribute(html_names::kRoleAttr) ||
++      e.InlineStyle() ||
++      e.HasClass() || e.FastHasAttribute(html_names::kIdAttr))
++    return false;
++  if (!(SandiumReutersProseInline(e) || SandiumHybridExtraInline(e)))
++    return false;
++  if (e.HasTagName(html_names::kATag) &&
++      !e.FastHasAttribute(html_names::kHrefAttr))
++    return false;
++  return true;
++}
++
++struct SandiumGeneralTextShape {
++  unsigned text = 0;
++  unsigned linked = 0;
++  bool valid = false;
++};
++SandiumGeneralTextShape SandiumGeneralLeaf(const Element& e,
++                                           unsigned& node_budget,
++                                           unsigned& char_budget) {
++  SandiumGeneralTextShape out;
++  // The parser can be forced to style before an element's content is known.
++  // Do not guess at that point and subsequently resize an existing box.
++  if (!e.IsFinishedParsingChildren())
++    return out;
++  unsigned local_nodes = 48;
++  unsigned local_chars = 256;
++  for (const Node* n = e.firstChild(); n; n = NodeTraversal::Next(*n, &e)) {
++    if (!local_nodes-- || !node_budget)
++      return {};
++    --node_budget;
++    if (const auto* child = DynamicTo<Element>(n)) {
++      if (!SandiumGeneralInline(*child))
++        return {};
++      continue;
++    }
++    const auto* text = DynamicTo<Text>(n);
++    if (!text || !local_chars)
++      continue;
++    const auto& data = text->data();
++    const unsigned take = std::min<unsigned>(local_chars, data.length());
++    if (take > char_budget)
++      return {};
++    char_budget -= take;
++    local_chars -= take;
++    bool linked = false;
++    unsigned depth = 8;
++    const Element* p = text->parentElement();
++    for (; p && p != &e && depth--; p = p->parentElement())
++      linked |= p->HasTagName(html_names::kATag);
++    if (p != &e)
++      return {};
++    for (unsigned i = 0; i < take; ++i) {
++      const auto c = data[i];
++      if (c == ' ' || c == '\n' || c == '\r' || c == '\t' ||
++          c == '\f' || c == 0x00a0)
++        continue;
++      ++out.text;
++      out.linked += linked;
++    }
++  }
++  out.valid = out.text != 0;
++  return out;
++}
++
++unsigned SandiumGeneralResolveRole(const Element& element, unsigned seed,
++                                  const SandiumGeneralPath& path,
++                                  const SandiumGeneralTextShape& shape) {
++  if (!path.safe || !shape.valid ||
++      (path.in_link && seed != kSatGeneralMain &&
++       seed != kSatGeneralSubheading))
++    return 0;
++  if ((element.HasTagName(html_names::kSmallTag) ||
++       element.HasTagName(html_names::kAddressTag)) && !path.metadata)
++    return 0;
++  if ((element.HasTagName(html_names::kDivTag) ||
++       element.HasTagName(html_names::kSpanTag)) &&
++      element.FastGetAttribute(html_names::kItempropAttr) == "name" &&
++      element.FastGetAttribute(html_names::kRoleAttr) != "heading" &&
++      !path.question)
++    return 0;
++  unsigned role = seed;
++  // The role hierarchy describes the content, not the HTML heading level
++  // in isolation. A linked/card heading is a result/card title, not the
++  // main page title. An explicit headline still belongs to its primary flow.
++  if (seed == kSatGeneralMain && (path.card || path.in_link || shape.linked))
++    role = kSatGeneralSubheading;
++  if (seed == kSatGeneralSubheading && !path.card && !path.in_link &&
++      !shape.linked &&
++      element.FastGetAttribute(html_names::kItempropAttr) == "headline")
++    role = kSatGeneralMain;
++  if (path.metadata && seed == kSatGeneralReading)
++    role = kSatGeneralSecondary;
++  // Pure/high-link rows are usually TOCs or actions, not reading prose.
++  // Ordinary inline links remain inherited reading text within a safe box.
++  if (role == kSatGeneralReading && shape.linked * 2 > shape.text)
++    return 0;
++  if (role == kSatGeneralSecondary && (path.in_link ||
++      (!path.metadata && shape.linked * 2 > shape.text)))
++    return 0;
++  return role;
++}
++
++// Weak element identities prevent retaining removed pages or a reused class.
++// This supplement is allocated only for an enabled eligible candidate and
++// does not alter the public Document header or any hybrid conflict maps.
++class SandiumGeneralTypography final
++    : public GarbageCollected<SandiumGeneralTypography>,
++      public Supplement<Document> {
++ public:
++  static const char kSupplementName[];
++  explicit SandiumGeneralTypography(Document& document)
++      : Supplement<Document>(document) {}
++  static SandiumGeneralTypography* Existing(Document& document) {
++    return Supplement<Document>::From<SandiumGeneralTypography>(document);
++  }
++  static SandiumGeneralTypography& Get(Document& document) {
++    auto* state = Existing(document);
++    if (!state) {
++      state = MakeGarbageCollected<SandiumGeneralTypography>(document);
++      ProvideTo(document, state);
++    }
++    return *state;
++  }
++  void Trace(Visitor* visitor) const override {
++    visitor->Trace(roles);
++    visitor->Trace(parents);
++    Supplement<Document>::Trace(visitor);
++  }
++  HeapHashMap<WeakMember<Element>, unsigned> roles;
++  HeapHashMap<WeakMember<Element>, WeakMember<Element>> parents;
++  unsigned attempts_remaining = 768;
++  unsigned path_remaining = 8192;
++  unsigned nodes_remaining = 12288;
++  unsigned chars_remaining = 196608;
++};
++const char SandiumGeneralTypography::kSupplementName[] =
++    "SandiumGeneralTypography";
++
++// A one-pass role decision, made for a never-styled box. A previously
++// declined or vetoed element is never promoted later. The original SAT lanes
++// have already declined the same element when this function is called.
++unsigned SandiumGeneralTypographyPixels(Document& doc, Element& element,
++                                          Element& body, unsigned seed,
++                                          bool may_admit) {
++  if (!may_admit && !SandiumGeneralTypography::Existing(doc))
++    return 0;
++  auto& state = SandiumGeneralTypography::Get(doc);
++  if (const auto it = state.roles.find(&element); it != state.roles.end()) {
++    if (!it->value)
++      return 0;
++    const auto parent = state.parents.find(&element);
++    unsigned path_budget = 36;
++    // Recheck a protected path on actual style recalc, but do not spend
++    // admission budget or choose a different typography role on restyle.
++    // Newly unsafe author/DOM mutation may withdraw an existing overlay.
++    unsigned local_nodes = 48, local_chars = 256;
++    if (parent == state.parents.end() ||
++        parent->value.Get() != element.parentElement() ||
++        SandiumGeneralResolveRole(element, seed,
++            SandiumGeneralReadPath(element, body, path_budget),
++            SandiumGeneralLeaf(element, local_nodes, local_chars)) != it->value) {
++      state.roles.Set(&element, 0u);
++      return 0;
++    }
++    return it->value;
++  }
++  if (!may_admit || !state.attempts_remaining || !state.path_remaining ||
++      !state.nodes_remaining || !state.chars_remaining)
++    return 0;
++  --state.attempts_remaining;
++  state.roles.Set(&element, 0);
++  if (element.GetComputedStyle() || element.GetLayoutObject() ||
++      DisplayLockUtilities::LockedAncestorPreventingStyle(element))
++    return 0;
++  const auto path = SandiumGeneralReadPath(element, body, state.path_remaining);
++  if (!path.safe)
++    return 0;
++  auto shape = SandiumGeneralLeaf(element, state.nodes_remaining,
++                                  state.chars_remaining);
++  if (!shape.valid)
++    return 0;
++  const unsigned role = SandiumGeneralResolveRole(element, seed, path, shape);
++  if (!role)
++    return 0;
++  state.roles.Set(&element, role);
++  state.parents.Set(&element, element.parentElement());
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATGeneralRoleAdmitted",
++        "doc", static_cast<unsigned>(doc.GetDomNodeId()),
++        "node", static_cast<unsigned>(element.GetDomNodeId()), "role", role,
++        "remaining", state.attempts_remaining);
++  }
++  return role;
++}
++
++void SandiumGeneralTypographyVeto(Document& doc, Element& element) {
++  auto* state = SandiumGeneralTypography::Existing(doc);
++  if (!state)
++    return;
++  const auto it = state->roles.find(&element);
++  if (it == state->roles.end() || !it->value)
++    return;
++  state->roles.Set(&element, 0u);
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATGeneralRoleVetoed",
++        "doc", static_cast<unsigned>(doc.GetDomNodeId()),
++        "node", static_cast<unsigned>(element.GetDomNodeId()));
++  }
++}
++}  // namespace
++
+ void Document::RejectSandiumTypographyConstrained(Element& element) {
+   if (sandium_scoped_prepaint_plan_.Contains(&element)) {
+     sandium_scoped_prepaint_failed_ = true;
+     return;  // Provisional veto has no permanent legacy/editorial side effects.
+   }
++  SandiumGeneralTypographyVeto(*this, element);
+   sandium_mixed_prose_paragraphs_.erase(&element);
+   // A constrained original title never supplies a rebind credential. Do not
+   // count a paragraph whose user-origin declaration is removed by this veto.
+@@ -12624,18 +13165,58 @@
+     sandium_scoped_prepaint_seen_.insert(&element);
+     return &element == sandium_scoped_prepaint_title_.Get() ? 20 : 15;
+   }
++  // General reading roles are an independent bounded fallback. Never
++  // let it salvage a failed/active atomic article group or bypass existing
++  // live prose, authored sizing and mixed-text decisions.
++  const auto general_role = [&]() -> unsigned {
++    if (!GetSettings() || !GetSettings()->SandiumAutoTypography() ||
++        !element.IsHTMLElement())
++      return 0;
++    const unsigned seed = SandiumGeneralSeed(element);
++    if (!seed)
++      return 0;
++    if (!IsActive() || !IsHTMLDocument() || !IsInOutermostMainFrame() ||
++        !Url().ProtocolIsInHttpFamily() || InForcedColorsMode() ||
++        BeforePrintingOrPrinting() || !InStyleRecalc() || !body() ||
++        !head() || !head()->IsFinishedParsingChildren() ||
++        !element.isConnected() || &element.GetDocument() != this ||
++        !element.IsHTMLElement() || element.IsInShadowTree() ||
++        element.IsPseudoElement() ||
++        sandium_constrained_typography_.Contains(&element) ||
++        sandium_scoped_prepaint_rejected_.Contains(&element))
++      return 0;
++    // A rejected atomic group cannot leak into general typography.
++    if ((sandium_scoped_prepaint_spent_ && !sandium_typography_title_ &&
++         !sandium_editorial_title_) ||
++        !sandium_trial_live_document_.empty() ||
++        SandiumKeepDeclaredLiveProseAuthored()) {
++      SandiumGeneralTypographyVeto(*this, element);
++      return 0;
++    }
++    // Existing role retention is safe through an unrelated pending sheet;
++    // do not admit a new general role in a scoped atomic style pass or while
++    // authored constraints may still be incomplete.
++    const bool clean_admission = !sandium_scoped_prepaint_title_ &&
++        sandium_scoped_prepaint_plan_.empty() &&
++        !GetStyleEngine().HasPendingScriptBlockingSheets();
++    // During parsing a completed, never-styled late element can receive its
++    // first style even if unrelated content has already painted. Existing
++    // styled boxes and post-parser hydration/reinsertion are never promoted.
++    return SandiumGeneralTypographyPixels(*this, element, *body(), seed,
++        clean_admission && (SandiumScopedBeforeFirstPaint() || Parsing()));
++  };
+   const bool paragraph = element.HasTagName(html_names::kPTag);
+   if (!sandium_mixed_prose_paragraphs_.empty() && paragraph)
+     sandium_mixed_prose_paragraphs_.erase(&element);
+-  // MatchAllRules asks about every non-pseudo element. Only a P, H1,
+-  // selected legacy headline (including ARIA DIV/SPAN), or qualified DIV
+-  // can reach a typography rule. Keep the P map cleanup before this exit.
++  // MatchAllRules asks about every non-pseudo element. Preserve the old
++  // P/H1/legacy/DIV fast path; other semantic text roles may enter the
++  // separate bounded first-style general fallback below.
+   if (!paragraph && !element.HasTagName(html_names::kH1Tag) &&
+       sandium_typography_title_.Get() != &element &&
+       (!element.HasTagName(html_names::kDivTag) || !GetSettings() ||
+        !GetSettings()->SandiumAutoTypography() ||
+        !SandiumIsReutersProseDiv(element)))
+-    return 0;
++    return general_role();
+   if (sandium_constrained_typography_.Contains(&element))
+     return 0;
+   // The live fallback must run before atomic and legacy paths alike.
+@@ -12909,7 +13490,9 @@
+     return legacy;
+   }
+   const unsigned admitted = first_style();
+-  return legacy ? legacy : admitted;
++  if (legacy || admitted)
++    return legacy ? legacy : admitted;
++  return general_role();
+ }
+ 
+ unsigned Document::SandiumLegacyTypographyPixels(Element& element) {
+diff --git a/third_party/blink/renderer/core/css/resolver/style_resolver.cc b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
+--- a/third_party/blink/renderer/core/css/resolver/style_resolver.cc
++++ b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
+@@ -1351,11 +1351,22 @@
+   DEFINE_STATIC_LOCAL(
+       Persistent<MutableCSSPropertyValueSet>, prose,
+       (MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode)));
+-  auto* set = pixels == 20 ? title.Get() : prose.Get();
++  // The general 100-series markers are distinct from the original native
++  // role markers. They render at the same calibrated CSS px scale.
++  const unsigned size = pixels == 15 ? 16 : pixels >= 100 ? pixels - 100 : pixels;
++  MutableCSSPropertyValueSet* set = size == 20 ? title.Get() : prose.Get();
++  if (size == 18 || size == 14) {
++    DEFINE_STATIC_LOCAL(
++        Persistent<MutableCSSPropertyValueSet>, subheading,
++        (MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode)));
++    DEFINE_STATIC_LOCAL(
++        Persistent<MutableCSSPropertyValueSet>, secondary,
++        (MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode)));
++    set = size == 18 ? subheading.Get() : secondary.Get();
++  }
+   if (set->IsEmpty()) {
+-    // Keep the native role markers stable; SAT prose renders at 16 CSS px.
+     const auto* value = CSSNumericLiteralValue::Create(
+-        pixels == 15 ? 16 : pixels, CSSPrimitiveValue::UnitType::kPixels);
++        size, CSSPrimitiveValue::UnitType::kPixels);
+     set->SetProperty(CSSPropertyID::kFontSize, *value, true /* important */);
+     const auto* adjust = CSSNumericLiteralValue::Create(
+         100, CSSPrimitiveValue::UnitType::kPercentage);
+@@ -1421,6 +1432,80 @@
+              : SandiumAuthorPreflight::kSafe;
+ }
+ 
++
++// The additive general role must not bypass the original authored size veto.
++bool SandiumGeneralMatchedAuthorSafe(const MatchResult& match) {
++  if (SandiumPreflightMatchedAuthorSizing(match, true) !=
++          SandiumAuthorPreflight::kSafe ||
++      match.PseudoElementStyles().Has(kPseudoIdFirstLine) ||
++      match.PseudoElementStyles().Has(kPseudoIdFirstLetter))
++    return false;
++  for (const auto& item : match.GetMatchedProperties()) {
++    if (item.data_.origin != CascadeOrigin::kAuthor &&
++        item.data_.origin != CascadeOrigin::kAuthorPresentationalHint)
++      continue;
++    const auto& properties = *item.properties;
++    for (const auto property : {CSSPropertyID::kAnimationName,
++                                CSSPropertyID::kAnimationDuration,
++                                CSSPropertyID::kTransitionProperty,
++                                CSSPropertyID::kTransitionDuration,
++                                CSSPropertyID::kTransitionDelay}) {
++      if (properties.GetPropertyCSSValue(property))
++        return false;
++    }
++    // Do not resize clipped/nonwrapping controls, precision text or
++    // out-of-flow boxes, even in ambiguous markup. Unknown var()/calc()
++    // values are declined rather than resolved by an additional style pass.
++    for (const auto property : {CSSPropertyID::kHeight,
++                                CSSPropertyID::kMaxHeight,
++                                CSSPropertyID::kBlockSize,
++                                CSSPropertyID::kMaxBlockSize}) {
++      if (const auto* value = properties.GetPropertyCSSValue(property)) {
++        const auto* keyword = DynamicTo<CSSIdentifierValue>(value);
++        if (!keyword || (keyword->GetValueID() != CSSValueID::kAuto &&
++                         keyword->GetValueID() != CSSValueID::kNone))
++          return false;
++      }
++    }
++    for (const auto property : {CSSPropertyID::kOverflowX,
++                                CSSPropertyID::kOverflowY,
++                                CSSPropertyID::kTextOverflow,
++                                CSSPropertyID::kTextWrapMode,
++                                CSSPropertyID::kWhiteSpaceCollapse,
++                                CSSPropertyID::kPosition,
++                                CSSPropertyID::kContain,
++                                CSSPropertyID::kDisplay}) {
++      const auto* value = properties.GetPropertyCSSValue(property);
++      if (!value)
++        continue;
++      const auto* keyword = DynamicTo<CSSIdentifierValue>(value);
++      if (!keyword)
++        return false;
++      const auto id = keyword->GetValueID();
++      if ((property == CSSPropertyID::kOverflowX ||
++           property == CSSPropertyID::kOverflowY) &&
++          id != CSSValueID::kVisible)
++        return false;
++      if (property == CSSPropertyID::kTextOverflow && id != CSSValueID::kClip)
++        return false;
++      if (property == CSSPropertyID::kTextWrapMode && id != CSSValueID::kWrap)
++        return false;
++      if (property == CSSPropertyID::kWhiteSpaceCollapse &&
++          id != CSSValueID::kCollapse)
++        return false;
++      if (property == CSSPropertyID::kPosition &&
++          id != CSSValueID::kStatic && id != CSSValueID::kRelative)
++        return false;
++      if (property == CSSPropertyID::kContain && id != CSSValueID::kNone)
++        return false;
++      if (property == CSSPropertyID::kDisplay &&
++          id != CSSValueID::kBlock && id != CSSValueID::kInline &&
++          id != CSSValueID::kListItem)
++        return false;
++    }
++  }
++  return true;
++}
+ 
+ // Called only once active authored sheets are known ready and outside an
+ // outstanding style traversal. A disposable selector filter must be supplied.
+@@ -1499,9 +1584,11 @@
+   MatchUARules(element, collector);
+   MatchUserRules(collector);
+   CSSPropertyValueSet* sandium_typography = nullptr;
++  bool sandium_general_role = false;
+   if (!state.IsForPseudoElement()) {
+     const unsigned pixels = GetDocument().SandiumTypographyPixels(element);
+     if (pixels) {
++      sandium_general_role = pixels >= 100;
+       sandium_typography = SandiumTypographyDeclaration(pixels);
+       collector.AddElementStyleProperties(sandium_typography, CascadeOrigin::kUser,
+                                           false, false);
+@@ -1513,8 +1600,10 @@
+   MatchPresentationalHints(state, collector);
+ 
+   MatchAuthorRules(element, collector);
+-  if ((sandium_typography || GetDocument().SandiumIsMixedProseParagraph(element)) &&
+-      SandiumMatchedAuthorSizingConstraint(collector.MatchedResult())) {
++  if (sandium_general_role
++          ? !SandiumGeneralMatchedAuthorSafe(collector.MatchedResult())
++          : ((sandium_typography || GetDocument().SandiumIsMixedProseParagraph(element)) &&
++             SandiumMatchedAuthorSizingConstraint(collector.MatchedResult()))) {
+     // Drop only our user-origin rule; leave the publisher cascade and all
+     // ordinary user rules intact. Never promote this element on a later style.
+     if (sandium_typography)
