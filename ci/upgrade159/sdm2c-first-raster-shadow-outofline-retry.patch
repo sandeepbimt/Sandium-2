@@ -1,0 +1,24 @@
+--- a/cc/paint/paint_image_generator.cc
++++ b/cc/paint/paint_image_generator.cc
+@@ -28,6 +28,10 @@
+   return generator_content_id_;
+ }
+ 
++uint64_t PaintImageGenerator::SandiumRasterWitnessForDiagnostic() const {
++  return 0;
++}
++
+ SkISize PaintImageGenerator::GetSupportedDecodeSize(
+     const SkISize& requested_size) const {
+   // The base class just returns the original size as the only supported decode
+--- a/cc/paint/paint_image_generator.h
++++ b/cc/paint/paint_image_generator.h
+@@ -76,7 +76,7 @@
+   // Held Sandium diagnostic only. Packed process-local generator ID and
+   // witness of pixels ALREADY decoded by the ordinary decoder. Default
+   // implementation does not decode, sample, or speculate.
+-  virtual uint64_t SandiumRasterWitnessForDiagnostic() const { return 0; }
++  virtual uint64_t SandiumRasterWitnessForDiagnostic() const;
+ 
+   const SkImageInfo& GetSkImageInfo() const { return info_; }
+   const gfx::HDRMetadata& GetHdrMetadata() const { return hdr_metadata_; }

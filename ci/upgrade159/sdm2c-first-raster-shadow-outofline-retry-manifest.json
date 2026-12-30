@@ -1,0 +1,42 @@
+{
+  "schema": "sandium-m159-sdm2c-shadow-outofline-compile-retry-held-v1",
+  "failed_checkout": "72f272a81027dd0542effad4a60f154bd2620307",
+  "failed_pipeline": 2104,
+  "failed_log_sha256": "99027b39432c093e41f58c34633d1e37fda327868a00dd77474f6bd2f341155b",
+  "failed_first_diagnostic": "paint_image_generator.h:79:62 [chromium-style] virtual methods with non-empty bodies should not be declared inline",
+  "base_shadow_patch_sha256": "510b31c90f185dec23813ef34316d441315f0e8d457f0bd42cbe6ddabc43661a",
+  "base_shadow_manifest_sha256": "a7582e48a7bd139ec25390af25134d207aa255ef8acdc094c1cd47e56cc695c8",
+  "prior_owner_graph_sha256": "82744b46b48cbfe5785ee208a9f4ce4ecc7faf2bf0994b6366d8005503ad2218",
+  "prior_owner_count": 16,
+  "patched_existing_owner": {
+    "edge_sha256": "0649f59ce877b8f01c737127415b57bdceff90777f54efde0dec25b9aa39df73",
+    "graph": "obj/cc/paint/paint.ninja",
+    "graph_sha256": "92f67b8176360ab38475a889fc90f6a5bad369e1f8069ff450faed8748b8c38c",
+    "source": "cc/paint/paint_image_generator.cc",
+    "target": "obj/cc/paint/paint/paint_image_generator.o"
+  },
+  "patch_sha256": "872e1186d9d953f90f1fe397865fe444b4b1d9882a64605f8338184e754e4c36",
+  "files": {
+    "cc/paint/paint_image_generator.cc": {
+      "pre_sha256": "cad4838c4080d6f95102907eb11f7931406c74f332c56ae39710bea34f328d20",
+      "post_sha256": "e6c42f10bd01e5a1a4e998f4db644cc258c973199dfb848868f76fd8a52aa883",
+      "pre_bytes": 1298,
+      "post_bytes": 1387
+    },
+    "cc/paint/paint_image_generator.h": {
+      "pre_sha256": "2de3eace95148ac6c4151a442d7155210792cab1dd5317bece5302bf21f628f5",
+      "post_sha256": "91d68c4aa3161bd5849d1a53113fb8ffbf6c4b347c715d14bdf9da42cde20366",
+      "pre_bytes": 4461,
+      "post_bytes": 4448
+    }
+  },
+  "shadow_only": true,
+  "candidate_c_rendering_DISABLED": true,
+  "vtable_declaration_order_unchanged": true,
+  "zero_default_behavior_unchanged": true,
+  "other_virtual_additions_reviewed": true,
+  "native_compile_verified": false,
+  "runtime_verified": false,
+  "apk_produced": false,
+  "signing_attempted": false
+}
