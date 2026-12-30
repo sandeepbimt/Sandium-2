@@ -9,7 +9,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
  
  #include "base/json/json_reader.h"
  #include "base/values.h"
-@@ -10631,11 +10632,551 @@
+@@ -10631,11 +10632,755 @@
  
  }  // namespace
  
@@ -44,6 +44,9 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +
 +bool SandiumGeneralMetadata(const Element& e) {
 +  if (e.HasTagName(html_names::kFigcaptionTag))
++    return true;
++  if (e.HasTagName(html_names::kFooterTag) &&
++      SandiumGeneralHasClass(e, {"references", "footnotes", "citation", "byline"}))
 +    return true;
 +  const auto& role = e.FastGetAttribute(html_names::kRoleAttr);
 +  const auto& prop = e.FastGetAttribute(html_names::kItempropAttr);
@@ -94,6 +97,19 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +      e.HasTagName(html_names::kSmallTag) ||
 +      e.HasTagName(html_names::kAddressTag))
 +    return kSatGeneralSecondary;
++  // A direct citation link in an affirmative reference container is
++  // secondary reading metadata, not an arbitrary navigation link.
++  if (e.HasTagName(html_names::kATag)) {
++    const Element* parent = e.parentElement();
++    if (parent && e.FastHasAttribute(html_names::kHrefAttr) &&
++        SandiumGeneralMetadata(*parent) &&
++        (parent->HasTagName(html_names::kFooterTag) ||
++         parent->FastGetAttribute(html_names::kRoleAttr) == "doc-footnote" ||
++         parent->FastGetAttribute(html_names::kRoleAttr) == "doc-endnote" ||
++         parent->FastGetAttribute(html_names::kRoleAttr) == "doc-biblioentry"))
++      return kSatGeneralSecondary;
++    return kSatGeneralNone;
++  }
 +  // Generic wrappers need affirmative structural/semantic evidence; the text
 +  // content and class substring alone never establish a primary-flow box.
 +  if (!e.HasTagName(html_names::kDivTag) &&
@@ -405,6 +421,57 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  return out;
 +}
 +
++// A short direct result count is not a prose summary. Require a summary
++// span immediately after a search/filter form in MAIN and before the exact
++// number of ordinary sibling article results with linked headings. Decline
++// ambiguous counts, ranges, badges and every uncorroborated .summary.
++bool SandiumGeneralResultCount(const Element& element) {
++  if (!element.HasTagName(html_names::kSpanTag) ||
++      !SandiumGeneralHasClass(element, {"summary"}))
++    return false;
++  const Element* parent = element.parentElement();
++  const Element* previous = ElementTraversal::PreviousSibling(element);
++  if (!parent || !SandiumIsMain(*parent) ||
++      !previous || !previous->HasTagName(html_names::kFormTag))
++    return false;
++  const auto* text = DynamicTo<Text>(element.firstChild());
++  if (!text || text->nextSibling() || text->data().length() > 80)
++    return false;
++  const String label = text->data().SimplifyWhiteSpace();
++  unsigned count = 0, offset = 0;
++  for (; offset < label.length() && offset < 2 &&
++         label[offset] >= '0' && label[offset] <= '9'; ++offset)
++    count = count * 10 + label[offset] - '0';
++  if (count < 2 || count > 16 || offset + 1 >= label.length() ||
++      label[offset] != ' ')
++    return false;
++  bool word = false;
++  for (unsigned i = offset + 1; i < label.length(); ++i) {
++    const auto c = label[i];
++    if ((c >= '0' && c <= '9') || c == '$' || c == '%' ||
++        c == 0x20ac || c == 0x00a3 || c == 0x20b9 || c == 0x00a5)
++      return false;
++    word |= (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c > 127;
++  }
++  if (!word)
++    return false;
++  const Element* result = ElementTraversal::NextSibling(element);
++  for (unsigned i = 0; i < count; ++i) {
++    if (!result || !result->HasTagName(html_names::kArticleTag))
++      return false;
++    const Element* heading = ElementTraversal::FirstChild(*result);
++    const Element* link = heading ? ElementTraversal::FirstChild(*heading) : nullptr;
++    if (!heading ||
++        (!heading->HasTagName(html_names::kH2Tag) &&
++         !heading->HasTagName(html_names::kH3Tag)) ||
++        !link || !link->HasTagName(html_names::kATag) ||
++        !link->FastHasAttribute(html_names::kHrefAttr))
++      return false;
++    result = ElementTraversal::NextSibling(*result);
++  }
++  return !result || !result->HasTagName(html_names::kArticleTag);
++}
++
 +unsigned SandiumGeneralResolveRole(const Element& element, unsigned seed,
 +                                  const SandiumGeneralPath& path,
 +                                  const SandiumGeneralTextShape& shape) {
@@ -431,7 +498,8 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +      !shape.linked &&
 +      element.FastGetAttribute(html_names::kItempropAttr) == "headline")
 +    role = kSatGeneralMain;
-+  if (path.metadata && seed == kSatGeneralReading)
++  if (seed == kSatGeneralReading &&
++      (path.metadata || SandiumGeneralResultCount(element)))
 +    role = kSatGeneralSecondary;
 +  // Pure/high-link rows are usually TOCs or actions, not reading prose.
 +  // Ordinary inline links remain inherited reading text within a safe box.
@@ -442,6 +510,15 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +    return 0;
 +  return role;
 +}
++
++enum class SandiumGeneralAtomicMode : unsigned {
++  kNone = 0,
++  kShortApproved = 1,
++  kPlanApproved = 2,
++  kCommitted = 3,
++  kRolledBack = 4,
++  kRetainOnly = 5,
++};
 +
 +// Weak element identities prevent retaining removed pages or a reused class.
 +// This supplement is allocated only for an enabled eligible candidate and
@@ -467,10 +544,22 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  void Trace(Visitor* visitor) const override {
 +    visitor->Trace(roles);
 +    visitor->Trace(parents);
++    visitor->Trace(atomic_title);
++    visitor->Trace(atomic_title_parent);
++    visitor->Trace(atomic_owner);
++    visitor->Trace(atomic_owner_parent);
++    visitor->Trace(atomic_provisional_roles);
 +    Supplement<Document>::Trace(visitor);
 +  }
 +  HeapHashMap<WeakMember<Element>, unsigned> roles;
 +  HeapHashMap<WeakMember<Element>, WeakMember<Element>> parents;
++  WeakMember<Element> atomic_title;
++  WeakMember<Element> atomic_title_parent;
++  WeakMember<Element> atomic_owner;
++  WeakMember<Element> atomic_owner_parent;
++  HeapHashSet<WeakMember<Element>> atomic_provisional_roles;
++  SandiumGeneralAtomicMode atomic_mode = SandiumGeneralAtomicMode::kNone;
++  uint64_t atomic_version = 0;
 +  unsigned attempts_remaining = 768;
 +  unsigned path_remaining = 8192;
 +  unsigned nodes_remaining = 12288;
@@ -479,12 +568,125 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +const char SandiumGeneralTypography::kSupplementName[] =
 +    "SandiumGeneralTypography";
 +
++// The old atomic plan still owns its exact title and P group. Record only
++// positive, independently preflighted dispositions; an ambiguous or rejected
++// old author/path transaction never grants a general retry.
++void SandiumGeneralRecordAtomic(Document& doc, Element& title, Element& owner,
++                                SandiumGeneralAtomicMode mode,
++                                unsigned members) {
++  auto& state = SandiumGeneralTypography::Get(doc);
++  state.atomic_title = &title;
++  state.atomic_title_parent = title.parentElement();
++  state.atomic_owner = &owner;
++  state.atomic_owner_parent = owner.parentElement();
++  state.atomic_version = doc.DomTreeVersion();
++  state.atomic_mode = mode;
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATGeneralAtomicDisposition",
++        "doc", static_cast<unsigned>(doc.GetDomNodeId()),
++        "title", static_cast<unsigned>(title.GetDomNodeId()),
++        "owner", static_cast<unsigned>(owner.GetDomNodeId()),
++        "mode", static_cast<unsigned>(mode), "members", members);
++  }
++}
++
++enum class SandiumGeneralAtomicPermission {
++  kBlocked, kRetainOnly, kShort, kSupplement,
++};
++SandiumGeneralAtomicPermission SandiumGeneralAtomicPermissionFor(
++    Document& doc, Element& element, unsigned seed, bool old_plan_active) {
++  auto* state = SandiumGeneralTypography::Existing(doc);
++  if (!state)
++    return SandiumGeneralAtomicPermission::kBlocked;
++  auto retained = [&] {
++    const auto it = state->roles.find(&element);
++    return it != state->roles.end() && it->value
++        ? SandiumGeneralAtomicPermission::kRetainOnly
++        : SandiumGeneralAtomicPermission::kBlocked;
++  };
++  if (state->atomic_mode == SandiumGeneralAtomicMode::kRetainOnly)
++    return retained();
++  const bool short_approved =
++      state->atomic_mode == SandiumGeneralAtomicMode::kShortApproved;
++  const bool plan_approved =
++      state->atomic_mode == SandiumGeneralAtomicMode::kPlanApproved;
++  if (!short_approved && !plan_approved)
++    return SandiumGeneralAtomicPermission::kBlocked;
++  if (!state->atomic_title || !state->atomic_owner ||
++      !state->atomic_title->isConnected() || !state->atomic_owner->isConnected() ||
++      state->atomic_title->parentElement() != state->atomic_title_parent.Get() ||
++      state->atomic_owner->parentElement() != state->atomic_owner_parent.Get() ||
++      state->atomic_version != doc.DomTreeVersion())
++    return short_approved ? retained() : SandiumGeneralAtomicPermission::kBlocked;
++  unsigned depth = 24;
++  const Element* ancestor = element.parentElement();
++  for (; ancestor && ancestor != state->atomic_owner.Get() && depth--;
++       ancestor = ancestor->parentElement()) {}
++  if (ancestor != state->atomic_owner.Get())
++    return short_approved ? retained() : SandiumGeneralAtomicPermission::kBlocked;
++  if (short_approved && !old_plan_active)
++    return SandiumGeneralAtomicPermission::kShort;
++  if (!plan_approved || !old_plan_active)
++    return SandiumGeneralAtomicPermission::kBlocked;
++  // No primary heading or P can borrow approval from the atomic plan.
++  // Other roles still require the usual bounded leaf/path proof: a P/heading
++  // ancestor or non-phrasing descendant is rejected there, so inheritance
++  // cannot cross between the exact old plan and this distinct semantic leaf.
++  if (&element == state->atomic_title.Get() || seed == kSatGeneralMain ||
++      element.HasTagName(html_names::kPTag))
++    return SandiumGeneralAtomicPermission::kBlocked;
++  return SandiumGeneralAtomicPermission::kSupplement;
++}
++
++// Withdraw only new supplemental overlays when the existing atomic group
++// rolls back. Reuse its already-authorized prepaint style retry; never add a
++// second paint or touch author style rules. An unexpected non-rollbackable
++// finish cannot introduce a later forced resize.
++void SandiumGeneralFinishAtomic(Document& doc, bool complete,
++                               bool can_rollback) {
++  auto* state = SandiumGeneralTypography::Existing(doc);
++  if (!state || state->atomic_mode != SandiumGeneralAtomicMode::kPlanApproved)
++    return;
++  const unsigned count = state->atomic_provisional_roles.size();
++  if (complete) {
++    state->atomic_mode = SandiumGeneralAtomicMode::kCommitted;
++  } else if (can_rollback) {
++    state->atomic_mode = SandiumGeneralAtomicMode::kRolledBack;
++    for (const auto& member : state->atomic_provisional_roles) {
++      Element* e = member.Get();
++      if (!e)
++        continue;
++      const auto role = state->roles.find(e);
++      if (role == state->roles.end() || !role->value)
++        continue;
++      state->roles.Set(e, 0u);
++      if (e->isConnected() && &e->GetDocument() == &doc)
++        e->SetNeedsStyleRecalc(kLocalStyleChange,
++            StyleChangeReasonForTracing::Create(style_change_reason::kStyleRuleChange));
++    }
++  } else {
++    state->atomic_mode = SandiumGeneralAtomicMode::kRetainOnly;
++  }
++  state->atomic_provisional_roles.clear();
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATGeneralAtomicDisposition",
++        "doc", static_cast<unsigned>(doc.GetDomNodeId()),
++        "title", state->atomic_title
++            ? static_cast<unsigned>(state->atomic_title->GetDomNodeId()) : 0u,
++        "owner", state->atomic_owner
++            ? static_cast<unsigned>(state->atomic_owner->GetDomNodeId()) : 0u,
++        "mode", static_cast<unsigned>(state->atomic_mode),
++        "members", count);
++  }
++}
++
 +// A one-pass role decision, made for a never-styled box. A previously
 +// declined or vetoed element is never promoted later. The original SAT lanes
 +// have already declined the same element when this function is called.
 +unsigned SandiumGeneralTypographyPixels(Document& doc, Element& element,
 +                                          Element& body, unsigned seed,
-+                                          bool may_admit) {
++                                          bool may_admit,
++                                          bool atomic_provisional = false) {
 +  if (!may_admit && !SandiumGeneralTypography::Existing(doc))
 +    return 0;
 +  auto& state = SandiumGeneralTypography::Get(doc);
@@ -527,6 +729,8 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +    return 0;
 +  state.roles.Set(&element, role);
 +  state.parents.Set(&element, element.parentElement());
++  if (atomic_provisional)
++    state.atomic_provisional_roles.insert(&element);
 +  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
 +    TRACE_EVENT_INSTANT("blink", "SandiumSATGeneralRoleAdmitted",
 +        "doc", static_cast<unsigned>(doc.GetDomNodeId()),
@@ -561,7 +765,138 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    sandium_mixed_prose_paragraphs_.erase(&element);
    // A constrained original title never supplies a rebind credential. Do not
    // count a paragraph whose user-origin declaration is removed by this veto.
-@@ -12624,18 +13165,58 @@
+@@ -12017,7 +12762,8 @@
+ 
+ bool SandiumHybridCollectProse(Element& body, Element& title, Element& owner,
+                                 SandiumEntryPlan& staged,
+-                                bool inferred_owner) {
++                                bool inferred_owner,
++                                SandiumEntryPlan& general_short_flow) {
+   TRACE_EVENT("blink", "SandiumSATHybridProse");
+   // Only one dominant sibling flow may gain typography. Related stories,
+   // feeds, separate panels and other clusters cannot borrow its confidence.
+@@ -12133,8 +12879,45 @@
+   // Fallback solely for an explicitly declared or named articleBody within
+   // one semantic ARTICLE: separate sibling paragraph flows may be sections
+   // of that same article. Never merge independent body owners or small cards.
+-  if (inferred_owner || !title_path.article)
++  if (inferred_owner || !title_path.article) {
++    // A genuinely short, direct MAIN reading document is not a failed
++    // article group merely because its complete low-link prose flow has
++    // fewer than the old three-member threshold. Do not enable the old
++    // atomic transaction. Offer only this positively identified short flow
++    // for a separate whole-flow authored-safety check below. Any cap,
++    // ambiguity, omitted substantial sibling, non-MAIN, nested or explicit
++    // ARTICLE path still declines without a general grant.
++    if (!inferred_owner && SandiumIsMain(owner) &&
++        title.HasTagName(html_names::kH1Tag) &&
++        title.parentElement() == &owner && count == 1) {
++      const auto& group = groups[0];
++      const auto members = group.members.size();
++      if (group.parent == &owner && members >= 1 && members <= 2 &&
++          group.seed_members == members) {
++        // Every direct P, including compact or authored-uncertain siblings,
++        // must belong to this short proof. Do not downgrade an omitted P
++        // merely because the old substantial-text helper ignored it.
++        bool direct_complete = true;
++        unsigned direct_budget = 192;
++        for (Element* child = ElementTraversal::FirstChild(owner); child;
++             child = ElementTraversal::NextSibling(*child)) {
++          if (!direct_budget-- ||
++              (child->HasTagName(html_names::kPTag) &&
++               !group.members.Contains(child))) {
++            direct_complete = false;
++            break;
++          }
++        }
++        if (direct_complete &&
++            SandiumHybridCompleteSiblingFlow(owner, body, title_path,
++                group.members, false, sibling_budget, unlinked_text_budget)) {
++          for (Element* member : group.members)
++            general_short_flow.Add(*member, SandiumEntryMemberKind::kParagraphStyle);
++        }
++      }
++    }
+     return false;
++  }
+   const Group* merged = nullptr;
+   for (unsigned i = 0; i < count; ++i) {
+     const Group& seed = groups[i];
+@@ -12372,6 +13155,7 @@
+     return;
+   }
+   SandiumEntryPlan staged;
++  SandiumEntryPlan general_short_flow;
+   auto owns = [&](Element& p) {
+     const auto path = SandiumReadPath(p, root, true);
+     return p.isConnected() && &p.GetDocument() == this && !p.IsInShadowTree() &&
+@@ -12388,7 +13172,7 @@
+            SandiumEditorialBodyMember(p, owner, path);
+   };
+   bool ready = (hybrid ? SandiumHybridCollectProse(root, title, owner, staged,
+-                                                  inferred_owner)
++                                                  inferred_owner, general_short_flow)
+                        : SandiumCollectEntryProse(owner, owns, classify, 2048, 192, staged)) &&
+                staged.size() >= 3;
+   // Only the new hybrid route gets the tighter, globally unique CSS-rule
+@@ -12449,10 +13233,10 @@
+     }
+     return true;
+   };
+-  auto check_members = [&] {
+-    if (!ready || !reading_box_safe(title) || !inline_safe(title))
++  auto check_members = [&](const SandiumEntryPlan& members) {
++    if (!reading_box_safe(title) || !inline_safe(title))
+       return false;
+-    for (Element* p : staged.elements) {
++    for (Element* p : members.elements) {
+       if (!reading_box_safe(*p) || !inline_safe(*p))
+         return false;
+     }
+@@ -12462,7 +13246,7 @@
+     TRACE_EVENT("blink", "SandiumSATHybridAuthorPreflight", "members",
+                 staged.size());
+     const bool collected = ready;
+-    ready = check_members();
++    ready = ready && check_members(staged);
+     if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
+       TRACE_EVENT_INSTANT(
+           "blink", "SandiumSATHybridAdmissionPreflight",
+@@ -12483,10 +13267,24 @@
+       }
+     }
+   }
++  // A distinct, positively short flow never substitutes for a failed
++  // author's preflight of a collected article. The old ready/group outcome,
++  // markers, atomic plan and rollback behavior remain unchanged.
++  if (hybrid && !ready && !general_short_flow.empty() &&
++      check_members(general_short_flow) && tree_version == DomTreeVersion() &&
++      SandiumScopedBeforeFirstPaint()) {
++    SandiumGeneralRecordAtomic(*this, title, owner,
++        SandiumGeneralAtomicMode::kShortApproved,
++        general_short_flow.size());
++  }
+   if (!ready || tree_version != DomTreeVersion() ||
+       !SandiumScopedBeforeFirstPaint()) {
+     ClearSandiumScopedPrepaintCandidate();
+     return;
++  }
++  if (hybrid) {
++    SandiumGeneralRecordAtomic(*this, title, owner,
++        SandiumGeneralAtomicMode::kPlanApproved, staged.size());
+   }
+ 
+   // Provisional publication is atomic and script-forbidden. None of these
+@@ -12556,6 +13354,8 @@
+         "seen", sandium_scoped_prepaint_seen_.size(),
+         "flags", (complete ? 1u : 0u) | (can_rollback ? 2u : 0u));
+   }
++  if (sandium_scoped_prepaint_hybrid_)
++    SandiumGeneralFinishAtomic(*this, complete, can_rollback);
+   if (complete) {
+     TRACE_EVENT_INSTANT("blink", "SandiumSATScopedPrepaintCommitted",
+                         "members", sandium_scoped_prepaint_plan_.size());
+@@ -12624,18 +13424,70 @@
      sandium_scoped_prepaint_seen_.insert(&element);
      return &element == sandium_scoped_prepaint_title_.Get() ? 20 : 15;
    }
@@ -585,25 +920,37 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +        sandium_constrained_typography_.Contains(&element) ||
 +        sandium_scoped_prepaint_rejected_.Contains(&element))
 +      return 0;
-+    // A rejected atomic group cannot leak into general typography.
-+    if ((sandium_scoped_prepaint_spent_ && !sandium_typography_title_ &&
-+         !sandium_editorial_title_) ||
++    const bool old_conflict = sandium_scoped_prepaint_spent_ &&
++        !sandium_typography_title_ && !sandium_editorial_title_;
++    const bool old_plan_active = !sandium_scoped_prepaint_plan_.empty();
++    const auto permission = old_conflict
++        ? SandiumGeneralAtomicPermissionFor(*this, element, seed, old_plan_active)
++        : SandiumGeneralAtomicPermission::kBlocked;
++    // An ambiguous or author-rejected atomic group still cannot leak into
++    // general typography. Only a positively witnessed short MAIN flow or
++    // genuinely distinct leaf in a fully preflighted plan may opt in.
++    if ((old_conflict && permission == SandiumGeneralAtomicPermission::kBlocked) ||
 +        !sandium_trial_live_document_.empty() ||
 +        SandiumKeepDeclaredLiveProseAuthored()) {
 +      SandiumGeneralTypographyVeto(*this, element);
 +      return 0;
 +    }
-+    // Existing role retention is safe through an unrelated pending sheet;
-+    // do not admit a new general role in a scoped atomic style pass or while
-+    // authored constraints may still be incomplete.
-+    const bool clean_admission = !sandium_scoped_prepaint_title_ &&
-+        sandium_scoped_prepaint_plan_.empty() &&
++    const bool supplemental =
++        permission == SandiumGeneralAtomicPermission::kSupplement &&
++        SandiumScopedBeforeFirstPaint() && ScriptForbiddenScope::IsScriptForbidden();
++    const bool normal_or_short = !old_conflict ||
++        permission == SandiumGeneralAtomicPermission::kShort;
++    // Retention does not consume the new-admission budget. Never admit
++    // pending-authored or late existing text.
++    const bool clean_admission = (supplemental ||
++        (normal_or_short && !sandium_scoped_prepaint_title_ && !old_plan_active)) &&
 +        !GetStyleEngine().HasPendingScriptBlockingSheets();
 +    // During parsing a completed, never-styled late element can receive its
 +    // first style even if unrelated content has already painted. Existing
 +    // styled boxes and post-parser hydration/reinsertion are never promoted.
 +    return SandiumGeneralTypographyPixels(*this, element, *body(), seed,
-+        clean_admission && (SandiumScopedBeforeFirstPaint() || Parsing()));
++        clean_admission && (SandiumScopedBeforeFirstPaint() || Parsing()),
++        supplemental);
 +  };
    const bool paragraph = element.HasTagName(html_names::kPTag);
    if (!sandium_mixed_prose_paragraphs_.empty() && paragraph)
@@ -624,7 +971,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    if (sandium_constrained_typography_.Contains(&element))
      return 0;
    // The live fallback must run before atomic and legacy paths alike.
-@@ -12909,7 +13490,9 @@
+@@ -12909,7 +13761,9 @@
      return legacy;
    }
    const unsigned admitted = first_style();
