@@ -1,0 +1,52 @@
+{
+  "apk_produced": false,
+  "baseline_candidate_receipt_sha256": "99ab8500660c4cf3714808b2e4459c7b3b25c71d5714911b1e5cc8af3c8b802f",
+  "baseline_final_receipt_sha256": "013196bfcf44db14e5696dba6e9f35368b0a0ee8b0cebffd2bc61adada25b750",
+  "baseline_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "baseline_signed_apk_sha256": "03a244a4e369569be97c2c3d28108f9868ebcc7efb197dd4a2abdad65582e79e",
+  "behavior_candidate": true,
+  "checkout": "ea1c9f42b9ea5837a953762f080caa47dc50e6bd",
+  "entry_patch_sha256": "e59d80e8d8998b65696522bfc5a39694ee90bf5c2a81c4e98ad5e036baa7d100",
+  "entry_prior_native_receipt_sha256": "68719e55fbaf6dc5c3f708ad516cffd4f847b3618cb5aa9fb339106d1545670b",
+  "entry_prior_object_sha256": "808e34bc95ede4466b2906f3d895266948d0fed59506203ab22d4642933c2061",
+  "entry_source_post_sha256": "de8462007d9c1a6ca4e0bd44ba2224be18136d1ece2a1c694c4182e68a9e1735",
+  "entry_source_pre_sha256": "a22c700b1f422dc5a9d85ae34acfacd5827cb44148eb784b9ec688b0db7a6104",
+  "hybrid_patch_sha256": "68e0a838ea953d73244198a11b42acdbc37060b47430d89fa6c99593e3a6861e",
+  "hybrid_source_post_sha256": "a22c700b1f422dc5a9d85ae34acfacd5827cb44148eb784b9ec688b0db7a6104",
+  "hybrid_source_pre_sha256": "359bfd9dac215d1da1f39987457824383c4ad8cfbbfee068e96b04db6bd49cf8",
+  "native_compile_verified": true,
+  "new_object_bytes": 6713892,
+  "new_object_sha256": "13d9f0725225ddf345c4fdf096372f2cf37f21c4c631dabcfcf27fd8b3831c79",
+  "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "parent": "26ae5cba835625230edd963dc543d9c78fe1c51e",
+  "patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "pipeline": null,
+  "prior_native_receipt_sha256": "b51fb7d4989ff037da5bbf8641fa2a53ba4f7faabf82874e3133957e6cb0e704",
+  "prior_object_sha256": "b7ceee2e2daa7f9f8bd480e6e3e4ed60d3345538ad5450118cd44531a87c4a06",
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sat2b-hybrid-scope-native-candidate-v1",
+  "scope_patch_sha256": "4b24030e839253da698eec54f8a2b3a9dedad310ebf9d0964075d6505f9ff85e",
+  "scope_prior_native_receipt_sha256": "88b369e0128e72c6bd16ad4db6e4c98e618e6abfd1ff6ed86e35c829761d2640",
+  "scope_prior_object_sha256": "648e987fecd9056bb9c36d51c4923dedbaa47109f5200021aedbaaab0a5d5b5f",
+  "scope_source_post_sha256": "9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d",
+  "scope_source_pre_sha256": "de8462007d9c1a6ca4e0bd44ba2224be18136d1ece2a1c694c4182e68a9e1735",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697"
+    ]
+  },
+  "target": "obj/third_party/blink/renderer/core/core_hot/document.o",
+  "trace_only": false,
+  "trace_patch_sha256": "f51decf47dcea79a4d6fd2c04f35f3c940000e1d42df2300b29d0f329257a1d5",
+  "trace_source_post_sha256": "359bfd9dac215d1da1f39987457824383c4ad8cfbbfee068e96b04db6bd49cf8",
+  "trace_source_pre_sha256": "0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c"
+}
