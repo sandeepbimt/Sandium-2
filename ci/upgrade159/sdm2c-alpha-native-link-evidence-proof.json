@@ -1,0 +1,78 @@
+{
+  "abi_safe_link_verified": false,
+  "all_nine_exact_match": false,
+  "apk_produced": false,
+  "apk_published": false,
+  "base_patch_sha256": "224dfbbac9fdf6dc42caca5b2f1504fbfaf4d661d88dfc3d993933875a936882",
+  "baseline_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "checkout": "ec33eea408c6af3d4cbcdc6a4f0f67b1793aa24b",
+  "evidence_only": true,
+  "full_feature_apk_gate_run": false,
+  "hidden_native_receipt_sha256": "14d8c016ee43b1c2e72030057c737291b113808006289a2880563cb6bd9a64a0",
+  "hidden_safety_patch_sha256": "65bf2a757ff95e6a83700cb80b41ef2bdc142f59653cc4a1cbd16c2b787e8534",
+  "independent_full_header_closure_proven": false,
+  "mismatch_count": 1,
+  "native_compile_receipt_sha256": "ebea5ed01260860878e54cf793b1fe48a9a0e8ba305d5af43551a7c78ef47e45",
+  "native_forbidden_markers_absent": 21,
+  "native_link_bytes": 221121096,
+  "native_link_completed": true,
+  "native_link_graph_sha256": "5b86e49fa3122b32b76cd6fe04bb136ae3376d6cd7e095dc7ffbb09dd57ae89d",
+  "native_link_sha256": "24f67e4889f253fb9750e0b1642f39daf03447f6b51d51fbc20ae144fc5c4351",
+  "native_positive_markers_verified": 71,
+  "original_apk_unchanged": true,
+  "owner_comparison_sha256": "be37a13d97283611b2b0ef92670b45a616f754ca3f48330345b2aaf2b98b7047",
+  "parent": "30948f8040b0cfe41e2b466f2fda36dbd8e97b38",
+  "patch_sha256": "13e0ee3afdf436f43a0e0c537238274289eb87ac11c7e47dac838b8a7fd8badb",
+  "pipeline_number": 2083,
+  "prior_product_source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035",
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3"
+    ],
+    "third_party/blink/renderer/core/paint/sandium_brand_contrast.h": [
+      "76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79",
+      "103775c6d8df9dab3067d9f84e686cb9882ebe1d765c7164d9da015a932ad441"
+    ]
+  },
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-m159-sdm2c-alpha-native-link-evidence-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3",
+      "49e723b23a98c2970de51ce65815cee37e71e4948e2192c4848209db9c73afc3"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.cc": [
+      "4b6fac97ea3ea692ef08cfb6dba9ca4adc06b63d036d5c02ef43b247442452cf",
+      "79effc55b42ebdbffda201edd1594ed89103e44b96700050b40d299b4da83203"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.h": [
+      "fa01a2fbf22953c2e866432aeaa05f2fe45ed56283d3ee9a4a6ca3f82c3d5c5b",
+      "f6bd6ece06ef6d120ab459bd21cd5b848b1f2edb02978a0c9e035222089fae95"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc": [
+      "49b39b9a7da92701da46da83761828c75747b28e973588e5b2c755c317570920",
+      "58d7c4a02792c8e9dba3438d79b8428a760e70d103600cfc5b420e3a3496caea"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.h": [
+      "6e84ed1f0763b595611c9144e14edb94325cc24f5219e37fc05fb426eae49316",
+      "1c199c2fd60bb59433130a1b29e52dcfd10a9539865c3ee64531a05dcc8d1a6f"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc": [
+      "96b19d4f002da173187f0797d25f8089ffdcdb906e561d174af822a0c01c60a7",
+      "f15a65c7a22ab1af223ec1738e3f9dc9371718cab1df302cac5695c3e5f9ee70"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.cc": [
+      "7ffa1463018c118df174e093f001f5d0936559badb1ffbc60f781aace27a81b0",
+      "8be4f4f4601f6a445fe9949ccbd95a757ce8ba749e111b55ffc09a62763da1c2"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.h": [
+      "dbe7c8935635a4fb52260f5b5e1f6471f235fdf1404fbdc18626df522938e12d",
+      "b35bab7938a991c2353b947102aa4b80d2346ac792931a20910ed2029cf10e4f"
+    ]
+  },
+  "supplemental_stock_source_count": 7,
+  "supplemental_stock_source_receipt_sha256": "cf2225929b786ac1481bc4148da47783f7a282e5783ba1d0c1f3795eea30810b",
+  "trace_only": true
+}

@@ -1,0 +1,179 @@
+{
+  "all_nine_exact_match": false,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "captured_mismatch_bytes": 769904,
+  "command_proof": {
+    "available": true,
+    "bytes": 5239911,
+    "exit": 0,
+    "sha256": "a673a1f0dfe03d11b0a0692d325e9876bee103a17f9bbb2441996b3892a7fffd"
+  },
+  "mismatch_count": 1,
+  "native_link_target": "libchrome.so",
+  "no_apk_or_signing": true,
+  "rows": [
+    {
+      "actual_bytes": 769904,
+      "actual_native_link_sha256": "9183b5b54073a4b9b0f9997de0d316c6afad13c101d112d891d2bac71a21c53a",
+      "baseline_sha256": "23da00b171b093172079d5eb32b22f7c599d72e9cd0f056c0b855a49aa43e540",
+      "captured_object": "mismatching-native-objects/box_painter_base.o-9183b5b54073a4b9.o",
+      "edge_sha256": "95fb999fff4e5f59d47d978141788e4f8daec0d52d6ecb081c6fc2563649dbc3",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": false,
+      "expected_independent_sha256": "de9549c69d3d179e6e14cf02731fd272ba825715fe8a6132614c91e62eb655b2",
+      "expected_receipt": "#2070",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/box_painter_base.cc",
+      "target": "obj/third_party/blink/renderer/core/core/box_painter_base.o"
+    },
+    {
+      "actual_bytes": 485908,
+      "actual_native_link_sha256": "4c678713ad227d3a90fce59d63effe997a5fefe00b74620bd7937416e51fdbaa",
+      "baseline_sha256": "5c9136d23ff5208323297b0c9a1eefa5b96461a3701dee042a2020fd5d9c1586",
+      "edge_sha256": "c14818014cafccce6e8009f7c1fd63e834db7a37a5c416afa2995b40dc4246c1",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "4c678713ad227d3a90fce59d63effe997a5fefe00b74620bd7937416e51fdbaa",
+      "expected_receipt": "#2076",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/image_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/image_painter.o"
+    },
+    {
+      "actual_bytes": 209488,
+      "actual_native_link_sha256": "68450545157e93e8fd1ffb8b855129622fdd819f16bf872fcd8704ccf87f8c2f",
+      "baseline_sha256": "63b7acb19c715028db99312dade9e513948751fb8c7335443ef92795c8032447",
+      "edge_sha256": "ca291efef3b8d8a71d29bf73c6430625c5a69247ad31aa64025a90a139658c61",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "68450545157e93e8fd1ffb8b855129622fdd819f16bf872fcd8704ccf87f8c2f",
+      "expected_receipt": "#2070",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_image_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_image_painter.o"
+    },
+    {
+      "actual_bytes": 228916,
+      "actual_native_link_sha256": "35879e1cc0a9481cdd195269e133bccbbab333358516803c18eeec5b0dfd9160",
+      "baseline_sha256": "b582150fa0dd5443dc510e567408b4e6420050d2744459af03128b1e49ff5b92",
+      "edge_sha256": "2e20b14e7a35836e58879a05777113bc1ccc260044734483df6442635d053a04",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "35879e1cc0a9481cdd195269e133bccbbab333358516803c18eeec5b0dfd9160",
+      "expected_receipt": "#2070",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_root_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_root_painter.o"
+    },
+    {
+      "actual_bytes": 345536,
+      "actual_native_link_sha256": "743917a9d611bd1ec48de991feb47b93a58af0ea19be8a3135fe6ee7f63a5494",
+      "baseline_sha256": "57c76d1731a3c9d36ba18b5335d44c4a0fa782ee0d93da30ccb9648dc719ecd1",
+      "edge_sha256": "f4de0ec16d729b7e7e4491ad93fc11554bf6d9327aaf7fff37588d63a5ed57c4",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "743917a9d611bd1ec48de991feb47b93a58af0ea19be8a3135fe6ee7f63a5494",
+      "expected_receipt": "#2070",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/svg_shape_painter.cc",
+      "target": "obj/third_party/blink/renderer/core/core/svg_shape_painter.o"
+    },
+    {
+      "actual_bytes": 262572,
+      "actual_native_link_sha256": "1fd2d5df7e711f6df91a8c6abc48cc2f17729f1b532c62695ef893267d3ca9c8",
+      "baseline_sha256": "ddf330a6685c3b4edf7c3ce59d541dcdded0d02dd30fa3e1afe6ea2a3e55445e",
+      "edge_sha256": "f4665cad7d3d45951ec3a0f6877d5d287206b14a87bae1cda27ad33de5a6a98b",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "1fd2d5df7e711f6df91a8c6abc48cc2f17729f1b532c62695ef893267d3ca9c8",
+      "expected_receipt": "#2076",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/bitmap_image.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/bitmap_image.o"
+    },
+    {
+      "actual_bytes": 135752,
+      "actual_native_link_sha256": "fab23b656f073dce10631b16f884561e626db5c22174c7ba80fd5c83f1ea6c40",
+      "baseline_sha256": "6a4c8ad84e571f6ab458044c6095d38519799096394531c6d28524526b4b9ae6",
+      "edge_sha256": "37a88065636477942f0995327fc2b32a82af3ca4e0a9aff6c40da118ab7b7ed6",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "fab23b656f073dce10631b16f884561e626db5c22174c7ba80fd5c83f1ea6c40",
+      "expected_receipt": "#2076",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/deferred_image_decoder.o"
+    },
+    {
+      "actual_bytes": 159172,
+      "actual_native_link_sha256": "a0cb2b4fb89554ab9daa3ccdf9f942e53db7382e8d6fe1fba0769df8e6faca11",
+      "baseline_sha256": "53859f49c21edf4cdf959fec79c4d4493c85a43f4c80dacf589f5d545ef000ae",
+      "edge_sha256": "89e09549c4a2983a2cd35334bed40d492b76e2c9298fc0c82d2e04b5043a7348",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "a0cb2b4fb89554ab9daa3ccdf9f942e53db7382e8d6fe1fba0769df8e6faca11",
+      "expected_receipt": "#2076",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/image_decoder_wrapper.o"
+    },
+    {
+      "actual_bytes": 231684,
+      "actual_native_link_sha256": "1121d73e24d7eb00a672f7f5ccb7774ceea05f50ecd550912748d92a78caf930",
+      "baseline_sha256": "522b2183bc451534219b3ea7c98bede8b245131ddb46447f7a74a88f810d8398",
+      "edge_sha256": "e5829305b7420a56c83a53a6a2b492bd7d7cecddd5a2b49edbf9837221c40dda",
+      "elf": {
+        "magic": "4243c0de",
+        "status": "not_elf64_le"
+      },
+      "equals_baseline": false,
+      "exact_independent_match": true,
+      "expected_independent_sha256": "1121d73e24d7eb00a672f7f5ccb7774ceea05f50ecd550912748d92a78caf930",
+      "expected_receipt": "#2076",
+      "graph": "obj/third_party/blink/renderer/platform/platform.ninja",
+      "graph_sha256": "e3aa85054d6d56a2737c5a9274654372cc428115f28b820676ca57b729c9e700",
+      "source": "third_party/blink/renderer/platform/graphics/image_frame_generator.cc",
+      "target": "obj/third_party/blink/renderer/platform/platform/image_frame_generator.o"
+    }
+  ]
+}
