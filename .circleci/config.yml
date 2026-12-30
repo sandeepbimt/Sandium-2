@@ -33,4 +33,4 @@ workflows:
       - m159-sat-general-roles-native:
           filters:
             branches:
-              only: experiment/sandium-m159-sat-general-roles-native-dec30
+              only: experiment/sandium-m159-sat-general-roles-native-r2-dec30

@@ -7,14 +7,14 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='604da204cadc43d9fde65293a88888578695026b'
+PARENT='f9e925fef274af89427c50d6579bb8b38b0e31b9'
 BASELINE_CHECKOUT='f82708c02f720aab73ffeec7266a4dfe8a7c298e'
-PARENT_TREE='66074e4cfbb05aa4c07b8ba911ac516119dee2c4'
-BRANCH='experiment/sandium-m159-sat-general-roles-native-dec30'
-CONFIG='633600e3252874a5480d8eee764527403c1adf2c'
+PARENT_TREE='20518ba9ff112ab80b6555ae7cf4edab9914d144'
+BRANCH='experiment/sandium-m159-sat-general-roles-native-r2-dec30'
+CONFIG='da2af2e0caf6543f07e38438fe91b48d057629f9'
 PATCH=ROOT/'ci/upgrade159/sat2b-byline-native.patch'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
-DELTA={'M\t.circleci/config.yml', 'A\tci/upgrade159/sat-general-roles-native.patch', 'A\tci/upgrade159/sat_general_roles_native.py'}
+DELTA={'M\t.circleci/config.yml', 'M\tci/upgrade159/sat-general-roles-native.patch', 'M\tci/upgrade159/sat_general_roles_native.py'}
 FILES={
 'third_party/blink/renderer/core/dom/document.cc':('88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08','0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c'),
 'third_party/blink/renderer/core/dom/document.h':('cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5','654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697')}
@@ -22,8 +22,8 @@ TARGET='obj/third_party/blink/renderer/core/core_hot/document.o'
 OBJECT_PRE='5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150'
 REPORT=ROOT/'artifacts/sat-general-roles-native'
 GENERAL=ROOT/'ci/upgrade159/sat-general-roles-native.patch'
-GENERAL_SHA='0f9c497f862578358963db646be89731af6e873db172ef40edf0375dc6aa4cdf'
-GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','815c84eafb40b3cc0c53d1d53c814c7b658235b652a29cf44c2eeffa0760a749'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
+GENERAL_SHA='d36c02d2f418bc0cd26b63cd2caf469c04797149e320896acca011b70d28dc93'
+GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','a44979eea61f3c74ae3cdf0eb16930c5c46a2584ed7b495c9a7da3ed5ddd067d'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
 SCOPE_PROOF=ROOT/'ci/upgrade159/sat2b-hybrid-scope-native-proof.json'
 SCOPE_PROOF_SHA='ee433d419e440ea430765f9f051042517806f70f15665e62b4823cb79967a173'
 SCOPE_OBJECT='13d9f0725225ddf345c4fdf096372f2cf37f21c4c631dabcfcf27fd8b3831c79'
@@ -71,7 +71,7 @@ def gate():
     os.environ.pop('BUILDBUDDY_API_KEY',None)
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong exact compile ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='4391ff0b5ae838fc63ae3087595c4ebb3c8cb85f' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact reviewed compile delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='633600e3252874a5480d8eee764527403c1adf2c' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact reviewed compile delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact diagnostic patch or readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA,'wrong pinned verification tools or receipt')
     b.need(b.sha(ROOT/'ci/upgrade159/sat2b-retry-native-compile.patch')=='688bc3faed8feae64ec4726115c245cc695670e44d1f198828762fdf88fbfa2d' and b.sha(ROOT/'ci/upgrade159/sat2b-native-proof.json')=='6f7bb66686dc16d0e3d71c640a404f481bc9f8ab20032d4663cfd436f6e20c45','wrong exact retained prior SAT2B evidence')

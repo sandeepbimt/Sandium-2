@@ -192,7 +192,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +      e.HasTagName(html_names::kAudioTag) ||
 +      e.HasTagName(html_names::kVideoTag) ||
 +      e.HasTagName(html_names::kCanvasTag) ||
-+      e.HasTagName(html_names::kIframeTag) ||
++      e.HasTagName(html_names::kIFrameTag) ||
 +      e.HasTagName(html_names::kObjectTag) ||
 +      e.HasTagName(html_names::kEmbedTag))
 +    return false;
