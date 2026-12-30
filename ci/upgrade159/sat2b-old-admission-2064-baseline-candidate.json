@@ -1,0 +1,31 @@
+{
+  "apk_bytes": 340719143,
+  "apk_sha256": "03a244a4e369569be97c2c3d28108f9868ebcc7efb197dd4a2abdad65582e79e",
+  "baseline_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "changed_apk_entries": [
+    "lib/arm64-v8a/libchrome.so",
+    "res/ScI.xml"
+  ],
+  "checkout": "f82708c02f720aab73ffeec7266a4dfe8a7c298e",
+  "final_apk_receipt_sha256": "013196bfcf44db14e5696dba6e9f35368b0a0ee8b0cebffd2bc61adada25b750",
+  "native_candidate_object_sha256": "c697bc76f9f3b80bdc6e6b9dd39656991b9feb2028f8b90e0ef3799f5c02773d",
+  "native_compile_object_match": true,
+  "native_compile_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "parent": "561355efbe4f04370ca6fe6475733ed0de4a6200",
+  "patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "pipeline_number": 2064,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-m159-sat2b-byline-isolated-test-apk-v1",
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697"
+    ]
+  },
+  "test_only": true
+}

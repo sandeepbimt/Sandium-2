@@ -1,0 +1,326 @@
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -8382,6 +8382,16 @@
+ }
+ 
+ void Document::MarkFirstPaint() {
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_ &&
++      sandium_typography_attempts_) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyAdmissionFirstPaint",
++                        "doc", static_cast<unsigned>(GetDomNodeId()),
++                        "attempt", sandium_typography_attempts_,
++                        "decided", sandium_typography_decided_ ? 1u : 0u,
++                        "legacy_map", sandium_typography_prose_parents_.size(),
++                        "explicit_map", sandium_explicit_first_style_parents_.size());
++  }
+   sandium_scoped_prepaint_sealed_ = true;
+   DCHECK(sandium_scoped_prepaint_plan_.empty());
+   if (sandium_scoped_prepaint_plan_.empty())
+@@ -9187,10 +9197,63 @@
+     return;
+   if (sandium_typography_attempts_ == 4) {
+     sandium_typography_decided_ = true;
++    // Existing one-shot cap decision; no repeated no-op gate tracing.
++    if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyAdmissionCap",
++                          "doc", static_cast<unsigned>(GetDomNodeId()),
++                          "attempt", sandium_typography_attempts_,
++                          "version_lo", static_cast<uint32_t>(version),
++                          "version_hi", static_cast<uint32_t>(version >> 32),
++                          "prepaint", SandiumScopedBeforeFirstPaint() ? 1u : 0u);
++    }
+     return;
+   }
+   ++sandium_typography_attempts_;
+   sandium_typography_last_dom_version_ = version;
++
++  // Diagnostic only. The existing attempt cap and exact DOM-version gate
++  // already bound this work (four attempts plus one authorized rebind).
++  // Never allocate an opaque numeric DOM ID or trace a no-op scan when
++  // tracing is disabled. No text, URL, raw pointer or extra DOM walk.
++  const bool trace_legacy_admission = TRACE_EVENT_CATEGORY_ENABLED("blink");
++  const unsigned diag_doc =
++      trace_legacy_admission ? static_cast<unsigned>(GetDomNodeId()) : 0u;
++  auto diagnostic_flags = [this]() -> unsigned {
++    return (sandium_typography_decided_ ? 1u : 0u) |
++           (Parsing() ? 2u : 0u) |
++           (SandiumScopedBeforeFirstPaint() ? 4u : 0u) |
++           (sandium_legacy_hydration_rebound_ ? 8u : 0u) |
++           (sandium_typography_attempts_ << 8);
++  };
++  auto diagnostic_outcome = [&](unsigned reason, unsigned members,
++                                unsigned detail) {
++    if (trace_legacy_admission) {
++      TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyAdmissionOutcome",
++                          "doc", diag_doc, "reason", reason, "members", members,
++                          "flags", diagnostic_flags(), "detail", detail);
++    }
++  };
++  auto diagnostic_witness = [&](unsigned reason, const Element* member,
++                                const Element* owner) {
++    if (trace_legacy_admission) {
++      // Opaque backend node IDs only for actual bounded selected attempts.
++      TRACE_EVENT_INSTANT(
++          "blink", "SandiumSATLegacyAdmissionWitness",
++          "doc", diag_doc, "reason", reason,
++          "node", member ? static_cast<unsigned>(
++                                const_cast<Element*>(member)->GetDomNodeId()) : 0u,
++          "owner", owner ? static_cast<unsigned>(
++                               const_cast<Element*>(owner)->GetDomNodeId()) : 0u,
++          "attempt", sandium_typography_attempts_);
++    }
++  };
++  if (trace_legacy_admission) {
++    TRACE_EVENT_INSTANT("blink", "SandiumSATLegacyAdmissionAttempt",
++                        "doc", diag_doc, "attempt", sandium_typography_attempts_,
++                        "version_lo", static_cast<uint32_t>(version),
++                        "version_hi", static_cast<uint32_t>(version >> 32),
++                        "flags", diagnostic_flags());
++  }
+ 
+   bool intent = false;
+   String headline;
+@@ -9201,8 +9264,10 @@
+   unsigned head_budget = 192;
+   for (Element* e = ElementTraversal::FirstChild(*head_element); e;
+        e = ElementTraversal::NextSibling(*e)) {
+-    if (!head_budget--)
++    if (!head_budget--) {
++      diagnostic_outcome(1, 0, 0);
+       return;
++    }
+     auto* meta = DynamicTo<HTMLMetaElement>(e);
+     if (!meta) {
+       if (!has_schema_script && e->HasTagName(html_names::kScriptTag) &&
+@@ -9219,8 +9284,10 @@
+     if (prop == "og:site_name" && value.length() <= 80)
+       publisher = value.GetString().SimplifyWhiteSpace();
+     if (prop == "og:title" && value.length() >= 12 && value.length() <= 512) {
+-      if (!headline.empty())
++      if (!headline.empty()) {
++        diagnostic_outcome(2, 0, 0);
+         return;
++      }
+       headline = value.GetString().SimplifyWhiteSpace();
+     }
+     if ((meta->FastGetAttribute(html_names::kItempropAttr) == "headline" ||
+@@ -9256,6 +9323,11 @@
+       !has_schema_script && !has_document_title) {
+     if (!Parsing())
+       sandium_typography_decided_ = true;
++    diagnostic_outcome(3, 0,
++        (intent ? 1u : 0u) | (!headline.empty() ? 2u : 0u) |
++        (!alternate_headline.empty() ? 4u : 0u) |
++        (has_schema_script ? 8u : 0u) | (has_document_title ? 16u : 0u) |
++        (alternate_conflict ? 32u : 0u));
+     return;
+   }
+ 
+@@ -9319,8 +9391,10 @@
+   const bool reuters = Url().Host() == "www.reuters.com" ||
+                        Url().Host() == "reuters.com";
+   for (Node* n = body_element->firstChild(); n;) {
+-    if (!budget--)
++    if (!budget--) {
++      diagnostic_outcome(4, 0, 0);
+       return;
++    }
+     auto* e = DynamicTo<Element>(n);
+     // The path check below already excludes every descendant of these
+     // subtrees. Skip them at their root instead of spending the editorial
+@@ -9495,6 +9569,7 @@
+           if (!marked_outer_body || p.named_body != marked_outer_body ||
+               marked_body->parentElement() != marked_outer_body ||
+               p.body->parentElement() != marked_outer_body) {
++            diagnostic_outcome(5, marked.size(), 0);
+             return;
+           }
+           marked_multiple_sections = true;
+@@ -9512,21 +9587,27 @@
+             named_is_ambiguous = true;
+         }
+         named_has_substantial_prose |= chars >= 160;
+-        if (named.size() >= kMaxParagraphs)
++        if (named.size() >= kMaxParagraphs) {
++          diagnostic_outcome(6, named.size(), 0);
+           return;
++        }
+         named.push_back(e);
+         continue;
+       }
+       auto& out = p.body ? marked : plain;
+       if (!p.body)
+         plain_chars += chars;
+-      if (out.size() >= kMaxParagraphs)
++      if (out.size() >= kMaxParagraphs) {
++        diagnostic_outcome(7, out.size(), p.body ? 1u : 0u);
+         return;
++      }
+       out.push_back(e);
+       continue;
+     }
+-    if (!checks--)
++    if (!checks--) {
++      diagnostic_outcome(8, 0, 0);
+       return;
++    }
+     Element* shared = nullptr;
+     unsigned depth = 24;
+     for (Element* a = e->parentElement(); a && depth--; a = a->parentElement()) {
+@@ -9578,18 +9659,24 @@
+       }
+     }
+     if (!found) {
+-      if (cluster_count == kMaxClusters)
++      if (cluster_count == kMaxClusters) {
++        diagnostic_outcome(9, cluster_count, 0);
+         return;
++      }
+       found = &clusters[cluster_count++];
+       found->owner = owner;
+       found->common_root = shared;
+       found->prose_branch = branch;
+       found->chars = 0;
+     }
+-    if (found->paragraphs.size() >= kMaxParagraphs)
++    if (found->paragraphs.size() >= kMaxParagraphs) {
++      diagnostic_outcome(10, found->paragraphs.size(), 0);
+       return;
+-    if (found->common_root != shared)
++    }
++    if (found->common_root != shared) {
++      diagnostic_outcome(11, found->paragraphs.size(), 0);
+       return;
++    }
+     found->chars += chars;
+     found->paragraphs.push_back(e);
+   }
+@@ -9645,8 +9732,10 @@
+               count == 2 && chars >= 320;
+           if (((count >= 3 && count <= kMaxParagraphs && chars >= 240) ||
+                substantial_short_body)) {
+-            if (selected)
++            if (selected) {
++              diagnostic_outcome(12, selected->size(), 0);
+               return;  // Two plausible editorial branches.
++            }
+             for (unsigned j = i; j < cluster_count; ++j) {
+               const auto& c = clusters[j];
+               if (c.prose_branch != first.prose_branch ||
+@@ -9713,8 +9802,13 @@
+       }
+     }
+   }
+-  if (!title || title_tied || !selected || !selected_root)
+-    return;
++  if (!title || title_tied || !selected || !selected_root) {
++    diagnostic_outcome(13, selected ? selected->size() : 0u,
++        (title ? 1u : 0u) | (title_tied ? 2u : 0u) |
++        (selected ? 4u : 0u) | (selected_root ? 8u : 0u) |
++        (article ? 16u : 0u) | (compact_root ? 32u : 0u));
++    return;
++  }
+   bool legacy_rebind_prose = false;
+   if (sandium_legacy_hydration_rebound_) {
+     // No change in semantic lane, document URL, exact headline or owner kind.
+@@ -9724,8 +9818,11 @@
+             selected_root->HasTagName(html_names::kSectionTag) ||
+         SandiumLegacyHydrationIdentity(*title, *selected_root, *body_element,
+                                        *head_element) !=
+-            sandium_legacy_hydration_title_)
++            sandium_legacy_hydration_title_) {
++      diagnostic_outcome(14, selected->size(), 0);
++      diagnostic_witness(14, title, selected_root);
+       return;
++    }
+     // Re-publish original per-paragraph roles only if the whole selected
+     // body originally used the legacy route and every replacement paragraph
+     // is text-equivalent and in the same elected order. An authored or
+@@ -9751,17 +9848,30 @@
+   // A masthead may have painted without article content. Still decline any
+   // article if even one target already has style or layout.
+   sandium_typography_decided_ = true;
+-  if (title->GetComputedStyle() || title->GetLayoutObject())
+-    return;
++  if (title->GetComputedStyle() || title->GetLayoutObject()) {
++    diagnostic_outcome(15, selected->size(),
++        (title->GetComputedStyle() ? 1u : 0u) |
++        (title->GetLayoutObject() ? 2u : 0u));
++    diagnostic_witness(15, title, selected_root);
++    return;
++  }
+   unsigned selected_div_count = 0;
+   for (const Element* e : *selected) {
+-    if (e->GetComputedStyle() || e->GetLayoutObject())
++    if (e->GetComputedStyle() || e->GetLayoutObject()) {
++      diagnostic_outcome(16, selected->size(),
++          (e->GetComputedStyle() ? 1u : 0u) |
++          (e->GetLayoutObject() ? 2u : 0u) |
++          (e->HasTagName(html_names::kPTag) ? 4u : 0u));
++      diagnostic_witness(16, e, selected_root);
+       return;
++    }
+     if (reuters && e->HasTagName(html_names::kDivTag))
+       ++selected_div_count;
+   }
+-  if (selected_div_count && selected_div_count < 3)
+-    return;
++  if (selected_div_count && selected_div_count < 3) {
++    diagnostic_outcome(17, selected->size(), selected_div_count);
++    return;
++  }
+   if (!sandium_legacy_hydration_rebound_) {
+     const String identity = SandiumLegacyHydrationIdentity(
+         *title, *selected_root, *body_element, *head_element);
+@@ -9812,6 +9922,13 @@
+     for (Element* e : *selected)
+       sandium_typography_prose_parents_.insert(e, e->parentElement());
+   }
++  diagnostic_outcome(0, selected->size(),
++      (article ? 1u : 0u) | (selected == &marked ? 2u : 0u) |
++      (selected == &named ? 4u : 0u) | (selected == &plain ? 8u : 0u) |
++      (selected == &merged ? 16u : 0u) | (selected == &compact ? 32u : 0u) |
++      (legacy_rebind_prose ? 64u : 0u) |
++      (sandium_typography_late_budget_ ? 128u : 0u));
++  diagnostic_witness(0, title, selected_root);
+ }
+ 
+ const Element* Document::SandiumReadingPaperRoot() const {
+@@ -12591,6 +12708,17 @@
+               sandium_editorial_owner_ = owner;
+               sandium_editorial_owner_parent_ = owner->parentElement();
+               pixels = 20;
++              if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++                TRACE_EVENT_INSTANT(
++                    "blink", "SandiumSATLegacyEditorialFirstStyle",
++                    "doc", static_cast<unsigned>(GetDomNodeId()),
++                    "node", static_cast<unsigned>(element.GetDomNodeId()),
++                    "owner", static_cast<unsigned>(owner->GetDomNodeId()),
++                    "flags", (initial ? 1u : 0u) | (rebind ? 2u : 0u) |
++                                 (Parsing() ? 4u : 0u) |
++                                 (SandiumScopedBeforeFirstPaint() ? 8u : 0u),
++                    "remaining", sandium_editorial_title_probes_);
++              }
+             }
+           }
+         } else if (!pixels && sandium_editorial_title_ && sandium_editorial_owner_ &&
+@@ -12623,6 +12751,17 @@
+         !sandium_legacy_hydration_seen_prose_.Contains(&element)) {
+       sandium_legacy_hydration_seen_prose_.insert(&element);
+       ++sandium_legacy_hydration_applied_prose_;
++      if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++          IsInOutermostMainFrame() &&
++          sandium_constrained_typography_.size() < 384u &&
++          sandium_legacy_hydration_applied_prose_ <= 64u) {
++        TRACE_EVENT_INSTANT(
++            "blink", "SandiumSATLegacyProseRoleApplied",
++            "doc", static_cast<unsigned>(GetDomNodeId()),
++            "node", static_cast<unsigned>(element.GetDomNodeId()),
++            "role", legacy, "applied", sandium_legacy_hydration_applied_prose_,
++            "prepaint", SandiumScopedBeforeFirstPaint() ? 1u : 0u);
++      }
+     }
+     return legacy;
+   }
