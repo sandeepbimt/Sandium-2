@@ -1,0 +1,96 @@
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -8392,6 +8392,17 @@
+                         "legacy_map", sandium_typography_prose_parents_.size(),
+                         "explicit_map", sandium_explicit_first_style_parents_.size());
+   }
++  if (TRACE_EVENT_CATEGORY_ENABLED("blink") && GetFrame() &&
++      IsInOutermostMainFrame() && !sandium_scoped_prepaint_sealed_ &&
++      GetSettings() && GetSettings()->SandiumAutoTypography()) {
++    TRACE_EVENT_INSTANT(
++        "blink", "SandiumSATHybridAdmissionSeal",
++        "doc", static_cast<unsigned>(GetDomNodeId()),
++        "attempts", sandium_hybrid_attempts_,
++        "spent", sandium_scoped_prepaint_spent_ ? 1u : 0u,
++        "candidate", sandium_scoped_prepaint_title_ ? 1u : 0u,
++        "legacy_map", sandium_typography_prose_parents_.size());
++  }
+   sandium_scoped_prepaint_sealed_ = true;
+   DCHECK(sandium_scoped_prepaint_plan_.empty());
+   if (sandium_scoped_prepaint_plan_.empty())
+@@ -12177,11 +12188,25 @@
+     const String page_title = this->title().SimplifyWhiteSpace();
+     Element* title = nullptr;
+     Element* owner = nullptr;
+-    if (page_title.length() >= 4 && page_title.length() <= 512 &&
+-        SandiumHybridFindTitle(*body(), *head(), page_title, title, owner) &&
+-        owner->IsFinishedParsingChildren() && title->parentElement() &&
++    const bool found =
++        page_title.length() >= 4 && page_title.length() <= 512 &&
++        SandiumHybridFindTitle(*body(), *head(), page_title, title, owner);
++    const bool owner_finished = found && owner->IsFinishedParsingChildren();
++    const bool admitted =
++        owner_finished && title->parentElement() &&
+         owner->parentElement() && !Url().GetString().empty() &&
+-        Url().GetString().length() <= 2048) {
++        Url().GetString().length() <= 2048;
++    if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      TRACE_EVENT_INSTANT(
++          "blink", "SandiumSATHybridAdmissionDiscovery",
++          "doc", static_cast<unsigned>(GetDomNodeId()),
++          "attempt", sandium_hybrid_attempts_,
++          "flags", (found ? 1u : 0u) | (owner_finished ? 2u : 0u) |
++                       (admitted ? 4u : 0u) | (Parsing() ? 8u : 0u),
++          "title", found ? static_cast<unsigned>(title->GetDomNodeId()) : 0u,
++          "owner", found ? static_cast<unsigned>(owner->GetDomNodeId()) : 0u);
++    }
++    if (admitted) {
+       unsigned budget = 64;
+       sandium_scoped_prepaint_title_ = title;
+       sandium_scoped_prepaint_lead_ = title->parentElement();
+@@ -12244,6 +12269,11 @@
+             !ElementTraversal::FirstChild(title) &&
+             SandiumMatchesEditorialTitle(title, *head(), true, false);
+   if (!title_ok) {
++    if (hybrid && TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      TRACE_EVENT_INSTANT("blink", "SandiumSATHybridAdmissionTitleRejected",
++                          "doc", static_cast<unsigned>(GetDomNodeId()),
++                          "owner", static_cast<unsigned>(owner.GetDomNodeId()));
++    }
+     ClearSandiumScopedPrepaintCandidate();
+     return;
+   }
+@@ -12337,7 +12367,17 @@
+   if (hybrid) {
+     TRACE_EVENT("blink", "SandiumSATHybridAuthorPreflight", "members",
+                 staged.size());
++    const bool collected = ready;
+     ready = check_members();
++    if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++      TRACE_EVENT_INSTANT(
++          "blink", "SandiumSATHybridAdmissionPreflight",
++          "doc", static_cast<unsigned>(GetDomNodeId()),
++          "owner", static_cast<unsigned>(owner.GetDomNodeId()),
++          "members", staged.size(),
++          "flags", (collected ? 1u : 0u) | (ready ? 2u : 0u),
++          "budget", probe_budget);
++    }
+     TRACE_EVENT_INSTANT("blink", "SandiumSATHybridProbeCount", "css",
+                         64u - probe_budget, "inline", 48u - inline_probe_budget);
+   } else {
+@@ -12413,6 +12453,15 @@
+   }
+   const bool can_rollback = SandiumScopedBeforeFirstPaint() &&
+                            ScriptForbiddenScope::IsScriptForbidden();
++  if (sandium_scoped_prepaint_hybrid_ &&
++      TRACE_EVENT_CATEGORY_ENABLED("blink")) {
++    TRACE_EVENT_INSTANT(
++        "blink", "SandiumSATHybridAdmissionFinish",
++        "doc", static_cast<unsigned>(GetDomNodeId()),
++        "members", sandium_scoped_prepaint_plan_.size(),
++        "seen", sandium_scoped_prepaint_seen_.size(),
++        "flags", (complete ? 1u : 0u) | (can_rollback ? 2u : 0u));
++  }
+   if (complete) {
+     TRACE_EVENT_INSTANT("blink", "SandiumSATScopedPrepaintCommitted",
+                         "members", sandium_scoped_prepaint_plan_.size());
