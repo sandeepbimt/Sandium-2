@@ -1,0 +1,91 @@
+{
+  "abi_safe_link_verified": false,
+  "all_reachable_header_dependents_proven": false,
+  "alpha_native_receipt_sha256": "ebea5ed01260860878e54cf793b1fe48a9a0e8ba305d5af43551a7c78ef47e45",
+  "apk_produced": false,
+  "base_native_receipt_sha256": "86ce3767c08a97d0574cfea0b3ec77f6f53a50ad85f730ca5124df12f7bd8e75",
+  "base_patch_sha256": "224dfbbac9fdf6dc42caca5b2f1504fbfaf4d661d88dfc3d993933875a936882",
+  "box_owner_matches_native_link_evidence": true,
+  "box_source_direct_bitmap_header_dependency": true,
+  "box_source_mode": 436,
+  "box_source_sha256": "75a82cabf731ef0d0acd6e9ff1c3316c494ec6cd976baa140287532c35e42789",
+  "checkout": "cde7d9c432cdd0ca3f47bb74a0142d4712e4fb36",
+  "hidden_native_receipt_sha256": "14d8c016ee43b1c2e72030057c737291b113808006289a2880563cb6bd9a64a0",
+  "hidden_safety_patch_sha256": "65bf2a757ff95e6a83700cb80b41ef2bdc142f59653cc4a1cbd16c2b787e8534",
+  "native_compile_verified": true,
+  "native_link_evidence_sha256": "430f137d335d796eee629bd41834a75f18816dc5a5381dab75caa48a9c41d0b4",
+  "new_objects": {
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o": "9183b5b54073a4b9b0f9997de0d316c6afad13c101d112d891d2bac71a21c53a"
+  },
+  "object_bytes": 769904,
+  "old_objects": {
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o": "23da00b171b093172079d5eb32b22f7c599d72e9cd0f056c0b855a49aa43e540"
+  },
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "owner_comparison_sha256": "be37a13d97283611b2b0ef92670b45a616f754ca3f48330345b2aaf2b98b7047",
+  "owners": [
+    {
+      "edge_sha256": "95fb999fff4e5f59d47d978141788e4f8daec0d52d6ecb081c6fc2563649dbc3",
+      "graph": "obj/third_party/blink/renderer/core/core.ninja",
+      "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+      "source": "third_party/blink/renderer/core/paint/box_painter_base.cc",
+      "target": "obj/third_party/blink/renderer/core/core/box_painter_base.o"
+    }
+  ],
+  "parent": "ec33eea408c6af3d4cbcdc6a4f0f67b1793aa24b",
+  "patch_sha256": "13e0ee3afdf436f43a0e0c537238274289eb87ac11c7e47dac838b8a7fd8badb",
+  "pipeline": null,
+  "prior_product_source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "aa8796cbae3b4be762d723ebc09e0f67b05ae9dd4a0c0456f5cb7b76d668f035",
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3"
+    ],
+    "third_party/blink/renderer/core/paint/sandium_brand_contrast.h": [
+      "76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79",
+      "103775c6d8df9dab3067d9f84e686cb9882ebe1d765c7164d9da015a932ad441"
+    ]
+  },
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-m159-sdm2c-alpha-box-owner-native-diagnostic-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/paint/image_painter.cc": [
+      "b0055d722e10fc5bcb8210ec0800d9b47a4f98060f96edbdf4e5137e977d49a3",
+      "49e723b23a98c2970de51ce65815cee37e71e4948e2192c4848209db9c73afc3"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.cc": [
+      "4b6fac97ea3ea692ef08cfb6dba9ca4adc06b63d036d5c02ef43b247442452cf",
+      "79effc55b42ebdbffda201edd1594ed89103e44b96700050b40d299b4da83203"
+    ],
+    "third_party/blink/renderer/platform/graphics/bitmap_image.h": [
+      "fa01a2fbf22953c2e866432aeaa05f2fe45ed56283d3ee9a4a6ca3f82c3d5c5b",
+      "f6bd6ece06ef6d120ab459bd21cd5b848b1f2edb02978a0c9e035222089fae95"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc": [
+      "49b39b9a7da92701da46da83761828c75747b28e973588e5b2c755c317570920",
+      "58d7c4a02792c8e9dba3438d79b8428a760e70d103600cfc5b420e3a3496caea"
+    ],
+    "third_party/blink/renderer/platform/graphics/deferred_image_decoder.h": [
+      "6e84ed1f0763b595611c9144e14edb94325cc24f5219e37fc05fb426eae49316",
+      "1c199c2fd60bb59433130a1b29e52dcfd10a9539865c3ee64531a05dcc8d1a6f"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc": [
+      "96b19d4f002da173187f0797d25f8089ffdcdb906e561d174af822a0c01c60a7",
+      "f15a65c7a22ab1af223ec1738e3f9dc9371718cab1df302cac5695c3e5f9ee70"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.cc": [
+      "7ffa1463018c118df174e093f001f5d0936559badb1ffbc60f781aace27a81b0",
+      "8be4f4f4601f6a445fe9949ccbd95a757ce8ba749e111b55ffc09a62763da1c2"
+    ],
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.h": [
+      "dbe7c8935635a4fb52260f5b5e1f6471f235fdf1404fbdc18626df522938e12d",
+      "b35bab7938a991c2353b947102aa4b80d2346ac792931a20910ed2029cf10e4f"
+    ]
+  },
+  "targets": [
+    "obj/third_party/blink/renderer/core/core/box_painter_base.o"
+  ],
+  "trace_only": true
+}
