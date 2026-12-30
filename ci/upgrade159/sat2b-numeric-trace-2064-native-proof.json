@@ -1,0 +1,36 @@
+{
+  "apk_produced": false,
+  "baseline_candidate_receipt_sha256": "99ab8500660c4cf3714808b2e4459c7b3b25c71d5714911b1e5cc8af3c8b802f",
+  "baseline_final_receipt_sha256": "013196bfcf44db14e5696dba6e9f35368b0a0ee8b0cebffd2bc61adada25b750",
+  "baseline_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
+  "baseline_signed_apk_sha256": "03a244a4e369569be97c2c3d28108f9868ebcc7efb197dd4a2abdad65582e79e",
+  "checkout": "b76ff180a3f895ea5aec4ce45614ceaf441d749a",
+  "native_compile_verified": true,
+  "new_object_bytes": 6717256,
+  "new_object_sha256": "0b7694f677b9781f38df150ca7d9a07ba47c1558fffc9c1b71b6f696d0de342b",
+  "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "parent": "f82708c02f720aab73ffeec7266a4dfe8a7c298e",
+  "patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
+  "pipeline": null,
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-sat2b-numeric-trace-2064-native-diagnostic-v1",
+  "signing_attempted": false,
+  "source_postimages": {
+    "third_party/blink/renderer/core/dom/document.cc": [
+      "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
+      "589a07350f5647fd47f580e7ec440b7441bbee2669cd4b086a83417729cdcd0a"
+    ],
+    "third_party/blink/renderer/core/dom/document.h": [
+      "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
+      "654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697"
+    ]
+  },
+  "target": "obj/third_party/blink/renderer/core/core_hot/document.o",
+  "trace_only": true,
+  "trace_patch_sha256": "75bd70a33310577cd26b1601916f8287e1acb49ab69b180dbae465a6bf7df38c",
+  "trace_source_post_sha256": "589a07350f5647fd47f580e7ec440b7441bbee2669cd4b086a83417729cdcd0a",
+  "trace_source_pre_sha256": "0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c"
+}
