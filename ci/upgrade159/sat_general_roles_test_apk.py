@@ -13,13 +13,13 @@ import full_mode as f
 
 ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/'ci/upgrade159'
-BRANCH='experiment/sandium-m159-sat-general-roles-test-apk-dec30'
-PARENT='561a05c049343c9cb2a1931f3b55d4d03749f4c3'
+BRANCH='experiment/sandium-m159-sat-general-roles-test-apk-r3-dec31'
+PARENT='53910facd855aac175b10e088e8ab403e0f9cddd'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='a7408157151b3fa6bb0bc931bc5e454bde7c7789'
-CONFIG='0e2060ba4ec08452c9927d25767e0d0155b5defc'
-DELTA={'M\t.circleci/config.yml', 'A\tci/upgrade159/sat_general_roles_test_apk.py', 'A\tci/upgrade159/sat-general-roles-native-proof.json'}
+PARENT_TREE='7128aa2a0e2686a53e8dc9859a3a918b34381497'
+CONFIG='8975bf881ed238e31fb790ec4ec13d1a7f0ba1c4'
+DELTA={'M\t.circleci/config.yml', 'M\tci/upgrade159/sat_general_roles_test_apk.py', 'M\tci/upgrade159/sat-general-roles-native-proof.json'}
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -29,11 +29,11 @@ FILES={
  'third_party/blink/renderer/core/dom/document.h':('cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5','654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697')}
 REPORT=ROOT/'artifacts/sat-general-roles-test-apk'
 GENERAL=HERE/'sat-general-roles-native.patch'
-GENERAL_SHA='d36c02d2f418bc0cd26b63cd2caf469c04797149e320896acca011b70d28dc93'
-GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','a44979eea61f3c74ae3cdf0eb16930c5c46a2584ed7b495c9a7da3ed5ddd067d'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
+GENERAL_SHA='c37e24bc29283274ab0bb15fbaf61b0c2d0c1093ce94d564893935b5c8a251bc'
+GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','ddf7aaf4b3f41ef2485b580ae81cf97392161aa9f281664193935fc6a4e093b2'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
 GENERAL_NATIVE=HERE/'sat-general-roles-native-proof.json'
-GENERAL_NATIVE_SHA='1511fb6a0724b5acb8997a7ef3ea8bcb540267d9b31918451a1968e275711946'
-GENERAL_REQUIRED=['SandiumSATGeneralRoleAdmitted','SandiumSATGeneralRoleVetoed']
+GENERAL_NATIVE_SHA='154093c1e0e4c732078445a93c5496b4338a45570f7ebb627d6e32ab01ee736a'
+GENERAL_REQUIRED=['SandiumSATGeneralRoleAdmitted','SandiumSATGeneralRoleVetoed','SandiumSATGeneralAtomicDisposition']
 
 SCOPE=HERE/'sat2b-hybrid-scope-native.patch'
 SCOPE_SHA='4b24030e839253da698eec54f8a2b3a9dedad310ebf9d0964075d6505f9ff85e'
@@ -78,7 +78,7 @@ def gate():
     b.need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'release signing credentials prohibited')
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong reviewed direct parent')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='da2af2e0caf6543f07e38438fe91b48d057629f9' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='59715413f7367dddd94e90d158870e975450f616' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
     pins={'ci/upgrade159/reconstructed_readback.py':'57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf',
           'ci/upgrade159/reconstruct_full_backup.py':'cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970',
           'ci/upgrade159/full_workspace_backup.py':rr.HELPER_SHA,
@@ -121,7 +121,8 @@ def gate():
     b.need(sp['schema']=='sandium-sat2b-hybrid-scope-native-candidate-v1' and sp['checkout']=='ea1c9f42b9ea5837a953762f080caa47dc50e6bd' and sp['parent']=='26ae5cba835625230edd963dc543d9c78fe1c51e' and sp['scope_patch_sha256']==SCOPE_SHA and sp['scope_source_pre_sha256']==ENTRY_POST and sp['scope_source_post_sha256']==SCOPE_POST and sp['source_postimages']=={k:list(v) for k,v in scope_files.items()} and sp['scope_prior_native_receipt_sha256']==ENTRY_DIAG_SHA and sp['scope_prior_object_sha256']==ep['new_object_sha256'] and sp['trace_only'] is False and sp['behavior_candidate'] is True and sp['native_compile_verified'] is True and sp['original_apk_sha256']==rr.APK_SHA and sp['original_apk_unchanged'] is True and sp['apk_produced'] is False and sp['signing_attempted'] is False and sp['runtime_verified'] is False and sp['quality_gate_complete'] is False,'wrong exact scope native proof')
     b.need(re.fullmatch(r'[a-f0-9]{64}',GENERAL_SHA) and b.sha(GENERAL)==GENERAL_SHA and re.fullmatch(r'[a-f0-9]{64}',GENERAL_NATIVE_SHA) and b.sha(GENERAL_NATIVE)==GENERAL_NATIVE_SHA,'HOLD exact general patch/native proof not reviewed')
     g=b.js(GENERAL_NATIVE)
-    b.need(g['schema']=='sandium-sat-general-roles-native-candidate-v1' and g['checkout']==PARENT and g['parent']=='f9e925fef274af89427c50d6579bb8b38b0e31b9' and g['general_patch_sha256']==GENERAL_SHA and g['general_source_postimages']=={k:list(v) for k,v in GENERAL_FILES.items()} and g['general_prior_native_receipt_sha256']==SCOPE_DIAG_SHA and g['general_prior_document_object_sha256']==sp['new_object_sha256'] and g['native_compile_verified'] is True and g['original_apk_sha256']==rr.APK_SHA and g['original_apk_unchanged'] is True and g['apk_produced'] is False and g['signing_attempted'] is False and g['runtime_verified'] is False and g['quality_gate_complete'] is False,'wrong exact independently compiled general native proof')
+    b.need(g['schema']=='sandium-sat-general-roles-native-candidate-v1' and g['checkout']==PARENT and g['parent']=='bc592155d0f9fffb0626c2a2741deef4721f8ae9' and g['general_patch_sha256']==GENERAL_SHA and g['general_source_postimages']=={k:list(v) for k,v in GENERAL_FILES.items()} and g['general_prior_native_receipt_sha256']==SCOPE_DIAG_SHA and g['general_prior_document_object_sha256']==sp['new_object_sha256'] and g['native_compile_verified'] is True and g['original_apk_sha256']==rr.APK_SHA and g['original_apk_unchanged'] is True and g['apk_produced'] is False and g['signing_attempted'] is False and g['runtime_verified'] is False and g['quality_gate_complete'] is False,'wrong exact independently compiled general native proof')
+    b.need(g['previous_general_native_receipt_sha256']=='1511fb6a0724b5acb8997a7ef3ea8bcb540267d9b31918451a1968e275711946' and g['previous_general_document_object_sha256']=='d6e62eb46ec48cc63d9441e3081f7deb6fa3f472ccc5f732d9337682bd239788' and g['previous_general_style_object_sha256']=='73a661ec28270203658df6f5dc44b53f7ff2af5733e8f32e06a6c256eef7e362','wrong prior general native object proof')
     b.need(len(g['general_owners'])==len(GENERAL_FILES) and {o['source'] for o in g['general_owners']}==set(GENERAL_FILES) and all(o['new_object_sha256']!=o['old_object_sha256'] and o['new_object_bytes']>0 for o in g['general_owners']),'wrong general owner object evidence')
     r=b.js(rr.RECEIPT_PATH)
     b.need(r['producer_checkout']==rr.PRODUCER and r['reconstruction_checkout']==rr.RECOVERY and r['physical_key']==rr.KEY and r['output_proof']['apk_sha256']==rr.APK_SHA and r['workspace_absolute_path']==str(rr.WORK),'wrong exact restored receipt')
