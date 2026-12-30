@@ -1,0 +1,80 @@
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -2827,6 +2827,7 @@
+   // states not allowing tree mutations.
+   CHECK(Lifecycle().StateAllowsTreeMutations());
+ 
++  const unsigned sat_gate_legacy_before = sandium_typography_attempts_;
+   if (!sandium_typography_decided_)
+     MaybeSetSandiumTypographyBeforeFirstStyle();
+   else
+@@ -2865,7 +2866,69 @@
+   // Sandium experimental segment-level SAT builds only.
+   if (SandiumSchemaPublicationTrialEnabled())
+     PrepareSandiumSchemaEntryTypography();
++  // Diagnostic only: one snapshot per new bounded legacy attempt. Observe
++  // existing guards without calling the stateful declared-live decision.
++  // This does not permit a new typography attempt, style, layout or paint.
++  const bool sat_trace_gate =
++      sandium_typography_attempts_ != sat_gate_legacy_before &&
++      TRACE_EVENT_CATEGORY_ENABLED("blink");
++  uint32_t sat_gate_blockers = 0;
++  unsigned sat_live_flags_before = 0;
++  unsigned sat_hybrid_before = 0;
++  if (sat_trace_gate) {
++    const auto* settings = GetSettings();
++    sat_hybrid_before = sandium_hybrid_attempts_;
++    sat_live_flags_before =
++        (sandium_declared_live_prose_decided_ ? 1u : 0u) |
++        (sandium_declared_live_prose_authored_ ? 2u : 0u);
++    sat_gate_blockers =
++        (sandium_scoped_prepaint_title_ ? 1u << 0 : 0u) |
++        (sandium_scoped_prepaint_spent_ ? 1u << 1 : 0u) |
++        (!SandiumScopedBeforeFirstPaint() ? 1u << 2 : 0u) |
++        (!ScriptForbiddenScope::IsScriptForbidden() ? 1u << 3 : 0u) |
++        (InStyleRecalc() ? 1u << 4 : 0u) |
++        (!GetStyleEngine().MarkStyleDirtyAllowed() ? 1u << 5 : 0u) |
++        (InvalidationDisallowed() ? 1u << 6 : 0u) |
++        (GetStyleEngine().HasPendingScriptBlockingSheets() ? 1u << 7 : 0u) |
++        (!settings ? 1u << 8 : 0u) |
++        (settings && !settings->SandiumAutoTypography() ? 1u << 9 : 0u) |
++        (!IsActive() ? 1u << 10 : 0u) |
++        (!IsHTMLDocument() ? 1u << 11 : 0u) |
++        (!IsInOutermostMainFrame() ? 1u << 12 : 0u) |
++        (!Url().ProtocolIsInHttpFamily() ? 1u << 13 : 0u) |
++        (Url().GetPath().length() <= 1 ? 1u << 14 : 0u) |
++        (InForcedColorsMode() ? 1u << 15 : 0u) |
++        (BeforePrintingOrPrinting() ? 1u << 16 : 0u) |
++        (!body() ? 1u << 17 : 0u) |
++        (!head() ? 1u << 18 : 0u) |
++        (sandium_typography_title_ ? 1u << 19 : 0u) |
++        (sandium_editorial_title_ ? 1u << 20 : 0u) |
++        (!sandium_editorial_identity_title_.empty() ? 1u << 21 : 0u) |
++        (!sandium_live_heading_.empty() ? 1u << 22 : 0u) |
++        (!sandium_trial_live_document_.empty() ? 1u << 23 : 0u) |
++        (sandium_trial_editorial_scope_ ? 1u << 24 : 0u) |
++        (!sandium_schema_text_.empty() ? 1u << 25 : 0u) |
++        (!sandium_schema_paragraphs_.empty() ? 1u << 26 : 0u) |
++        (!sandium_explicit_first_style_parents_.empty() ? 1u << 27 : 0u) |
++        (sandium_hybrid_attempts_ >= 2 ? 1u << 28 : 0u) |
++        (sandium_hybrid_attempts_ &&
++                 sandium_hybrid_version_ == DomTreeVersion() ? 1u << 29 : 0u) |
++        (sandium_declared_live_prose_decided_ &&
++                 sandium_declared_live_prose_authored_ ? 1u << 30 : 0u);
++  }
+   PrepareSandiumScopedPrepaintTypography();
++  if (sat_trace_gate) {
++    const unsigned live_flags_after =
++        (sandium_declared_live_prose_decided_ ? 1u : 0u) |
++        (sandium_declared_live_prose_authored_ ? 2u : 0u);
++    TRACE_EVENT_INSTANT(
++        "blink", "SandiumSATHybridEntryGateSnapshot",
++        "doc", static_cast<unsigned>(GetDomNodeId()),
++        "legacy_attempt", sandium_typography_attempts_,
++        "blockers", sat_gate_blockers,
++        "hybrid_attempts", sat_hybrid_before | (sandium_hybrid_attempts_ << 8),
++        "live_flags", sat_live_flags_before | (live_flags_after << 8));
++  }
+   UpdateStyle();
+   if (FinishSandiumScopedPrepaintTypography())
+     UpdateStyle();  // Whole-group rollback before any paint or author JS.
