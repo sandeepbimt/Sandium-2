@@ -1,0 +1,95 @@
+{
+  "schema": "sandium-m159-sdm2c-first-raster-shadow-held-v1",
+  "base_checkout": "6e1b375d5d5b1a819748d48319f223e27bf05d29",
+  "base_pipeline": 2089,
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "overlay_sha256": "ef3b3998bdb4b8d05642cee8584563da1a5b0e4be0e6d93df3c199d81c1b484b",
+  "base_c_patch_sha256": "224dfbbac9fdf6dc42caca5b2f1504fbfaf4d661d88dfc3d993933875a936882",
+  "hidden_safety_patch_sha256": "65bf2a757ff95e6a83700cb80b41ef2bdc142f59653cc4a1cbd16c2b787e8534",
+  "alpha_patch_sha256": "13e0ee3afdf436f43a0e0c537238274289eb87ac11c7e47dac838b8a7fd8badb",
+  "patch_sha256": "510b31c90f185dec23813ef34316d441315f0e8d457f0bd42cbe6ddabc43661a",
+  "files": {
+    "cc/paint/paint_image.cc": {
+      "pre_sha256": "8d6c5bb2cf39c7f1991231a16cfc3b55521efbe7b423bc1d91efd30ec49911b3",
+      "post_sha256": "a6a05a2eaedac33b80cd4242acc57e19ead2e33e93bb9aea43dffd044fac4553",
+      "pre_bytes": 19176,
+      "post_bytes": 20458
+    },
+    "cc/paint/paint_image.h": {
+      "pre_sha256": "fdcd8c01c02dd796ffc600b569bf80a68686bb74a40c1cdfe437d5adf7ea9a85",
+      "post_sha256": "5d87b3e10fe650541c4695b3f5af4fc7499735ea1db20636cf97ddc713f33d1b",
+      "pre_bytes": 21058,
+      "post_bytes": 21449
+    },
+    "cc/paint/paint_image_generator.h": {
+      "pre_sha256": "92354426df4dad256e415492b7c25fe57c0453acc33cc3f26512345b91b2dcd5",
+      "post_sha256": "2de3eace95148ac6c4151a442d7155210792cab1dd5317bece5302bf21f628f5",
+      "pre_bytes": 4181,
+      "post_bytes": 4461
+    },
+    "cc/paint/paint_op.cc": {
+      "pre_sha256": "f15dfd455fd7a1cb562ed545d83961add0d506ed689ef6931c521aafe55ddfab",
+      "post_sha256": "51b56313b8f6ea6a4bb8f3448ede33cad48ea5e8c641267368afe57d42bdfd4e",
+      "pre_bytes": 99715,
+      "post_bytes": 100757
+    },
+    "cc/paint/paint_op_buffer_serializer.cc": {
+      "pre_sha256": "178849a908cff54aa1b75c83131e0c29e143aeeccdef6c790e398cb64180e3f2",
+      "post_sha256": "3da1d16a471db563659b31ce0d25bf32a3a2e63d77727044239e9196a2e7954b",
+      "pre_bytes": 18962,
+      "post_bytes": 19436
+    },
+    "cc/paint/paint_op_writer.cc": {
+      "pre_sha256": "a895955fdbc9ff1d942ca2f5660d235fee74cbd53a47ea18d3e3220d73e3cc96",
+      "post_sha256": "88fcd9485487fd4d2ab95ab453f9506b28e9e5be4e7853286c6f8c51e983cf8c",
+      "pre_bytes": 42970,
+      "post_bytes": 43292
+    },
+    "third_party/blink/renderer/core/paint/image_painter.cc": {
+      "pre_sha256": "49e723b23a98c2970de51ce65815cee37e71e4948e2192c4848209db9c73afc3",
+      "post_sha256": "efda1d24761b35fcad366e21d83898b5081095aa07fe93bf3a25783bfb6b4baf",
+      "pre_bytes": 16348,
+      "post_bytes": 16575
+    },
+    "third_party/blink/renderer/platform/graphics/decoding_image_generator.cc": {
+      "pre_sha256": "edf63e1fdeaa612e4ff2980462af541e524983414636881c130c4c04e66585b6",
+      "post_sha256": "1353173c4fc16855818871d2b2ef7c816be3c69688c43f15fc285aa30b6752cc",
+      "pre_bytes": 13661,
+      "post_bytes": 14277
+    },
+    "third_party/blink/renderer/platform/graphics/decoding_image_generator.h": {
+      "pre_sha256": "dc7ee00023925d013851b0a13d775d1b4f702124a9b8574c34daca47f59310d3",
+      "post_sha256": "38f43ee8e435c282836bc2660080d561e20d3bf432556a84897606da1bb93212",
+      "pre_bytes": 5200,
+      "post_bytes": 5263
+    },
+    "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc": {
+      "pre_sha256": "f15a65c7a22ab1af223ec1738e3f9dc9371718cab1df302cac5695c3e5f9ee70",
+      "post_sha256": "54a90a4bc95e669596e515b60e4fab2ab13062ca1780eaf2099fcf761ccbd406",
+      "pre_bytes": 13821,
+      "post_bytes": 14960
+    },
+    "third_party/blink/renderer/platform/graphics/image_frame_generator.h": {
+      "pre_sha256": "b35bab7938a991c2353b947102aa4b80d2346ac792931a20910ed2029cf10e4f",
+      "post_sha256": "d1e5d142ff3608f0914153c439898cd00ddf336f84fb4fc7a2e8c6f2e962b049",
+      "pre_bytes": 8719,
+      "post_bytes": 9067
+    },
+    "third_party/blink/renderer/platform/graphics/sandium_logo_pixel_witness.h": {
+      "pre_sha256": null,
+      "post_sha256": "050f33ce5aaa3ed6e2c083b90ea81dd610cfeb157cea252f14c1a55d519f25a8",
+      "pre_bytes": 0,
+      "post_bytes": 3886
+    }
+  },
+  "shadow_only": true,
+  "candidate_c_rendering_DISABLED": true,
+  "original_safe_gate_unchanged": true,
+  "local_source_apply_checked": true,
+  "host_model_verified": true,
+  "full_native_compile_verified": false,
+  "runtime_verified": false,
+  "test_apk": false,
+  "signing_attempted": false,
+  "safe_behavior_source_compare": "baseline image_painter exact after removing shadow-only OR and extra includes; HasSafeBackdrop exact function"
+}

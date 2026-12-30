@@ -1,0 +1,392 @@
+--- a/cc/paint/paint_image.cc
++++ b/cc/paint/paint_image.cc
+@@ -398,6 +398,36 @@
+   return nullptr;
+ }
+ 
++void PaintImage::LogSandiumRasterDiagnostic(const char* stage,
++                                            bool image_available,
++                                            uint32_t transfer_id) const {
++  if (!paint_image_generator_ || IsDeferredPaintRecord() || FrameCount() != 1u)
++    return;
++  const int w = width(), h = height();
++  if (h < 4 || h > 768 || w > 4608 || w < h * 5)
++    return;
++  const auto* metadata = GetImageHeaderMetadata();
++  if (!metadata)
++    return;
++  const uint64_t packed =
++      paint_image_generator_->SandiumRasterWitnessForDiagnostic();
++  const uint64_t id = packed >> 32;
++  if (!id)
++    return;
++  const unsigned witness = static_cast<unsigned>(packed);
++  LOG(INFO) << "SandiumSDMRasterWitness stage=" << stage
++            << " id=" << id
++            << " stable=" << stable_id()
++            << " epoch=" << GetContentIdForFrame(kDefaultFrameIndex)
++            << " w=" << w << " h=" << h
++            << " state=" << (witness & 0xffu)
++            << " shadow=" << (witness >> 8)
++            << " resource_complete=" << (completion_state_ == CompletionState::kDone)
++            << " first_generator_complete=" << metadata->all_data_received_prior_to_decode
++            << " available=" << image_available
++            << " transfer=" << transfer_id;
++}
++
+ bool PaintImage::IsYuv(
+     const SkYUVAPixmapInfo::SupportedDataTypes& supported_data_types,
+     AuxImage aux_image,
+--- a/cc/paint/paint_image.h
++++ b/cc/paint/paint_image.h
+@@ -370,6 +370,13 @@
+   // there is no available |paint_image_generator_|.
+   const ImageHeaderMetadata* GetImageHeaderMetadata() const;
+ 
++  // Held Sandium diagnostic only. Reads a previously produced witness
++  // after the ordinary raster path has selected its image. Numeric fields
++  // only; no pages, URLs, text, paths or pixel values are logged.
++  void LogSandiumRasterDiagnostic(const char* stage,
++                                  bool image_available,
++                                  uint32_t transfer_id = 0u) const;
++
+   // Returns a unique id for the pixel data for the frame at |frame_index|.
+   FrameKey GetKeyForFrame(size_t frame_index) const;
+ 
+--- a/cc/paint/paint_image_generator.h
++++ b/cc/paint/paint_image_generator.h
+@@ -73,6 +73,11 @@
+   // all generators for a PaintImage, if this function returns the same id.
+   virtual PaintImage::ContentId GetContentIdForFrame(size_t frame_index) const;
+ 
++  // Held Sandium diagnostic only. Packed process-local generator ID and
++  // witness of pixels ALREADY decoded by the ordinary decoder. Default
++  // implementation does not decode, sample, or speculate.
++  virtual uint64_t SandiumRasterWitnessForDiagnostic() const { return 0; }
++
+   const SkImageInfo& GetSkImageInfo() const { return info_; }
+   const gfx::HDRMetadata& GetHdrMetadata() const { return hdr_metadata_; }
+   const std::vector<FrameMetadata>& GetFrameMetadata() const { return frames_; }
+--- a/cc/paint/paint_op.cc
++++ b/cc/paint/paint_op.cc
+@@ -1356,6 +1356,7 @@
+                          op->GetImageQuality(), canvas->getLocalToDevice());
+     scoped_result = params.image_provider->GetRasterContent(draw_image);
+     if (!scoped_result) {
++      op->image.LogSandiumRasterDiagnostic("provider_no_image", false);
+       return;
+     }
+     const auto& decoded_image = scoped_result.decoded_image();
+@@ -1393,8 +1394,13 @@
+     }
+   }
+   if (!sk_image) {
++    op->image.LogSandiumRasterDiagnostic("raster_no_image", false);
+     return;
+   }
++  // Generator-backed local playback. On GPU-service playback the image
++  // normally has no generator and this diagnostic is a no-op.
++  op->image.LogSandiumRasterDiagnostic(
++      params.image_provider ? "raster_provider_pre" : "raster_direct_pre", true);
+ 
+   const bool disable_tone_mapping =
+       flags && flags->getTargetedHdrHeadroom() ==
+@@ -1422,6 +1428,8 @@
+   }
+   SkTiledImageUtils::DrawImage(canvas, sk_image.get(), op->left, op->top,
+                                sampling, &paint);
++  op->image.LogSandiumRasterDiagnostic(
++      params.image_provider ? "raster_provider_post" : "raster_direct_post", true);
+ }
+ 
+ void DrawImageRectOp::RasterWithFlags(const DrawImageRectOp* op,
+@@ -1484,6 +1492,7 @@
+                          matrix);
+     scoped_result = params.image_provider->GetRasterContent(draw_image);
+     if (!scoped_result) {
++      op->image.LogSandiumRasterDiagnostic("provider_no_image", false);
+       return;
+     }
+ 
+@@ -1521,8 +1530,13 @@
+     gainmap_sk_image = op->image.gainmap_sk_image_;
+   }
+   if (!sk_image) {
++    op->image.LogSandiumRasterDiagnostic("raster_no_image", false);
+     return;
+   }
++  // Generator-backed local playback. On GPU-service playback the image
++  // normally has no generator and this diagnostic is a no-op.
++  op->image.LogSandiumRasterDiagnostic(
++      params.image_provider ? "raster_provider_pre" : "raster_direct_pre", true);
+ 
+   auto draw_proc = [op, adjusted_src, sampling, sk_image, gainmap_sk_image,
+                     flags, params](SkCanvas* c, const SkPaint& p) {
+@@ -1562,6 +1576,8 @@
+                   op->constraint);
+   };
+   flags->DrawToSk(canvas, draw_proc);
++  op->image.LogSandiumRasterDiagnostic(
++      params.image_provider ? "raster_provider_post" : "raster_direct_post", true);
+ }
+ 
+ void DrawIRectOp::RasterWithFlags(const DrawIRectOp* op,
+--- a/cc/paint/paint_op_buffer_serializer.cc
++++ b/cc/paint/paint_op_buffer_serializer.cc
+@@ -423,6 +423,15 @@
+ 
+   ++serialized_op_count_;
+   DCHECK_GE(bytes, PaintOpWriter::kHeaderBytes);
++  // Successful serialization of this op, not proof of GPU submission
++  // or of a displayed pixel; pair with an actual optical capture.
++  if (op.GetType() == PaintOpType::kDrawImageRect) {
++    static_cast<const DrawImageRectOp&>(op).image.LogSandiumRasterDiagnostic(
++        "serialize_success", true);
++  } else if (op.GetType() == PaintOpType::kDrawImage) {
++    static_cast<const DrawImageOp&>(op).image.LogSandiumRasterDiagnostic(
++        "serialize_success", true);
++  }
+   return true;
+ }
+ 
+--- a/cc/paint/paint_op_writer.cc
++++ b/cc/paint/paint_op_writer.cc
+@@ -433,6 +433,11 @@
+ 
+   WriteImage(decoded_draw_image, paint_image.GetHDRMetadata(),
+              paint_image.GetReinterpretAsSRGB());
++  // Existing provider has already obtained/decoded/uploaded this image.
++  // No second provider request; this is a shadow trace, NOT visibility.
++  paint_image.LogSandiumRasterDiagnostic(
++      "gpu_write", valid_ && static_cast<bool>(decoded_draw_image),
++      decoded_draw_image.transfer_cache_entry_id().value_or(0u));
+ }
+ 
+ void PaintOpWriter::Write(scoped_refptr<SkottieWrapper> skottie) {
+--- a/third_party/blink/renderer/core/paint/image_painter.cc
++++ b/third_party/blink/renderer/core/paint/image_painter.cc
+@@ -320,8 +320,8 @@
+         image->width() >= image->height() * 5 &&
+         dest_rect.Width() >= dest_rect.Height() * 4 &&
+         ([&] {
+-          // This reads a previously recorded numeric witness only. Preserve
+-          // every original rendering decision; never gate C on this log.
++          // C is a SHADOW ONLY alternative: do not admit its experimental
++          // filter in this test. HasSafeBackdrop above remains unchanged.
+           const auto& bitmap = To<BitmapImage>(*image);
+           const unsigned state = bitmap.SandiumAlphaWitnessForDiagnostic();
+           const unsigned id = bitmap.SandiumAlphaDiagnosticId();
+@@ -333,8 +333,12 @@
+                     << " state=" << state
+                     << " metadata_opaque=" << image->IsOpaque()
+                     << " bytes_complete=" << image->FirstFrameIsComplete()
+-                    << " accepted=" << accepted;
+-          return accepted;
++                    << " accepted=" << accepted
++                    << " asset_eligible="
++                    << sandium_brand::EligibleImageAsset(*image,
++                                                         image_content->GetImage())
++                    << " shadow_only=1";
++          return false;
+         })())) &&
+       sandium_brand::EligibleImageAsset(*image, image_content->GetImage())) {
+     automatic_filter = cc::ColorFilter::MakeSandiumLogoContrast();
+--- a/third_party/blink/renderer/platform/graphics/decoding_image_generator.cc
++++ b/third_party/blink/renderer/platform/graphics/decoding_image_generator.cc
+@@ -321,6 +321,19 @@
+   return PaintImageGenerator::GetContentIdForFrame(frame_index);
+ }
+ 
++uint64_t DecodingImageGenerator::SandiumRasterWitnessForDiagnostic() const {
++  // A completed sibling generator for the same resource can publish a
++  // later witness. Never associate that witness with this old partial
++  // generator snapshot. IDs remain useful to correlate both snapshots.
++  const uint64_t id = frame_generator_->SandiumAlphaDiagnosticId();
++  const unsigned witness =
++      all_data_received_ && GetFrameMetadata().size() == 1u &&
++              GetFrameMetadata()[0].complete
++          ? frame_generator_->SandiumRasterWitnessPackedForDiagnostic()
++          : 0u;
++  return (id << 32) | witness;
++}
++
+ const cc::ImageHeaderMetadata*
+ DecodingImageGenerator::GetMetadataForDecodeAcceleration() const {
+   return &image_metadata_;
+--- a/third_party/blink/renderer/platform/graphics/decoding_image_generator.h
++++ b/third_party/blink/renderer/platform/graphics/decoding_image_generator.h
+@@ -89,6 +89,7 @@
+ 
+   SkISize GetSupportedDecodeSize(const SkISize& requested_size) const override;
+   PaintImage::ContentId GetContentIdForFrame(size_t frame_index) const override;
++  uint64_t SandiumRasterWitnessForDiagnostic() const override;
+   const cc::ImageHeaderMetadata* GetMetadataForDecodeAcceleration()
+       const override;
+ 
+--- a/third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc
++++ b/third_party/blink/renderer/platform/graphics/image_decoder_wrapper.cc
+@@ -7,6 +7,8 @@
+ #include "base/logging.h"
+ #include "base/system/sys_info.h"
+ #include "third_party/skia/include/core/SkColor.h"
++#include "third_party/skia/include/core/SkColorSpace.h"
++#include "third_party/blink/renderer/platform/graphics/sandium_logo_pixel_witness.h"
+ #include "base/trace_event/trace_event.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/renderer/platform/graphics/image_decoding_store.h"
+@@ -192,6 +194,7 @@
+       !generator_->SandiumAlphaWitnessForDiagnostic()) {
+     unsigned transparent = 0;
+     unsigned interior = 0;
++    uint32_t shadow = 0;
+     bool witnessed = scaled_size_bitmap.isOpaque();
+     SkPixmap sampled;
+     if (!witnessed && scaled_size_bitmap.peekPixels(&sampled) &&
+@@ -208,14 +211,31 @@
+           }
+         }
+       }
++      // The 4x4 legacy sample did not distinguish transparent borders
++      // around photos from actual wordmark-shaped low-contrast ink.
++      // This stronger, bounded classifier remains SHADOW ONLY.
++      if (sampled.colorSpace() && sampled.colorSpace()->isSRGB()) {
++        shadow = sandium_logo::ShadowWitness(
++            diagnostic_w, diagnostic_h, [&](int x, int y) {
++              const SkColor c = sampled.getColor(x, y);
++              return sandium_logo::Pixel{
++                  static_cast<uint8_t>(SkColorGetA(c)),
++                  static_cast<uint8_t>(SkColorGetR(c)),
++                  static_cast<uint8_t>(SkColorGetG(c)),
++                  static_cast<uint8_t>(SkColorGetB(c))};
++            });
++      }
+     }
+     if (witnessed) {
+       const unsigned state = 1u + transparent + (interior << 5);
+-      generator_->RecordSandiumAlphaWitnessForDiagnostic(state);
++      generator_->RecordSandiumAlphaWitnessForDiagnostic(state | (shadow << 8));
++      const unsigned published = generator_->SandiumRasterWitnessPackedForDiagnostic();
+       LOG(INFO) << "SandiumSDMAlphaDecode id="
+                 << generator_->SandiumAlphaDiagnosticId()
+                 << " w=" << diagnostic_w
+-                << " h=" << diagnostic_h << " state=" << state
++                << " h=" << diagnostic_h << " state=" << (published & 0xffu)
++                << " shadow=" << (published >> 8)
++                << " observed_state=" << state << " observed_shadow=" << shadow
+                 << " metadata_alpha=" << *has_alpha;
+     }
+   }
+--- a/third_party/blink/renderer/platform/graphics/image_frame_generator.h
++++ b/third_party/blink/renderer/platform/graphics/image_frame_generator.h
+@@ -115,11 +115,18 @@
+   // Diagnostic only: 0 unknown; otherwise 1 + all transparent sample count
+   // + (interior transparent sample count << 5). No decode is requested here.
+   unsigned SandiumAlphaWitnessForDiagnostic() const {
+-    return sandium_alpha_witness_for_diagnostic_.load(std::memory_order_relaxed);
++    return SandiumRasterWitnessPackedForDiagnostic() & 0xffu;
++  }
++  unsigned SandiumRasterWitnessPackedForDiagnostic() const {
++    return sandium_alpha_witness_for_diagnostic_.load(std::memory_order_acquire);
+   }
+   unsigned SandiumAlphaDiagnosticId() const;
+   void RecordSandiumAlphaWitnessForDiagnostic(unsigned state) const {
+-    sandium_alpha_witness_for_diagnostic_.store(state, std::memory_order_relaxed);
++    // Preserve legacy low-byte state; first full witness wins. Do not
++    // publish half-populated metrics from concurrent decoders.
++    unsigned empty = 0u;
++    sandium_alpha_witness_for_diagnostic_.compare_exchange_strong(
++        empty, state, std::memory_order_release, std::memory_order_relaxed);
+   }
+ 
+   // TODO(crbug.com/943519): Do not call unless the SkROBuffer has all the data.
+--- /dev/null
++++ b/third_party/blink/renderer/platform/graphics/sandium_logo_pixel_witness.h
+@@ -0,0 +1,88 @@
++// Sandium diagnostic only, no rendering behavior. Bounded source-pixel proof.
++#ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_SANDIUM_LOGO_PIXEL_WITNESS_H_
++#define THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_SANDIUM_LOGO_PIXEL_WITNESS_H_
++
++#include <algorithm>
++#include <cstdint>
++
++namespace blink::sandium_logo {
++
++struct Pixel {
++  uint8_t alpha, red, green, blue;
++};
++
++// 24-bit diagnostic payload to coexist with the previous 8-bit alpha witness.
++// [0:7] clear; [8:15] low-contrast ink; [16:19] alternating rows;
++// [20] palette proof; [21] geometry proof; [22] alpha proof; [23] all three.
++// This is deliberately not a photo-vs-logo oracle. It is a conservative
++// shadow signal, evaluated only against independently labeled fixtures.
++// Reader must read an already decoded full-size ordinary SRGB pixmap; this
++// function performs no allocation, IO, readback, decoder or style operation.
++template <typename Reader>
++uint32_t ShadowWitness(int width, int height, Reader&& read) {
++  constexpr int kCols = 24;
++  constexpr int kRows = 8;
++  constexpr int kTotal = kCols * kRows;
++  if (height < kRows || height > 768 || width < kCols || width > 4608 ||
++      width < 5 * height) {
++    return 0;
++  }
++  int clear = 0, ink = 0, other = 0, alternating_rows = 0;
++  int interior_clear = 0, interior_ink = 0;
++  int min_ink_y = 255, max_ink_y = 0;
++  for (int row = 0; row < kRows; ++row) {
++    // Even cell centers; no assumption that outer transparent border is proof.
++    const int y = (2 * row + 1) * height / (2 * kRows);
++    int transitions = 0, last = -1;
++    for (int col = 0; col < kCols; ++col) {
++      const int x = (2 * col + 1) * width / (2 * kCols);
++      const Pixel p = read(x, y);
++      const bool inner = row > 0 && row < kRows - 1 && col >= 2 && col < kCols - 2;
++      if (p.alpha <= 16) {
++        ++clear;
++        interior_clear += inner;
++        if (last == 1) ++transitions;
++        last = 0;
++        continue;
++      }
++      // Do not let antialias fringe add false transitions or false colors.
++      if (p.alpha < 80) continue;
++      const int lo = std::min({p.red, p.green, p.blue});
++      const int hi = std::max({p.red, p.green, p.blue});
++      const int luma = (54 * p.red + 183 * p.green + 19 * p.blue) / 256;
++      const bool dark_neutral = hi - lo <= 6 && luma <= 56;
++      const bool dark_blue = p.red <= 36 && p.green <= 86 && p.blue <= 136 &&
++                             p.blue >= p.green + 14 && p.green >= p.red + 7 && luma <= 66;
++      if (dark_neutral || dark_blue) {
++        ++ink;
++        interior_ink += inner;
++        min_ink_y = std::min(min_ink_y, luma);
++        max_ink_y = std::max(max_ink_y, luma);
++      } else {
++        ++other;
++      }
++      if (last == 0) ++transitions;
++      last = 1;
++    }
++    alternating_rows += row > 0 && row < kRows - 1 && transitions >= 4;
++  }
++  // A dark photo with only transparent margins or a large single dark cutout
++  // is not enough. Require an interleaved transparent/ink pattern across the
++  // central area, mostly dark uniform ink, and nontrivial occupancy.
++  const bool alpha_ok = clear >= kTotal / 4 && ink >= kTotal / 12 &&
++                        interior_clear >= 12 && interior_ink >= 12;
++  const bool geometry_ok = alternating_rows >= 2;
++  const bool palette_ok = ink > 0 && other * 10 <= ink &&
++                          max_ink_y - min_ink_y <= 20;
++  const bool shadow_pass = alpha_ok && geometry_ok && palette_ok;
++  return static_cast<uint32_t>(clear) |
++         (static_cast<uint32_t>(ink) << 8) |
++         (static_cast<uint32_t>(alternating_rows) << 16) |
++         (static_cast<uint32_t>(palette_ok) << 20) |
++         (static_cast<uint32_t>(geometry_ok) << 21) |
++         (static_cast<uint32_t>(alpha_ok) << 22) |
++         (static_cast<uint32_t>(shadow_pass) << 23);
++}
++
++}  // namespace blink::sandium_logo
++#endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_SANDIUM_LOGO_PIXEL_WITNESS_H_

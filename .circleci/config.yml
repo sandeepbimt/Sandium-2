@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-sdm2c-alpha-exact-nine-trace-test-apk:
+  m159-sdm2c-first-raster-shadow-native:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,8 +9,8 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Verify exact reviewed SDM2C alpha witness trace-only admission
-          command: python3 -u ci/upgrade159/sdm2c_alpha_exact_nine_trace_test_apk.py preflight
+          name: Verify exact reviewed C-disabled first-raster shadow native-only admission
+          command: python3 -u ci/upgrade159/sdm2c_first_raster_shadow_native.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -23,16 +23,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore audited baseline, full incremental alpha trace-only build, verify signed diagnostic APK
-          command: python3 -u ci/upgrade159/sdm2c_alpha_exact_nine_trace_test_apk.py run
+          name: Restore exact source and compile bounded first-raster shadow owners only
+          command: python3 -u ci/upgrade159/sdm2c_first_raster_shadow_native.py compile
           no_output_timeout: 45m
       - store_artifacts:
-          path: artifacts/sdm2c-alpha-exact-nine-trace-test-apk
-          destination: sandium-sdm2c-alpha-exact-nine-trace-test-apk
+          path: artifacts/sdm2c-first-raster-shadow-native
+          destination: sandium-sdm2c-first-raster-shadow-native
 workflows:
-  M159 SDM2C signed alpha witness trace diagnostic:
+  M159 SDM C-disabled first-raster shadow native diagnostic:
     jobs:
-      - m159-sdm2c-alpha-exact-nine-trace-test-apk:
+      - m159-sdm2c-first-raster-shadow-native:
           filters:
             branches:
-              only: experiment/sandium-m159-sdm2c-alpha-exact-nine-trace-test-apk-dec30
+              only: experiment/sandium-m159-sdm2c-first-raster-shadow-native-dec30
