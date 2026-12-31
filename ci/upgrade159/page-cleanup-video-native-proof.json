@@ -1,0 +1,29 @@
+{
+  "apk_produced": false,
+  "checkout": "5279885b0e8e5cf74a4a9037e1f09138dde82ec4",
+  "native_compile_verified": true,
+  "new_object_bytes": 1615604,
+  "new_object_sha256": "51f3bfa7549a69e89b863d811796b6496ae3bc1cf2e8d7066f8b1ea18dff3878",
+  "note": "Isolated changed object against restored M159 baseline; signed successor must replay exact retained #2110 SAT sources and prove link.",
+  "old_object_sha256": "22ab475304cecce9943b72c086cf382f482519fc283dece605a8782f8e77d7a7",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "owner": {
+    "edge_sha256": "6f17b182249f7c2844914578827236be06df377fdb2fa5b44f67ab14803364cc",
+    "graph": "obj/chrome/renderer/renderer.ninja",
+    "graph_sha256": "d60ca1f3f72dd187b1a45c4d9163c63fedb6f8648ee4cec3c25e3ba126bc3dd0",
+    "source": "chrome/renderer/chrome_render_frame_observer.cc",
+    "target": "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+  },
+  "parent": "2715fa07b6ebeff2211f2cf52b8be751341d6b6e",
+  "patch_sha256": "d1c8a5a255a51b96a5fed2053cd99bb2316d64cc2ec0e5e550e526a934092bd5",
+  "pipeline": "2117",
+  "quality_gate_complete": false,
+  "runtime_verified": false,
+  "schema": "sandium-page-cleanup-video-native-v1",
+  "signing_attempted": false,
+  "source": "chrome/renderer/chrome_render_frame_observer.cc",
+  "source_post_sha256": "2cc0545178d31fdc598aa8888a6f1e7665f88132d48982e64708bdd9c9ba105f",
+  "source_pre_sha256": "6268a3def78c278fdda06d4831efd14246d668ebf6d1ebfdcbc88d1753042916",
+  "target": "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+}
