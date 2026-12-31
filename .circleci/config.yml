@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-settings-ui-final-dex:
+  m159-settings-ui-profgen:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,10 +9,10 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Admit verified #2120 UI DEX-only child
-          command: python3 -u ci/upgrade159/settings_ui_final_dex.py preflight
+          name: Admit exact #2125 no-signing Profgen proof
+          command: python3 -u ci/upgrade159/settings_ui_2125_profgen.py preflight
       - run:
-          name: Prepare verified restore tools
+          name: Prepare restore tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
@@ -23,16 +23,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore exact #2120 UI source and compile final R8 DEX only via pinned strict remote execution
-          command: timeout --kill-after=30s 105m python3 -u ci/upgrade159/settings_ui_final_dex.py compile
-          no_output_timeout: 50m
+          name: Exact candidate Profgen roundtrip, no compilation or signing
+          command: timeout --kill-after=30s 85m python3 -u ci/upgrade159/settings_ui_2125_profgen.py verify
+          no_output_timeout: 45m
       - store_artifacts:
-          path: artifacts/settings-ui-final-dex
-          destination: sandium-settings-ui-final-dex
+          path: artifacts/settings-ui-2125-profgen
+          destination: sandium-settings-ui-2125-profgen
 workflows:
-  M159 settings UI final DEX-only export:
+  M159 exact settings candidate profile proof:
     jobs:
-      - m159-settings-ui-final-dex:
+      - m159-settings-ui-profgen:
           filters:
             branches:
               only: experiment/sandium-m159-settings-ui-final-dex-dec31

@@ -1,0 +1,47 @@
+{
+  "audit_dependencies_sha256": {
+    "dexlib2-2.5.2.jar": "5a5c8982d8bd7d6e3bb1a0713049e3c78b719ec32b20f6b619885cec30a0dd61",
+    "guava-27.1-android.jar": "686404f2d1d4d221911f96bd627ff60dac2226a5dfa6fb8ba517073eb97ec0ef",
+    "jsr305-3.0.2.jar": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7"
+  },
+  "audit_source_sha256": "38945eed6dd3dc6094bb287aa881348a5c99ae187ffee720d9dcd9b6c74df956",
+  "baseline_rehearsal": false,
+  "candidate_dex_receipt_sha256": "8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427",
+  "candidate_final_dex_proof_sha256": "8b84a02e375f8742e15853529cb5696bae3d9658fe126dad2cacb4687b7fb2a1",
+  "candidate_r8_mapping_sha256": "e5823f5b08feed89aef3671f1d8831e2ae8c69740d0ecf508c2f0c7ca356c9ae",
+  "counts": {
+    "class-full-changed": 106,
+    "matched": 294,
+    "method-changed": 141,
+    "owner-shape-changed": 11320,
+    "target-class-missing": 14
+  },
+  "derived_profile_sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+  "fault_assertions_passed": 20,
+  "flags_lost": 0,
+  "methods": 238,
+  "normalization": "exact direct descriptors and typed symbolic operands, owner declaration/annotations/values, specified opcode/format/width/registers/literals/branch/payloads, exact try block and ordered handlers; class full bodies; unsupported references/instructions fail closed; no transitive equivalence claim",
+  "observed_profile_sha256": "9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0",
+  "observed_rules": 11875,
+  "observed_source_commit": "c850598ee8eaacce34cdb26e027b7e45bc0d62c2",
+  "owner_classes": 56,
+  "per_rule_audit_sha256": "d744f34c993fa4ce24aa593635613af7a26bc91792d329f8c741b97f88561a1b",
+  "private_urls_or_content": false,
+  "profgen_roundtrip_verified": false,
+  "profile_origin": "derived_static_dex_equivalence_not_runtime_observed_on_candidate",
+  "rule_subset_of_source": true,
+  "runtime_verified": false,
+  "schema": "sandium-conservative-direct-dex-equivalence-v1",
+  "selection": "direct",
+  "signing_attempted": false,
+  "source_apk_sha256": "d89df18b6fe178dac284f4f87f4d780e530d814b6cfcda0792a6ec2deed4eac1",
+  "source_dex_sha256": {
+    "classes.dex": "35b28f04f498790adfa60102a0710ab5eddd3240bd6becc2ddb0b483d9d6c108",
+    "classes2.dex": "116683ba83baecef3dd8a1c853d49e6735aa4088330986ec4a18d80e35be6281"
+  },
+  "target_dex_archive_sha256": "3474823072d34805e479f9bbe552873fb0d4d1c42ee4d0a3167a9860a67e8b16",
+  "target_dex_sha256": {
+    "classes.dex": "fb01ffd7b16149438745cb0cac87e698ad37343c11f4b7f86b3b08bf7bcb4fe3",
+    "classes2.dex": "70379386b5f6a1b23a6a66ff6cd61edbbc54abdf1458054739a24ebb55087137"
+  }
+}

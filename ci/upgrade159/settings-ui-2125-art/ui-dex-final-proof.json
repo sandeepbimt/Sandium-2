@@ -1,0 +1,23 @@
+{
+  "actual_source_postimages_sha256": "7fab9848cdc093dfa92bfedd2c525267977bb0f50a55d5d74d28d6d4e8391fe9",
+  "apk_produced": false,
+  "checkout": "ead7564c5b471694e2c37ea16b5350f21784f160",
+  "dex_export_verified": true,
+  "dex_sha256": {
+    "classes.dex": "fb01ffd7b16149438745cb0cac87e698ad37343c11f4b7f86b3b08bf7bcb4fe3",
+    "classes2.dex": "70379386b5f6a1b23a6a66ff6cd61edbbc54abdf1458054739a24ebb55087137"
+  },
+  "original_apk_unchanged": true,
+  "parent": "483c3d730766ab951b104b2ef3c71522a28dc9fd",
+  "pipeline": "2125",
+  "reproduced_ui_compiled_outputs": true,
+  "runtime_verified": false,
+  "schema": "sandium-m159-ui-dex-final-proof-v1",
+  "signing_attempted": false,
+  "strict_remote_audits_sha256": "a9f25a0a16a478b92687c1a1780e49ad9e341cbf27403e40a649d89b2ab22d8d",
+  "ui_compile_checkout": "2bf54247705a371d6d534ae2da2c6e972feeef2b",
+  "ui_compile_receipt_sha256": "28507de68afa247f2b23537c6e7fe16914a984866c4f68567e78e76fd75a3594",
+  "ui_compiled_outputs_receipt_sha256": "1fa5dedb5584bd21be91c00156b33ed3ce2506be0c7dfefcaa19f08e0e8686ac",
+  "ui_dex_export_receipt_sha256": "8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427",
+  "ui_owner_receipt_sha256": "ee71803fc992986c86d5f0c3037e3f77760c6145cafd96935a0f627448459374"
+}
