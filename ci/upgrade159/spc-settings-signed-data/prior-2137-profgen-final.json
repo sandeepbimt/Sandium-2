@@ -1,0 +1,21 @@
+{
+  "candidate_dex_inner_sha256": {
+    "classes.dex": "b021e9413fb185085dff89603aa5ee441c7f0c7c9b7fc2ec2522ed26393f8bb3",
+    "classes2.dex": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+  },
+  "candidate_dex_sha256": "eff9e6ad24753c611585d954f60ff6950ea0c009e6c5c73a426361ee09438b77",
+  "candidate_export_receipt_sha256": "97cce4d08ea7ed2281b6e9d26706b5b219ecf4cdeb83922bf678c933975fb586",
+  "candidate_final_proof_sha256": "63489da41f7413690790f6ba9b4702314118c8632251f7f2571b1bb2c1619ed1",
+  "checkout": "e1c2b43429064de25971eddc5a79a5fb9d57862e",
+  "classes": 56,
+  "equivalence_report_sha256": "94a0cf2a0342cc370d59850b9271d93016622e02df12fc5963177c07c955f79d",
+  "flags_lost": 0,
+  "methods": 238,
+  "profgen_roundtrip_verified": true,
+  "profile_sha256": "ded83f9695755ddbbab54cf11bbd7221613ade2eff6047ec37b01d97d2519c03",
+  "roundtrip_coverage": 1.0,
+  "roundtrip_sha256": "ac95050454aa7117565a329601e8d55c268a09f95f3191e35bbe1919fe6de948",
+  "runtime_verified": false,
+  "schema": "sandium-interim-profgen-final-v1",
+  "source_observed_rules": 11875
+}

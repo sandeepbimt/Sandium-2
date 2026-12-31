@@ -1,0 +1,542 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1330,6 +1330,7 @@
+   let batches = 0;
+   let observed = 0;
+   let callbacks = 0;
++  let deferredBatches = 0, deferredCancelled = false;
+   const startTime = performance.now();
+   const within = () => performance.now() - startTime < 6000;
+   function normalized(s) {
+@@ -1404,13 +1405,19 @@
+     if (!e.matches('a[href],button,[role="button"]') || e.childElementCount > 3)
+       return '';
+     let raw = '', n, count = 0;
+-    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+-    while ((n = walk.nextNode())) {
+-      if (++count > 8 || raw.length + (n.nodeValue || '').length > 40) return '';
+-      raw += n.nodeValue || '';
+-    }
+     const aria=(e.getAttribute('aria-label')||'').trim();
+-    if (aria && e.childElementCount===1 && e.firstElementChild.matches('svg')) raw=aria;
++    // Use the authored accessible name of a sole SVG action before walking
++    // SVG internals (title/metadata/path formatting may exceed text bounds).
++    // Exact copy, destination and protected navigation predicates below
++    // still decide admission; no arbitrary graphical label is hidden.
++    if(aria&&e.childElementCount===1&&e.firstElementChild.matches('svg'))raw=aria;
++    else {
++      const walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
++      while((n=walk.nextNode())) {
++        if(++count>8||raw.length+(n.nodeValue||'').length>40)return '';
++        raw+=n.nodeValue||'';
++      }
++    }
+     raw = (raw || aria).trim();
+     if (raw.length > 40) return '';
+     const unicode=raw.normalize('NFC').replace(/\s+/g,' ').trim();
+@@ -1567,6 +1574,10 @@
+     if (e.matches(tags) && e.childElementCount===1 && e.firstElementChild.matches('a[href]') &&
+         /(?:^| )(?:read in app|read on app|app banner|app prompt|app install|app promotion)(?: |$)/.test(identity(e)) &&
+         appDestination(e.firstElementChild)) return 'appBanner';
++    if(e.matches('a[href]')&&e.childElementCount===1&&
++       /(?:^| )(?:instant loan|loan offer|investment promo|digital gold|market news promo|promo badge|promotion badge|promotional badge|offer badge|promo widget)(?: |$)/.test(identity(e))&&
++       /(?:^| )(?:slideshow|touchpoint|promo badge|promotion badge|offer badge)(?: |$)/.test(identity(e.firstElementChild))&&
++       e.querySelector('img[alt],img[title]'))return 'imagePromo';
+     if (e.matches('a[href]') && e.querySelector('img[alt],img[title]')) {
+       try {
+         const u=new URL(e.href,document.baseURI);
+@@ -1657,9 +1668,13 @@
+     // visible ancestor, never body/root or a functional/settings container.
+     if (!candidate.matches('div,section,article,main,[role="main"]') ||
+         candidate === document.body || candidate === document.documentElement) return null;
+-    const walk = document.createTreeWalker(candidate,NodeFilter.SHOW_ELEMENT);
+-    let n, steps=0, matches=0;
+-    while ((n=walk.nextNode()) && ++steps<=160) {
++    // The bound counts paragraph candidates, not SVG/layout descendants.
++    // Blink's tag collection is lazy; cap item() pulls without enumerating
++    // the entire DOM or forcing style/geometry for decorative nodes.
++    const paragraphs=candidate.getElementsByTagName('p');
++    let matches=0;
++    for(let i=0;i<24;++i) {
++      const n=paragraphs.item(i);if(!n)break;
+       if (!genuineParagraph(n)) continue;
+       const r=n.getBoundingClientRect();
+       if (r.width>70 && r.height>12 && getComputedStyle(n).visibility==='visible' && ++matches>=2)
+@@ -1677,13 +1692,18 @@
+         if (hit) return hit;
+       }
+     }
+-    const h=document.querySelector('h1');
+-    if (!h || h.closest(protectedNode) || h.getBoundingClientRect().width<70 ||
+-        getComputedStyle(h).visibility!=='visible') return null;
+-    for (let a=h.parentElement,i=0;a && i<6 && a!==document.body && a!==document.documentElement;a=a.parentElement,++i) {
+-      if (isFunctionalSurface(a,h) || a.closest(protectedNode)) return null;
+-      const hit=readingSurface(a,h,true);
+-      if (hit) return hit;
++    const headings=document.getElementsByTagName('h1');
++    for(let j=0;j<6;++j) {
++      const h=headings.item(j);if(!h)break;
++      if(h.closest(protectedNode)||h.getBoundingClientRect().width<70||
++         getComputedStyle(h).visibility!=='visible')continue;
++      if(functionalPage.test(normalized(h.textContent.slice(0,160))))return null;
++      for(let a=h.parentElement,i=0;a&&i<8&&a!==document.body&&a!==document.documentElement;a=a.parentElement,++i) {
++        if(isFunctionalSurface(a,h))return null;
++        if(a.closest(protectedNode))break;
++        const hit=readingSurface(a,h,true);
++        if(hit)return hit;
++      }
+     }
+     return null;
+   }
+@@ -1776,16 +1796,17 @@
+   }
+   function readingRects(article) {
+     const res = [];
+-    const walk = document.createTreeWalker(article, NodeFilter.SHOW_ELEMENT);
+-    let e, count = 0;
+     const bottom = innerHeight || document.documentElement.clientHeight;
+-    while ((e = walk.nextNode()) && ++count <= 320 && res.length < 12) {
+-      if (!e.matches('h1,p') || e.closest(protectedNode)) continue;
+-      if (e.matches('p') && !genuineParagraph(e)) continue;
+-      const rect = e.getBoundingClientRect();
+-      if (rect.width > 70 && rect.height > 12 && rect.bottom > 0 && rect.top < bottom) {
+-        const s = getComputedStyle(e);
+-        if (s.visibility === 'visible' && s.display !== 'none') res.push({e, rect});
++    for(const [tag,cap] of [['h1',6],['p',64]]) {
++      const nodes=article.getElementsByTagName(tag);
++      for(let i=0;i<cap&&res.length<12;++i) {
++        const e=nodes.item(i);if(!e)break;
++        if(e.closest(protectedNode)||tag==='p'&&!genuineParagraph(e))continue;
++        const rect=e.getBoundingClientRect();
++        if(rect.width>70&&rect.height>12&&rect.bottom>0&&rect.top<bottom) {
++          const s=getComputedStyle(e);
++          if(s.visibility==='visible'&&s.display!=='none')res.push({e,rect});
++        }
+       }
+     }
+     return res;
+@@ -1934,10 +1955,57 @@
+       const p=getComputedStyle(e,pseudo);
+       if (!['none','normal'].includes(p.content)||p.backgroundImage!=='none') return '';
+     }
+-    return floatGeometry(e,'emptyad',reads,style)?'f':'';
++    if(floatGeometry(e,'emptyad',reads,style))return 'f';
++    const r=e.getBoundingClientRect(),w=innerWidth,h=innerHeight;
++    if(style.visibility!=='visible'||style.display==='none'||parseFloat(style.opacity)<=.1||
++       style.pointerEvents==='none'||r.width<w*.45||r.width>w+2||r.height<16||r.height>Math.min(112,h*.18)||
++       r.bottom<h-Math.min(112,h*.18)||r.top>=h||r.left>=w||r.right<=0)return '';
++    // Even above a hero image or blank area, a proven empty dedicated fixed
++    // ad strip is optional. Require explicit separate slot and own hit,
++    // preserving ordinary navigation/status controls and nonterminal media.
++    const child=e.firstElementChild;
++    if(e.childElementCount!==1||!child||!/(?:^| )(?:ad slot|ad unit|adsbygoogle|advertisement|ad div|ads div|ad container|ad placeholder|ad holder)(?: |$)/.test(identity(child)))return '';
++    const x=Math.max(0,Math.min(w-1,(r.left+r.right)/2)),y=Math.max(0,Math.min(h-1,(r.top+r.bottom)/2));
++    return e.contains(document.elementFromPoint(x,y))?'f':'';
++  }
++  function fixedHeaderSocial(e) {
++    if(!e.matches('a[href]')||!e.closest('header,[role="banner"]')||
++       e.closest('p,nav,form,footer,[role="navigation"],dialog,[role="dialog"],[aria-modal="true"],[inert],[contenteditable]')||
++       e.matches('[aria-current],[aria-controls],[aria-haspopup],[aria-expanded],[aria-pressed],[tabindex],[role="menuitem"],[role="tab"]')||
++       e.querySelector('a,button,form,input,video,audio')||getComputedStyle(e).position!=='fixed')return false;
++    // Header is the sole ancestor-role exemption, not interactive/consent
++    // shells nested inside it.
++    for(let a=e;a&&a!==document.body;a=a.parentElement) {
++      if((a.matches(protectedNode)&&!a.matches('header'))||accessIdentity.test(identity(a)))return false;
++    }
++    try{const u=new URL(e.href,document.baseURI);return u.protocol==='https:'&&/^(?:wa\.me|api\.whatsapp\.com|whatsapp\.com|t\.me|telegram\.me)$/.test(u.hostname)}catch{return false;}
++  }
++  function isolatedImagePromo(e) {
++    if(!e.matches('a[href]')||!e.isConnected||visited.has(e)||touched.has(e)||userClick||
++       e.hasAttribute(marker)||e.shadowRoot||e.contains(document.activeElement)||
++       e.matches('[aria-current],[aria-controls],[aria-haspopup],[aria-expanded],[aria-pressed],[tabindex],[role="menuitem"],[role="tab"],[disabled]')||
++       e.closest('p,nav,form,footer,[role="navigation"],dialog,[role="dialog"],[aria-modal="true"],[inert],[contenteditable]')||
++       e.querySelector('a,button,form,input,textarea,select,iframe,video,audio,[aria-controls],[aria-haspopup],[aria-expanded]')||
++       e.childElementCount!==1||!e.closest('header,[role="banner"]'))return false;
++    for(let a=e;a&&a!==document.body;a=a.parentElement)if((a.matches(protectedNode)&&!a.matches('header'))||accessIdentity.test(identity(a)))return false;
++    const bits=inspect(e);if(!bits||bits.text||bits.buttons||bits.videos||bits.links||bits.expanded)return false;
++    const style=getComputedStyle(e),child=e.firstElementChild,cs=getComputedStyle(child),r=child.getBoundingClientRect();
++    if(style.position!=='fixed'||style.visibility!=='visible'||style.display==='none'||cs.visibility!=='visible'||cs.display==='none'||
++       r.width<24||r.width>160||r.height<18||r.height>110||r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight)return false;
++    try{const u=new URL(e.href,document.baseURI);if(!/^https?:$/.test(u.protocol)||accessIdentity.test(normalized(u.pathname)))return false;}catch{return false;}
++    const images=child.querySelectorAll('img[alt],img[title]');
++    if(images.length<2||images.length>3)return false;
++    let visible=false;
++    for(const image of images) {
++      const words=normalized((image.alt||'')+' '+(image.title||''));
++      if(!/(?:^| )(?:digital gold|invest in gold|investment offer|instant loan|personal loan|market news|daily market news|special offer|news on whats ?app|follow us on whats ?app)(?: |$)/.test(words))return false;
++      let positioned=false;for(let a=image,i=0;a&&a!==child&&i<4;a=a.parentElement,++i)if(['absolute','fixed'].includes(getComputedStyle(a).position)){positioned=true;break;}
++      if(positioned){const q=image.getBoundingClientRect();if(q.width>=24&&q.height>=18&&q.right>0&&q.left<innerWidth&&q.bottom>0&&q.top<innerHeight&&e.contains(document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(q.left+q.right)/2)),Math.max(0,Math.min(innerHeight-1,(q.top+q.bottom)/2)))))visible=true;}
++    }
++    return visible;
+   }
+   function socialImageBadge(e,reads) {
+-    if (e.closest('p,nav,form,header,footer,[role="navigation"]')) return '';
++    if (e.closest('p,nav,form,footer,[role="navigation"]')||e.closest('header,[role="banner"]')&&!fixedHeaderSocial(e)) return '';
+     const bits=inspect(e);
+     if (!bits || bits.text || bits.videos || bits.buttons || bits.links>2 || bits.expanded) return '';
+     const images=e.querySelectorAll('img[alt],img[title]');
+@@ -1963,7 +2031,9 @@
+     return ['fixed','absolute'].includes(s.position)?'f':'s';
+   }
+   function safeFloat(e, k, reads, article) {
+-    if (!safeNode(e) || ['promotion','chat','video','badge'].includes(k) && userClick ||
++    const headerSocial=k==='imageSocial'&&fixedHeaderSocial(e)&&e.isConnected&&!visited.has(e)&&!touched.has(e)&&
++      !e.shadowRoot&&!e.hasAttribute(marker)&&!e.contains(document.activeElement)&&!e.matches(protectedNode)&&!accessIdentity.test(identity(e));
++    if ((!safeNode(e)&&!headerSocial) || ['promotion','chat','video','badge'].includes(k) && userClick ||
+         document.fullscreenElement || document.pictureInPictureElement) return '';
+     // Avoid an article/container that holds the actual reading surface.
+     if (e === article || e.contains(article) || e.querySelector('h1,article,main,[role="main"]'))
+@@ -2047,12 +2117,103 @@
+     return Array.from(controls).some(c=>c!==e && !e.contains(c) &&
+       /(?:^| )(?:login|log in|sign in|signin)(?: |$)/.test(normalized(identity(c)+' '+(c.textContent||'').slice(0,40)+' '+(c.getAttribute('href')||'').slice(0,80))));
+   }
++  function separateHeaderSearch(a,e,header) {
++    if(!header||!header.contains(a)||!a.contains(e)||e.closest('form,[role="form"]'))return false;
++    const forms=a.querySelectorAll('form,[role="form"],input,textarea,select,[contenteditable]');
++    if(!forms.length||forms.length>16)return false;
++    for(const f of forms) {
++      if(f.contains(e)||e.contains(f))return false;
++      if(f.matches('form,[role="form"]')) {
++        const fields=f.querySelectorAll('input,textarea,select,[contenteditable]');
++        const interactive=Array.from(fields).filter(x=>!x.matches('input[type="hidden"]'));
++        if(!interactive.length||fields.length>8||interactive.some(x=>!searchField(x)))return false;
++        const meta=normalized(identity(f)+' '+(f.getAttribute('action')||'')+' '+(f.getAttribute('role')||''));
++        if(!/(?:^| )(?:search|topsearch)(?: |$)/.test(meta)&&!interactive.some(x=>x.matches('input[type="search"]')||/^search$/i.test((x.getAttribute('aria-label')||'').trim())))return false;
++      } else if(f.matches('input[type="hidden"]')) {
++        const owner=f.closest('form,[role="form"]');
++        if(!owner||!a.contains(owner))return false;
++      } else if(!searchField(f))return false;
++    }
++    return true;
++  }
++  function searchField(e) {
++    if(!e.matches('input')||e.matches('input[type="password"],input[type="email"],input[type="tel"],input[type="number"],input[type="file"]'))return false;
++    if(e.matches('input[type="search"]'))return true;
++    const t=normalized(identity(e)+' '+(e.getAttribute('placeholder')||'')+' '+(e.getAttribute('name')||''));
++    return /(?:^| )search(?: |$)/.test(t)&&!/(?:payment|password|login|sign in|account|email|phone|otp)/.test(t);
++  }
++  function isolatedNavAppCTA(e,nav,article) {
++    if(!nav||!appCopy(e)||!externalAppDestination(e)||!e.matches('a[href]'))return false;
++    const box=nav.getBoundingClientRect(),r=e.getBoundingClientRect();
++    if(box.top<-30||box.bottom>200||box.height<20||box.height>120||box.width<innerWidth*.45||
++       r.width<24||r.width>210||r.height<15||r.height>90)return false;
++    // A genuine menu remains intact: this one independent graphical/text
++    // app-distribution action must have separate visible chrome controls.
++    const seen=new Set();let menuCue=false;
++    for(let a=e.parentElement,branch=e,i=0;a&&i<5;branch=a,a=a.parentElement,++i) {
++      if(a.childElementCount<=16)for(const sib of a.children) {
++        if(sib===branch||sib.contains(e)||seen.has(sib))continue;
++        const q=sib.getBoundingClientRect(),st=getComputedStyle(sib);
++        if(q.width<18||q.height<14||q.width>innerWidth*.8||q.height>90||q.right<=0||q.left>=innerWidth||
++           st.visibility!=='visible'||st.display==='none')continue;
++        if(sib.matches('a[href],button,[role="button"],svg,img')||sib.querySelector('a[href],button,[role="button"],svg,img')) {
++          seen.add(sib);
++          if(sib.matches('nav,[role="navigation"]')||/(?:^| )(?:nav|navigation|menu|hamburger)(?: |$)/.test(identity(sib)))menuCue=true;
++          const cues=sib.querySelectorAll('button,[role="button"],a[href],[aria-label]');
++          for(let j=0;j<Math.min(cues.length,8);++j) {
++            const c=cues[j],q=c.getBoundingClientRect();
++            if(q.width>=14&&q.height>=14&&getComputedStyle(c).visibility==='visible'&&
++               /^(?:menu|navigation|open menu|main menu|hamburger)$/.test(normalized(c.getAttribute('aria-label')||'')))menuCue=true;
++          }
++        }
++      }
++      if(a===nav)break;
++    }
++    if(seen.size>=2)return true;
++    // Compact responsive top chrome can retain only its genuine menu.
++    // For this one-control case require the independently identified menu,
++    // an exact aria-named sole SVG with no visible text, a recognized HTTPS
++    // app deep link (not an ordinary site/app page or arbitrary URL), and
++    // genuine public reading, not an app acquisition/support page.
++    if(seen.size!==1||!menuCue||!article||e.childElementCount!==1||
++       !e.firstElementChild.matches('svg')||!(e.getAttribute('aria-label')||'').trim()||(e.innerText||'').trim())return false;
++    try{const u=new URL(e.href,document.baseURI);if(u.protocol!=='https:'||!/(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname))return false;}catch{return false;}
++    const h=article.querySelector('h1');
++    if(!h||isFunctionalSurface(article,h)||/(?:get|install|download|open|watch|read)\s+(?:our |the |this )?app\b|\bapp\s+(?:download|installation|support)\b/i.test((h.textContent||'').slice(0,160)))return false;
++    const ps=article.getElementsByTagName('p');
++    for(let i=0;i<24;++i){const p=ps.item(i);if(!p)break;
++      const q=p.getBoundingClientRect();
++      if(genuineParagraph(p)&&q.width>=70&&q.height>12&&getComputedStyle(p).visibility==='visible')return true;
++    }
++    return false;
++  }
++  function separateTrackedLoginShell(a,e,header) {
++    // Only a tracked public-header subscription offer may be separated from
++    // an independently named, empty hidden login shell and visible search.
++    // Never infer this from a generic account name or actual credential form.
++    if(!header||!header.contains(a)||!a.contains(e)||a.childElementCount>12||
++       !/(?:^| )(?:login|log in|signin|sign in)(?: |$)/.test(identity(a))||
++       /(?:pay ?wall|captcha|payment|checkout|consent|verification|access gate|restricted|metered)/i.test(identity(a))||
++       a.querySelector('form,input,textarea,select,[contenteditable],[role="form"]'))return false;
++    let shell=false,search=false;
++    for(const c of a.children) {
++      if(c.contains(e)||e.contains(c))continue;
++      const words=identity(c),r=c.getBoundingClientRect(),style=getComputedStyle(c);
++      if(/(?:^| )(?:sso|login|log in|signin|sign in|authentication|account)(?: |$)/.test(words)&&
++         (style.display==='none'||style.visibility==='hidden'||r.width===0&&r.height===0)&&
++         !c.textContent.trim()&&!c.querySelector('form,input,button,textarea,select,a[href],[role="dialog"]'))shell=true;
++      if(/(?:^| )search(?: |$)/.test(words)&&r.width>=18&&r.height>=18&&
++         style.display!=='none'&&style.visibility==='visible'&&
++         (c.matches('a[href],button,[role="button"],svg')||!!c.querySelector('a[href],button,[role="button"],svg')))search=true;
++    }
++    return shell&&search;
++  }
+   function safeCTA(e, article) {
+     // Exact unsolicited, isolated promotional CTA only, in an article context.
+     // Do not collapse toolbar/menu/tab destinations, reading links, forms,
+     // access gates, pricing/checkouts, or a user-opened control.
+     const nav=e.closest('nav,[role="navigation"]');
+-    const navApp=!!nav && appCopy(e) && externalAppDestination(e) && e.matches('a[href]');
++    const navApp=!!nav && isolatedNavAppCTA(e,nav,article);
+     if (nav && !navApp) return false;
+     if (userClick || visited.has(e) || touched.has(e) ||
+         e.hasAttribute(marker) || !e.isConnected || e.shadowRoot ||
+@@ -2071,9 +2232,10 @@
+     // Header and article shell are permitted; preserve an explicitly
+     // interactive, transactional or account-related intermediary.
+     for (let a=e.parentElement, i=0; a && a!==article && a!==header && a!==document.body && i<5; a=a.parentElement,++i) {
+-      if (accessIdentity.test(identity(a)) && !((trackedSubscribe||standaloneSubscribe) && isSharedLoginToolbar(a,e,header)) || functional.test(identity(a)) ||
++      if (accessIdentity.test(identity(a)) && !((trackedSubscribe||standaloneSubscribe) && isSharedLoginToolbar(a,e,header)) &&
++          !(trackedSubscribe&&separateTrackedLoginShell(a,e,header)) || functional.test(identity(a)) ||
+           a.matches('[aria-expanded="true"],[data-state="open"],[data-state="active"]') ||
+-          a.querySelector('form,input,textarea,select,[contenteditable],[role="form"]')) return false;
++          a.querySelector('form,input,textarea,select,[contenteditable],[role="form"]')&&!separateHeaderSearch(a,e,header)) return false;
+       const heading = a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
+       if (heading && functional.test(normalized((heading.textContent || '').slice(0,120)))) return false;
+     }
+@@ -2123,9 +2285,30 @@
+   function standaloneOfferBanner(e,article) {
+     if (userClick || !article.contains(e) || !safeNode(e)||e.childElementCount!==1 ||
+         !e.firstElementChild.matches('a[href]') ||
+-        e.querySelector('h1,h2,h3,p,article,main,nav,form,button,[role="button"],[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]')) return false;
++        e.querySelector('h1,p,article,main,nav,form,input,textarea,select,[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]')) return false;
++    const anchor=e.firstElementChild,controls=e.querySelectorAll('button,[role="button"]');
++    if(controls.length>1)return false;
++    const headings=e.querySelectorAll('h2,h3');
++    // A single explicit linked marketing card can have short promotional
++    // subheadings. Never exempt the reading title, body, a nested article,
++    // multiple cards, independent heading links, or a functional control.
++    // Require the same exact nested marketing CTA below, plus the existing
++    // benefit, premium artwork and genuine outside reading neighbour.
++    if(headings.length) {
++      if(headings.length>2||controls.length!==1)return false;
++      for(const h of headings) {
++        const text=boundedText(h,80);
++        if(!anchor.contains(h)||!text||text.length<3||h.matches('[role],[tabindex],[contenteditable]')||
++           h.querySelector('a,button,[role="button"],h1,h2,h3,[contenteditable]'))return false;
++      }
++    }
++    if(controls.length===1) {
++      const b=controls[0],copy=normalized(boundedText(b,60)||'');
++      if(!anchor.contains(b)||b.matches('[form],[type="submit"],[type="reset"],[disabled],[aria-pressed],[tabindex]')||
++         !/^(?:view all (?:trades|offers|reports|calls|alerts)|try now|get started|join now|see offer|upgrade now)$/.test(copy))return false;
++    }
+     const bits=inspect(e);
+-    if(!bits || bits.links!==1 || bits.videos || bits.buttons ||
++    if(!bits || bits.links!==1 || bits.videos || bits.buttons!==controls.length ||
+        !/\d+\+?\s*(?:calls|trades|reports|alerts|recommendations|credits|classes|sessions)\s*(?:\/|per)\s*(?:month|week|day)/i.test(bits.text) ||
+        !/(?:view all|try now|get started|join now|see offer|upgrade now)/i.test(bits.text)) return false;
+     const images=e.querySelectorAll('img[alt],img[title]');
+@@ -2137,6 +2320,55 @@
+     const style=getComputedStyle(e);
+     return ['static','relative'].includes(style.position) && style.display!=='none' && style.visibility==='visible';
+   }
++  function collapseQualifiedOffer(e,article,early) {
++    if(early&&!paintAlready()){mark(e,'c','offerBanner');return;}
++    // The caller already established the sole optional promotional link,
++    // exact offer evidence and genuine next reading paragraph. Only this
++    // category gets late removal of the reserved flow space.
++    const rect=e.getBoundingClientRect(),style=getComputedStyle(e);
++    const margins=Math.max(0,parseFloat(style.marginTop)||0)+Math.max(0,parseFloat(style.marginBottom)||0);
++    if(rect.height<15||rect.height>220||margins>40||
++       !['static','relative'].includes(style.position)) {mark(e,'s','offerBanner');return;}
++    let next=e.nextElementSibling;
++    for(let i=0;next&&i<2&&next.matches('style,script');++i)next=next.nextElementSibling;
++    if(!genuineParagraph(next)){mark(e,'s','offerBanner');return;}
++    const y=scrollY,view=innerHeight;
++    const witnesses=new Map();
++    function add(n) {
++      if(!n||e.contains(n)||!n.isConnected||witnesses.size>=16)return;
++      const r=n.getBoundingClientRect();
++      if(r.width>70&&r.height>12)witnesses.set(n,r);
++    }
++    for(const row of readingRects(article).concat(readingControlRects(article)))add(row.e);
++    // Article hero/illustration may be the only visible reading surface
++    // before first paragraph, so witness its geometry too.
++    const images=article.getElementsByTagName('img');
++    for(let i=0;i<16;++i){const n=images.item(i);if(!n)break;
++      const r=n.getBoundingClientRect();
++      if(!n.closest(protectedNode)&&r.width>=100&&r.height>=50&&r.top<view&&r.bottom>0&&getComputedStyle(n).visibility==='visible')add(n);
++    }
++    add(next);
++    if(!witnesses.has(next)||witnesses.size<2){mark(e,'s','offerBanner');return;}
++    const oldNext=witnesses.get(next);
++    mark(e,'c','offerBanner');
++    if(!marked.has(e))return;
++    const newY=scrollY,newNext=next.getBoundingClientRect();
++    const removed=oldNext.top+y-newNext.top-newY;
++    let stable=getComputedStyle(e).display==='none'&&removed>0.5&&removed<=rect.height+margins+12&&Math.abs(newY-y)<=removed+2;
++    for(const [n,old] of witnesses) {
++      const r=n.getBoundingClientRect(),following=!!(e.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING);
++      const documentDelta=old.top+y-r.top-newY,expected=following?removed:0;
++      if(!n.isConnected||Math.abs(old.left-r.left)>1||Math.abs(old.width-r.width)>1||Math.abs(old.height-r.height)>1||
++         Math.abs(documentDelta-expected)>2)stable=false;
++      // When the offer was completely outside the viewport, never retain a
++      // collapse that visibly moved existing reading/controls.
++      if((rect.bottom<=0||rect.top>=view)&&old.top<view&&old.bottom>0&&Math.abs(old.top-r.top)>2)stable=false;
++    }
++    if(!stable) {
++      restore(e);visited.delete(e);
++      mark(e,'s','offerBanner');
++    }
++  }
+   function terminalMediaBox(e,article) {
+     if (paintAlready() || !article.contains(e) || !safeNode(e) ||
+         e.childElementCount!==1 || e.textContent.trim() ||
+@@ -2231,6 +2463,7 @@
+   }
+   function onInteraction(event) {
+     if (!event.isTrusted) return;
++    deferredCancelled=true;
+     if (event.type === 'click' || event.type === 'keydown') userClick = true;
+     let e = event.target instanceof Element ? event.target : null;
+     for (let i = 0; e && i < 8; ++i, e = e.parentElement) {
+@@ -2300,15 +2533,52 @@
+     const old=reservations.get(e),now=reservationInspect(e,article);
+     if(!old||!now||old.c!==now.c||performance.now()-old.time<1300||document.readyState!=='complete')return false;
+     if(Math.abs(now.r.height-old.height)>1||Math.abs(now.cr.height-old.childHeight)>1)return false;
+-    if(now.r.top<innerHeight+16&&now.r.bottom>-16)return false;
++    const onScreen=now.r.top<innerHeight+16&&now.r.bottom>-16;
+     if(now.r.top>=innerHeight+16&&document.scrollingElement.scrollHeight-innerHeight-scrollY<now.r.height+now.margin+16)return false;
+     const before=readingRects(article).concat(readingControlRects(article)),oldY=scrollY;
+     if(!before.length||before.length>12)return false;
++    const prior=e.previousElementSibling,next=e.nextElementSibling;
++    // A currently visible reservation needs stricter evidence than an
++    // offscreen one: it is an empty transparent player shell between two
++    // real paragraphs, with the same settled dimensions and no source,
++    // skeleton, controls or content. Never remove the child box itself.
++    if(onScreen&&(!genuineParagraph(prior)||!genuineParagraph(next)))return false;
++    const oldPrior=onScreen?prior.getBoundingClientRect():null,oldNext=onScreen?next.getBoundingClientRect():null;
++    const witnesses=new Map(before.map(x=>[x.e,x.rect]));
++    if(onScreen){witnesses.set(prior,oldPrior);witnesses.set(next,oldNext);}
+     reserveVisited.add(e);
+     e.setAttribute(reserveHeight,String(Math.ceil(now.r.height)));e.setAttribute(reserveMarker,nonce);
+-    const stable=before.every(x=>sameReserveRect(x.rect,x.e.getBoundingClientRect()))&&
+-      sameReserveRect(now.cr,now.c.getBoundingClientRect())&&getComputedStyle(e).pointerEvents==='none'&&
+-      getComputedStyle(now.c).pointerEvents==='none'&&(now.r.top<0||Math.abs(scrollY-oldY)<1);
++    let stable;
++    if(onScreen) {
++      // Preserve the actual empty child geometry/IntersectionObserver and
++      // let reading occupy its former transparent reserve. Verify exactly
++      // the expected single flow shift, not a general layout redistribution.
++      const nr=next.getBoundingClientRect(),cr=now.c.getBoundingClientRect(),newY=scrollY;
++      const removed=oldNext.top+oldY-nr.top-newY;
++      const expected=Math.ceil(now.r.height)+now.margin;
++      stable=Math.abs(removed-expected)<2.1&&Math.abs(newY-oldY)<=removed+2&&
++        Math.abs(cr.top+newY-now.cr.top-oldY)<1.1&&['left','width','height'].every(k=>Math.abs(cr[k]-now.cr[k])<1.1)&&
++        Math.abs(nr.top-e.getBoundingClientRect().top)<2.1&&
++        getComputedStyle(e).pointerEvents==='none'&&getComputedStyle(now.c).pointerEvents==='none';
++      for(const [n,r] of witnesses) {
++        const rr=n.getBoundingClientRect(),following=!!(e.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING);
++        if(!n.isConnected||['left','width','height'].some(k=>Math.abs(r[k]-rr[k])>1.1)||
++          Math.abs(r.top+oldY-rr.top-newY-(following?removed:0))>2.1)stable=false;
++      }
++      // If following reading now occupies visible space, ensure the empty
++      // shell cannot intercept it. On genuine content mutation CSS and the
++      // observer immediately restore normal flow and player interaction.
++      if(nr.bottom>0&&nr.top<innerHeight) {
++        const x=Math.max(0,Math.min(innerWidth-1,(nr.left+nr.right)/2));
++        const y=Math.max(0,Math.min(innerHeight-1,Math.max(0,nr.top)+Math.min(15,(nr.bottom-Math.max(0,nr.top))/2)));
++        const hit=document.elementFromPoint(x,y);
++        if(!hit||e.contains(hit)||!next.contains(hit))stable=false;
++      }
++    } else {
++      stable=before.every(x=>sameReserveRect(x.rect,x.e.getBoundingClientRect()))&&
++        sameReserveRect(now.cr,now.c.getBoundingClientRect())&&getComputedStyle(e).pointerEvents==='none'&&
++        getComputedStyle(now.c).pointerEvents==='none'&&(now.r.top<0||Math.abs(scrollY-oldY)<1);
++    }
+     if(!stable){reserveRestore(e);return false;}
+     const watch=new MutationObserver(()=>reserveRestore(e));old.watch=watch;
+     watch.observe(e,{attributes:true,childList:true,characterData:true,subtree:true});old.io?.disconnect();
+@@ -2334,8 +2604,23 @@
+     let reads = null;
+     const cardRows = [];
+     let checked = 0;
+-    for (const e of inputs) {
+-      if (++checked > 32 || marked.size >= 12 || performance.now() - begin > 6) break;
++    for (let i=0;i<inputs.length;++i) {
++      const e=inputs[i];
++      if (++checked > 32 || marked.size >= 12) break;
++      if(performance.now()-begin>6) {
++        // A costly early candidate must not starve the remaining already
++        // bounded queue. At most four document-wide continuation callbacks,
++        // no discovery scan, no prepaint-only collapse and no post-interaction
++        // continuation. process() revalidates current root/access/visibility.
++        if(i>0&&!deferredCancelled&&deferredBatches<4&&within()) {
++          const remaining=inputs.slice(i,32);
++          ++deferredBatches;
++          requestAnimationFrame(()=>{
++            if(!deferredCancelled&&within()&&!document.hidden)process(remaining,false);
++          });
++        }
++        break;
++      }
+       if (!e.isConnected || visited.has(e)) continue;
+       const k = kind(e);
+       if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
+@@ -2346,6 +2631,8 @@
+             if(!reads)reads=readingRects(article).concat(readingControlRects(article));
+             if(safeFloatingAppCTA(e,article,reads))mark(e,'a',k);
+           }
++        } else if(k==='imagePromo') {
++          if(article&&isolatedImagePromo(e))mark(e,'f',k);
+         } else if(k==='appBadge') {
+           if(article&&!userClick&&safeNode(e)&&!e.querySelector('a[href],button,form,input,video,audio,iframe')&&
+              !accessIdentity.test(identity(e))) {
+@@ -2368,7 +2655,7 @@
+           const mode=standaloneAppBanner(e,context);
+           if(mode)mark(e,mode==='s'&&allowCards&&!paintAlready()?'c':mode,k);
+         } else if (k === 'offerBanner') {
+-          if (standaloneOfferBanner(e,article)) mark(e,allowCards && !paintAlready()?'c':'s',k);
++          if (standaloneOfferBanner(e,article)) collapseQualifiedOffer(e,article,allowCards);
+         } else if(k==='appStoryPromo') {
+           if(safeAppStoryPromo(e,article))mark(e,allowCards&&!paintAlready()?'c':'s',k);
+         } else if(k==='reserve') {
+@@ -2409,13 +2696,33 @@
+   }
+   function scan(allowCards = false) {
+     if (!document.body || !within() || document.hidden) return;
+-    const start = performance.now();
+-    const candidates = [];
++    const candidates = [], added=new Set();
++    function add(e) {
++      if(!e||added.has(e)||visited.has(e)||candidates.length>=32)return;
++      added.add(e);if(kind(e))candidates.push(e);
++    }
++    // Candidate-first discovery: native selector indexes avoid consuming the
++    // entire quota on arbitrary markup preceding an ad or headline. Each lane
++    // has an independent count cap; all candidates still pass full classifiers.
++    const lanes=[
++      ['[id*="sticky" i],[class*="sticky" i],[id*="fixed" i],[class*="fixed" i],footer,[role="contentinfo"]',false],
++      ['a[href][class*="promo" i],a[href][class*="subscribe" i],button[class*="subscribe" i],a[href*="app" i],a[href*="subscribe" i],a[href*="wa.me" i],a[href*="telegram.me" i],a[aria-label="get app" i],a[aria-label="get apps" i],a[aria-label="install app" i],a[aria-label="open app" i],a[aria-label="download app" i],a[aria-label="read in app" i],header button,header a[href]',true],
++      ['a[href][class*="banner" i],a[href][class*="offer" i],button[class*="offer" i],[class*="promo" i],[class*="slideshow" i],[class*="touchpoint" i]',true]
++    ];
++    for(const [selector,parent] of lanes) {
++      const nodes=document.body.querySelectorAll(selector);
++      let hits=0;const before=candidates.length;
++      for(let i=0;i<Math.min(nodes.length,48)&&candidates.length-before<8;++i) {
++        const e=nodes[i];add(e);if(parent)add(e.parentElement);
++        if(++hits>=48)break;
++      }
++    }
++    const legacyStart=performance.now();
+     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+     let n, seen = 0;
+     while ((n = walk.nextNode()) && ++seen <= 768 && candidates.length < 32 &&
+-           performance.now() - start < 3) {
+-      if (kind(n)) candidates.push(n);
++           performance.now() - legacyStart < 3) {
++      add(n);
+     }
+     process(candidates, allowCards && !paintAlready());
+   }

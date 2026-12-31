@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-spc-settings-combined-signed:
+  m159-spc-master-fresh-unsigned:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -10,7 +10,7 @@ jobs:
       - checkout
       - run:
           name: Verify exact held SPC and Lens admission
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
+          command: python3 -u ci/upgrade159/spc_master_fresh_unsigned.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -23,16 +23,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Replay #2110 and #2123 plus SPC and reproduce combined fresh native and DEX then stock signed APK
-          command: timeout --kill-after=30s 230m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
+          name: Replay #2110 and #2123 plus SPC and build unsigned native link and final R8 only
+          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_master_fresh_unsigned.py compile
           no_output_timeout: 50m
       - store_artifacts:
-          path: artifacts/spc-settings-combined-signed
-          destination: sandium-spc-settings-combined-signed
+          path: artifacts/spc-master-fresh-unsigned
+          destination: sandium-spc-master-fresh-unsigned
 workflows:
   M159 unsigned SPC Lens proof:
     jobs:
-      - m159-spc-settings-combined-signed:
+      - m159-spc-master-fresh-unsigned:
           filters:
             branches:
-              only: experiment/sandium-m159-spc-settings-combined-signed-dec31
+              only: experiment/sandium-m159-spc-master-fresh-unsigned-dec31

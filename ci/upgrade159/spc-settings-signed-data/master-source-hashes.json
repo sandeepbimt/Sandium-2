@@ -1,0 +1,97 @@
+{
+  "chrome/android/java/res/values/raws_global_shield_strings.xml": {
+    "mode": 436,
+    "post_sha256": "7731e1179815a65c51744efe01372ac5713d85d85408a31df748ab022d1319b1",
+    "pre_sha256": "0cb0865de30adcc17ade23d540b0b401d5377711aea97b938cdd7c5effb255d2"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAdRuleBackupSettings.java": {
+    "mode": 420,
+    "post_sha256": "9468e6c3300f3c914ba1992d0f35b1293fa1f95445b36502e5675dfce4153140",
+    "pre_sha256": "ae06a2a25a2c6827ee819e51317bacb723a948a46a937b95da00928c7af5b684"
+  },
+  "chrome/browser/chrome_browser_main_android.cc": {
+    "mode": 436,
+    "post_sha256": "3e73265026c7a0f45bbfeb69ab6110b0cc0765166e63a117b68330d7557548ac",
+    "pre_sha256": "8bda008a963b539c1dfbefb0c8743aacdab5fc7f8f561764a8e95661c043f59e"
+  },
+  "chrome/browser/chrome_content_browser_client.cc": {
+    "mode": 384,
+    "post_sha256": "bb194fdf5f2868cd96ebab893f6c24de876a0e58eaf318d365beec570a192420",
+    "pre_sha256": "82e94606b3f9d6bf83be871d211c721d1620e2c1e5362d30f599c92f5702e79d"
+  },
+  "chrome/browser/chrome_content_browser_client.h": {
+    "mode": 384,
+    "post_sha256": "039b3515627f4325a4c30f240a21548489a1b676a455205ed5d8336e530865d2",
+    "pre_sha256": "a98d1db0c50ee8a69ecdc91108ef07e3406b4ad66b86f38dbb5ac1fdbcdbe259"
+  },
+  "chrome/browser/raws/raw_element_rules.h": {
+    "mode": 436,
+    "post_sha256": "f46ee1aa73123d28aa3c4cd86d9705017c11b28adef836cd3239556ed8e7fe3a",
+    "pre_sha256": "8a435f9a30ec9bc56ba3b183eefd7532f27ab602ba8a6fcc90114ddad4065d9e"
+  },
+  "chrome/browser/raws/raw_user_network_rules_profile.h": {
+    "mode": 420,
+    "post_sha256": "5f1ff651d00c27cc138947c835322c1dd93926b859fb4d17d74ad444de4b0fe9",
+    "pre_sha256": "19947ce20b5c0fe59e2fd3840eeed7090292a693ab438854edc8e191ebe2f511"
+  },
+  "chrome/renderer/chrome_render_frame_observer.cc": {
+    "mode": 384,
+    "post_sha256": "4e20162e8010e6402cc5d7204b4b1504874a2d44450448248cd153bb669f5bc2",
+    "pre_sha256": "3b7001f6d78f37b96fe1ad0266333c9424dbb7be7e25c2ae9eeb37700fd39dc4"
+  },
+  "content/browser/renderer_host/navigation_controller_impl.cc": {
+    "mode": 420,
+    "post_sha256": "32b4cd5dd8ca3452713334e43618f730377ea231693b19a7792e83bd14e6ca56",
+    "pre_sha256": "60ff952555015db42934af7043f170ddecdf0f940d3c1ec3625317b7a228911f"
+  },
+  "content/browser/renderer_host/navigation_entry_impl.cc": {
+    "mode": 420,
+    "post_sha256": "8a53586a853e5e0f6f8544a7221d02de32355d62bffc5aa4d0ca4a2adb7997f0",
+    "pre_sha256": "a9beac836a0da2dd990ceb5d8e0df7ed9d785e71c95b8ce7c61dae6075e0bf6f"
+  },
+  "content/browser/renderer_host/navigation_request.cc": {
+    "mode": 384,
+    "post_sha256": "036b25dabc2fd26577c570892eb712f04757df8dd2e38e57fa8b12719462f8d4",
+    "pre_sha256": "2836996f09947640f236f265c05a4681d953a7d08fa250809bf607c2775af4dc"
+  },
+  "content/public/browser/content_browser_client.cc": {
+    "mode": 384,
+    "post_sha256": "9c87580b5c0fdf010fab06d06d9577931da7305adfbbad2b78ec27f630e65d31",
+    "pre_sha256": "9e48e375b4295dc3ac77ee366d0c7f800bfc56a7af43cebf07c79fa17f92f238"
+  },
+  "content/public/browser/content_browser_client.h": {
+    "mode": 384,
+    "post_sha256": "9cac64ed64f3363adc23db38c1563343557e84430c320f974a958e74b509cf38",
+    "pre_sha256": "c0dc644697fb241eb3f79f1e665a57877ef4d7c31a921b1e99c954906233a195"
+  },
+  "content/renderer/render_frame_impl.cc": {
+    "mode": 420,
+    "post_sha256": "825fd4018190333b8585bcebdfaac7ace638d3e2d569f6b7ed2fe67a4a53073f",
+    "pre_sha256": "57508f4202175f505cbbfaad801ed54b2ce956d980aa562016a5a1ad764bb798"
+  },
+  "third_party/blink/public/mojom/navigation/navigation_params.mojom": {
+    "mode": 420,
+    "post_sha256": "1adcbdde591e208c105e4ef467b641ab9dc3b610c9469da63cf2d66c4bcb1133",
+    "pre_sha256": "a2335a092ffd5e57af6d625062c6f98ee35a32dea97098bd794be4d22b206dbf"
+  },
+  "third_party/blink/public/web/web_document_loader.h": {
+    "mode": 420,
+    "post_sha256": "d57cdd78ae2fb7138d17e3a577d70c7952949f89b87abf2b1700d0c13f5f3d6a",
+    "pre_sha256": "283686fab80dbdc8ac13a3373c315b2bd2945c0b9a829faa446422d8fa3ce3a5"
+  },
+  "third_party/blink/public/web/web_navigation_params.h": {
+    "mode": 420,
+    "post_sha256": "55c29213e68f249a09c2329f39d501084bc247d121a2d6a4c2144edb2c1b1d61",
+    "pre_sha256": "affd2e24eecc329dd55e53fd13514239aa3e4f10f2809e0db7cd282cee89ae2f"
+  },
+  "third_party/blink/renderer/core/loader/document_loader.cc": {
+    "mode": 436,
+    "post_sha256": "3ed23de4577337043cf74e6b1257eb78b7de4bac71bd99e5be2c9b7a1315309c",
+    "pre_sha256": "9114315915ad9114d8f9228cb2f7f5c1eea05cd3f27032d315fece28c8d88f90"
+  },
+  "third_party/blink/renderer/core/loader/document_loader.h": {
+    "mode": 420,
+    "post_sha256": "5265b7ba1d3ee02a1f7c221113f56039f6c9e4a9f10705bde6059b7a28e5311b",
+    "pre_sha256": "df79dda342378cb3500ec64bac083d38135a421a7c98ac00bb569bf4088e28af"
+  }
+}

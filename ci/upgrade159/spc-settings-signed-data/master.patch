@@ -1,0 +1,778 @@
+--- a/chrome/android/java/res/values/raws_global_shield_strings.xml
++++ b/chrome/android/java/res/values/raws_global_shield_strings.xml
+@@ -232,4 +232,8 @@
+     <string name="raws_fingerprint_reload">Reload the page to apply this change. Existing site workers may need a browser restart.</string>
+     <string name="raws_lens_controls_for_host">Controls for %1$s</string>
+     <string name="raws_ad_picker_move">Move picker</string>
++    <string name="raws_spc_master_reset">Reset learned SPC Master</string>
++    <string name="raws_spc_master_reset_summary">Remove learned cross-site cleanup qualifiers. Your per-site element blocks and Sandium’s built-in cleanup stay intact. Reload pages to apply.</string>
++    <string name="raws_spc_master_reset_done">Learned SPC Master cleared. Reload pages to apply.</string>
++    <string name="raws_spc_master_import_count">New learned SPC qualifiers: %1$d. They apply only when Sandium’s cleanup safety checks pass.</string>
+ </resources>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAdRuleBackupSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAdRuleBackupSettings.java
+@@ -98,6 +98,8 @@
+                 R.string.raws_ad_backup_export_summary, () -> choose(EXPORT));
+         addRow(screen, R.string.raws_ad_backup_import,
+                 R.string.raws_ad_backup_import_summary, () -> choose(IMPORT));
++        addRow(screen, R.string.raws_spc_master_reset,
++                R.string.raws_spc_master_reset_summary, this::resetSpcMaster);
+     }
+ 
+     @Override
+@@ -288,7 +290,8 @@
+             mDialog = new AlertDialog.Builder(requireContext())
+                     .setTitle(R.string.raws_ad_backup_import)
+                     .setMessage(getString(R.string.raws_ad_backup_import_confirm,
+-                            plan.getInt("importedBytes")))
++                            plan.getInt("importedBytes")) + "\n\n" +
++                            getString(R.string.raws_spc_master_import_count, plan.optInt("spcAdded", 0)))
+                     .setNegativeButton(android.R.string.cancel, (dialog, which) -> cancelConfirmation())
+                     .setPositiveButton(R.string.raws_ad_backup_import_apply,
+                             (dialog, which) -> {
+@@ -347,6 +350,11 @@
+                         }
+                     }
+                 }
++                if (backup.has("spcMaster")) {
++                    text.append("\nSPC Master (learned qualifiers)\n");
++                    JSONArray master = backup.getJSONArray("spcMaster");
++                    for (int i = 0; i < master.length(); ++i) text.append("  ").append(master.getString(i)).append('\n');
++                }
+                 list = text.toString();
+                 parsed = true;
+             } catch (JSONException ignored) {
+@@ -361,6 +369,21 @@
+                 else toast(R.string.raws_ad_backup_view_failed);
+             });
+         });
++    }
++
++    private void resetSpcMaster() {
++        Profile profile = getProfile();
++        if (mDialog != null) mDialog.dismiss();
++        mDialog = new AlertDialog.Builder(requireContext())
++                .setTitle(R.string.raws_spc_master_reset)
++                .setMessage(R.string.raws_spc_master_reset_summary)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    if (stillViewing(profile))
++                        toast(RawSAdRuleBackupSettingsJni.get().resetSpcMaster(profile)
++                                ? R.string.raws_spc_master_reset_done
++                                : R.string.raws_ad_backup_import_stale);
++                }).show();
+     }
+ 
+     private void showList(String text) {
+@@ -383,6 +406,7 @@
+ 
+     @NativeMethods
+     interface Natives {
++        boolean resetSpcMaster(@JniType("Profile*") Profile profile);
+         @JniType("std::string") String export(@JniType("Profile*") Profile profile);
+         @JniType("std::string") String planRestore(@JniType("Profile*") Profile profile,
+                 @JniType("std::string") String archive);
+--- a/chrome/browser/chrome_browser_main_android.cc
++++ b/chrome/browser/chrome_browser_main_android.cc
+@@ -540,6 +540,10 @@
+ namespace {
+ using sandium::adblock_native::CountSupportedCustomRules;
+ using sandium::adblock_native::kRawSElementRulesPref;
++using sandium::adblock_native::kSpcMasterPref;
++using sandium::adblock_native::ReadSpcMaster;
++using sandium::adblock_native::ParseSpcMaster;
++using sandium::adblock_native::EncodeSpcMaster;
+ using sandium::adblock_native::MergeAdBackupElementRules;
+ using sandium::adblock_native::ProfileUserNetworkRules;
+ using sandium::adblock_native::ValidateAdBackupElementRules;
+@@ -558,6 +562,7 @@
+ struct AdBackupRules {
+   std::string my_filters;
+   std::optional<base::DictValue> elements;
++  std::optional<int> master;
+ };
+ 
+ std::optional<AdBackupRules> DecodeAdRuleBackup(const std::string& archive) {
+@@ -571,10 +576,11 @@
+     const auto count = CountSupportedCustomRules(archive);
+     if (!count || count->total() == 0)
+       return std::nullopt;
+-    return AdBackupRules{archive, std::nullopt};
++    return AdBackupRules{archive, std::nullopt, std::nullopt};
+   }
+   const auto version = root->FindInt("version");
+-  if ((version != 1 && version != 2) || root->size() != (version == 1 ? 4u : 5u))
++  if ((version != 1 && version != 2 && version != 3) ||
++      root->size() != (version == 1 ? 4u : version == 2 ? 5u : 6u))
+     return std::nullopt;
+   const auto* format = root->FindString("format");
+   const auto* kind = root->FindString("kind");
+@@ -583,22 +589,31 @@
+       *kind != "custom-ad-rules" || !rules || !IsSupportedAdBackupText(*rules)) {
+     return std::nullopt;
+   }
+-  if (version == 1) return AdBackupRules{*rules, std::nullopt};
++  if (version == 1) return AdBackupRules{*rules, std::nullopt, std::nullopt};
+   const auto* elements = root->FindDict("elementRules");
+   if (!elements || !ValidateAdBackupElementRules(*elements)) return std::nullopt;
+-  return AdBackupRules{*rules, elements->Clone()};
++  if (version == 2) return AdBackupRules{*rules, elements->Clone(), std::nullopt};
++  const auto* master = root->FindList("spcMaster");
++  if (!master) return std::nullopt;
++  auto typed = ParseSpcMaster(*master);
++  if (!typed) return std::nullopt;
++  return AdBackupRules{*rules, elements->Clone(), *typed};
+ }
+ 
+ std::optional<std::string> EncodeAdRuleBackup(
+-    const std::string& rules, const base::DictValue* elements) {
++    const std::string& rules, const base::DictValue* elements,
++    std::optional<int> master = std::nullopt) {
+   if (!IsSupportedAdBackupText(rules) ||
+       (elements && !ValidateAdBackupElementRules(*elements))) return std::nullopt;
+   base::DictValue root;
+   root.Set("format", "sandium-rules");
+-  root.Set("version", elements ? 2 : 1);
++  if (master && (!elements || *master < 0 ||
++                 (*master & ~sandium::adblock_native::kSpcMasterMask))) return std::nullopt;
++  root.Set("version", master ? 3 : elements ? 2 : 1);
+   root.Set("kind", "custom-ad-rules");
+   root.Set("rules", rules);
+   if (elements) root.Set("elementRules", elements->Clone());
++  if (master) root.Set("spcMaster", EncodeSpcMaster(*master));
+   auto result = base::WriteJson(root);
+   if (!result || result->size() > kRawSAdArchiveLimit) return std::nullopt;
+   return result;
+@@ -621,22 +636,26 @@
+   return merged;
+ }
+ 
+-bool CanWriteAdBackupPrefs(Profile* profile, bool elements) {
++bool CanWriteAdBackupPrefs(Profile* profile, bool elements, bool master = false) {
+   if (!CanAccessAdBackups(profile)) return false;
+   const auto* prefs = profile->GetPrefs();
+   const auto* rules =
+       prefs->FindPreference(sandium::adblock_native::kScopedUserNetworkRulesPref);
+   const auto* picked = prefs->FindPreference(kRawSElementRulesPref);
++  const auto* learned = prefs->FindPreference(kSpcMasterPref);
+   return rules && rules->IsUserModifiable() &&
+-         (!elements || (picked && picked->IsUserModifiable()));
++         (!elements || (picked && picked->IsUserModifiable())) &&
++         (!master || (learned && learned->IsUserModifiable()));
+ }
+ 
+ std::optional<std::string> AdBackupExpectedSnapshot(
+-    Profile& profile, const std::string& current, bool with_elements) {
++    Profile& profile, const std::string& current, bool with_elements,
++    bool with_master) {
+   // Preserve v1's comparison contract. A v2 snapshot compares both stores.
+   if (!with_elements) return current;
+   return EncodeAdRuleBackup(current,
+-                            &profile.GetPrefs()->GetDict(kRawSElementRulesPref));
++                            &profile.GetPrefs()->GetDict(kRawSElementRulesPref),
++                            with_master ? std::optional<int>(ReadSpcMaster(profile)) : std::nullopt);
+ }
+ }  // namespace
+ 
+@@ -645,30 +664,34 @@
+   const auto& elements = profile->GetPrefs()->GetDict(kRawSElementRulesPref);
+   return EncodeAdRuleBackup(
+       ProfileUserNetworkRules::For(*profile).CurrentText(),
+-      elements.empty() ? nullptr : &elements).value_or(std::string());
++      &elements, ReadSpcMaster(*profile)).value_or(std::string());
+ }
+ 
+ static std::string JNI_RawSAdRuleBackupSettings_PlanRestore(
+     Profile* profile, const std::string& archive) {
+   if (!CanAccessAdBackups(profile)) return {};
+   const auto incoming = DecodeAdRuleBackup(archive);
+-  if (!incoming || !CanWriteAdBackupPrefs(profile, incoming->elements.has_value()))
++  if (!incoming || !CanWriteAdBackupPrefs(profile, incoming->elements.has_value(), incoming->master.has_value()))
+     return {};
+   const auto current = ProfileUserNetworkRules::For(*profile).CurrentText();
+   const auto merged = MergeAdRuleTexts(current, incoming->my_filters);
+   if (!merged) return {};
+   bool changed = *merged != current;
++  const int old_master = ReadSpcMaster(*profile);
++  const auto master = incoming->master ? std::optional<int>(old_master | *incoming->master) : std::nullopt;
++  changed |= master && *master != old_master;
+   if (incoming->elements) {
+     const auto& existing = profile->GetPrefs()->GetDict(kRawSElementRulesPref);
+     const auto combined = MergeAdBackupElementRules(existing, *incoming->elements);
+-    if (!combined || !EncodeAdRuleBackup(*merged, &*combined)) return {};
++    if (!combined || !EncodeAdRuleBackup(*merged, &*combined, master)) return {};
+     changed |= *combined != existing;
+   }
+   auto expected =
+-      AdBackupExpectedSnapshot(*profile, current, incoming->elements.has_value());
++      AdBackupExpectedSnapshot(*profile, current, incoming->elements.has_value(), incoming->master.has_value());
+   if (!expected) return {};
+   base::DictValue response;
+   response.Set("changed", changed);
++  response.Set("spcAdded", static_cast<int>(master ? EncodeSpcMaster(*master & ~old_master).size() : 0));
+   response.Set("importedBytes", static_cast<int>(
+       incoming->elements ? archive.size() : incoming->my_filters.size()));
+   response.Set("expected", std::move(*expected));
+@@ -680,12 +703,12 @@
+     base::OnceCallback<void(bool)> completion) {
+   if (!CanAccessAdBackups(profile) || !completion) return false;
+   const auto incoming = DecodeAdRuleBackup(archive);
+-  if (!incoming || !CanWriteAdBackupPrefs(profile, incoming->elements.has_value()))
++  if (!incoming || !CanWriteAdBackupPrefs(profile, incoming->elements.has_value(), incoming->master.has_value()))
+     return false;
+   auto& owner = ProfileUserNetworkRules::For(*profile);
+   auto current = owner.CurrentText();
+   if (AdBackupExpectedSnapshot(*profile, current,
+-                               incoming->elements.has_value()) != expected)
++                               incoming->elements.has_value(), incoming->master.has_value()) != expected)
+     return false;
+   auto merged = MergeAdRuleTexts(current, incoming->my_filters);
+   if (!merged) return false;
+@@ -696,13 +719,16 @@
+   auto* prefs = profile->GetPrefs();
+   const auto& existing = prefs->GetDict(kRawSElementRulesPref);
+   auto elements = MergeAdBackupElementRules(existing, *incoming->elements);
+-  if (!elements || !EncodeAdRuleBackup(*merged, &*elements)) return false;
++  const int old_master = ReadSpcMaster(*profile);
++  const auto master = incoming->master ? std::optional<int>(old_master | *incoming->master) : std::nullopt;
++  if (!elements || !EncodeAdRuleBackup(*merged, &*elements, master)) return false;
+   if (*merged == current) {
+-    if (*elements == existing) return false;
++    if (*elements == existing && (!master || *master == old_master)) return false;
+     {
+       ScopedDictPrefUpdate update(prefs, kRawSElementRulesPref);
+       update.Get() = std::move(*elements);
+     }
++    if (master) prefs->SetInteger(kSpcMasterPref, *master);
+     prefs->CommitPendingWrite(base::BindOnce(std::move(completion), true));
+     return true;
+   }
+@@ -712,15 +738,28 @@
+   // A fresh picker edit or My Filters change must not be overwritten while
+   // the mixed import's candidate engine is being admitted on its worker.
+   return owner.ReplaceWithAdRuleBackup(
+-      std::move(*merged), std::move(*elements),
++      std::move(*merged), std::move(*elements), master,
+       base::BindOnce(
+-          [](Profile* profile, std::string text, base::DictValue picked) {
+-            return CanWriteAdBackupPrefs(profile, /*elements=*/true) &&
++          [](Profile* profile, std::string text, base::DictValue picked,
++             std::optional<int> expected_master) {
++            return CanWriteAdBackupPrefs(profile, /*elements=*/true, expected_master.has_value()) &&
++                   (!expected_master || ReadSpcMaster(*profile) == *expected_master) &&
+                    ProfileUserNetworkRules::For(*profile).CurrentText() == text &&
+                    profile->GetPrefs()->GetDict(kRawSElementRulesPref) == picked;
+           },
+-          base::Unretained(profile), std::move(current), existing.Clone()),
++          base::Unretained(profile), std::move(current), existing.Clone(),
++          master ? std::optional<int>(old_master) : std::nullopt),
+       std::move(completion));
++}
++
++static bool JNI_RawSAdRuleBackupSettings_ResetSpcMaster(Profile* profile) {
++  if (!CanAccessAdBackups(profile)) return false;
++  auto* prefs = profile->GetPrefs();
++  const auto* master = prefs->FindPreference(kSpcMasterPref);
++  if (!master || !master->IsUserModifiable()) return false;
++  prefs->SetInteger(kSpcMasterPref, 0);
++  prefs->CommitPendingWrite();
++  return true;
+ }
+ 
+ DEFINE_JNI(RawSAdRuleBackupSettings)
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1885,6 +1885,7 @@
+ #if BUILDFLAG(IS_ANDROID)
+   registry->RegisterBooleanPref(sandium::adblock_native::kRawSGoogleDeAmpPref, true);
+   registry->RegisterDictionaryPref(sandium::adblock_native::kRawSElementRulesPref);
++  registry->RegisterIntegerPref(sandium::adblock_native::kSpcMasterPref, 0);
+   // Unsynced; private Profile's native pref overlay does not persist this key.
+   // Low byte: text size percent. Bit 8: justify article text.
+   registry->RegisterIntegerPref(kRawSPageTextPolicy, 90 | (1 << 8));
+@@ -5168,7 +5169,7 @@
+ #endif
+ }
+ 
+-bool ChromeContentBrowserClient::ShouldEnableRawSPageCleanup(
++uint32_t ChromeContentBrowserClient::GetRawSPageCleanupPolicy(
+     content::WebContents* web_contents,
+     const GURL& url,
+     const url::Origin& final_origin) {
+@@ -5176,11 +5177,11 @@
+   if (web_contents && url.SchemeIsHTTPOrHTTPS() &&
+       final_origin.IsSameOriginWith(url::Origin::Create(url))) {
+     auto* profile = Profile::FromBrowserContext(web_contents->GetBrowserContext());
+-    return profile &&
+-           sandium::adblock_native::IsPageCleanupEnabled(*profile, final_origin);
+-  }
+-#endif
+-  return false;
++    if (profile && sandium::adblock_native::IsPageCleanupEnabled(*profile, final_origin))
++      return 1u | static_cast<uint32_t>(sandium::adblock_native::ReadSpcMaster(*profile));
++  }
++#endif
++  return 0u;
+ }
+ 
+ bool ChromeContentBrowserClient::ShouldFilterRawSMobilePlayer(
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -551,7 +551,7 @@
+       content::RenderFrameHost* render_frame_host,
+       const blink::Manifest& manifest) override;
+   content::TtsPlatform* GetTtsPlatform() override;
+-  bool ShouldEnableRawSPageCleanup(
++  uint32_t GetRawSPageCleanupPolicy(
+       content::WebContents* web_contents,
+       const GURL& url,
+       const url::Origin& final_origin) override;
+--- a/chrome/browser/raws/raw_element_rules.h
++++ b/chrome/browser/raws/raw_element_rules.h
+@@ -3,6 +3,8 @@
+ #define CHROME_BROWSER_RAWS_RAW_ELEMENT_RULES_H_
+ 
+ #include <algorithm>
++#include <array>
++#include <cstdint>
+ #include <memory>
+ #include <optional>
+ #include <string>
+@@ -23,6 +25,86 @@
+ 
+ // Registered as a local, non-syncable dictionary on the Chromium profile.
+ inline constexpr char kRawSElementRulesPref[] = "sandium.element_rules";
++// Local typed qualifiers only. Bit zero belongs to the independent SPC toggle;
++// the built-in recognition and veto logic is immutable and not imported.
++inline constexpr char kSpcMasterPref[] = "sandium.spc_learned_master";
++inline constexpr std::array<std::string_view, 8> kSpcMasterNames = {
++    "newsletter-overlay", "app-install-overlay", "share-dock",
++    "feedback-dock", "news-strip", "promo-dock", "mini-video-dock",
++    "ad-reservation"};
++inline constexpr int kSpcMasterMask = 0x1fe;
++
++inline int ReadSpcMaster(Profile& profile) {
++  // Private sessions neither read nor write regular learned state.
++  if (profile.IsOffTheRecord()) return 0;
++  const int value = profile.GetPrefs()->GetInteger(kSpcMasterPref);
++  return value >= 0 && !(value & ~kSpcMasterMask) ? value : 0;
++}
++
++inline std::optional<int> ParseSpcMaster(const base::ListValue& entries) {
++  if (entries.size() > kSpcMasterNames.size()) return std::nullopt;
++  int bits = 0;
++  for (const auto& item : entries) {
++    const auto* name = item.GetIfString();
++    if (!name) return std::nullopt;
++    const auto found = std::ranges::find(kSpcMasterNames, *name);
++    if (found == kSpcMasterNames.end()) return std::nullopt;
++    const int bit = 2 << (found - kSpcMasterNames.begin());
++    if (bits & bit) return std::nullopt;
++    bits |= bit;
++  }
++  return bits;
++}
++
++inline base::ListValue EncodeSpcMaster(int mask) {
++  base::ListValue list;
++  for (size_t i = 0; i < kSpcMasterNames.size(); ++i)
++    if (mask & (2 << i)) list.Append(std::string(kSpcMasterNames[i]));
++  return list;
++}
++
++// The existing picker emits a unique target ID or structural selector. An
++// ancestor selector or a novel arbitrary ID is never generalized. Convert
++// only exact known semantic IDs to a small typed qualifier; no site or raw
++// selector leaves the existing origin store. Destination admission still
++// requires the full SPC article, occlusion, evidence and functional checks.
++inline int SpcMasterQualifier(std::string_view selector) {
++  if (selector.empty() || selector[0] != '#' || selector.size() > 50)
++    return 0;
++  std::string canonical;
++  for (char c : selector.substr(1)) {
++    if (c >= 'A' && c <= 'Z') {
++      if (!canonical.empty() && canonical.back() != '-') canonical += '-';
++      canonical += static_cast<char>(c + ('a' - 'A'));
++    } else if (c == '_') {
++      canonical += '-';
++    } else if ((c >= 'a' && c <= 'z') || c == '-') {
++      canonical += c;
++    } else {
++      return 0;
++    }
++  }
++  const auto found = std::ranges::find(kSpcMasterNames, canonical);
++  return found == kSpcMasterNames.end()
++             ? 0 : 2 << (found - kSpcMasterNames.begin());
++}
++
++inline void LearnSpcMaster(Profile& profile,
++                           const std::vector<std::string>& selectors) {
++  if (profile.IsOffTheRecord() || profile.ShutdownStarted()) return;
++  auto* prefs = profile.GetPrefs();
++  const auto* pref = prefs->FindPreference(kSpcMasterPref);
++  const auto* local = prefs->FindPreference(kRawSElementRulesPref);
++  if (!pref || !pref->IsUserModifiable() || !local || !local->IsUserModifiable()) return;
++  const int before = ReadSpcMaster(profile);
++  int after = before;
++  for (const auto& selector : selectors) after |= SpcMasterQualifier(selector);
++  if (after != before) {
++    prefs->SetInteger(kSpcMasterPref, after);
++    prefs->CommitPendingWrite();
++  }
++}
++
+ 
+ inline std::optional<std::string> ElementRulesOriginKey(
+     const url::Origin& committed_origin) {
+@@ -203,6 +285,15 @@
+   if (items.size() != original_size) {
+     internal::WriteOriginRules(profile, *key, items);
+   }
++  // Learn only after the actual origin store retained every selected rule.
++  // A failed/no-op or policy-controlled origin write must not broaden scope.
++  const auto* persisted = internal::Origins(profile);
++  if (!persisted) return false;
++  const auto actual = internal::ParseOriginRules(*persisted, *key);
++  for (const auto& selector : selectors) {
++    if (std::ranges::find(actual, selector) == actual.end()) return false;
++  }
++  LearnSpcMaster(profile, selectors);
+   return true;
+ }
+ 
+--- a/chrome/browser/raws/raw_user_network_rules_profile.h
++++ b/chrome/browser/raws/raw_user_network_rules_profile.h
+@@ -49,13 +49,14 @@
+     return rules_.Replace(
+         text, base::BindOnce(&ProfileUserNetworkRules::OnPublished,
+                              weak_.GetWeakPtr(), text,
+-                             std::optional<base::DictValue>(),
++                             std::optional<base::DictValue>(), std::nullopt,
+                              std::move(done)));
+   }
+ 
+   // Import prepares both stores, then rechecks them again after asynchronous
+   // matcher admission. No writes or active swap occur on a stale snapshot.
+   bool ReplaceWithAdRuleBackup(std::string text, base::DictValue elements,
++                               std::optional<int> master,
+                                base::OnceCallback<bool()> may_publish,
+                                base::OnceCallback<void(bool)> done) {
+     if (profile_->IsOffTheRecord() || profile_->ShutdownStarted() ||
+@@ -64,7 +65,7 @@
+         text, std::move(may_publish),
+         base::BindOnce(&ProfileUserNetworkRules::OnPublished,
+                        weak_.GetWeakPtr(), text,
+-                       std::optional<base::DictValue>(std::move(elements)),
++                       std::optional<base::DictValue>(std::move(elements)), master,
+                        std::move(done)));
+   }
+ 
+@@ -87,6 +88,7 @@
+ 
+  private:
+   void OnPublished(std::string text, std::optional<base::DictValue> elements,
++                   std::optional<int> master,
+                    base::OnceCallback<void(bool)> done, bool ready) {
+     if (ready) {
+       if (profile_->IsOffTheRecord()) {
+@@ -102,6 +104,7 @@
+         } else {
+           prefs->SetString(kScopedUserNetworkRulesPref, text);
+         }
++        if (master) prefs->SetInteger(kSpcMasterPref, *master);
+         prefs->CommitPendingWrite(base::BindOnce(std::move(done), true));
+         return;
+       }
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1302,7 +1302,7 @@
+ :where(div,section)[data-sandium-reservation-exp=")SANDIUMCLEANCSS";
+   static constexpr char kCleanupCss10[] = R"SANDIUMCLEANCSS("]:not(:has(form,input,button,a[href],textarea,select,video,audio,iframe,img,svg,canvas,object,embed,dialog,nav,header,[aria-live],[aria-busy="true"],[data-loading],[data-placeholder],[data-src],[data-lazy-src],[loading="lazy"],[data-skeleton],.loading,.placeholder,.skeleton,[inert],[contenteditable])) * {pointer-events:none!important;}
+ )SANDIUMCLEANCSS";
+-  static constexpr char kProgram[] = R"SANDIUMCLEANJS(((nonce) => {
++  static constexpr char kProgram[] = R"SANDIUMCLEANJS(((nonce, master = 0) => {
+   // Private-world, document-scoped visual treatment; no network, consent,
+   // login, navigation, media-state changes, synthetic inputs or DOM deletion.
+   if (!/^[0-9A-Fa-f]{32}$/.test(nonce) || globalThis.__sandiumPageCleanupOverlaysV1)
+@@ -1565,6 +1565,26 @@
+     return /(?:^| )(?:app|application|install app|get app|download app)(?: |$)/.test(words);
+   }
+   const promoIdentity = /(?:^| )(?:promo|promotion|promotional|upsell|app install|app download|app upsell|subscribe banner|subscription offer|pro offer|upgrade offer|marketing|ad banner|sponsored|advertisement|paid content)(?: |$)/;
++  const learnedQualifiers = [
++    [2,'newsletter overlay','promotion'],
++    [4,'app install overlay','promotion'],
++    [8,'share dock','social'],
++    [16,'feedback dock','chat'],
++    [32,'news strip','breaking'],
++    [64,'promo dock','badge'],
++    [128,'mini video dock','video'],
++    [256,'ad reservation','emptyad'],
++  ];
++  function learnedCandidateSelector() {
++    const selectors=[];
++    for(const [bit,words] of learnedQualifiers) {
++      if(!(master & bit))continue;
++      const parts=words.split(' ');
++      const variants=[parts.join('-'),parts.join('_'),parts[0]+parts.slice(1).map(x=>x[0].toUpperCase()+x.slice(1)).join('')];
++      for(const alias of variants)for(const attr of ['id','class']) selectors.push('['+attr+'*="'+alias+'" i]');
++    }
++    return selectors.join(',');
++  }
+   function kind(e) {
+     if (ctaCopy(e)) return 'cta';
+     if(e.matches('div,aside')&&/^(?:इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें|install app|get app)$/i.test((e.getAttribute('aria-label')||'').trim())&&e.childElementCount<=2)return 'appBadge';
+@@ -1607,8 +1627,12 @@
+     if (/(?:^| )(?:chat|feedback|support chat)(?: |$)/.test(id) &&
+         (floating.test(id) || /(?:^| )(?:widget|launcher|bubble)(?: |$)/.test(id)))
+       return 'chat';
+-    if (/(?:^| )(?:promo badge|promotion badge|promotional badge|investment promo|market news promo|offer badge|marketing widget|promo widget|promotional widget)(?: |$)/.test(id) ||
+-        floating.test(id) && promoIdentity.test(id)) return 'badge';
++    if (/(?:^| )(?:promo badge|promotion badge|promotional badge|investment promo|market news promo|offer badge|marketing widget|promo widget|promotional widget)(?: |$)/.test(id)) return 'badge';
++    if (floating.test(id) && promoIdentity.test(id)) {
++      const local=' '+normalized((e.id||'')+' '+(e.getAttribute('class')||''))+' ';
++      if ((master & 4) && local.includes(' app install overlay ')) return 'promotion';
++      return 'badge';
++    }
+     if (e.matches('section,aside,div') && e.childElementCount===1 && e.firstElementChild.matches('a[href]') &&
+         /(?:^| )(?:banner|promotion|promo|offer)(?: |$)/.test(identity(e.firstElementChild))) return 'offerBanner';
+     if (e.matches('div,section') && e.childElementCount===1 &&
+@@ -1633,6 +1657,14 @@
+     if (/(?:^| )(?:paid content|sponsored content|product promo|product promotion|advertisement|paid promotion|promotional module|sponsored module)(?: |$)/.test(id)) return 'paid';
+     if (/(?:^| )(?:sponsored|promoted|promo card|promotional card|recommended content|recommended stories|recommended articles|related articles|recirculation)(?: |$)/.test(id))
+       return 'card';
++    // Local learned qualifiers never override a built-in category. Match
++    // identity tokens only (ID/class), not text, labels, URL or selectors.
++    // The ordinary destination safety path still independently authorizes a hide.
++    if (master & 0x1fe) {
++      const local = ' '+normalized((e.id||'')+' '+(e.getAttribute('class')||''))+' ';
++      for(const [bit,words,category] of learnedQualifiers)
++        if((master & bit) && local.includes(' '+words+' '))return category;
++    }
+     return '';
+   }
+   function safeNode(e) {
+@@ -2717,6 +2749,14 @@
+         if(++hits>=48)break;
+       }
+     }
++    if (master & 0x1fe) {
++      const selector=learnedCandidateSelector();
++      if(selector) {
++        const nodes=document.body.querySelectorAll(selector);
++        const before=candidates.length;
++        for(let i=0;i<Math.min(nodes.length,48)&&candidates.length-before<8;++i)add(nodes[i]);
++      }
++    }
+     const legacyStart=performance.now();
+     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+     let n, seen = 0;
+@@ -2794,7 +2834,8 @@
+       base::StrCat({kCleanupCss0, nonce, kCleanupCss1, nonce, kCleanupCss2, nonce, kCleanupCss3, nonce, kCleanupCss4, nonce, kCleanupCss5, nonce, kCleanupCss6, nonce, kCleanupCss7, nonce, kCleanupCss8, nonce, kCleanupCss9, nonce, kCleanupCss10})), &key,
+       blink::WebCssOrigin::kUser);
+   const blink::WebScriptSource sources[] = {blink::WebScriptSource(
+-      blink::WebString::FromUtf8(base::StrCat({kProgram, "(\"", nonce, "\");"})))};
++      blink::WebString::FromUtf8(base::StrCat({kProgram, "(\"", nonce, "\",",
++          base::NumberToString(loader->RawSPageCleanupPolicy() & 0x1feu), ");"})))};
+   frame.RequestExecuteScript(
+       ISOLATED_WORLD_ID_CHROME_INTERNAL, sources,
+       blink::mojom::UserActivationOption::kDoNotActivate,
+--- a/content/browser/renderer_host/navigation_controller_impl.cc
++++ b/content/browser/renderer_host/navigation_controller_impl.cc
+@@ -4917,7 +4917,7 @@
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+           /*raws_mobile_player_filtering=*/false,
+-          /*raws_page_cleanup_enabled=*/false);
++          /*raws_page_cleanup_policy=*/0);
+ 
+   // internal_scroll_to_text_fragment should only be set for browser-initiated
+   // navigations.
+--- a/content/browser/renderer_host/navigation_entry_impl.cc
++++ b/content/browser/renderer_host/navigation_entry_impl.cc
+@@ -1110,7 +1110,7 @@
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+           /*raws_mobile_player_filtering=*/false,
+-          /*raws_page_cleanup_enabled=*/false);
++          /*raws_page_cleanup_policy=*/0);
+ #if BUILDFLAG(IS_ANDROID)
+   // `data_url_as_string` is saved in NavigationEntry but should only be used by
+   // main frames, because loadData* navigations can only happen on the main
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -1490,7 +1490,7 @@
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+           /*raws_mobile_player_filtering=*/false,
+-          /*raws_page_cleanup_enabled=*/false);
++          /*raws_page_cleanup_policy=*/0);
+ #if !BUILDFLAG(IS_ANDROID)
+   CHECK(!GetContentClient()->browser()->IsInitialWebUIURL(common_params->url));
+ #endif
+@@ -1667,7 +1667,7 @@
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+           /*raws_mobile_player_filtering=*/false,
+-          /*raws_page_cleanup_enabled=*/false);
++          /*raws_page_cleanup_policy=*/0);
+   blink::mojom::BeginNavigationParamsPtr begin_params =
+       blink::mojom::BeginNavigationParams::New();
+   std::unique_ptr<NavigationRequest> navigation_request(new NavigationRequest(
+@@ -7944,11 +7944,12 @@
+ 
+   // Independent site policy for this real primary document. Error, PDF,
+   // view-source and synthetic/child documents retain the conservative default.
+-  commit_params_->raws_page_cleanup_enabled =
++  commit_params_->raws_page_cleanup_policy =
+       IsInPrimaryMainFrame() && !origin_to_commit.opaque() && !IsPdf() &&
+-      !commit_params_->is_view_source && GetURL().SchemeIsHTTPOrHTTPS() &&
+-      GetContentClient()->browser()->ShouldEnableRawSPageCleanup(
+-          GetWebContents(), GetURL(), origin_to_commit);
++      !commit_params_->is_view_source && GetURL().SchemeIsHTTPOrHTTPS()
++          ? GetContentClient()->browser()->GetRawSPageCleanupPolicy(
++                GetWebContents(), GetURL(), origin_to_commit)
++          : 0u;
+ 
+   auto common_params = common_params_->Clone();
+   auto commit_params = commit_params_.Clone();
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -1895,9 +1895,9 @@
+   return nullptr;
+ }
+ 
+-bool ContentBrowserClient::ShouldEnableRawSPageCleanup(
++uint32_t ContentBrowserClient::GetRawSPageCleanupPolicy(
+     WebContents*, const GURL&, const url::Origin&) {
+-  return false;
++  return 0u;
+ }
+ 
+ bool ContentBrowserClient::ShouldFilterRawSMobilePlayer(
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -1380,7 +1380,7 @@
+                                           const GURL& destination);
+ 
+   // A single browser-authored decision for issuance with a new navigation.
+-  virtual bool ShouldEnableRawSPageCleanup(WebContents* web_contents,
++  virtual uint32_t GetRawSPageCleanupPolicy(WebContents* web_contents,
+                                           const GURL& url,
+                                           const url::Origin& final_origin);
+   virtual bool ShouldFilterRawSMobilePlayer(WebContents* web_contents,
+--- a/content/renderer/render_frame_impl.cc
++++ b/content/renderer/render_frame_impl.cc
+@@ -1047,8 +1047,8 @@
+   navigation_params->raws_page_text_policy = commit_params.raws_page_text_policy;
+   navigation_params->raws_mobile_player_filtering =
+       commit_params.raws_mobile_player_filtering;
+-  navigation_params->raws_page_cleanup_enabled =
+-      commit_params.raws_page_cleanup_enabled;
++  navigation_params->raws_page_cleanup_policy =
++      commit_params.raws_page_cleanup_policy;
+ 
+   navigation_params->is_cross_site_cross_browsing_context_group =
+       commit_params.is_cross_site_cross_browsing_context_group;
+--- a/third_party/blink/public/mojom/navigation/navigation_params.mojom
++++ b/third_party/blink/public/mojom/navigation/navigation_params.mojom
+@@ -789,7 +789,7 @@
+   int32 raws_page_text_policy = 100;
+   bool raws_mobile_player_filtering = false;
+   // Browser-authored site policy. False is safe for error/empty commits.
+-  bool raws_page_cleanup_enabled = false;
++  uint32 raws_page_cleanup_policy = 0;
+ };
+ 
+ // Parameters used to dispatch the `pageswap` event on the old Document for
+--- a/third_party/blink/public/web/web_document_loader.h
++++ b/third_party/blink/public/web/web_document_loader.h
+@@ -31,6 +31,7 @@
+ #ifndef THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_DOCUMENT_LOADER_H_
+ #define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_DOCUMENT_LOADER_H_
+ 
++#include <cstdint>
+ #include <memory>
+ 
+ #include "services/network/public/mojom/ip_address_space.mojom-shared.h"
+@@ -72,6 +73,7 @@
+   virtual WebURL GetUrl() const = 0;
+   virtual bool RawSMobilePlayerFiltering() const;
+   virtual bool RawSPageCleanupEnabled() const;
++  virtual uint32_t RawSPageCleanupPolicy() const;
+ 
+   // Returns the http method of the request corresponding to this load.
+   virtual WebString HttpMethod() const = 0;
+--- a/third_party/blink/public/web/web_navigation_params.h
++++ b/third_party/blink/public/web/web_navigation_params.h
+@@ -5,6 +5,7 @@
+ #ifndef THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NAVIGATION_PARAMS_H_
+ #define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NAVIGATION_PARAMS_H_
+ 
++#include <cstdint>
+ #include <memory>
+ #include <optional>
+ 
+@@ -675,7 +676,7 @@
+ 
+   int32_t raws_page_text_policy = 100;
+   bool raws_mobile_player_filtering = false;
+-  bool raws_page_cleanup_enabled = false;
++  uint32_t raws_page_cleanup_policy = 0;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -479,7 +479,7 @@
+       initial_permission_statuses;
+   bool force_new_document_sequence_number;
+   bool raws_mobile_player_filtering;
+-  bool raws_page_cleanup_enabled;
++  uint32_t raws_page_cleanup_policy;
+   base::TimeDelta total_taken_time_to_update_subresource_load_metrics;
+   TaskHandle cross_origin_parent_load_event_task;
+   std::unique_ptr<base::UnguessableToken> sandbox_origin_token;
+@@ -649,7 +649,7 @@
+       force_new_document_sequence_number_(
+           params_->force_new_document_sequence_number),
+       raws_mobile_player_filtering_(params_->raws_mobile_player_filtering),
+-      raws_page_cleanup_enabled_(params_->raws_page_cleanup_enabled),
++      raws_page_cleanup_policy_(params_->raws_page_cleanup_policy),
+       sandbox_origin_token_(std::move(params_->sandbox_origin_token)) {
+   TRACE_EVENT("loading", "DocumentLoader::DocumentLoader",
+               perfetto::Flow::FromPointer(this));
+@@ -2137,7 +2137,13 @@
+ }
+ 
+ bool DocumentLoader::RawSPageCleanupEnabled() const {
+-  return raws_page_cleanup_enabled_;
++  return (raws_page_cleanup_policy_ & 1u) != 0;
++}
++
++uint32_t WebDocumentLoader::RawSPageCleanupPolicy() const { return 0u; }
++
++uint32_t DocumentLoader::RawSPageCleanupPolicy() const {
++  return raws_page_cleanup_policy_ & 0x1ffu;
+ }
+ 
+ bool WebDocumentLoader::RawSMobilePlayerFiltering() const {
+--- a/third_party/blink/renderer/core/loader/document_loader.h
++++ b/third_party/blink/renderer/core/loader/document_loader.h
+@@ -172,6 +172,7 @@
+   WebURL GetUrl() const override { return Url(); }
+   bool RawSMobilePlayerFiltering() const override;
+   bool RawSPageCleanupEnabled() const override;
++  uint32_t RawSPageCleanupPolicy() const override;
+   WebString HttpMethod() const override;
+   WebString Referrer() const override { return GetReferrer(); }
+   bool HasUnreachableURL() const override {
+@@ -956,7 +957,7 @@
+   // (apart from error pages with the same precursor origin).
+   bool force_new_document_sequence_number_ = false;
+   const bool raws_mobile_player_filtering_;
+-  const bool raws_page_cleanup_enabled_;
++  const uint32_t raws_page_cleanup_policy_;
+ 
+   // Stores the total time taken by `UpdateSubresourceLoadMetrics()` for the
+   // measurement purpose.

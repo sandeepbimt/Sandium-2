@@ -1,0 +1,16 @@
+{
+  "dex_sha256": {
+    "classes.dex": "b021e9413fb185085dff89603aa5ee441c7f0c7c9b7fc2ec2522ed26393f8bb3",
+    "classes2.dex": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+  },
+  "diagnostic_checkout": "e1c2b43429064de25971eddc5a79a5fb9d57862e",
+  "diagnostic_dex_archive_sha256": "eff9e6ad24753c611585d954f60ff6950ea0c009e6c5c73a426361ee09438b77",
+  "diagnostic_dex_receipt_sha256": "97cce4d08ea7ed2281b6e9d26706b5b219ecf4cdeb83922bf678c933975fb586",
+  "equivalence_report_sha256": "94a0cf2a0342cc370d59850b9271d93016622e02df12fc5963177c07c955f79d",
+  "observed_profile_sha256": "9d773b8a155fa03cb95f813b5293c5a460d9a5294db0aaf65f495c5b0dd8caa0",
+  "observed_source_commit": "c850598ee8eaacce34cdb26e027b7e45bc0d62c2",
+  "profile_sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+  "r8_mapping_sha256": "17ea27603a1cc92a569ec0bd4126c7a5f86ffb2f83f3f65616f1f45009d20181",
+  "schema": "sandium-m159-art-profile-input-v1",
+  "target_kind": "unsigned_dex_only"
+}
