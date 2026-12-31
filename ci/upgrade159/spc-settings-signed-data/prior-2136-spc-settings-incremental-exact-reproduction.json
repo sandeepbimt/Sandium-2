@@ -1,0 +1,39 @@
+{
+  "actual_incremental_stock_link_and_r8_materialized": true,
+  "actual_local_output_bytes_sha256": "f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c",
+  "actual_reachable_output_count": 39719,
+  "apk_produced": false,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "checkout": "f153ad94a23cfe34ac17c76621428d3380f74abc",
+  "current_root_action_receipt_sha256": "740bca2ca4f8d8b6a36fbc378e7e172e17fe49d6d3ee4ce103c8e1322ed78e28",
+  "dex_export_receipt_sha256": "f977bce143fe548253aa556bc19560f6a91c503fc60ed79b0103ffe5e0a720b8",
+  "dex_sha256": {
+    "classes.dex": "7f1f334a842c2f47ec599ffe35b857c11a5098a5ac8f19bcac7009db7a97ca0a",
+    "classes2.dex": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+  },
+  "exact_output_reproduction_verified": true,
+  "fresh_full_graph_replayed_here": false,
+  "independent_fresh_abi_proof_checkout": "96b40d232b0b4993a86cb69d57d72fa490b66b6b",
+  "independent_fresh_abi_proof_pipeline": 2130,
+  "independent_fresh_abi_proof_sha256": "bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec",
+  "independent_fresh_unsigned_proof_sha256": "b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b",
+  "integrated_roster_sha256": "3ea6843f0970ae234da91fec6e3cd78daa93b3bd38c61bb741498ad0c51c49f1",
+  "java_resource_proof_sha256": "2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a",
+  "mandatory_native_owner_count": 15,
+  "native_elf": {
+    "elf64_le": true,
+    "machine": 183,
+    "type": "ET_DYN"
+  },
+  "native_link_sha256": "eab8ed74e09333f19694ded2b25faf327d547fda61bcb78b44a26b5122384cb0",
+  "original_apk_unchanged": true,
+  "parent": "626fd9bb562c6c56fae3fc3cc7a80d3a5712df48",
+  "pipeline": "2136",
+  "restore_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "runtime_verified": false,
+  "schema": "sandium-m159-spc-settings-incremental-exact-reproduction-v1",
+  "signing_attempted": false,
+  "source_inventory_sha256": "3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4",
+  "unstripped_sha256": "11b35c7c7f6b072f5b3615190eeb78d3d83bf95a3a14964cd5ddf150f1298a64",
+  "zero_action_reuse_verified": true
+}

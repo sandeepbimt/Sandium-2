@@ -1,0 +1,940 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1275,15 +1275,32 @@
+   if (!url.SchemeIsHTTPOrHTTPS() || url.has_username() || url.has_password() ||
+       url != GURL(loader->GetUrl())) return;
+   const auto nonce = base::UnguessableToken::Create().ToString();
+-  static constexpr char kCleanupCss0[] = R"SANDIUMCLEANCSS(:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss0[] = R"SANDIUMCLEANCSS(:where(div,aside,section,footer,a[href])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
+   static constexpr char kCleanupCss1[] = R"SANDIUMCLEANCSS(-f"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) { display:none!important; }
+-:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++:where(div,aside,section,footer,a[href])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
+   static constexpr char kCleanupCss2[] = R"SANDIUMCLEANCSS(-c"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) { display:none!important; }
+-:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
+-  static constexpr char kCleanupCss3[] = R"SANDIUMCLEANCSS(-s"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]), :where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++:where(div,aside,section,footer,a[href])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss3[] = R"SANDIUMCLEANCSS(-s"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]), :where(div,aside,section,footer,a[href])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
+   static constexpr char kCleanupCss4[] = R"SANDIUMCLEANCSS(-s"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) * { visibility:hidden!important; pointer-events:none!important; }
+ :where(a[href],button,[role="button"])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
+   static constexpr char kCleanupCss5[] = R"SANDIUMCLEANCSS(-a"]:not([aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]):not(:has(input,textarea,select,iframe,video,audio,form,[contenteditable])) { display:none!important; }
++
++:where(a[href],button,[role="button"])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss6[] = R"SANDIUMCLEANCSS(-l"]:not([aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]):not(:has(input,textarea,select,iframe,video,audio,form,[contenteditable])) { visibility:hidden!important;pointer-events:none!important; }
++:where(a[href],button,[role="button"])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss7[] = R"SANDIUMCLEANCSS(-l"]:not([aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]):not(:has(input,textarea,select,iframe,video,audio,form,[contenteditable])) * { visibility:hidden!important;pointer-events:none!important; }
++
++:where(footer,[role="contentinfo"])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss8[] = R"SANDIUMCLEANCSS(-d"]:not(:has(form,input,textarea,select,dialog,[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[inert],[contenteditable],[popover],video,audio,iframe,object,embed)) { position:static!important;inset:auto!important;transform:none!important; }
++
++:where(div,section)[data-sandium-reservation-exp=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss9[] = R"SANDIUMCLEANCSS("]:not(:has(form,input,button,a[href],textarea,select,video,audio,iframe,img,svg,canvas,object,embed,dialog,nav,header,[aria-live],[aria-busy="true"],[data-loading],[data-placeholder],[data-src],[data-lazy-src],[loading="lazy"],[data-skeleton],.loading,.placeholder,.skeleton,[inert],[contenteditable])) {
++  margin-block-end:calc(-1 * attr(data-sandium-reservation-height px))!important;
++  pointer-events:none!important;
++}
++
++:where(div,section)[data-sandium-reservation-exp=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss10[] = R"SANDIUMCLEANCSS("]:not(:has(form,input,button,a[href],textarea,select,video,audio,iframe,img,svg,canvas,object,embed,dialog,nav,header,[aria-live],[aria-busy="true"],[data-loading],[data-placeholder],[data-src],[data-lazy-src],[loading="lazy"],[data-skeleton],.loading,.placeholder,.skeleton,[inert],[contenteditable])) * {pointer-events:none!important;}
+ )SANDIUMCLEANCSS";
+   static constexpr char kProgram[] = R"SANDIUMCLEANJS(((nonce) => {
+   // Private-world, document-scoped visual treatment; no network, consent,
+@@ -1363,9 +1380,17 @@
+     if (!document.body || !document.documentElement) return true;
+     const body = document.body, root = document.documentElement;
+     if (body.matches('[inert]') || root.matches('[inert]') ||
+-        accessIdentity.test(identity(body)) || accessIdentity.test(identity(root)) ||
+-        document.querySelector('dialog[open],[aria-modal="true"],[role="alertdialog"]'))
++        accessIdentity.test(identity(body)) || accessIdentity.test(identity(root)))
+       return true;
++    // Preserve active gates. A display:none modal template is not active.
++    const guards = document.querySelectorAll('dialog[open],[aria-modal="true"],[role="alertdialog"]');
++    if (guards.length > 16) return true;
++    for (const gate of guards) {
++      if (gate.matches('dialog[open]')) return true;
++      const style = getComputedStyle(gate);
++      if (style.display !== 'none' && style.visibility !== 'hidden' &&
++          gate.getClientRects().length) return true;
++    }
+     // Scroll lock or blurred reading surface can be associated with a
+     // restriction. Do not try to dismiss or undo it.
+     for (const node of [body, root]) {
+@@ -1384,24 +1409,182 @@
+       if (++count > 8 || raw.length + (n.nodeValue || '').length > 40) return '';
+       raw += n.nodeValue || '';
+     }
+-    raw = (raw || e.getAttribute('aria-label') || '').trim();
++    const aria=(e.getAttribute('aria-label')||'').trim();
++    if (aria && e.childElementCount===1 && e.firstElementChild.matches('svg')) raw=aria;
++    raw = (raw || aria).trim();
+     if (raw.length > 40) return '';
++    const unicode=raw.normalize('NFC').replace(/\s+/g,' ').trim();
++    if (/^(?:इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें)$/.test(unicode))return 'install app';
+     const t = normalized(raw);
+-    return /^(?:install app|install our app|subscribe|watch on app|watch on the app|open app|open the app|get app|get the app|download app|download the app|go pro now|go pro|upgrade to pro)$/.test(t) ? t : '';
++    return /^(?:install app|install our app|subscribe|watch on app|watch on the app|read in app|read in the app|read on app|read on the app|open app|open the app|get app|get apps|get the app|get the apps|download app|download the app|go pro now|go pro|upgrade to pro)$/.test(t) ? t : '';
++  }
++  function appCopy(e) {
++    const c=ctaCopy(e);
++    return !!c && c!=='subscribe' && !/^go pro|^upgrade to pro/.test(c);
++  }
++  function externalAppDestination(e) {
++    if(!e.matches('a[href]'))return false;
++    try {
++      const u=new URL(e.href,document.baseURI);
++      if(u.protocol==='market:'||u.protocol==='intent:')return true;
++      return u.protocol==='https:' && (/^(?:play\.google\.com|apps\.apple\.com)$/.test(u.hostname) ||
++        /(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname));
++    }catch{return false;}
++  }
++  function appDestination(e) {
++    if (!e.matches('a[href]')) return false;
++    try {
++      const u=new URL(e.href,document.baseURI);
++      if (u.protocol==='market:'||u.protocol==='intent:')return true;
++      if(u.protocol!=='https:')return false;
++      if (/^(?:play\.google\.com|apps\.apple\.com)$/.test(u.hostname))return true;
++      // Recognized distribution/deep-link providers plus exact visible app
++      // intent elsewhere, never a link suppressor by hostname alone.
++      if (/(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname))return true;
++      return /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|web-to-app-banner)(?:\/|$)/i.test(u.pathname);
++    } catch {return false;}
++  }
++  function explicitHeader(e) {
++    const semantic=e.closest('header,[role="banner"]');
++    if(semantic)return semantic;
++    for(let a=e.parentElement,i=0;a&&i<5&&a!==document.body;a=a.parentElement,++i) {
++      if(a.matches('nav,[role="navigation"],form,footer'))return null;
++      const r=a.getBoundingClientRect();
++      if(r.height>20&&r.height<190&&r.top>=-40&&r.bottom<200&&
++         /(?:^| )(?:header|masthead|topbar|top bar|toolbar)(?: |$)/.test(identity(a)))return a;
++    }
++    return null;
++  }
++  function boundedText(e,limit) {
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
++    let n,count=0,text='';
++    while((n=walk.nextNode())) {
++      const value=n.nodeValue||'';
++      if(++count>16||text.length+value.length>limit)return null;
++      text+=value;
++    }
++    return text.trim();
++  }
++  function boundedStoryLinks(e) {
++    if(e.childElementCount!==1||e.firstElementChild.childElementCount>6)return null;
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT);
++    let n,count=0,links=[];
++    while((n=walk.nextNode())) {
++      if(++count>40)return null;
++      if(n.matches('a[href]')){links.push(n);if(links.length>2)return null;}
++    }
++    return links.length===2?links:null;
++  }
++  function publicReadingWitness(article) {
++    if(!article||!article.querySelector('h1'))return false;
++    // A rendered restriction, including an offscreen gate, is not marketing.
++    const gates=document.querySelectorAll('[data-paywall],[class*="paywall" i],[id*="paywall" i],[class*="access-gate" i],[id*="access-gate" i],[class*="subscription-gate" i]');
++    if(gates.length>24)return false;
++    for(const gate of gates) {
++      const style=getComputedStyle(gate);
++      if(style.display!=='none'&&style.visibility!=='hidden'&&gate.getClientRects().length)return false;
++    }
++    const walk=document.createTreeWalker(article,NodeFilter.SHOW_ELEMENT);
++    let n,i=0,count=0;
++    while((n=walk.nextNode())&&++i<=300) {
++      if(n.matches('div,section,aside,button,[role="button"]')&&n.childElementCount<=2) {
++        const copy=boundedText(n,180);
++        if(copy!==null&&accessText.test(copy)&&getComputedStyle(n).visibility==='visible'&&n.getClientRects().length)return false;
++      }
++      if(count<2&&genuineParagraph(n)&&n.textContent.trim().length>=65&&
++          n.getBoundingClientRect().height>12&&getComputedStyle(n).visibility==='visible')++count;
++    }
++    return count>=2;
++  }
++  function headerOfferDestination(e) {
++    if(!e.matches('a[href]'))return false;
++    try {
++      const u=new URL(e.href,document.baseURI);
++      return u.origin===location.origin && /^\/(?:account\/)?(?:subscribe|subscription)\/(?:offer|promotion)\/?$/i.test(u.pathname);
++    } catch {return false;}
++  }
++  function headerSubscribeOffer(e,header,article) {
++    if(!header||ctaCopy(e)!=='subscribe'||e.closest('nav,[role="navigation"],form,footer,li')||
++       !publicReadingWitness(article))return false;
++    if(e.matches('a[href]')) {
++      try {const u=new URL(e.href,document.baseURI);if(u.origin!==location.origin||!/(?:^|\/)(?:subscribe|subscription)\/?$/i.test(u.pathname)&&!headerOfferDestination(e))return false;}catch{return false;}
++    } else if(!e.matches('button,[role="button"]'))return false;
++    const r=e.getBoundingClientRect(),st=getComputedStyle(e);
++    if(r.width<35||r.width>210||r.height<18||r.height>65||r.top<-10||r.bottom>190)return false;
++    const accent=!['transparent','rgba(0, 0, 0, 0)'].includes(st.backgroundColor) ||
++      ['borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].some(k=>parseFloat(st[k])>0);
++    if(!accent&&!headerOfferDestination(e))return false;
++    const controls=header.querySelectorAll('a[href],button,[role="button"],[aria-label]');
++    if(controls.length>48)return false;
++    let login=false,search=false;
++    for(const c of controls) {
++      if(c===e||e.contains(c)||c.contains(e))continue;
++      const label=normalized(identity(c)+' '+(c.textContent||'').slice(0,40)+' '+(c.getAttribute('href')||'').slice(0,80));
++      if(/(?:^| )(?:login|log in|sign in|signin|account)(?: |$)/.test(label))login=true;
++      if(/(?:^| )(?:search)(?: |$)/.test(label))search=true;
++    }
++    const namedButton=/(?:^| )(?:subscribe|subscription|subscribebtn|subscribe btn)(?: |$)/.test(identity(e)+' '+identity(e.parentElement));
++    // Opaque buttons require independent account and search witnesses.
++    // Explicit subscribe-button identity plus separate search is also a
++    // narrow marketing cue on free article header, never a route by itself.
++    // Some mobile browser chrome uses icon-only clickable DIVs with no
++    // reliable accessible names. Count distinct rendered small controls,
++    // not their inferred function; the Subscribe target itself is exact.
++    const iconNodes=new Set();
++    const walk=document.createTreeWalker(header,NodeFilter.SHOW_ELEMENT);
++    let n,steps=0;
++    while((n=walk.nextNode())&&++steps<=120&&iconNodes.size<3) {
++      if(n===e||e.contains(n)||n.contains(e)||!n.matches('div,button,a[href]'))continue;
++      if(n.querySelectorAll('svg').length!==1||n.textContent.trim().length>8)continue;
++      const x=n.getBoundingClientRect();
++      if(x.width>=20&&x.width<=65&&x.height>=20&&x.height<=65&&getComputedStyle(n).visibility==='visible'&&getComputedStyle(n).display!=='none')iconNodes.add(n.querySelector('svg'));
++    }
++    return search&&(login||namedButton||headerOfferDestination(e)) || namedButton&&iconNodes.size>=1 || iconNodes.size>=2;
++  }
++  function officialStoreKind(e) {
++    if(!e.matches('a[href]'))return '';
++    try{const u=new URL(e.href,document.baseURI);
++      if(u.protocol==='https:'&&u.hostname==='play.google.com'&&u.pathname==='/store/apps/details')return 'android';
++      if(u.protocol==='https:'&&u.hostname==='apps.apple.com'&&/(?:^|\/)app\//.test(u.pathname))return 'ios';
++    }catch{}
++    return '';
++  }
++  function navImageApp(e) {
++    if(!e.matches('a[href]')||!externalAppDestination(e)||e.querySelectorAll('img').length!==1)return false;
++    const img=e.querySelector('img');
++    if(!img||e.textContent.trim().length>8)return false;
++    const src=(img.getAttribute('src')||img.getAttribute('data-src')||'').slice(-180);
++    const words=normalized((img.getAttribute('alt')||'')+' '+(img.getAttribute('title')||'')+' '+src);
++    return /(?:^| )(?:app|application|install app|get app|download app)(?: |$)/.test(words);
+   }
+   const promoIdentity = /(?:^| )(?:promo|promotion|promotional|upsell|app install|app download|app upsell|subscribe banner|subscription offer|pro offer|upgrade offer|marketing|ad banner|sponsored|advertisement|paid content)(?: |$)/;
+   function kind(e) {
+     if (ctaCopy(e)) return 'cta';
++    if(e.matches('div,aside')&&/^(?:इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें|install app|get app)$/i.test((e.getAttribute('aria-label')||'').trim())&&e.childElementCount<=2)return 'appBadge';
++    if (navImageApp(e)) return 'navImageApp';
++    if(e.matches(tags)&&e.childElementCount===2&&Array.from(e.children).every(x=>officialStoreKind(x)))return 'storePair';
++    if(e.matches(tags)&&e.childElementCount===1&&/(?:^| )(?:ad carousel|ads carousel|advertisement carousel)(?: |$)/.test(identity(e.firstElementChild)))return 'emptyCarousel';
++    if (e.matches(tags) && e.childElementCount===1 && e.firstElementChild.matches('a[href]') &&
++        /(?:^| )(?:read in app|read on app|app banner|app prompt|app install|app promotion)(?: |$)/.test(identity(e)) &&
++        appDestination(e.firstElementChild)) return 'appBanner';
++    if (e.matches('a[href]') && e.querySelector('img[alt],img[title]')) {
++      try {
++        const u=new URL(e.href,document.baseURI);
++        if (u.protocol==='https:' && /^(?:wa\.me|api\.whatsapp\.com|whatsapp\.com|t\.me|telegram\.me)$/.test(u.hostname))
++          return 'imageSocial';
++      } catch {}
++    }
+     if (!e.matches(tags)) return '';
+     const id = identity(e);
+     if (accessIdentity.test(id)) return '';
+-    if (/(?:^| )(?:ad slot|ad container|ad wrapper|advertisement|adsbygoogle|ad strip|ad banner)(?: |$)/.test(id) &&
++    if (/(?:^| )(?:ad slot|ad container|ad wrapper|advertisement|adsbygoogle|ad strip|ad banner|ad div|ads div|ad placeholder|ad holder)(?: |$)/.test(id) &&
+         /(?:^| )(?:sticky|fixed|floating|bottom|anchor)(?: |$)/.test(id)) return 'emptyad';
+     if (/(?:^| )(?:breaking news|news ticker|headline ticker)(?: |$)/.test(id))
+       return 'breaking';
+     if (e.matches('footer,[role="contentinfo"]') ||
+         /(?:^| )(?:floating footer|sticky footer|fixed footer|footer overlay|footer banner|footer dock)(?: |$)/.test(id))
+       return 'footer';
++    if (/(?:^| )(?:slideshow|touchpoint|social badge|social dock|share badge|share widget)(?: |$)/.test(id) && e.querySelector('img[alt],img[title]')) return 'imageSocial';
+     if (/(?:^| )(?:social share|social sharing|share bar|sharebar|share buttons|floating share|sticky share|floating social)(?: |$)/.test(id))
+       return 'social';
+     if (/(?:^| )(?:newsletter|app install|install app|app banner|app download|subscription|subscribe)(?: |$)/.test(id) &&
+@@ -1415,6 +1598,27 @@
+       return 'chat';
+     if (/(?:^| )(?:promo badge|promotion badge|promotional badge|investment promo|market news promo|offer badge|marketing widget|promo widget|promotional widget)(?: |$)/.test(id) ||
+         floating.test(id) && promoIdentity.test(id)) return 'badge';
++    if (e.matches('section,aside,div') && e.childElementCount===1 && e.firstElementChild.matches('a[href]') &&
++        /(?:^| )(?:banner|promotion|promo|offer)(?: |$)/.test(identity(e.firstElementChild))) return 'offerBanner';
++    if (e.matches('div,section') && e.childElementCount===1 &&
++        /(?:^| )(?:video player|media player|player)(?: |$)/.test(identity(e.firstElementChild)) &&
++        e.firstElementChild.matches('[data-state="failed"],[data-state="unavailable"],[data-state="empty"],[data-player-state="failed"],[data-player-state="unavailable"],[data-player-state="empty"]')) return 'terminalMedia';
++    if (e.matches('section,aside,div') && e.childElementCount<=5 && e.childElementCount>0) {
++      const action=e.querySelector(':scope > a[href],:scope > button,:scope > [role="button"],:scope > div > a[href],:scope > div > button');
++      if(action) {
++        const label=normalized(boundedText(action,60)||action.getAttribute('aria-label')||'');
++        if(/^(?:read e paper|read epaper|check offer|get offer|download now|open in app)$/.test(label))return 'productPromo';
++        if(e.childElementCount===1&&action.querySelector('img[alt]')&&
++           /(?:loan|ऋण|लोन).*(?:check|see|view|get)\s+(?:the\s+)?offer/i.test(action.querySelector('img[alt]').alt.slice(0,180)))return 'productPromo';
++      }
++    }
++    if(e.matches('div,section,aside')&&e.childElementCount===1&&e.firstElementChild.childElementCount<=6) {
++      const links=boundedStoryLinks(e);
++      if(links&&links.some(a=>normalized(a.textContent.trim())==='open in app')&&
++         links.every(a=>{try{return /(?:^|\/)(?:deeplink|deep-link|web-to-app)(?:\/|$)/i.test(new URL(a.href,document.baseURI).pathname);}catch{return false;}}))return 'appStoryPromo';
++    }
++    if(e.matches('div,section')&&e.childElementCount===1&&e.firstElementChild.childNodes.length===0&&
++        /(?:^| )(?:video player|media player|player)(?: |$)/.test(identity(e.firstElementChild)))return 'reserve';
+     if (/(?:^| )(?:paid content|sponsored content|product promo|product promotion|advertisement|paid promotion|promotional module|sponsored module)(?: |$)/.test(id)) return 'paid';
+     if (/(?:^| )(?:sponsored|promoted|promo card|promotional card|recommended content|recommended stories|recommended articles|related articles|recirculation)(?: |$)/.test(id))
+       return 'card';
+@@ -1437,20 +1641,138 @@
+     const first = e.textContent.slice(0, 120).trim();
+     return first.length >= 35;
+   }
+-  function articleRoot() {
+-    const candidate = document.querySelector('article,main,[role="main"]');
++  const functionalPage = /(?:^| )(?:account settings|account management|account subscription|subscription settings|subscription management|manage (?:your )?subscription|billing settings|payment settings|payment details|checkout|profile settings|your account|your subscription|your plan)(?: |$)/;
++  function isFunctionalSurface(candidate, h) {
++    return functionalPage.test(identity(candidate)) ||
++        functionalPage.test(normalized((h.textContent || '').slice(0,160)));
++  }
++  function readingSurface(candidate, h, fallback) {
+     if (!candidate || candidate.shadowRoot || candidate.closest(protectedNode) ||
+-        !candidate.querySelector('h1') || !candidate.querySelector('p')) return null;
+-    // A functional account/transaction page may use main/h1/p but is not
+-    // an ordinary reading surface. Leave its intentional controls intact.
+-    const functionalPage = /(?:^| )(?:account settings|account management|account subscription|subscription settings|subscription management|manage (?:your )?subscription|billing settings|payment settings|payment details|checkout|profile settings|your account|your subscription|your plan)(?: |$)/;
+-    const h = candidate.querySelector('h1');
+-    if (functionalPage.test(identity(candidate)) ||
+-        functionalPage.test(normalized((h.textContent || '').slice(0, 160)))) return null;
+-    const s = getComputedStyle(candidate);
+-    if (s.filter !== 'none' || s.visibility !== 'visible' || s.display === 'none')
+-      return null;
+-    return candidate;
++        isFunctionalSurface(candidate,h)) return null;
++    const style = getComputedStyle(candidate);
++    if (style.filter !== 'none' || style.visibility !== 'visible' || style.display === 'none') return null;
++    if (!fallback) return candidate.querySelector('p') ? candidate : null;
++    // Nonsemantic news readers often put a title and paragraphs in ordinary
++    // divs. Require at least two genuine paragraphs in the same narrow
++    // visible ancestor, never body/root or a functional/settings container.
++    if (!candidate.matches('div,section,article,main,[role="main"]') ||
++        candidate === document.body || candidate === document.documentElement) return null;
++    const walk = document.createTreeWalker(candidate,NodeFilter.SHOW_ELEMENT);
++    let n, steps=0, matches=0;
++    while ((n=walk.nextNode()) && ++steps<=160) {
++      if (!genuineParagraph(n)) continue;
++      const r=n.getBoundingClientRect();
++      if (r.width>70 && r.height>12 && getComputedStyle(n).visibility==='visible' && ++matches>=2)
++        return candidate;
++    }
++    return null;
++  }
++  function articleRoot() {
++    const semantic=document.querySelector('article,main,[role="main"]');
++    if (semantic) {
++      const h=semantic.querySelector('h1');
++      if (h && isFunctionalSurface(semantic,h)) return null;
++      if (h) {
++        const hit=readingSurface(semantic,h,false);
++        if (hit) return hit;
++      }
++    }
++    const h=document.querySelector('h1');
++    if (!h || h.closest(protectedNode) || h.getBoundingClientRect().width<70 ||
++        getComputedStyle(h).visibility!=='visible') return null;
++    for (let a=h.parentElement,i=0;a && i<6 && a!==document.body && a!==document.documentElement;a=a.parentElement,++i) {
++      if (isFunctionalSurface(a,h) || a.closest(protectedNode)) return null;
++      const hit=readingSurface(a,h,true);
++      if (hit) return hit;
++    }
++    return null;
++  }
++  function listingRoot() {
++    const h=document.querySelector('h1');
++    if(h && functionalPage.test(normalized(h.textContent.slice(0,160))))return null;
++    // News home/list pages may lack h1+p entirely. A group of >=3
++    // distinct visible semantic headline links in a nonfunctional common
++    // ancestor is a narrower listing witness, not an article proxy.
++    const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT);
++    let n,steps=0,headlines=[];
++    while((n=walk.nextNode())&&++steps<=768&&headlines.length<8) {
++      if(!n.matches('h2,h3,[role="heading"][aria-level="2"],[role="heading"][aria-level="3"]')||n.closest(protectedNode))continue;
++      const a=n.closest('a[href]')||n.querySelector('a[href]');
++      if(!a||a.matches('[aria-current],[role="menuitem"],[role="tab"]')||n.textContent.trim().length<12)continue;
++      const r=n.getBoundingClientRect();
++      if(r.width<70||r.height<10||getComputedStyle(n).visibility!=='visible')continue;
++      try {const u=new URL(a.href,document.baseURI);if(!/^https?:$/.test(u.protocol))continue;}catch{continue;}
++      if(!headlines.some(x=>x.a===a))headlines.push({n,a});
++    }
++    if(headlines.length<3)return null;
++    for(let a=headlines[0].n.parentElement,i=0;a&&i<6&&a!==document.body&&a!==document.documentElement;a=a.parentElement,++i) {
++      if(a.closest(protectedNode)||functionalPage.test(identity(a)))return null;
++      if(headlines.filter(x=>a.contains(x.n)).length>=3)return a;
++    }
++    return null;
++  }
++  function readingControlRects(article) {
++    const out=[],walk=document.createTreeWalker(article,NodeFilter.SHOW_ELEMENT);
++    let n,steps=0;
++    while((n=walk.nextNode())&&++steps<=320&&out.length<6) {
++      if(!n.matches('a[href],button,[role="button"]')||n.closest(protectedNode)||n.matches('[disabled],[aria-disabled="true"],[hidden]'))continue;
++      const text=normalized((n.textContent||n.getAttribute('aria-label')||'').slice(0,80));
++      if(!/^(?:show full article|read full article|expand article|show full story|read full story)$/.test(text))continue;
++      const r=n.getBoundingClientRect();
++      if(r.width>24&&r.height>12&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(n).visibility==='visible')out.push({e:n,rect:r});
++    }
++    return out;
++  }
++  function utilityFooter(e,article,reads) {
++    if(!e.matches('footer,[role="contentinfo"]')||e.matches('[role="navigation"]')||!safeNode(e)||
++       article.contains(e)||e.contains(article)||!(article.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))return false;
++    const style=getComputedStyle(e),r=e.getBoundingClientRect();
++    if(!['fixed','sticky'].includes(style.position)||style.visibility!=='visible'||style.display==='none'||
++       r.height<75||r.height>innerHeight*.55||r.width<innerWidth*.45||r.bottom<innerHeight-80)return false;
++    if(!obscuresReading(e,r,reads))return false;
++    // Footer links and footer-local navigation remain available; don't alter
++    // any actual access/consent/login/transaction/urgent interaction surface.
++    const unsafe='form,input,textarea,select,dialog,[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[inert],[contenteditable],[popover],video,audio,iframe,object,embed';
++    if(e.matches(unsafe)||e.querySelector(unsafe))return false;
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
++    let n,steps=0,links=0,text='';
++    while((n=walk.nextNode())) {
++      if(++steps>240)return false;
++      if(n.nodeType===Node.TEXT_NODE) {
++        if(n.parentElement?.matches('script,style'))continue;
++        text+=' '+(n.nodeValue||'').slice(0,100);
++        if(text.length>2800)return false;
++      } else {
++        if(n.shadowRoot||n.matches(unsafe)||accessIdentity.test(identity(n)))return false;
++        if(n.matches('a[href]'))++links;
++      }
++    }
++    if(links<4||!(/copyright|©|all rights reserved|about (?:us|the site)|editorial policy|advertis(?:e|ing)/i.test(text))||accessText.test(text))return false;
++    return true;
++  }
++  function defloatFooter(e,article,reads) {
++    if(!utilityFooter(e,article,reads))return false;
++    const oldY=scrollY;
++    mark(e,'d','footer');
++    if(!marked.has(e))return false;
++    // Footer after the reading root may enter normal flow at the end.
++    // Never retain a move if current visible reading/control geometry shifts.
++    if(getComputedStyle(e).position!=='static'||Math.abs(scrollY-oldY)>1||
++       !reads.every(x=>{const n=x.e.getBoundingClientRect();return ['top','left','width','height'].every(k=>Math.abs(n[k]-x.rect[k])<1.1)})) {
++      restore(e);return false;
++    }
++    return true;
++  }
++  function standaloneAppBanner(e,context) {
++    if(userClick||!safeNode(e)||e.childElementCount!==1||!appDestination(e.firstElementChild)||
++       e.contains(context)||e.querySelector('h1,h2,h3,article,main,nav,form,input,button,[role="button"],[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]'))return '';
++    const bits=inspect(e);
++    if(!bits||bits.links!==1||bits.videos||bits.buttons||bits.text.length>180||
++       !/(?:read|open|watch|get|install|download) (?:in |on |the |our )*(?:the )?app(?:s)?\b/i.test(bits.text))return '';
++    const style=getComputedStyle(e),r=e.getBoundingClientRect();
++    if(!['fixed','sticky'].includes(style.position)||style.visibility!=='visible'||style.display==='none'||
++       r.height<24||r.height>120||r.width>innerWidth+2||r.width<70)return '';
++    return style.position==='fixed'?'f':'s';
+   }
+   function readingRects(article) {
+     const res = [];
+@@ -1485,6 +1807,92 @@
+     }
+     return false;
+   }
++  function safeStorePair(e,context) {
++    if(userClick||visited.has(e)||touched.has(e)||e.hasAttribute(marker)||!e.isConnected||
++       e.closest('nav,[role="navigation"],footer,form,dialog,article,p,li')||!explicitHeader(e)||
++       e.childElementCount!==2||e.textContent.trim().length>8)return '';
++    const kinds=Array.from(e.children).map(officialStoreKind);
++    if(!kinds.includes('ios')||!kinds.includes('android'))return '';
++    if(Array.from(e.children).some(a=>a.matches('[aria-current],[aria-expanded],[aria-controls],[role="menuitem"],[role="tab"]')||
++       a.querySelectorAll('svg,img').length!==1))return '';
++    const st=getComputedStyle(e),r=e.getBoundingClientRect();
++    if(st.visibility!=='visible'||st.display==='none'||r.width>180||r.width<20||r.height>70||r.height<10)return '';
++    return ['fixed','absolute'].includes(st.position)?'f':'s';
++  }
++  function safeNavImageApp(e,article) {
++    if(userClick||visited.has(e)||touched.has(e)||e.hasAttribute(marker)||!e.isConnected||!navImageApp(e)||
++       e.matches('[aria-current],[aria-expanded],[aria-controls],[aria-haspopup],[role="menuitem"],[role="tab"],[disabled]')||
++       e.closest('form,dialog,footer,p,[role="menu"],[role="tablist"],[aria-modal="true"]'))return false;
++    let nav=e.closest('nav,[role="navigation"]');
++    if(!nav)for(let a=e.parentElement,i=0;a&&i<5;a=a.parentElement,++i)if(/(?:^| )(?:bottom nav|bottom navigation|mobile nav|mobile navigation)(?: |$)/.test(identity(a))){nav=a;break;}
++    if(!nav)for(let a=e.parentElement,i=0;a&&i<4;a=a.parentElement,++i) {
++      const r=a.getBoundingClientRect(),st=getComputedStyle(a);
++      if(st.position==='fixed'&&r.bottom>=innerHeight-80&&r.height<=120&&r.width>=innerWidth*.6&&a.querySelectorAll('a,button,[role="button"]').length>=3){nav=a;break;}
++    }
++    if(!nav||nav.querySelectorAll('a,button,[role="button"]').length<3)return false;
++    const r=e.getBoundingClientRect(),st=getComputedStyle(e),nr=nav.getBoundingClientRect();
++    return st.visibility==='visible'&&st.display!=='none'&&r.width>=24&&r.width<=180&&r.height>=24&&r.height<=90&&
++      nr.bottom>=innerHeight-80&&nr.height<=120&&!accessIdentity.test(identity(e));
++  }
++  function safeFloatingAppCTA(e,article,reads) {
++    if(!appCopy(e)||userClick||visited.has(e)||touched.has(e)||e.hasAttribute(marker)||!e.isConnected||
++       e.matches('[aria-current],[aria-expanded],[aria-controls],[aria-haspopup],[role="menuitem"],[role="tab"],[disabled]')||
++       e.closest('nav,[role="navigation"],form,dialog,footer,p,li,[aria-modal="true"]')||accessIdentity.test(identity(e)))return false;
++    const style=getComputedStyle(e);
++    return style.position==='fixed'&&floatGeometry(e,'promotion',reads,style);
++  }
++  function emptyCarousel(e,reads) {
++    if(!safeNode(e)||e.childElementCount!==1)return '';
++    const style=getComputedStyle(e),r=e.getBoundingClientRect();
++    if(!['fixed','sticky'].includes(style.position)||r.height<24||r.height>100||
++       r.bottom<innerHeight-112||!floatGeometry(e,'emptyad',reads,style))return '';
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
++    let n,count=0,terminal=0;
++    while((n=walk.nextNode())) {
++      if(++count>40)return '';
++      if(n.nodeType===Node.TEXT_NODE) {
++        if(n.parentElement?.matches('script'))continue;
++        if((n.nodeValue||'').trim())return '';
++      } else if(n.matches('script')) {
++        if(getComputedStyle(n).display!=='none')return '';
++      } else {
++        if(n.shadowRoot||n.matches(protectedChild)||n.matches('a[href],button,img,svg,video,audio,[data-loading],[data-src],[aria-busy="true"],[data-placeholder],[data-skeleton],.loading,.placeholder,.skeleton'))return '';
++        if(!/(?:^| )(?:ad|ads|advertisement|carousel|slide|slides|wrapper|slot|container)(?: |$)/.test(identity(n)))return '';
++        if(n.matches('div,section')&&/(?:^| )(?:ad slot|ad container|adsbygoogle)(?: |$)/.test(identity(n))&&getComputedStyle(n).display==='none'&&!n.textContent.trim())++terminal;
++      }
++    }
++    if(!terminal)return '';
++    return style.position==='fixed'?'f':'s';
++  }
++  function standaloneProductPromo(e,article) {
++    if(userClick||!safeNode(e)||e.contains(article)||
++       e.querySelector('h1,h2,h3,p,article,main,nav,form,input,textarea,select,[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]'))return false;
++    const bits=inspect(e);
++    if(!bits||bits.videos||bits.links+bits.buttons!==1||bits.text.length>350)return false;
++    const control=e.querySelector('a[href],button,[role="button"]');
++    if(!control)return false;
++    const images=e.querySelectorAll('img[alt],img[title]');
++    if(images.length>4)return false;
++    let alt='';
++    for(const image of images)alt+=' '+(image.getAttribute('alt')||'').slice(0,150)+' '+(image.getAttribute('title')||'').slice(0,100);
++    const text=bits.text+' '+alt;
++    const epaper=/anytime\s*[, ]*anywhere/i.test(text)&&/read\s+e[ -]?paper/i.test(text)&&/e[ -]?paper.*(?:multiple devices|on devices|on your devices)/i.test(alt);
++    const loan=/(?:loan|ऋण|लोन)/i.test(text)&&/(?:check|see|view|get)\s+(?:the\s+)?offer/i.test(text)&&
++      (/(?:starting|interest|rate|powered by)/i.test(text)&&/\d+(?:[.,]\d+)?\s*(?:%|lakh|crore|₹|rs)/i.test(text));
++    const app=/(?:insights|news|reporting).*(?:free|better|smoother).*app/i.test(text)&&
++      /(?:download now|get app|open in app|read in app)/i.test(text)&&
++      (appDestination(control)||/(?:^| )(?:app download|app promotion|app insights)(?: |$)/.test(identity(e))||/get\s+(?:insights|news|reporting)\s+for\s+free\s+(?:on|in)\s+(?:the\s+)?app/i.test(text));
++    if(!epaper&&!loan&&!app)return false;
++    const st=getComputedStyle(e),r=e.getBoundingClientRect();
++    if(st.visibility!=='visible'||st.display==='none'||r.height<15||r.height>220||r.width<70)return false;
++    if(!article.contains(e)&&!(loan&&e.childElementCount===1&&images.length===1&&
++       /loan.*(?:check|see|view|get)\s+(?:the\s+)?offer/i.test(alt)&&r.height<=80&&
++       (e.compareDocumentPosition(article)&Node.DOCUMENT_POSITION_FOLLOWING)))return false;
++    // Don't mistake a genuine finance product tool or the current reading
++    // topic for cross-selling; loan promotion requires independent context.
++    if(loan&&/(?:loan calculator|apply for (?:a )?loan|personal loan application|loan account)/i.test(article.querySelector('h1')?.textContent||''))return false;
++    return true;
++  }
+   function floatGeometry(e, k, reads, style) {
+     if (!['fixed','sticky'].includes(style.position) ||
+         style.display === 'none' || style.visibility !== 'visible' ||
+@@ -1501,36 +1909,74 @@
+     const edge = r.top <= 24 || r.bottom >= h - 24 || r.left <= 20 || r.right >= w - 20;
+     return edge || k === 'promotion';  // Explicit non-modal promo may float centrally.
+   }
++  function emptyAdStrip(e, reads) {
++    // Only dedicated fixed advertising strip content. Script remains in DOM
++    // and executes as authorized by page; script text is not reading content.
++    if (e.childElementCount>4 || e.querySelector('img,svg,canvas,video,audio,iframe,object,embed,a[href],button,form,input,textarea,select,[data-loading],[aria-busy="true"],[data-placeholder],[data-skeleton],.loading,.placeholder,.skeleton')) return '';
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
++    let n,count=0;
++    while ((n=walk.nextNode())) {
++      if (++count>32) return '';
++      if (n.nodeType===Node.TEXT_NODE) {
++        if (n.parentElement?.matches('script')) continue;
++        if ((n.nodeValue||'').trim()) return '';
++      } else if (n.matches('script')) {
++        if (getComputedStyle(n).display!=='none') return '';
++      } else {
++        if (n.shadowRoot || n.matches(protectedChild) ||
++            !/(?:^| )(?:ad slot|ad unit|adsbygoogle|advertisement|ad div|ads div|ad container|ad placeholder|ad holder)(?: |$)/.test(identity(n))) return '';
++      }
++    }
++    const style=getComputedStyle(e);
++    if (style.position!=='fixed'||style.backgroundImage!=='none'||
++        e.getBoundingClientRect().bottom<innerHeight-Math.min(112,innerHeight*.18)) return '';
++    for (const pseudo of ['::before','::after']) {
++      const p=getComputedStyle(e,pseudo);
++      if (!['none','normal'].includes(p.content)||p.backgroundImage!=='none') return '';
++    }
++    return floatGeometry(e,'emptyad',reads,style)?'f':'';
++  }
++  function socialImageBadge(e,reads) {
++    if (e.closest('p,nav,form,header,footer,[role="navigation"]')) return '';
++    const bits=inspect(e);
++    if (!bits || bits.text || bits.videos || bits.buttons || bits.links>2 || bits.expanded) return '';
++    const images=e.querySelectorAll('img[alt],img[title]');
++    if (!images.length || images.length>3) return '';
++    const s=getComputedStyle(e),r=e.getBoundingClientRect();
++    if (!['fixed','absolute','relative','sticky'].includes(s.position)||
++        s.visibility!=='visible'||s.display==='none'||r.width>160||r.height>110||
++        r.width<24||r.height<18) return '';
++    let overlay=false,explicit=0;
++    for (const image of images) {
++      const label=normalized((image.getAttribute('alt')||'')+' '+(image.getAttribute('title')||''));
++      if (!/(?:^| )(?:news on|follow us on|join us on|share on) (?:whats ?app|telegram|facebook|linkedin|twitter)(?: |$)/.test(label)) return '';
++      ++explicit;
++      let positioned=false;
++      for(let a=image,i=0;a&&a!==e&&i<4;a=a.parentElement,++i) {
++        if(['absolute','fixed'].includes(getComputedStyle(a).position)) {positioned=true;break;}
++      }
++      if (positioned && obscuresReading(e,image.getBoundingClientRect(),reads)) overlay=true;
++    }
++    // Single unlabeled or unpositioned reading illustrations never qualify;
++    // two matching image variants independently establish promotional intent.
++    if (!overlay || explicit<(e.matches('a[href]')?1:2)) return '';
++    return ['fixed','absolute'].includes(s.position)?'f':'s';
++  }
+   function safeFloat(e, k, reads, article) {
+     if (!safeNode(e) || ['promotion','chat','video','badge'].includes(k) && userClick ||
+         document.fullscreenElement || document.pictureInPictureElement) return '';
+     // Avoid an article/container that holds the actual reading surface.
+     if (e === article || e.contains(article) || e.querySelector('h1,article,main,[role="main"]'))
+       return '';
++    if (k === 'emptyad') return emptyAdStrip(e,reads);
++    if (k === 'imageSocial') return socialImageBadge(e,reads);
+     const bits = inspect(e);
+     if (!bits || bits.expanded) return '';
+     const {text,links,buttons,videos,video,dismiss} = bits;
+     const id = identity(e);
+     // Category-specific second independent evidence (in addition to position
+     // and reading overlap); don't hide arbitrary named or geometrical boxes.
+-    if (k === 'emptyad') {
+-      // Only a dedicated empty out-of-flow advertising strip, not a sticky
+-      // normal-flow container, and no loaded/pending/semantic descendants.
+-      if (text || links || buttons || videos || e.childElementCount > 4 ||
+-          e.querySelector('img,svg,canvas,video,audio,iframe,object,embed,[data-loading],[aria-busy="true"],[data-placeholder],[data-skeleton],.loading,.placeholder,.skeleton'))
+-        return '';
+-      for (const child of e.children) {
+-        if (!/(?:^| )(?:ad slot|ad unit|adsbygoogle|advertisement)(?: |$)/.test(identity(child)) ||
+-            getComputedStyle(child).display !== 'none') return '';
+-      }
+-      const style = getComputedStyle(e);
+-      if (style.position !== 'fixed' || style.backgroundImage !== 'none' ||
+-          e.getBoundingClientRect().bottom < innerHeight-Math.min(112,innerHeight*0.18)) return '';
+-      for (const pseudo of ['::before','::after']) {
+-        const p = getComputedStyle(e,pseudo);
+-        if (!['none','normal'].includes(p.content) || p.backgroundImage !== 'none') return '';
+-      }
+-    } else if (k === 'badge') {
++    if (k === 'badge') {
+       let offersLink = false;
+       const anchor = e.querySelector('a[href]');
+       if (anchor && promoIdentity.test(id)) {
+@@ -1575,25 +2021,57 @@
+     // a layout collapse. Fixed boxes are out of flow; a card is prepaint only.
+     return s.position === 'sticky' ? 's' : 'f';
+   }
++  function trackedHeaderSubscribe(e,header) {
++    if (!header || ctaCopy(e)!=='subscribe' || !e.matches('a[href]') ||
++        !e.parentElement || e.parentElement.childElementCount!==1) return false;
++    const id=identity(e)+' '+identity(e.parentElement);
++    if (!/(?:^| )(?:subscribe|subscription|subscribebtn|subscribe button)(?: |$)/.test(id)) return false;
++    try {
++      const u=new URL(e.href,document.baseURI);
++      if(u.origin!==location.origin || !/\/(?:subscribe|subscription)\/?$/i.test(u.pathname))return false;
++      for(const key of ['ref','utm_source','utm_medium','campaign']) {
++        const v=u.searchParams.get(key)||'';
++        if(v.length<=80 && /(?:^| )(?:header|topheader|top header|banner|promo|promotion|marketing|offer)(?: |$)/.test(normalized(v)))return true;
++      }
++    } catch {}
++    return false;
++  }
++  function isSharedLoginToolbar(a,e,header) {
++    const words=identity(a);
++    if(!header || !header.contains(a) || !/(?:^| )(?:login|log in|sign in|signin)(?: |$)/.test(words) ||
++       /(?:pay ?wall|captcha|payment|checkout|consent|verification|access gate|restricted|metered)/i.test(words))return false;
++    const controls=a.querySelectorAll('a[href],button,[role="button"]');
++    if(controls.length>16)return false;
++    // Only exemption for a shared toolbar with a separate ordinary sign-in
++    // control, never the actual authentication action or open form itself.
++    return Array.from(controls).some(c=>c!==e && !e.contains(c) &&
++      /(?:^| )(?:login|log in|sign in|signin)(?: |$)/.test(normalized(identity(c)+' '+(c.textContent||'').slice(0,40)+' '+(c.getAttribute('href')||'').slice(0,80))));
++  }
+   function safeCTA(e, article) {
+     // Exact unsolicited, isolated promotional CTA only, in an article context.
+     // Do not collapse toolbar/menu/tab destinations, reading links, forms,
+     // access gates, pricing/checkouts, or a user-opened control.
+-    if (userClick || paintAlready() || visited.has(e) || touched.has(e) ||
++    const nav=e.closest('nav,[role="navigation"]');
++    const navApp=!!nav && appCopy(e) && externalAppDestination(e) && e.matches('a[href]');
++    if (nav && !navApp) return false;
++    if (userClick || visited.has(e) || touched.has(e) ||
+         e.hasAttribute(marker) || !e.isConnected || e.shadowRoot ||
+         e.matches('[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]') ||
+         e.contains(document.activeElement) ||
+-        e.closest('form,nav,[role="navigation"],menu,[role="menu"],[role="menubar"],[role="tablist"],footer,p,li,article h1,article h2,article h3,dialog,[role="dialog"],[aria-modal="true"],[inert],[contenteditable],[aria-live],[popover]'))
++        e.closest('form,menu,[role="menu"],[role="menubar"],[role="tablist"],footer,p,li,article h1,article h2,article h3,dialog,[role="dialog"],[aria-modal="true"],[inert],[contenteditable],[aria-live],[popover]'))
+       return false;
+     const functional = /(?:^| )(?:account|billing|settings|payment|checkout|manage subscription|subscription management|membership management|plan management|profile|preferences)(?: |$)/;
+-    const header = e.closest('header,[role="banner"]');
++    let header = explicitHeader(e);
++    if(!header && navApp && nav.getBoundingClientRect().top<160 && nav.getBoundingClientRect().bottom<200 && nav.querySelectorAll('a,button,svg').length>=3)header=nav;
++    const trackedSubscribe=trackedHeaderSubscribe(e,header);
++    const standaloneSubscribe=headerSubscribeOffer(e,header,article);
+     if (!header && !article.contains(e)) return false;
+     if (e.querySelector('input,textarea,select,iframe,video,audio,[contenteditable],a,button,[role="button"]'))
+       return false;
+     // Header and article shell are permitted; preserve an explicitly
+     // interactive, transactional or account-related intermediary.
+     for (let a=e.parentElement, i=0; a && a!==article && a!==header && a!==document.body && i<5; a=a.parentElement,++i) {
+-      if (accessIdentity.test(identity(a)) || functional.test(identity(a)) ||
++      if (accessIdentity.test(identity(a)) && !((trackedSubscribe||standaloneSubscribe) && isSharedLoginToolbar(a,e,header)) || functional.test(identity(a)) ||
+           a.matches('[aria-expanded="true"],[data-state="open"],[data-state="active"]') ||
+           a.querySelector('form,input,textarea,select,[contenteditable],[role="form"]')) return false;
+       const heading = a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
+@@ -1609,10 +2087,10 @@
+     if (e.matches('a[href]')) {
+       try {
+         const u = new URL(href,document.baseURI);
+-        if (accessIdentity.test(normalized(u.pathname)) || functional.test(normalized(u.pathname))) return false;
++        if (accessIdentity.test(normalized(u.pathname)) || functional.test(normalized(u.pathname)) && !(standaloneSubscribe&&headerOfferDestination(e))) return false;
+         if (/^(?:https?):$/.test(u.protocol))
+           linkSignal = /^(?:play\.google\.com|apps\.apple\.com)$/.test(u.hostname) ||
+-              /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|app-promo|watch-on-app|go-pro|pro-offer|upgrade-to-pro|subscription-offer)(?:\/|$)/i.test(u.pathname);
++              /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|go-pro|pro-offer|upgrade-to-pro|subscription-offer)(?:\/|$)/i.test(u.pathname);
+         else linkSignal = /^(?:market|intent):$/.test(u.protocol);
+       } catch { return false; }
+     }
+@@ -1621,13 +2099,85 @@
+     if (functional.test(id)) return false;
+     if (text === 'go pro' && !namedPromo) return false;
+     if (text === 'subscribe') {
+-      if (!namedPromo || !/(?:^| )(?:offer|promo|promotion|marketing|upsell|banner)(?: |$)/.test(id+' '+parentId)) return false;
+-    } else if (!namedPromo && !linkSignal) return false;
++      if (!trackedSubscribe && !standaloneSubscribe && (!namedPromo || !/(?:^| )(?:offer|promo|promotion|marketing|upsell|banner)(?: |$)/.test(id+' '+parentId))) return false;
++    } else if (!namedPromo && !linkSignal && !(appCopy(e)&&appDestination(e))) return false;
+     const style = getComputedStyle(e);
+     if (style.display === 'none' || style.visibility !== 'visible' ||
+         e.getBoundingClientRect().width < 24 || e.getBoundingClientRect().height < 15)
+       return false;
+-    return !accessIdentity.test(id);
++    if (!accessIdentity.test(id)) return true;
++    // Some upsell buttons carry implementation sign-in naming even though
++    // their visible copy is a Pro marketing offer. Admit only explicit
++    // independent promotion + non-member targeting + header + self link.
++    if (text !== 'go pro now' || !header || !namedPromo ||
++        !/(?:^| )(?:non pro|nonpro|non member|nonmember)(?: |$)/.test(id) ||
++        !/(?:^| )(?:pro promotion|pro promo|pro offer)(?: |$)/.test(id) ||
++        !e.matches('a[href]')) return false;
++    try {
++      const target=new URL(href,document.baseURI), current=new URL(location.href);
++      target.hash='';current.hash='';
++      return target.href===current.href && /(?:^| )(?:link sign in|link signin)(?: |$)/.test(id) &&
++          !/(?:pay ?wall|captcha|payment|checkout|consent|verification|access gate|restricted|metered)/i.test(id);
++    } catch {return false;}
++  }
++  function standaloneOfferBanner(e,article) {
++    if (userClick || !article.contains(e) || !safeNode(e)||e.childElementCount!==1 ||
++        !e.firstElementChild.matches('a[href]') ||
++        e.querySelector('h1,h2,h3,p,article,main,nav,form,button,[role="button"],[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]')) return false;
++    const bits=inspect(e);
++    if(!bits || bits.links!==1 || bits.videos || bits.buttons ||
++       !/\d+\+?\s*(?:calls|trades|reports|alerts|recommendations|credits|classes|sessions)\s*(?:\/|per)\s*(?:month|week|day)/i.test(bits.text) ||
++       !/(?:view all|try now|get started|join now|see offer|upgrade now)/i.test(bits.text)) return false;
++    const images=e.querySelectorAll('img[alt],img[title]');
++    if(!images.length || images.length>4 ||
++       !Array.from(images).some(i=>/(?:^| )(?:premium|pro|plus|membership|subscription)(?: |$)/.test(normalized((i.alt||'')+' '+(i.title||''))))) return false;
++    let next=e.nextElementSibling;
++    for(let i=0;next&&i<2&&next.matches('style,script');++i) next=next.nextElementSibling;
++    if(!genuineParagraph(next)) return false;
++    const style=getComputedStyle(e);
++    return ['static','relative'].includes(style.position) && style.display!=='none' && style.visibility==='visible';
++  }
++  function terminalMediaBox(e,article) {
++    if (paintAlready() || !article.contains(e) || !safeNode(e) ||
++        e.childElementCount!==1 || e.textContent.trim() ||
++        !readingNeighbour(e,'previousElementSibling') || !readingNeighbour(e,'nextElementSibling')) return false;
++    const child=e.firstElementChild;
++    if (!child || child.childNodes.length || child.shadowRoot ||
++        child.matches('[aria-busy="true"],[data-loading],[data-src],[data-lazy-src],[loading="lazy"],[data-placeholder],[data-skeleton],.loading,.placeholder,.skeleton') ||
++        child.closest(protectedNode)) return false;
++    // An explicit terminal flag is necessary; empty lazy placeholders lack it.
++    if(!child.matches('[data-state="failed"],[data-state="unavailable"],[data-state="empty"],[data-player-state="failed"],[data-player-state="unavailable"],[data-player-state="empty"]')) return false;
++    for (const node of [e,child]) {
++      const style=getComputedStyle(node);
++      if (!['static','relative'].includes(style.position) || style.backgroundImage!=='none') return false;
++      for(const pseudo of ['::before','::after']) {
++        const p=getComputedStyle(node,pseudo);
++        if(!['none','normal'].includes(p.content)||p.backgroundImage!=='none') return false;
++      }
++    }
++    return true;
++  }
++  function safeAppStoryPromo(e,article) {
++    if(userClick||!article.contains(e)||!safeNode(e)||e.childElementCount!==1||
++       !readingNeighbour(e,'previousElementSibling')||!readingNeighbour(e,'nextElementSibling')||
++       !publicReadingWitness(article)||e.querySelector('h1,h2,h3,p,article,main,form,button,input,video,audio,[aria-current],[aria-controls],[aria-expanded],[aria-haspopup]'))return false;
++    const bits=inspect(e);
++    if(!bits||bits.links!==2||bits.buttons||bits.videos||
++       !/article unlocked/i.test(bits.text)||!/article expires in/i.test(bits.text)||!/open in app/i.test(bits.text))return false;
++    const links=boundedStoryLinks(e);
++    if(!links)return false;
++    const app=links.find(a=>normalized(a.textContent.trim())==='open in app');
++    const story=links.find(a=>a!==app);
++    if(!app||!story)return false;
++    const headline=normalized(story.textContent.trim()),current=normalized(article.querySelector('h1')?.textContent||'');
++    if(headline.length<16||!current||headline===current||headline.includes(current)||current.includes(headline))return false;
++    try {
++      const a=new URL(app.href,document.baseURI),b=new URL(story.href,document.baseURI);
++      if(a.origin!==location.origin||b.origin!==a.origin||a.pathname!==b.pathname||
++         !/(?:^|\/)(?:deeplink|deep-link|web-to-app)(?:\/|$)/i.test(a.pathname))return false;
++    }catch{return false;}
++    const st=getComputedStyle(e);
++    return ['static','relative'].includes(st.position)&&st.visibility==='visible'&&st.display!=='none';
+   }
+   function readingNeighbour(e, direction) {
+     const first = e[direction];
+@@ -1691,23 +2241,94 @@
+   for (const type of ['pointerdown','click','keydown','focusin'])
+     document.addEventListener(type, onInteraction, {capture:true, passive:true});
+   document.addEventListener('fullscreenchange', () => {
+-    if (document.fullscreenElement) for (const e of Array.from(marked.keys())) restore(e);
++    if (document.fullscreenElement) {
++      for (const e of Array.from(marked.keys())) restore(e);
++      for (const e of Array.from(reservations.keys())) reserveRestore(e);
++    }
+   });
+   // A later scroll lock/permission or access state invalidates our work.
+   // Only two roots watched, no permanent whole-page mutation observer.
+   const guard = new MutationObserver(() => {
+-    if (marked.size && hasAccessGuard())
++    if ((marked.size || reservations.size) && hasAccessGuard()) {
+       for (const e of Array.from(marked.keys())) restore(e);
++      for (const e of Array.from(reservations.keys())) reserveRestore(e);
++    }
+   });
+   function armGuard() {
+     for (const root of [document.documentElement, document.body]) {
+       if (root) guard.observe(root, {attributes:true, attributeFilter:['class','style','inert','aria-hidden']});
+     }
+   }
++  const reserveMarker='data-sandium-reservation-exp';
++  const reserveHeight='data-sandium-reservation-height';
++  const reservations=new Map();
++  const reserveVisited=new WeakSet();
++  const reserveUnsafe='form,input,button,a[href],textarea,select,video,audio,iframe,img,svg,canvas,object,embed,dialog,nav,header,[aria-live],[aria-busy="true"],[data-loading],[data-placeholder],[data-src],[data-lazy-src],[loading="lazy"],[data-skeleton],[data-state="loading"],.loading,.placeholder,.skeleton,[inert],[contenteditable]';
++  function reservationInspect(e,article) {
++    if(!e?.isConnected||!article?.contains(e)||e.hasAttribute(reserveMarker)||e.hasAttribute(reserveHeight)||
++       e.hasAttribute(marker)||e.childElementCount!==1||e.textContent.trim()||
++       e.matches(reserveUnsafe)||e.closest(reserveUnsafe)||e.querySelector(reserveUnsafe)||e.shadowRoot||touched.has(e)||
++       !readingNeighbour(e,'previousElementSibling')||!readingNeighbour(e,'nextElementSibling'))return null;
++    const c=e.firstElementChild;
++    if(!c||c.childNodes.length||c.shadowRoot||
++       !/(?:^| )(?:video player|media player|player)(?: |$)/.test(identity(c)))return null;
++    const style=getComputedStyle(e),child=getComputedStyle(c);
++    if(!['block','flex'].includes(style.display)||style.position!=='static'||style.float!=='none'||
++       style.writingMode!=='horizontal-tb'||style.backgroundImage!=='none'||child.backgroundImage!=='none'||
++       ![style,child].every(x=>['transparent','rgba(0, 0, 0, 0)'].includes(x.backgroundColor)&&x.boxShadow==='none'&&
++        ['borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].every(k=>parseFloat(x[k])===0))||
++       style.visibility!=='visible'||child.visibility!=='visible'||child.display==='none'||style.overflowY!=='visible')return null;
++    for(const n of [e,c])for(const pseudo of ['::before','::after']){
++      const p=getComputedStyle(n,pseudo);
++      if(!['none','normal'].includes(p.content)||p.backgroundImage!=='none')return null;
++    }
++    const r=e.getBoundingClientRect(),cr=c.getBoundingClientRect();
++    if(r.height<80||r.height>350||r.width<100||cr.height<60||cr.height>r.height+2||cr.width<80||cr.width>r.width+30)return null;
++    const margin=parseFloat(style.marginBottom);
++    if(!Number.isFinite(margin)||margin<0||margin>40)return null;
++    return {c,r,cr,margin};
++  }
++  const sameReserveRect=(a,b)=>['top','left','width','height'].every(k=>Math.abs(a[k]-b[k])<1.1);
++  function reserveRestore(e) {
++    const x=reservations.get(e);
++    x?.watch?.disconnect();x?.io?.disconnect();
++    if(e.getAttribute(reserveMarker)===nonce){e.removeAttribute(reserveMarker);e.removeAttribute(reserveHeight);}
++    reservations.delete(e);
++  }
++  function reserveAttempt(e,article) {
++    if(document.hidden||hasAccessGuard()||userClick||!CSS.supports('margin-block-end','calc(-1 * attr(data-sandium-reservation-height px))'))return false;
++    const old=reservations.get(e),now=reservationInspect(e,article);
++    if(!old||!now||old.c!==now.c||performance.now()-old.time<1300||document.readyState!=='complete')return false;
++    if(Math.abs(now.r.height-old.height)>1||Math.abs(now.cr.height-old.childHeight)>1)return false;
++    if(now.r.top<innerHeight+16&&now.r.bottom>-16)return false;
++    if(now.r.top>=innerHeight+16&&document.scrollingElement.scrollHeight-innerHeight-scrollY<now.r.height+now.margin+16)return false;
++    const before=readingRects(article).concat(readingControlRects(article)),oldY=scrollY;
++    if(!before.length||before.length>12)return false;
++    reserveVisited.add(e);
++    e.setAttribute(reserveHeight,String(Math.ceil(now.r.height)));e.setAttribute(reserveMarker,nonce);
++    const stable=before.every(x=>sameReserveRect(x.rect,x.e.getBoundingClientRect()))&&
++      sameReserveRect(now.cr,now.c.getBoundingClientRect())&&getComputedStyle(e).pointerEvents==='none'&&
++      getComputedStyle(now.c).pointerEvents==='none'&&(now.r.top<0||Math.abs(scrollY-oldY)<1);
++    if(!stable){reserveRestore(e);return false;}
++    const watch=new MutationObserver(()=>reserveRestore(e));old.watch=watch;
++    watch.observe(e,{attributes:true,childList:true,characterData:true,subtree:true});old.io?.disconnect();
++    return true;
++  }
++  function queueReservation(e,article) {
++    if(reservations.size>=4||marked.size+reservations.size>=12||reserveVisited.has(e)||reservations.has(e))return;
++    const x=reservationInspect(e,article);if(!x)return;
++    const data={c:x.c,height:x.r.height,childHeight:x.cr.height,time:performance.now()};reservations.set(e,data);
++    setTimeout(()=>reserveAttempt(e,article),1600);
++    setTimeout(()=>reserveAttempt(e,article),3200);
++    const io=new IntersectionObserver(entries=>{if(entries.some(v=>!v.isIntersecting))reserveAttempt(e,article);});
++    data.io=io;io.observe(e);
++    setTimeout(()=>{io.disconnect();if(!data.watch)reservations.delete(e);},60000);
++  }
+   function process(inputs, allowCards) {
+     if (document.hidden || !within() || marked.size >= 12 || hasAccessGuard()) return;
+     const article = articleRoot();
+-    if (!article) return;
++    const context = article || (inputs.some(e=>appCopy(e)||['appBanner','storePair','navImageApp'].includes(kind(e)))?listingRoot():null);
++    if (!context) return;
+     armGuard();
+     const begin = performance.now();
+     let reads = null;
+@@ -1717,17 +2338,54 @@
+       if (++checked > 32 || marked.size >= 12 || performance.now() - begin > 6) break;
+       if (!e.isConnected || visited.has(e)) continue;
+       const k = kind(e);
+-      if (!k) continue;
++      if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
+       try {
+         if (k === 'cta') {
+-          if (allowCards && safeCTA(e, article)) mark(e, 'a', k);
++          if (safeCTA(e, context)) mark(e, allowCards && !paintAlready() ? 'a' : 'l', k);
++          else if(article&&appCopy(e)) {
++            if(!reads)reads=readingRects(article).concat(readingControlRects(article));
++            if(safeFloatingAppCTA(e,article,reads))mark(e,'a',k);
++          }
++        } else if(k==='appBadge') {
++          if(article&&!userClick&&safeNode(e)&&!e.querySelector('a[href],button,form,input,video,audio,iframe')&&
++             !accessIdentity.test(identity(e))) {
++            if(!reads)reads=readingRects(article).concat(readingControlRects(article));
++            const style=getComputedStyle(e);
++            if(style.position==='fixed'&&floatGeometry(e,'promotion',reads,style))mark(e,'f',k);
++          }
++        } else if(k==='storePair') {
++          const mode=safeStorePair(e,context);
++          if(mode)mark(e,mode==='s'&&allowCards&&!paintAlready()?'c':mode,k);
++        } else if(k==='navImageApp') {
++          if(safeNavImageApp(e,context))mark(e,allowCards&&!paintAlready()?'a':'l',k);
++        } else if(k==='emptyCarousel') {
++          if(!reads)reads=readingRects(article).concat(readingControlRects(article));
++          const mode=emptyCarousel(e,reads);
++          if(mode)mark(e,mode==='s'&&allowCards&&!paintAlready()?'c':mode,k);
++        } else if(k==='productPromo') {
++          if(standaloneProductPromo(e,article))mark(e,allowCards&&!paintAlready()?'c':'s',k);
++        } else if(k==='appBanner') {
++          const mode=standaloneAppBanner(e,context);
++          if(mode)mark(e,mode==='s'&&allowCards&&!paintAlready()?'c':mode,k);
++        } else if (k === 'offerBanner') {
++          if (standaloneOfferBanner(e,article)) mark(e,allowCards && !paintAlready()?'c':'s',k);
++        } else if(k==='appStoryPromo') {
++          if(safeAppStoryPromo(e,article))mark(e,allowCards&&!paintAlready()?'c':'s',k);
++        } else if(k==='reserve') {
++          queueReservation(e,article);
++        } else if (k === 'terminalMedia') {
++          if (allowCards && terminalMediaBox(e,article)) mark(e,'c',k);
+         } else if (k === 'paid') {
+           if (allowCards && safeCard(e, article, true)) mark(e, 'c', k);
+         } else if (k === 'card') {
+           if (allowCards && safeCard(e, article, false)) cardRows.push(e);
+         } else {
+-          if (!reads) reads = readingRects(article);
++          if (!reads) reads = readingRects(article).concat(readingControlRects(article));
+           if (!reads.length) continue;
++          if(k==='footer'&&e.matches('footer,[role="contentinfo"]')&&e.querySelectorAll('a[href]').length>=4) {
++            defloatFooter(e,article,reads);
++            continue;  // Utility-bearing footer never falls through to hide.
++          }
+           const mode = safeFloat(e, k, reads, article);
+           if (mode) mark(e, mode, k);
+         }
+@@ -1826,7 +2484,7 @@
+ )SANDIUMCLEANJS";
+   const auto key = blink::WebString::FromUtf8("sandium-page-cleanup-overlays-v1");
+   doc.InsertStyleSheet(blink::WebString::FromUtf8(
+-      base::StrCat({kCleanupCss0, nonce, kCleanupCss1, nonce, kCleanupCss2, nonce, kCleanupCss3, nonce, kCleanupCss4, nonce, kCleanupCss5})), &key,
++      base::StrCat({kCleanupCss0, nonce, kCleanupCss1, nonce, kCleanupCss2, nonce, kCleanupCss3, nonce, kCleanupCss4, nonce, kCleanupCss5, nonce, kCleanupCss6, nonce, kCleanupCss7, nonce, kCleanupCss8, nonce, kCleanupCss9, nonce, kCleanupCss10})), &key,
+       blink::WebCssOrigin::kUser);
+   const blink::WebScriptSource sources[] = {blink::WebScriptSource(
+       blink::WebString::FromUtf8(base::StrCat({kProgram, "(\"", nonce, "\");"})))};

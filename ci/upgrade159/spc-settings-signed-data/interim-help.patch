@@ -1,0 +1,134 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java
+@@ -15,6 +15,8 @@
+ import android.widget.TextView;
+ 
+ import androidx.appcompat.app.AlertDialog;
++import androidx.constraintlayout.widget.ConstraintHelper;
++import androidx.constraintlayout.widget.ConstraintLayout;
+ import androidx.preference.PreferenceViewHolder;
+ 
+ import org.chromium.build.annotations.NullMarked;
+@@ -39,6 +41,10 @@
+             super(context);
+             setOrientation(HORIZONTAL);
+             setGravity(Gravity.CENTER_VERTICAL);
++            // Reserve the 48dp touch target but allow the existing title to
++            // wrap naturally on narrow screens and with large fonts.
++            title.setSingleLine(false);
++            title.setEllipsize(null);
+             addView(title, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+             info = new ImageButton(context);
+             info.setImageResource(R.drawable.sandium_setting_info);
+@@ -67,7 +73,10 @@
+             column.addView(row, index, params);
+             return row;
+         }
+-        // AndroidX also uses a RelativeLayout, with summary BELOW title.
++        if (parent instanceof ConstraintLayout column) {
++            return wrapManagedTitle(column, title, summary);
++        }
++        // AndroidX also uses a RelativeLayout, with summary BELOW + left/start title.
+         // Redirect only that one known relation; an unusual layout fails open.
+         if (!(parent instanceof RelativeLayout column)
+                 || !(title.getLayoutParams() instanceof RelativeLayout.LayoutParams original)
+@@ -83,7 +92,11 @@
+             int[] values = rules.getRules();
+             for (int rule = 0; rule < values.length; ++rule) {
+                 if (values[rule] == android.R.id.title
+-                        && !(child == summary && rule == RelativeLayout.BELOW)) return null;
++                        && !(child == summary
++                                && (rule == RelativeLayout.BELOW
++                                        || rule == RelativeLayout.ALIGN_LEFT
++                                        || rule == RelativeLayout.ALIGN_RIGHT
++                                        || rule == RelativeLayout.ALIGN_START))) return null;
+             }
+         }
+         int index = column.indexOfChild(title);
+@@ -94,8 +107,85 @@
+         TitleRow row = new TitleRow(title.getContext(), title);
+         row.setId(View.generateViewId());
+         column.addView(row, index, params);
+-        summaryParams.addRule(RelativeLayout.BELOW, row.getId());
++        // Both actual AndroidX layouts also anchor the summary's left/start.
++        // A wrapped title has the same start as its row; preserve those relations.
++        for (int rule : new int[] {
++                    RelativeLayout.BELOW, RelativeLayout.ALIGN_LEFT, RelativeLayout.ALIGN_RIGHT,
++                    RelativeLayout.ALIGN_START}) {
++            if (summaryParams.getRule(rule) == android.R.id.title) {
++                summaryParams.addRule(rule, row.getId());
++            }
++        }
+         summary.setLayoutParams(summaryParams);
++        return row;
++    }
++
++    private static boolean unexpectedTitleAnchor(ConstraintLayout.LayoutParams params) {
++        int id = android.R.id.title;
++        return params.leftToLeft == id || params.leftToRight == id
++                || params.rightToLeft == id || params.rightToRight == id
++                || params.startToStart == id || params.startToEnd == id
++                || params.endToStart == id || params.endToEnd == id
++                || params.bottomToTop == id || params.bottomToBottom == id
++                || params.baselineToBaseline == id || params.baselineToTop == id
++                || params.baselineToBottom == id || params.circleConstraint == id;
++    }
++
++    // Exact chrome_managed_preference shape: original title is width=0,
++    // constrained between icon and widget, summary below it, icon and switch
++    // aligned to its top. Keep the original container, managed disclaimer,
++    // barrier, policy widgets, title/summary IDs and title style untouched.
++    private static @Nullable TitleRow wrapManagedTitle(
++            ConstraintLayout column, TextView title, @Nullable View summary) {
++        if (summary == null || summary.getParent() != column
++                || !(title.getLayoutParams() instanceof ConstraintLayout.LayoutParams original)
++                || !(summary.getLayoutParams()
++                        instanceof ConstraintLayout.LayoutParams summaryParams)
++                || summaryParams.topToBottom != android.R.id.title
++                || original.width != 0
++                || original.endToStart != android.R.id.widget_frame) {
++            return null;
++        }
++        int id = android.R.id.title;
++        int topAnchors = 0;
++        for (int i = 0; i < column.getChildCount(); ++i) {
++            View child = column.getChildAt(i);
++            if (child == title) continue;
++            if (!(child.getLayoutParams() instanceof ConstraintLayout.LayoutParams params)
++                    || unexpectedTitleAnchor(params)) return null;
++            if (child instanceof ConstraintHelper helper) {
++                for (int referenced : helper.getReferencedIds()) {
++                    if (referenced == id) return null;
++                }
++            }
++            if (params.topToBottom == id && child != summary) return null;
++            if (params.topToTop == id) {
++                if (child.getId() != original.startToEnd
++                        && child.getId() != android.R.id.widget_frame) return null;
++                ++topAnchors;
++            }
++        }
++        if (topAnchors != 2) return null;
++        int index = column.indexOfChild(title);
++        if (index < 0) return null;
++        var rowParams = new ConstraintLayout.LayoutParams(original);
++        column.removeView(title);
++        TitleRow row = new TitleRow(title.getContext(), title);
++        row.setId(View.generateViewId());
++        column.addView(row, index, rowParams);
++        for (int i = 0; i < column.getChildCount(); ++i) {
++            View child = column.getChildAt(i);
++            if (child == row) continue;
++            var params = (ConstraintLayout.LayoutParams) child.getLayoutParams();
++            if (params.topToTop == id) {
++                params.topToTop = row.getId();
++                child.setLayoutParams(params);
++            }
++            if (params.topToBottom == id) {
++                params.topToBottom = row.getId();
++                child.setLayoutParams(params);
++            }
++        }
+         return row;
+     }
+ 

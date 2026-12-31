@@ -1,0 +1,12 @@
+{
+  "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java": {
+    "mode": 420,
+    "post_sha256": "d963925f71bfcf852d63029f189ff0738fe3588fc07cc20b0770adef3ba7a837",
+    "pre_sha256": "c527c9d416fc642b5c41c0566df22f8f8b996b0b2a2d71fb65b67172878cb5b7"
+  },
+  "chrome/renderer/chrome_render_frame_observer.cc": {
+    "mode": 384,
+    "post_sha256": "e3f502b942461755da3bd1d274b7944bdfa01a0a1ade611280f68c40e69b7571",
+    "pre_sha256": "1812504eed0f4fc83e22afc8290d95ebada750ea60d6ca4a30dfb77ae34e1c01"
+  }
+}
