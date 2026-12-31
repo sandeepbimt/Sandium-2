@@ -1,0 +1,130 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1071,6 +1071,115 @@
+ 
+ #if BUILDFLAG(IS_ANDROID)
+ namespace {
++// Sandium's local visual cleanup is independent of network ad blocking.
++void RunSandiumSmartBlankBoxCleanup(blink::WebLocalFrame& frame,
++                                    WebDocumentLoader* loader) {
++  if (!loader || frame.Parent() || frame.IsInFencedFrameTree() ||
++      frame.IsProvisional() || frame.GetDocumentLoader() != loader)
++    return;
++  auto doc = frame.GetDocument();
++  if (doc.IsNull() || !doc.IsActive() || !doc.IsHTMLDocument()) return;
++  const GURL url(doc.Url());
++  if (!url.SchemeIsHTTPOrHTTPS() || url.has_username() || url.has_password() ||
++      url != GURL(loader->GetUrl())) return;
++  // This is a distinct user-origin sheet, never the user's picked-element
++  // sheet. Only this document's generated nonce can match.
++  const auto nonce = base::UnguessableToken::Create().ToString();
++  static constexpr char kCssBefore[] = R"SANDBOXCLEAN(/* User-origin, separate from manual rules. The marker is added only after
++ * the private first-frame classifier confirms a positively identified leaf.
++ * :empty is a second safety gate if real content appears before an observer.
++ */
++:where(div,ins,aside,section)[data-sandium-blank-box-v1=")SANDBOXCLEAN";
++  static constexpr char kCssAfter[] = R"SANDBOXCLEAN("]:empty:not([role],[tabindex],[contenteditable],[aria-live],[aria-busy="true"],[aria-label],[aria-labelledby],[aria-describedby],[popover],[hidden],[data-loading],[data-placeholder],[data-skeleton],[data-state="loading"],.skeleton,.placeholder,.loading,.spacer,.icon,.separator,.divider):not(:is(form,button,a,label,select,textarea,details,summary,nav,header,footer,[contenteditable],[role="button"],[role="link"],[role="dialog"],[role="status"],[role="alert"],[aria-live],[aria-busy="true"],[tabindex],[data-loading],[data-placeholder],[data-skeleton],[data-state="loading"],.skeleton,.loading,.placeholder,.spacer,.icon,.separator,.divider) *) {
++  display:none !important;
++}
++)SANDBOXCLEAN";
++  static constexpr char kProgram[] = R"SANDBOXJS(((nonce) => {
++  // Runs in Sandium's private world. A bounded first-frame classifier, not a
++  // general DOM deleter. Unknown blank elements stay untouched.
++  if (!/^[0-9A-Fa-f]{32}$/.test(nonce)) return;
++  const state = '__sandiumBlankBoxCleanupV1';
++  if (globalThis[state]) return;
++  globalThis[state] = true;
++  const marker = 'data-sandium-blank-box-v1';
++  const candidates = 'div,ins,aside,section';
++  const evidence = '[data-ad-status="unfilled"],[data-ad-status="empty"],[data-ad-slot-status="unfilled"],[data-empty="true"][aria-hidden="true"]';
++  const protectedNode = '[role],[tabindex],[contenteditable],[aria-live],[aria-busy="true"],[aria-label],[aria-labelledby],[aria-describedby],[popover],[hidden],[data-loading],[data-placeholder],[data-skeleton],[data-state="loading"],.skeleton,.placeholder,.loading,.spacer,.icon,.separator,.divider';
++  const protectedAncestor = 'form,button,a,label,select,textarea,details,summary,nav,header,footer,[contenteditable],[role="button"],[role="link"],[role="dialog"],[role="status"],[role="alert"],[aria-live],[aria-busy="true"],[tabindex],[data-loading],[data-placeholder],[data-skeleton],[data-state="loading"],.skeleton,.loading,.placeholder,.spacer,.icon,.separator,.divider';
++  let done = false;
++  let frames = 0;
++  const marked = new Set();
++  function paintAlready() {
++    // Fail closed if timing cannot be read; do not introduce a known late
++    // collapse. The device run must independently verify first-visible timing.
++    try { return performance.getEntriesByType('paint').length > 0; }
++    catch { return true; }
++  }
++  function blankStyle(e) {
++    const s = getComputedStyle(e);
++    if (s.display === 'none' || s.backgroundImage !== 'none' ||
++        s.position === 'fixed' || s.position === 'sticky') return false;
++    for (const pseudo of ['::before', '::after']) {
++      const p = getComputedStyle(e, pseudo);
++      if (!['none','normal'].includes(p.content) || p.backgroundImage !== 'none')
++        return false;
++    }
++    return true;
++  }
++  function unmark(e, observer) {
++    observer.disconnect(); marked.delete(e);
++    e.removeAttribute(marker);
++  }
++  function mark(e) {
++    if (!e.isConnected || e.childNodes.length || e.matches(protectedNode) ||
++        e.closest(protectedAncestor) || e.shadowRoot || !blankStyle(e)) return;
++    const observer = new MutationObserver(() => {
++      // Do not silently re-collapse after content or ownership changes. Only
++      // watch a bounded set of actually collapsed leaf nodes.
++      unmark(e, observer);
++    });
++    e.setAttribute(marker, nonce);
++    marked.add(e);
++    observer.observe(e, {attributes:true, childList:true, characterData:true, subtree:true});
++  }
++  function round() {
++    if (done || document.hidden || paintAlready()) { done = true; return; }
++    if (!document.body) {
++      if (++frames < 4) requestAnimationFrame(round);
++      else done = true;
++      return;
++    }
++    // One tree walk, no full-page selector enumeration, no geometry reads.
++    done = true;
++    const start = performance.now();
++    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
++    let n, seen = 0;
++    while ((n = walk.nextNode()) && ++seen <= 768 &&
++           marked.size < 16 && performance.now() - start < 5) {
++      if (!n.matches(candidates) || !n.matches(evidence)) continue;
++      if (paintAlready()) break;
++      try { mark(n); } catch { /* Unknown or failed verification: retain. */ }
++    }
++  }
++  requestAnimationFrame(round);
++})
++)SANDBOXJS";
++  const auto key = blink::WebString::FromUtf8("sandium-smart-blank-box-v1");
++  doc.InsertStyleSheet(blink::WebString::FromUtf8(
++      base::StrCat({kCssBefore, nonce, kCssAfter})), &key,
++      blink::WebCssOrigin::kUser);
++  const blink::WebScriptSource sources[] = {blink::WebScriptSource(
++      blink::WebString::FromUtf8(base::StrCat({kProgram, "(\"", nonce, "\");"})))};
++  frame.RequestExecuteScript(
++      ISOLATED_WORLD_ID_CHROME_INTERNAL, sources,
++      blink::mojom::UserActivationOption::kDoNotActivate,
++      blink::mojom::EvaluationTiming::kSynchronous,
++      blink::mojom::LoadEventBlockingOption::kDoNotBlock,
++      blink::WebScriptExecutionCallback(), blink::BackForwardCacheAware::kAllow,
++      blink::mojom::WantResultOption::kNoResult,
++      blink::mojom::PromiseResultOption::kDoNotWait, blink::WebString());
++}
++
+ void RunRawSMobilePlayerFiltering(blink::WebLocalFrame& frame, bool enabled) {
+   if (frame.Parent() || frame.IsInFencedFrameTree() || frame.IsProvisional())
+     return;
+@@ -1197,6 +1306,11 @@
+ #if BUILDFLAG(IS_ANDROID)
+   // DispatchDidCommitLoad reaches this renderer observer before Blink opens
+   // the response parser. This decision belongs to this exact loader.
++  if (document_loader && render_frame()->IsMainFrame()) {
++    auto* frame = render_frame()->GetWebFrame();
++    if (frame && frame->GetDocumentLoader() == document_loader)
++      RunSandiumSmartBlankBoxCleanup(*frame, document_loader);
++  }
+   if (document_loader && document_loader->RawSMobilePlayerFiltering() &&
+       render_frame()->IsMainFrame()) {
+     auto* frame = render_frame()->GetWebFrame();
