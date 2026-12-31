@@ -1,0 +1,674 @@
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -697,6 +697,7 @@
+   "java/res/drawable/sandium_setting_app_version.xml",
+   "java/res/drawable/sandium_setting_appearance.xml",
+   "java/res/drawable/sandium_setting_archive.xml",
++  "java/res/drawable/sandium_setting_auto_typography.xml",
+   "java/res/drawable/sandium_setting_autofill.xml",
+   "java/res/drawable/sandium_setting_bell.xml",
+   "java/res/drawable/sandium_setting_bluetooth.xml",
+@@ -768,6 +769,7 @@
+   "java/res/values-night/sandium_settings_icon_palette.xml",
+   "java/res/values/sandium_settings_icon_palette.xml",
+   "java/res/values/raws_main_settings_strings.xml",
++  "java/res/values/raws_inline_help_strings.xml",
+   "java/res/values/raws_clear_on_exit_strings.xml",
+   "java/res/drawable/ic_sandium_frosted_close.xml",
+   "java/res/drawable/ic_sandium_frosted_vertical_tabs.xml",
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -1107,6 +1107,9 @@
+   "java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java",
+   "java/src/org/chromium/chrome/browser/settings/RawSColorChooser.java",
+   "java/src/org/chromium/chrome/browser/settings/RawSColorRulesSettings.java",
++  "java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java",
++  "java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java",
++  "java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java",
+   "java/src/org/chromium/chrome/browser/settings/RawSAdRuleBackupSettings.java",
+   "java/src/org/chromium/chrome/browser/settings/SandiumBookmarkBackupCodec.java",
+   "java/src/org/chromium/chrome/browser/settings/SandiumBookmarkBackupSettings.java",
+--- /dev/null
++++ b/chrome/android/java/res/drawable/sandium_setting_auto_typography.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="@color/sandium_icon_mint">
++    <path android:fillColor="@android:color/transparent"
++        android:strokeColor="@android:color/white" android:strokeWidth="1.7"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M3,18 L8,6 L13,18 M5,13.5 H11 M15,7 H21 M15,11 H21 M16,15 H21 M16,19 H20"/>
++</vector>
+--- /dev/null
++++ b/chrome/android/java/res/values/raws_inline_help_strings.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="raws_inline_help_about">About %1$s</string>
++    <string name="raws_inline_help_close">Close help</string>
++    <string name="raws_inline_help_close_symbol" translatable="false">×</string>
++    <string name="raws_inline_help_all_sites">All sites in this profile</string>
++    <string name="raws_inline_help_private_scope">Private session only</string>
++    <string name="raws_inline_help_dark_pages">When on, Sandium’s native page rendering gives supported webpages a dark Muted Silver look, separate from the browser’s app theme. Google has its own theme. Turn it off to stop the global page styling. Websites may still have their own dark theme. You can adjust a single website from Sandium Lens.</string>
++    <string name="raws_inline_help_color_rules">See the element colors you have corrected on websites. You can download your saved corrections to keep a backup, or restore them later.</string>
++    <string name="raws_inline_help_no_history">When on, new visits are not saved to your browser history on any site. Existing history and sign-ins are kept because this controls history recording, not cookie clearing. Turn it off to resume saving visits, subject to any separate site settings.</string>
++    <string name="raws_inline_help_fingerprint">When on, Sandium reduces some device-tracking signals on newly loaded webpages. It does not make you anonymous. If a site does not work as expected, use Sandium Lens to set a site exception. Off uses the normal browser behavior for this protection.</string>
++    <string name="raws_inline_help_de_amp">When on, supported AMP results from Google open the publisher’s original page instead of the AMP version. Turn it off to follow Google links normally. Not every link supports this conversion.</string>
++    <string name="raws_inline_help_my_filters">Edit your own rules that block unwanted network requests or hide page elements. If a custom rule hides something you need, review or remove that rule here.</string>
++    <string name="raws_inline_help_backups">Download a backup of My Filters and your saved blocked-element rules, or restore those rules from a previous backup.</string>
++    <string name="raws_inline_help_native_ads">When on, Sandium’s native ad-blocking engine filters trackers and ads on sites in this profile. Turning it off keeps your individual site choices. uBlock Origin is separate and may continue blocking ads.</string>
++    <string name="raws_inline_help_native_ads_private">This switch controls Sandium’s built-in blocker only for this private session. Your regular profile is not changed. uBlock Origin is separate and may continue blocking ads.</string>
++    <string name="raws_inline_help_auto_typography">When on, Sandium’s native hybrid typography engine in Chromium Blink recognizes text roles and uses 20 px for main headings, 18 px for subheadings, 16 px for reading text and 14 px for captions and metadata. Navigation and controls retain their intended sizing. The design draws on Mozilla Readability and Trafilatura research; they are not separate reader engines running on the page. Turn it off to use your chosen text size and justification in Webpage text. Changes apply on the next page load.</string>
++</resources>
+--- a/chrome/android/java/res/values/raws_main_settings_strings.xml
++++ b/chrome/android/java/res/values/raws_main_settings_strings.xml
+@@ -47,8 +47,9 @@
+     <string name="raws_transition_blur_restart_value">%1$s · Applies after restarting Sandium.</string>
+     <string name="raws_page_text_title">Webpage text</string>
+     <string name="sandium_auto_typography_title">Sandium Auto Typography</string>
+-    <string name="sandium_auto_typography_summary">Uses 20 px for recognized article headlines and 15 px for article text, with 90% sizing elsewhere. Turn off to use your chosen font size.</string>
++    <string name="sandium_auto_typography_summary">Automatically sizes recognized webpage text. Turn off to use your chosen font size. Applies on the next page load.</string>
+     <string name="raws_page_text_summary">Text size and article justification</string>
++    <string name="raws_page_text_auto_fallback">These settings apply when Sandium Auto Typography is off. You can preview and save them here.</string>
+     <string name="raws_page_text_scale_label">Webpage text size</string>
+     <string name="raws_page_text_size_default" formatted="false">Text size · Website default (100%)</string>
+     <string name="raws_page_text_size_value">Text size · %1$d%%</string>
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -36,7 +36,7 @@
+         android:order="8"
+         android:title="@string/raws_settings_general" />
+ 
+-    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++    <org.chromium.chrome.browser.settings.RawSHelpSwitchPreference
+         android:key="raws_parity_night_mode"
+         android:icon="@drawable/sandium_setting_moon"
+         android:order="9"
+@@ -44,16 +44,24 @@
+         android:persistent="false"
+         android:summary="@string/raws_dark_pages_next_load" />
+ 
++    <org.chromium.chrome.browser.settings.RawSHelpSwitchPreference
++        android:key="sandium_auto_typography"
++        android:icon="@drawable/sandium_setting_auto_typography"
++        android:order="10"
++        android:title="@string/sandium_auto_typography_title"
++        android:persistent="false"
++        android:summary="@string/sandium_auto_typography_summary" />
++
+     <androidx.preference.ListPreference
+         android:key="raws_parity_transition_blur"
+         android:icon="@drawable/sandium_setting_layers"
+-        android:order="10"
++        android:order="11"
+         android:title="@string/raws_settings_transition_blur"
+         android:persistent="false"
+         android:entries="@array/raws_settings_blur_entries"
+         android:entryValues="@array/raws_settings_blur_values" />
+ 
+-    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++    <org.chromium.chrome.browser.settings.RawSHelpPreference
+         android:key="raws_saved_color_rules"
+         android:icon="@drawable/sandium_setting_color_corrections"
+         android:order="13"
+--- a/chrome/android/java/res/xml/raws_protection_preferences.xml
++++ b/chrome/android/java/res/xml/raws_protection_preferences.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+-    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++    <org.chromium.chrome.browser.settings.RawSHelpSwitchPreference
+         android:key="raws_global_ad_filtering"
+         android:icon="@drawable/sandium_setting_lens"
+         android:title="@string/raws_global_ads_title"
+@@ -14,20 +14,20 @@
+         android:summary="@string/raws_list_details_summary"
+         android:persistent="false"
+         android:fragment="org.chromium.chrome.browser.settings.RawsProtectionSettings" />
+-    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++    <org.chromium.chrome.browser.settings.RawSHelpPreference
+         android:key="raws_my_filters"
+         android:icon="@drawable/sandium_setting_list_edit"
+         android:title="@string/raws_my_filters_title"
+         android:summary="@string/raws_my_filters_summary"
+         android:persistent="false" />
+-    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++    <org.chromium.chrome.browser.settings.RawSHelpPreference
+         android:key="raws_custom_ad_rule_backups"
+         android:icon="@drawable/sandium_setting_archive"
+         android:title="@string/raws_ad_backup_title"
+         android:summary="@string/raws_ad_backup_summary"
+         android:persistent="false"
+         android:fragment="org.chromium.chrome.browser.settings.RawSAdRuleBackupSettings" />
+-    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++    <org.chromium.chrome.browser.settings.RawSHelpSwitchPreference
+         android:key="raws_google_de_amp"
+         android:icon="@drawable/sandium_setting_amp"
+         android:title="@string/raws_google_de_amp_title"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -42,6 +42,8 @@
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+ import org.chromium.chrome.browser.settings.ChromeManagedPreferenceDelegate;
+ import org.chromium.chrome.browser.settings.RawSAppearanceActions;
++import org.chromium.chrome.browser.settings.RawSHelpPreference;
++import org.chromium.chrome.browser.settings.RawSHelpSwitchPreference;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+ import org.chromium.chrome.browser.toolbar.adaptive.AdaptiveToolbarStatePredictor;
+ import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
+@@ -83,6 +85,7 @@
+             ObservableSuppliers.createMonotonic();
+     private boolean mUseProfileUserPrefs;
+ 
++    private static final String PREF_SANDIUM_AUTO_TYPOGRAPHY = "sandium_auto_typography";
+     private static final String RAWS_TOOLBAR_PAGE = "sandium.toolbar.edit";
+     private static final String RAWS_TOOLBAR_BUTTONS_PAGE = "sandium.toolbar.buttons";
+     private static final String RAWS_CHEVRON_PAGE = "sandium.toolbar.chevron";
+@@ -522,6 +525,10 @@
+         SettingsUtils.addPreferencesFromResource(this, R.xml.appearance_preferences);
+         addRawSToolbarPreference();
+         bindRawSAppearanceActions();
++        var darkHelp = (RawSHelpSwitchPreference) findPreference("raws_parity_night_mode");
++        if (darkHelp != null) darkHelp.setHelpText(R.string.raws_inline_help_dark_pages, true);
++        var colorHelp = (RawSHelpPreference) findPreference("raws_saved_color_rules");
++        if (colorHelp != null) colorHelp.setHelpText(R.string.raws_inline_help_color_rules, true);
+         initRawSDynamicColors();
+ 
+         // This fragment may be used on Desktop or tablets. For Desktop we use the current Profile's
+@@ -534,6 +541,7 @@
+         initHomepagePref();
+         initTabPositionPref();
+         initRawSPageAppearance();
++        initRawSAutoTypography();
+         initRawSMultipleWindows();
+         Preference pageText = new Preference(requireContext());
+         pageText.setKey("raws_page_text");
+@@ -597,6 +605,7 @@
+         }
+         updateTabPositionPref();
+         updateRawSDarkPages();
++        updateRawSAutoTypography();
+ 
+         TrackerFactory.getTrackerForProfile(getProfile())
+                 .notifyEvent(EventConstants.SETTINGS_APPEARANCE_OPENED);
+@@ -742,6 +751,26 @@
+         });
+     }
+ 
++    private void initRawSAutoTypography() {
++        ChromeSwitchPreference row = findPreference(PREF_SANDIUM_AUTO_TYPOGRAPHY);
++        if (row == null) return;
++        if (row instanceof RawSHelpSwitchPreference help) {
++            help.setHelpText(R.string.raws_inline_help_auto_typography, true);
++        }
++        row.setOnPreferenceChangeListener((preference, value) ->
++                value instanceof Boolean enabled && RawSPageText.setAuto(getProfile(), enabled));
++        updateRawSAutoTypography();
++    }
++
++    private void updateRawSAutoTypography() {
++        ChromeSwitchPreference row = findPreference(PREF_SANDIUM_AUTO_TYPOGRAPHY);
++        if (row == null) return;
++        row.setChecked(RawSPageText.auto(getProfile()));
++        row.setEnabled(RawSPageText.canWriteAuto(getProfile()));
++        Preference pageText = findPreference("raws_page_text");
++        if (pageText != null) pageText.setEnabled(RawSPageText.canWrite(getProfile()));
++    }
++
+     private void updateRawSDarkPages() {
+         ChromeSwitchPreference darkPages =
+                 (ChromeSwitchPreference) findPreference("raws_parity_night_mode");
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java
+@@ -40,9 +40,17 @@
+     }
+ 
+     static boolean canWrite(Profile profile) {
+-        return canRead(profile)
+-                && !UserPrefs.get(profile).isManagedPreference(PREF)
+-                && !UserPrefs.get(profile).isManagedPreference(AUTO_PREF);
++        return canRead(profile) && !UserPrefs.get(profile).isManagedPreference(PREF);
++    }
++
++    static boolean canWriteAuto(Profile profile) {
++        return canRead(profile) && !UserPrefs.get(profile).isManagedPreference(AUTO_PREF);
++    }
++
++    static boolean setAuto(Profile profile, boolean enabled) {
++        if (!canWriteAuto(profile)) return false;
++        UserPrefs.get(profile).setBoolean(AUTO_PREF, enabled);
++        return auto(profile) == enabled;
+     }
+ 
+     static boolean auto(Profile profile) {
+@@ -53,14 +61,13 @@
+         return canRead(profile) ? normalize(UserPrefs.get(profile).getInteger(PREF)) : DEFAULT;
+     }
+ 
+-    static boolean save(Profile profile, int scale, boolean justify, boolean auto) {
++    static boolean save(Profile profile, int scale, boolean justify) {
+         if (scale < MIN || scale > MAX || scale % STEP != 0 || !canWrite(profile)) return false;
+ 
+         int packed = scale | (justify ? JUSTIFY : 0);
+         // The native incognito user-pref overlay owns any OTR changes. Never
+         // obtain or write the original regular profile for a private read/write.
+         UserPrefs.get(profile).setInteger(PREF, packed);
+-        UserPrefs.get(profile).setBoolean(AUTO_PREF, auto);
+-        return read(profile) == packed && auto(profile) == auto;
++        return read(profile) == packed;
+     }
+ }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java
+@@ -8,12 +8,10 @@
+ import android.graphics.Color;
+ import android.graphics.drawable.GradientDrawable;
+ import android.graphics.text.LineBreaker;
+-import android.view.View;
+ import android.widget.CheckBox;
+ import android.widget.LinearLayout;
+ import android.widget.ScrollView;
+ import android.widget.SeekBar;
+-import android.widget.Switch;
+ import android.widget.TextView;
+ import android.widget.Toast;
+ 
+@@ -35,14 +33,11 @@
+         LinearLayout body = new LinearLayout(context);
+         body.setOrientation(LinearLayout.VERTICAL);
+         body.setPadding(pad, pad / 2, pad, 0);
+-        Switch autoTypography = new Switch(context);
+-        autoTypography.setText(R.string.sandium_auto_typography_title);
+-        autoTypography.setChecked(RawSPageText.auto(profile));
+-        body.addView(autoTypography);
+-
+-        TextView autoSummary = new TextView(context);
+-        autoSummary.setText(R.string.sandium_auto_typography_summary);
+-        body.addView(autoSummary);
++        if (RawSPageText.auto(profile)) {
++            TextView fallbackSummary = new TextView(context);
++            fallbackSummary.setText(R.string.raws_page_text_auto_fallback);
++            body.addView(fallbackSummary);
++        }
+ 
+         TextView size = new TextView(context);
+         size.setTextSize(16);
+@@ -80,16 +75,12 @@
+             body.addView(privateNote);
+         }
+         Runnable preview = () -> {
+-            boolean auto = autoTypography.isChecked();
+-            scale.setVisibility(auto ? View.GONE : View.VISIBLE);
+-            justify.setVisibility(auto ? View.GONE : View.VISIBLE);
+-            size.setVisibility(auto ? View.GONE : View.VISIBLE);
+             int percent = RawSPageText.MIN + RawSPageText.STEP * scale.getProgress();
+-            size.setText(auto || percent == RawSPageText.DEFAULT
++            size.setText(percent == RawSPageText.DEFAULT
+                     ? context.getString(R.string.raws_page_text_size_default)
+                     : context.getString(R.string.raws_page_text_size_value, percent));
+-            sample.setTextSize(auto ? 15f : 16f * percent / RawSPageText.DEFAULT);
+-            sample.setJustificationMode(!auto && justify.isChecked()
++            sample.setTextSize(16f * percent / RawSPageText.DEFAULT);
++            sample.setJustificationMode(justify.isChecked()
+                     ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD
+                     : LineBreaker.JUSTIFICATION_MODE_NONE);
+         };
+@@ -100,7 +91,6 @@
+                 preview.run();
+             }
+         });
+-        autoTypography.setOnCheckedChangeListener((view, checked) -> preview.run());
+         justify.setOnCheckedChangeListener((view, checked) -> preview.run());
+         preview.run();
+ 
+@@ -116,7 +106,7 @@
+                 .setOnClickListener(view -> {
+                     int percent = RawSPageText.MIN + RawSPageText.STEP * scale.getProgress();
+                     if (!RawSPageText.save(
+-                            profile, percent, justify.isChecked(), autoTypography.isChecked())) {
++                            profile, percent, justify.isChecked())) {
+                         Toast.makeText(context, R.string.raws_page_text_save_error,
+                                        Toast.LENGTH_SHORT).show();
+                         return;
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java
+@@ -0,0 +1,48 @@
++// SPDX-License-Identifier: MPL-2.0
++package org.chromium.chrome.browser.settings;
++
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.StringRes;
++import androidx.preference.PreferenceViewHolder;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.components.browser_ui.settings.ChromeBasePreference;
++
++/** A reviewed static help message with the original Chrome preference behavior. */
++@NullMarked
++public final class RawSHelpPreference extends ChromeBasePreference {
++    private @StringRes int mHelpText;
++    private boolean mHideSummary;
++    private @StringRes int mShortSummary;
++
++    public RawSHelpPreference(Context context, @Nullable AttributeSet attrs) {
++        super(context, attrs);
++    }
++
++    public void setHelpText(@StringRes int helpText, boolean hideSummary) {
++        setHelpText(helpText, hideSummary, 0);
++    }
++
++    public void setHelpText(@StringRes int helpText, boolean hideSummary,
++            @StringRes int shortSummary) {
++        if (mHelpText == helpText && mHideSummary == hideSummary
++                && mShortSummary == shortSummary) return;
++        mHelpText = helpText;
++        mHideSummary = hideSummary;
++        mShortSummary = shortSummary;
++        notifyChanged();
++    }
++
++    @Override
++    public void onBindViewHolder(PreferenceViewHolder holder) {
++        super.onBindViewHolder(holder);
++        CharSequence title = getTitle();
++        if (title == null) return;
++        RawSInlineHelp.bind(holder, title,
++                mHelpText == 0 ? null : getContext().getText(mHelpText), mHideSummary,
++                mShortSummary == 0 ? null : getContext().getText(mShortSummary));
++    }
++}
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java
+@@ -0,0 +1,48 @@
++// SPDX-License-Identifier: MPL-2.0
++package org.chromium.chrome.browser.settings;
++
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.StringRes;
++import androidx.preference.PreferenceViewHolder;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
++
++/** A reviewed static help message with the original Chrome preference behavior. */
++@NullMarked
++public final class RawSHelpSwitchPreference extends ChromeSwitchPreference {
++    private @StringRes int mHelpText;
++    private boolean mHideSummary;
++    private @StringRes int mShortSummary;
++
++    public RawSHelpSwitchPreference(Context context, @Nullable AttributeSet attrs) {
++        super(context, attrs);
++    }
++
++    public void setHelpText(@StringRes int helpText, boolean hideSummary) {
++        setHelpText(helpText, hideSummary, 0);
++    }
++
++    public void setHelpText(@StringRes int helpText, boolean hideSummary,
++            @StringRes int shortSummary) {
++        if (mHelpText == helpText && mHideSummary == hideSummary
++                && mShortSummary == shortSummary) return;
++        mHelpText = helpText;
++        mHideSummary = hideSummary;
++        mShortSummary = shortSummary;
++        notifyChanged();
++    }
++
++    @Override
++    public void onBindViewHolder(PreferenceViewHolder holder) {
++        super.onBindViewHolder(holder);
++        CharSequence title = getTitle();
++        if (title == null) return;
++        RawSInlineHelp.bind(holder, title,
++                mHelpText == 0 ? null : getContext().getText(mHelpText), mHideSummary,
++                mShortSummary == 0 ? null : getContext().getText(mShortSummary));
++    }
++}
+--- /dev/null
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java
+@@ -0,0 +1,180 @@
++// SPDX-License-Identifier: MPL-2.0
++package org.chromium.chrome.browser.settings;
++
++import android.content.Context;
++import android.os.Build;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.View;
++import android.view.ViewGroup;
++import android.view.ViewParent;
++import android.widget.Button;
++import android.widget.ImageButton;
++import android.widget.LinearLayout;
++import android.widget.RelativeLayout;
++import android.widget.TextView;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.PreferenceViewHolder;
++
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
++
++/** A title-local help affordance, separate from the preference row's click action. */
++@NullMarked
++final class RawSInlineHelp {
++    private RawSInlineHelp() {}
++
++    private static int dp(Context context, int value) {
++        return Math.round(value * context.getResources().getDisplayMetrics().density);
++    }
++
++    // The same title view and ID remain available to AndroidX and Chrome after
++    // rebind. Only a known vertical title/summary container is safe to wrap.
++    private static final class TitleRow extends LinearLayout {
++        final ImageButton info;
++
++        TitleRow(Context context, TextView title) {
++            super(context);
++            setOrientation(HORIZONTAL);
++            setGravity(Gravity.CENTER_VERTICAL);
++            addView(title, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
++            info = new ImageButton(context);
++            info.setImageResource(R.drawable.sandium_setting_info);
++            info.setScaleType(android.widget.ImageView.ScaleType.CENTER);
++            applyRipple(context, info);
++            info.setClickable(true);
++            info.setFocusable(true);
++            info.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
++            addView(info, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
++        }
++    }
++
++    private static @Nullable TitleRow wrapTitle(TextView title,
++            @Nullable View summary) {
++        @Nullable ViewParent parent = title.getParent();
++        if (parent instanceof TitleRow existing) return existing;
++        if (parent instanceof LinearLayout column
++                && column.getOrientation() == LinearLayout.VERTICAL
++                && title.getLayoutParams() instanceof LinearLayout.LayoutParams original) {
++            int index = column.indexOfChild(title);
++            if (index < 0) return null;
++            var params = new LinearLayout.LayoutParams(original);
++            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
++            column.removeView(title);
++            TitleRow row = new TitleRow(title.getContext(), title);
++            column.addView(row, index, params);
++            return row;
++        }
++        // AndroidX also uses a RelativeLayout, with summary BELOW title.
++        // Redirect only that one known relation; an unusual layout fails open.
++        if (!(parent instanceof RelativeLayout column)
++                || !(title.getLayoutParams() instanceof RelativeLayout.LayoutParams original)
++                || summary == null || summary.getParent() != column
++                || !(summary.getLayoutParams() instanceof RelativeLayout.LayoutParams summaryParams)
++                || summaryParams.getRule(RelativeLayout.BELOW) != android.R.id.title) {
++            return null;
++        }
++        for (int i = 0; i < column.getChildCount(); ++i) {
++            View child = column.getChildAt(i);
++            if (child == title) continue;
++            if (!(child.getLayoutParams() instanceof RelativeLayout.LayoutParams rules)) return null;
++            int[] values = rules.getRules();
++            for (int rule = 0; rule < values.length; ++rule) {
++                if (values[rule] == android.R.id.title
++                        && !(child == summary && rule == RelativeLayout.BELOW)) return null;
++            }
++        }
++        int index = column.indexOfChild(title);
++        if (index < 0) return null;
++        var params = new RelativeLayout.LayoutParams(original);
++        params.width = ViewGroup.LayoutParams.MATCH_PARENT;
++        column.removeView(title);
++        TitleRow row = new TitleRow(title.getContext(), title);
++        row.setId(View.generateViewId());
++        column.addView(row, index, params);
++        summaryParams.addRule(RelativeLayout.BELOW, row.getId());
++        summary.setLayoutParams(summaryParams);
++        return row;
++    }
++
++    static void bind(PreferenceViewHolder holder, CharSequence titleText,
++            @Nullable CharSequence help, boolean hideSummary,
++            @Nullable CharSequence shortSummary) {
++        View found = holder.findViewById(android.R.id.title);
++        if (!(found instanceof TextView title)) return;
++        View summary = holder.findViewById(android.R.id.summary);
++        if (help == null && !(title.getParent() instanceof TitleRow)) return;
++        TitleRow titleRow = wrapTitle(title, summary);
++        if (titleRow == null) return; // Keep the original summary on unknown layouts.
++        ImageButton info = titleRow.info;
++        info.setVisibility(help == null ? View.GONE : View.VISIBLE);
++        info.setOnClickListener(null);
++        if (help == null) return;
++        Context context = title.getContext();
++        info.setEnabled(true);
++        info.setContentDescription(context.getString(R.string.raws_inline_help_about, titleText));
++        // A child button consumes its own tap; no row click, switch toggle,
++        // navigation, or onPreferenceChange call is made.
++        CharSequence message = help;
++        info.setOnClickListener(view -> show(context, titleText, message));
++        if (hideSummary && summary != null) {
++            summary.setVisibility(View.GONE);
++        } else if (shortSummary != null && summary instanceof TextView summaryText) {
++            summaryText.setText(shortSummary);
++        }
++    }
++
++    private static void applyRipple(Context context, View view) {
++        TypedValue value = new TypedValue();
++        if (context.getTheme().resolveAttribute(
++                    android.R.attr.selectableItemBackgroundBorderless, value, true)
++                && value.resourceId != 0) {
++            view.setBackgroundResource(value.resourceId);
++        }
++    }
++
++    private static void show(Context context, CharSequence title, CharSequence detail) {
++        LinearLayout header = new LinearLayout(context);
++        header.setOrientation(LinearLayout.HORIZONTAL);
++        header.setGravity(Gravity.CENTER_VERTICAL);
++        header.setPaddingRelative(dp(context, 24), dp(context, 8), dp(context, 8), 0);
++        TextView heading = new TextView(context);
++        heading.setText(title);
++        heading.setTextSize(20);
++        heading.setTextColor(context.getColor(R.color.raws_shields_text));
++        heading.setTypeface(android.graphics.Typeface.DEFAULT,
++                android.graphics.Typeface.BOLD);
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) heading.setAccessibilityHeading(true);
++        header.addView(heading, new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
++        Button close = new Button(context);
++        close.setText(R.string.raws_inline_help_close_symbol);
++        close.setAllCaps(false);
++        close.setTextSize(24);
++        close.setTextColor(context.getColor(R.color.raws_lens_inline_accent));
++        close.setPadding(0, 0, 0, 0);
++        close.setMinWidth(dp(context, 48));
++        close.setMinHeight(dp(context, 48));
++        applyRipple(context, close);
++        close.setContentDescription(context.getString(R.string.raws_inline_help_close));
++        header.addView(close, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
++        AlertDialog dialog = new AlertDialog.Builder(
++                context, R.style.ThemeOverlay_BrowserUI_AlertDialog)
++                .setCustomTitle(header)
++                .setMessage(detail)
++                .setCancelable(true)
++                .create();
++        // A real dialog window overlays the same settings screen. Its native
++        // message body scrolls; X, system Back and outside tap dismiss it.
++        dialog.setCanceledOnTouchOutside(true);
++        close.setOnClickListener(view -> dialog.dismiss());
++        dialog.show();
++        // Reuse Lens's existing day/night rounded dialog surface and palette.
++        var window = dialog.getWindow();
++        if (window != null) window.setBackgroundDrawableResource(R.drawable.raws_lens_section);
++        TextView body = dialog.findViewById(android.R.id.message);
++        if (body != null) body.setTextColor(context.getColor(R.color.raws_shields_secondary));
++    }
++}
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java
+@@ -47,11 +47,12 @@
+             ObservableSuppliers.createMonotonic();
+ 
+     private void addSandiumPrivacyControls() {
+-        var noHistory = new ChromeSwitchPreference(requireContext(), null);
++        var noHistory = new RawSHelpSwitchPreference(requireContext(), null);
+         noHistory.setKey(PREF_RAWS_NO_HISTORY_ALL_SITES);
+         noHistory.setTitle(R.string.raws_no_history_title);
+         noHistory.setIcon(R.drawable.sandium_setting_history_off);
+         noHistory.setSummary(R.string.raws_no_history_summary);
++        noHistory.setHelpText(R.string.raws_inline_help_no_history, true);
+         noHistory.setPersistent(false);
+         noHistory.setOrder(1);
+         var userPrefs = UserPrefs.get(getProfile());
+@@ -62,10 +63,11 @@
+         });
+         getPreferenceScreen().addPreference(noHistory);
+         if (!getProfile().isOffTheRecord()) {
+-            var fingerprint = new ChromeSwitchPreference(requireContext(), null);
++            var fingerprint = new RawSHelpSwitchPreference(requireContext(), null);
+             fingerprint.setKey("raws.fingerprint.enabled");
+             fingerprint.setTitle(R.string.raws_fingerprint_title);
+             fingerprint.setSummary(R.string.raws_fingerprint_global_summary);
++            fingerprint.setHelpText(R.string.raws_inline_help_fingerprint, true);
+             fingerprint.setPersistent(false);
+             fingerprint.setChecked(userPrefs.getBoolean("raws.fingerprint.enabled"));
+             fingerprint.setOrder(2);
+@@ -116,6 +118,12 @@
+         mPageTitle.set(getString(R.string.raws_ui_shields_and_privacy));
+         SettingsUtils.addPreferencesFromResource(this, R.xml.raws_protection_preferences);
+         addSandiumPrivacyControls();
++        var deAmpHelp = (RawSHelpSwitchPreference) findPreference("raws_google_de_amp");
++        if (deAmpHelp != null) deAmpHelp.setHelpText(R.string.raws_inline_help_de_amp, true);
++        var myFiltersHelp = (RawSHelpPreference) findPreference("raws_my_filters");
++        if (myFiltersHelp != null) myFiltersHelp.setHelpText(R.string.raws_inline_help_my_filters, true);
++        var backupHelp = (RawSHelpPreference) findPreference("raws_custom_ad_rule_backups");
++        if (backupHelp != null) backupHelp.setHelpText(R.string.raws_inline_help_backups, true);
+         bindGlobalAdFiltering();
+         ChromeSwitchPreference deAmp = findPreference("raws_google_de_amp");
+         if (deAmp != null) {
+@@ -788,6 +796,12 @@
+         master.setEnabled(!mGlobalAdsPending && state >= 0);
+         master.setSummary(profile.isOffTheRecord()
+                 ? R.string.raws_global_ads_scope_private : R.string.raws_global_ads_scope);
++        if (master instanceof RawSHelpSwitchPreference help) {
++            help.setHelpText(profile.isOffTheRecord()
++                    ? R.string.raws_inline_help_native_ads_private : R.string.raws_inline_help_native_ads,
++                    false, profile.isOffTheRecord()
++                    ? R.string.raws_inline_help_private_scope : R.string.raws_inline_help_all_sites);
++        }
+     }
+ 
+     private void updateStatus() {

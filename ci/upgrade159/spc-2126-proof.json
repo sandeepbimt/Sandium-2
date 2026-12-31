@@ -1,0 +1,32 @@
+{
+  "abi_closure_sha256": "90636126a24e70c9aad7e8e20420b79263a8f6e20d51c689c603f78df18e77a0",
+  "abi_safe_link_verified": false,
+  "apk_produced": false,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "checkout": "ded03d19f18ff73f953c19ba66addf409ead5c7f",
+  "dex_export_receipt_sha256": "95c55e38fe084c7cc645ae324056eecb7e602c6edde4bfea2e829f9f2581507a",
+  "dex_sha256": {
+    "classes.dex": "61829d61bf7177ba6ae167811cf951f2301623d84e4ce47a4687feb8c38d10c0",
+    "classes2.dex": "d004763d58b9215f4addfa5d3ac16226fc8eea321093ef9ded3776e450fc9bad"
+  },
+  "integrated_roster_sha256": "0166a7a487d75e57d1eafe51cb2d8ecafdb5bb0f50c811b2a53fdc4b3cebdb6b",
+  "java_resource_proof_sha256": "23423805060c880e195567fc5117d0ca7abe3791b1cfbff32ffa2e642e66d8e4",
+  "mandatory_native_owner_count": 15,
+  "native_elf": {
+    "elf64_le": true,
+    "machine": 183,
+    "type": "ET_DYN"
+  },
+  "native_full_link_verified": true,
+  "native_link_sha256": "eab8ed74e09333f19694ded2b25faf327d547fda61bcb78b44a26b5122384cb0",
+  "original_apk_unchanged": true,
+  "parent": "6965607ffb444d6f4f88259550a0405f43c4715b",
+  "pipeline": "2126",
+  "restore_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "runtime_verified": false,
+  "schema": "sandium-m159-spc-lens-unsigned-v1",
+  "signed_followup_admissible": false,
+  "signing_attempted": false,
+  "source_inventory_sha256": "987c23f04d97cf1eef313c47faa9ea2a18bfdb935a2ccd9056637b6ed125d0fb",
+  "unstripped_sha256": "11b35c7c7f6b072f5b3615190eeb78d3d83bf95a3a14964cd5ddf150f1298a64"
+}
