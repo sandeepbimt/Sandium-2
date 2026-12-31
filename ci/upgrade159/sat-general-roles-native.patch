@@ -9,7 +9,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
  
  #include "base/json/json_reader.h"
  #include "base/values.h"
-@@ -10631,11 +10632,755 @@
+@@ -10631,11 +10632,924 @@
  
  }  // namespace
  
@@ -23,6 +23,8 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  kSatGeneralSubheading = 118,
 +  kSatGeneralReading = 116,
 +  kSatGeneralSecondary = 114,
++  // Internal seed only: never emitted to the CSS declaration.
++  kSatGeneralArticleProseSeed = 216,
 +};
 +
 +bool SandiumGeneralHasClass(const Element& e,
@@ -73,6 +75,38 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +              "post-meta", "photo-credit", "image-credit", "caption",
 +              "figcaption", "footnote", "footnotes", "citation",
 +              "references", "keywords", "tag-list"});
++}
++
++bool SandiumGeneralArticleOwner(const Element& e) {
++  return e.HasTagName(html_names::kArticleTag) ||
++         e.FastGetAttribute(html_names::kRoleAttr) == "article";
++}
++
++// An ordinary unmarked branch is not a positive content role on its own.
++// Restrict even the seed to a direct DIV in a semantic ARTICLE or its sole
++// SPAN child. Direct bare SPANs, cards' short labels and MAIN widgets do not
++// enter this lane. A separate heading and neighboring text proof follows.
++const Element* SandiumGeneralArticleProseOwner(const Element& e,
++                                                const Element*& branch) {
++  branch = &e;
++  const Element* parent = e.parentElement();
++  if (!parent)
++    return nullptr;
++  if (e.HasTagName(html_names::kSpanTag)) {
++    if (!parent->HasTagName(html_names::kDivTag) ||
++        parent->firstChild() != &e || e.nextSibling())
++      return nullptr;
++    branch = parent;
++    parent = parent->parentElement();
++  } else if (!e.HasTagName(html_names::kDivTag)) {
++    return nullptr;
++  }
++  return parent && SandiumGeneralArticleOwner(*parent) ? parent : nullptr;
++}
++
++bool SandiumGeneralHasLiveMarkup(const Element& e) {
++  DEFINE_STATIC_LOCAL(const AtomicString, live_attr, ("aria-live"));
++  return e.hasAttribute(live_attr);
 +}
 +
 +unsigned SandiumGeneralSeed(const Element& e) {
@@ -137,6 +171,10 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +          "summary", "snippet", "excerpt", "abstract", "comment-body",
 +          "comment-text"}))
 +    return kSatGeneralReading;
++  const Element* branch = nullptr;
++  if (role.empty() && prop.empty() &&
++      SandiumGeneralArticleProseOwner(e, branch))
++    return kSatGeneralArticleProseSeed;
 +  return kSatGeneralNone;
 +}
 +
@@ -164,12 +202,14 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  return is_candidate && role == "heading";
 +}
 +
-+bool SandiumGeneralDOMSafe(const Element& e, bool candidate) {
++bool SandiumGeneralDOMSafe(const Element& e, bool candidate,
++                           bool native_details_ancestor = false) {
 +  const auto& cls = e.FastGetAttribute(html_names::kClassAttr);
 +  const auto& id = e.FastGetAttribute(html_names::kIdAttr);
 +  const bool skip_target = !candidate && SandiumGeneralPrimaryLandmark(e) &&
 +      e.FastGetAttribute(html_names::kTabindexAttr) == "-1";
-+  if (!e.IsHTMLElement() || e.IsInShadowTree() || e.GetShadowRoot() ||
++  if (!e.IsHTMLElement() || e.IsInShadowTree() ||
++      (e.GetShadowRoot() && !native_details_ancestor) ||
 +      cls.length() > 512 || id.length() > 256 ||
 +      !SandiumGeneralSafeRole(e, candidate) ||
 +      e.FastHasAttribute(html_names::kHiddenAttr) ||
@@ -285,10 +325,34 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  bool in_link = false;
 +  bool in_nested_reading = false;
 +};
++// Only a genuine native disclosure host with its own UA root, immediate
++// first SUMMARY and direct next P can contribute an answer. Never style the
++// disclosure's functional trigger or cross author-created shadow boundaries.
++const Element* SandiumGeneralNativeDetailsAnswer(const Element& element) {
++  if (!element.HasTagName(html_names::kPTag))
++    return nullptr;
++  const Element* host = element.parentElement();
++  if (!host || !host->HasTagName(html_names::kDetailsTag) ||
++      !host->GetShadowRoot() ||
++      host->GetShadowRoot() != host->UserAgentShadowRoot() ||
++      host->AuthorShadowRoot() || SandiumGeneralHasLiveMarkup(*host) ||
++      SandiumGeneralHasLiveMarkup(element))
++    return nullptr;
++  const Element* summary = ElementTraversal::FirstChild(*host);
++  return summary && summary->HasTagName(html_names::kSummaryTag) &&
++                 ElementTraversal::NextSibling(*summary) == &element
++      ? host : nullptr;
++}
++
 +SandiumGeneralPath SandiumGeneralReadPath(const Element& element,
 +                                          const Element& body,
-+                                          unsigned& budget) {
++                                          unsigned& budget,
++                                          bool retained_role = false) {
 +  SandiumGeneralPath path;
++  const Element* details = SandiumGeneralNativeDetailsAnswer(element);
++  if (details && !retained_role &&
++      !details->FastHasAttribute(html_names::kOpenAttr))
++    return {};
 +  bool primary = false;
 +  bool footer = false;
 +  const bool need_question =
@@ -302,8 +366,10 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +      return {};
 +    --budget;
 +    const bool candidate = e == &element;
-+    if (!SandiumGeneralDOMSafe(*e, candidate) || !SandiumGeneralBoxSafe(*e) ||
-+        (!candidate && !e->GetComputedStyle()))
++    const bool native_details_ancestor = e == details;
++    if ((e->HasTagName(html_names::kDetailsTag) && !native_details_ancestor) ||
++        !SandiumGeneralDOMSafe(*e, candidate, native_details_ancestor) ||
++        !SandiumGeneralBoxSafe(*e) || (!candidate && !e->GetComputedStyle()))
 +      return {};
 +    if (!candidate &&
 +        (e->HasTagName(html_names::kPTag) ||
@@ -544,6 +610,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  void Trace(Visitor* visitor) const override {
 +    visitor->Trace(roles);
 +    visitor->Trace(parents);
++    visitor->Trace(inferred_article_roles);
 +    visitor->Trace(atomic_title);
 +    visitor->Trace(atomic_title_parent);
 +    visitor->Trace(atomic_owner);
@@ -553,6 +620,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  }
 +  HeapHashMap<WeakMember<Element>, unsigned> roles;
 +  HeapHashMap<WeakMember<Element>, WeakMember<Element>> parents;
++  HeapHashSet<WeakMember<Element>> inferred_article_roles;
 +  WeakMember<Element> atomic_title;
 +  WeakMember<Element> atomic_title_parent;
 +  WeakMember<Element> atomic_owner;
@@ -680,6 +748,93 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +  }
 +}
 +
++// A sibling must independently be an ordinary direct DIV text box (or
++// sole SPAN text child). Do not use a wrapper's inherited typography: its
++// separately styled SPAN has its own matched-author safety decision.
++const Element* SandiumGeneralPlainArticleBranchLeaf(const Element& branch) {
++  if (!branch.HasTagName(html_names::kDivTag) ||
++      !branch.IsFinishedParsingChildren() ||
++      !branch.FastGetAttribute(html_names::kRoleAttr).empty() ||
++      !branch.FastGetAttribute(html_names::kItempropAttr).empty() ||
++      SandiumGeneralHasLiveMarkup(branch))
++    return nullptr;
++  const Node* child = branch.firstChild();
++  if (!child || child->nextSibling())
++    return nullptr;
++  if (DynamicTo<Text>(child))
++    return &branch;
++  const auto* span = DynamicTo<Element>(child);
++  if (!span || !span->HasTagName(html_names::kSpanTag) ||
++      !span->FastGetAttribute(html_names::kRoleAttr).empty() ||
++      !span->FastGetAttribute(html_names::kItempropAttr).empty() ||
++      SandiumGeneralHasLiveMarkup(*span) ||
++      !span->IsFinishedParsingChildren())
++    return nullptr;
++  const Node* text = span->firstChild();
++  return text && DynamicTo<Text>(text) && !text->nextSibling() ? span : nullptr;
++}
++
++bool SandiumGeneralArticleProseProven(SandiumGeneralTypography& state,
++                                      Element& element,
++                                      const SandiumGeneralPath& path,
++                                      const SandiumGeneralTextShape& shape,
++                                      unsigned& nodes, unsigned& chars) {
++  if (!path.safe || path.metadata || path.card || path.in_link ||
++      !shape.valid || shape.text < 40 || shape.linked ||
++      SandiumGeneralHasLiveMarkup(element))
++    return false;
++  const Element* branch = nullptr;
++  const Element* owner = SandiumGeneralArticleProseOwner(element, branch);
++  if (!owner || SandiumGeneralHasLiveMarkup(*owner) ||
++      !SandiumGeneralDOMSafe(*branch, branch == &element) ||
++      !SandiumGeneralBoxSafe(*branch) ||
++      SandiumGeneralPlainArticleBranchLeaf(*branch) != &element)
++    return false;
++  Element* heading = ElementTraversal::FirstChild(*owner);
++  if (!heading ||
++      (!heading->HasTagName(html_names::kH1Tag) &&
++       !(heading->FastGetAttribute(html_names::kRoleAttr) == "heading" &&
++         heading->FastGetAttribute(html_names::kAriaLevelAttr) == "1")))
++    return false;
++  // The exact independent heading has already received its own 20px
++  // first-style semantic role and author veto. No DOM-title guess or
++  // publisher class token grants this text cluster authority.
++  const auto h = state.roles.find(heading);
++  const auto parent = state.parents.find(heading);
++  if (h == state.roles.end() || h->value != kSatGeneralMain ||
++      parent == state.parents.end() || parent->value.Get() != owner)
++    return false;
++  const Element* previous = ElementTraversal::PreviousSibling(*branch);
++  const Element* next = ElementTraversal::NextSibling(*branch);
++  for (const Element* sibling : {previous, next}) {
++    if (!sibling || !SandiumGeneralDOMSafe(*sibling, false) ||
++        !SandiumGeneralBoxSafe(*sibling))
++      continue;
++    const Element* other = SandiumGeneralPlainArticleBranchLeaf(*sibling);
++    if (!other || !SandiumGeneralDOMSafe(*other, true) ||
++        !SandiumGeneralBoxSafe(*other))
++      continue;
++    const auto sample = SandiumGeneralLeaf(*other, nodes, chars);
++    if (sample.valid && sample.text >= 40 && !sample.linked)
++      return true;
++  }
++  return false;
++}
++
++unsigned SandiumGeneralRoleWithProof(SandiumGeneralTypography& state,
++                                    Element& element, unsigned seed,
++                                    const SandiumGeneralPath& path,
++                                    const SandiumGeneralTextShape& shape,
++                                    unsigned& nodes, unsigned& chars) {
++  if (seed == kSatGeneralArticleProseSeed) {
++    if (!SandiumGeneralArticleProseProven(state, element, path, shape,
++                                         nodes, chars))
++      return 0;
++    seed = kSatGeneralReading;
++  }
++  return SandiumGeneralResolveRole(element, seed, path, shape);
++}
++
 +// A one-pass role decision, made for a never-styled box. A previously
 +// declined or vetoed element is never promoted later. The original SAT lanes
 +// have already declined the same element when this function is called.
@@ -698,12 +853,23 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +    // Recheck a protected path on actual style recalc, but do not spend
 +    // admission budget or choose a different typography role on restyle.
 +    // Newly unsafe author/DOM mutation may withdraw an existing overlay.
-+    unsigned local_nodes = 48, local_chars = 256;
 +    if (parent == state.parents.end() ||
-+        parent->value.Get() != element.parentElement() ||
-+        SandiumGeneralResolveRole(element, seed,
-+            SandiumGeneralReadPath(element, body, path_budget),
-+            SandiumGeneralLeaf(element, local_nodes, local_chars)) != it->value) {
++        parent->value.Get() != element.parentElement()) {
++      state.roles.Set(&element, 0u);
++      return 0;
++    }
++    // Preserve the original 48/256 retention allowance for every ordinary
++    // role, including the direct native disclosure answer. A new inferred
++    // article leaf additionally needs one independent sibling witness.
++    const bool inferred = seed == kSatGeneralArticleProseSeed;
++    unsigned local_nodes = inferred ? 96u : 48u;
++    unsigned local_chars = inferred ? 512u : 256u;
++    const Element* details = SandiumGeneralNativeDetailsAnswer(element);
++    const auto path = SandiumGeneralReadPath(element, body, path_budget,
++        /*retained_role=*/details && parent->value.Get() == details);
++    const auto shape = SandiumGeneralLeaf(element, local_nodes, local_chars);
++    if (SandiumGeneralRoleWithProof(state, element, seed, path, shape,
++                                   local_nodes, local_chars) != it->value) {
 +      state.roles.Set(&element, 0u);
 +      return 0;
 +    }
@@ -724,11 +890,14 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +                                  state.chars_remaining);
 +  if (!shape.valid)
 +    return 0;
-+  const unsigned role = SandiumGeneralResolveRole(element, seed, path, shape);
++  const unsigned role = SandiumGeneralRoleWithProof(state, element, seed, path,
++      shape, state.nodes_remaining, state.chars_remaining);
 +  if (!role)
 +    return 0;
 +  state.roles.Set(&element, role);
 +  state.parents.Set(&element, element.parentElement());
++  if (seed == kSatGeneralArticleProseSeed)
++    state.inferred_article_roles.insert(&element);
 +  if (atomic_provisional)
 +    state.atomic_provisional_roles.insert(&element);
 +  if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
@@ -765,7 +934,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    sandium_mixed_prose_paragraphs_.erase(&element);
    // A constrained original title never supplies a rebind credential. Do not
    // count a paragraph whose user-origin declaration is removed by this veto.
-@@ -12017,7 +12762,8 @@
+@@ -12017,7 +12931,8 @@
  
  bool SandiumHybridCollectProse(Element& body, Element& title, Element& owner,
                                  SandiumEntryPlan& staged,
@@ -775,7 +944,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    TRACE_EVENT("blink", "SandiumSATHybridProse");
    // Only one dominant sibling flow may gain typography. Related stories,
    // feeds, separate panels and other clusters cannot borrow its confidence.
-@@ -12133,8 +12879,45 @@
+@@ -12133,8 +13048,45 @@
    // Fallback solely for an explicitly declared or named articleBody within
    // one semantic ARTICLE: separate sibling paragraph flows may be sections
    // of that same article. Never merge independent body owners or small cards.
@@ -822,7 +991,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    const Group* merged = nullptr;
    for (unsigned i = 0; i < count; ++i) {
      const Group& seed = groups[i];
-@@ -12372,6 +13155,7 @@
+@@ -12372,6 +13324,7 @@
      return;
    }
    SandiumEntryPlan staged;
@@ -830,7 +999,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    auto owns = [&](Element& p) {
      const auto path = SandiumReadPath(p, root, true);
      return p.isConnected() && &p.GetDocument() == this && !p.IsInShadowTree() &&
-@@ -12388,7 +13172,7 @@
+@@ -12388,7 +13341,7 @@
             SandiumEditorialBodyMember(p, owner, path);
    };
    bool ready = (hybrid ? SandiumHybridCollectProse(root, title, owner, staged,
@@ -839,7 +1008,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
                         : SandiumCollectEntryProse(owner, owns, classify, 2048, 192, staged)) &&
                 staged.size() >= 3;
    // Only the new hybrid route gets the tighter, globally unique CSS-rule
-@@ -12449,10 +13233,10 @@
+@@ -12449,10 +13402,10 @@
      }
      return true;
    };
@@ -853,7 +1022,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
        if (!reading_box_safe(*p) || !inline_safe(*p))
          return false;
      }
-@@ -12462,7 +13246,7 @@
+@@ -12462,7 +13415,7 @@
      TRACE_EVENT("blink", "SandiumSATHybridAuthorPreflight", "members",
                  staged.size());
      const bool collected = ready;
@@ -862,7 +1031,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
      if (TRACE_EVENT_CATEGORY_ENABLED("blink")) {
        TRACE_EVENT_INSTANT(
            "blink", "SandiumSATHybridAdmissionPreflight",
-@@ -12483,10 +13267,24 @@
+@@ -12483,10 +13436,24 @@
        }
      }
    }
@@ -887,7 +1056,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    }
  
    // Provisional publication is atomic and script-forbidden. None of these
-@@ -12556,6 +13354,8 @@
+@@ -12556,6 +13523,8 @@
          "seen", sandium_scoped_prepaint_seen_.size(),
          "flags", (complete ? 1u : 0u) | (can_rollback ? 2u : 0u));
    }
@@ -896,7 +1065,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    if (complete) {
      TRACE_EVENT_INSTANT("blink", "SandiumSATScopedPrepaintCommitted",
                          "members", sandium_scoped_prepaint_plan_.size());
-@@ -12624,18 +13424,70 @@
+@@ -12624,18 +13593,89 @@
      sandium_scoped_prepaint_seen_.insert(&element);
      return &element == sandium_scoped_prepaint_title_.Get() ? 20 : 15;
    }
@@ -908,8 +1077,18 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +        !element.IsHTMLElement())
 +      return 0;
 +    const unsigned seed = SandiumGeneralSeed(element);
-+    if (!seed)
++    if (!seed) {
++      // A formerly inferred generic role must not reappear on a later
++      // restyle after its same-node structural evidence was lost.
++      if (element.GetComputedStyle() &&
++          (element.HasTagName(html_names::kDivTag) ||
++           element.HasTagName(html_names::kSpanTag))) {
++        auto* state = SandiumGeneralTypography::Existing(*this);
++        if (state && state->inferred_article_roles.Contains(&element))
++          SandiumGeneralTypographyVeto(*this, element);
++      }
 +      return 0;
++    }
 +    if (!IsActive() || !IsHTMLDocument() || !IsInOutermostMainFrame() ||
 +        !Url().ProtocolIsInHttpFamily() || InForcedColorsMode() ||
 +        BeforePrintingOrPrinting() || !InStyleRecalc() || !body() ||
@@ -923,6 +1102,15 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
 +    const bool old_conflict = sandium_scoped_prepaint_spent_ &&
 +        !sandium_typography_title_ && !sandium_editorial_title_;
 +    const bool old_plan_active = !sandium_scoped_prepaint_plan_.empty();
++    // Neither newly inferred article prose nor a native disclosure answer
++    // can borrow the old hybrid group permission. Keep all old atomic lanes
++    // and refusals exactly authoritative.
++    if ((old_conflict || old_plan_active) &&
++        (seed == kSatGeneralArticleProseSeed ||
++         SandiumGeneralNativeDetailsAnswer(element))) {
++      SandiumGeneralTypographyVeto(*this, element);
++      return 0;
++    }
 +    const auto permission = old_conflict
 +        ? SandiumGeneralAtomicPermissionFor(*this, element, seed, old_plan_active)
 +        : SandiumGeneralAtomicPermission::kBlocked;
@@ -971,7 +1159,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
    if (sandium_constrained_typography_.Contains(&element))
      return 0;
    // The live fallback must run before atomic and legacy paths alike.
-@@ -12909,7 +13761,9 @@
+@@ -12909,7 +13949,9 @@
      return legacy;
    }
    const unsigned admitted = first_style();

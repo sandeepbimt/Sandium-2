@@ -7,11 +7,11 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='bc592155d0f9fffb0626c2a2741deef4721f8ae9'
+PARENT='e91612b1e23c8dd208c8b405949aabc0ead9d9dc'
 BASELINE_CHECKOUT='f82708c02f720aab73ffeec7266a4dfe8a7c298e'
-PARENT_TREE='feb45fe0da7200dea863ba9abae8e3f442e77c43'
-BRANCH='experiment/sandium-m159-sat-general-roles-native-r3-dec31'
-CONFIG='59715413f7367dddd94e90d158870e975450f616'
+PARENT_TREE='23ce05fbe01809a37d8a78177d7848c525e4e10e'
+BRANCH='experiment/sandium-m159-sat-general-roles-native-r4-dec31'
+CONFIG='64b17898654be0d14a2651a60e2d74a2b5c3ab9d'
 PATCH=ROOT/'ci/upgrade159/sat2b-byline-native.patch'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
 DELTA={'M\t.circleci/config.yml', 'M\tci/upgrade159/sat-general-roles-native.patch', 'M\tci/upgrade159/sat_general_roles_native.py'}
@@ -22,11 +22,11 @@ TARGET='obj/third_party/blink/renderer/core/core_hot/document.o'
 OBJECT_PRE='5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150'
 REPORT=ROOT/'artifacts/sat-general-roles-native'
 GENERAL=ROOT/'ci/upgrade159/sat-general-roles-native.patch'
-GENERAL_SHA='c37e24bc29283274ab0bb15fbaf61b0c2d0c1093ce94d564893935b5c8a251bc'
-GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','ddf7aaf4b3f41ef2485b580ae81cf97392161aa9f281664193935fc6a4e093b2'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
+GENERAL_SHA='b60d725a662e19a777e944fa966c7686fbd8af6f8ce678ff58551de904dc693c'
+GENERAL_FILES={'third_party/blink/renderer/core/dom/document.cc':('9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d','586b5dd3f80eb580a499fb9f20146495d749af61929d6e043ed0d4a81ae1e70c'), 'third_party/blink/renderer/core/css/resolver/style_resolver.cc':('58f2b50aa524306581eddcabdc6ab0163696f314b57dd6b3ab64d9835297d882','f92137f1856b4667a095e4ccbb55cd598a2a5312f2da9aec702594226fdcd2a7')}
 PREVIOUS_GENERAL_PROOF=ROOT/'ci/upgrade159/sat-general-roles-native-proof.json'
-PREVIOUS_GENERAL_PROOF_SHA='1511fb6a0724b5acb8997a7ef3ea8bcb540267d9b31918451a1968e275711946'
-PREVIOUS_GENERAL_DOC='d6e62eb46ec48cc63d9441e3081f7deb6fa3f472ccc5f732d9337682bd239788'
+PREVIOUS_GENERAL_PROOF_SHA='154093c1e0e4c732078445a93c5496b4338a45570f7ebb627d6e32ab01ee736a'
+PREVIOUS_GENERAL_DOC='aa79a41bc45f4804c49c0bc233f71ce560c8070296f25a24ad7d9cdf57d52557'
 PREVIOUS_GENERAL_STYLE='73a661ec28270203658df6f5dc44b53f7ff2af5733e8f32e06a6c256eef7e362'
 SCOPE_PROOF=ROOT/'ci/upgrade159/sat2b-hybrid-scope-native-proof.json'
 SCOPE_PROOF_SHA='ee433d419e440ea430765f9f051042517806f70f15665e62b4823cb79967a173'
@@ -75,7 +75,7 @@ def gate():
     os.environ.pop('BUILDBUDDY_API_KEY',None)
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong exact compile ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='0e2060ba4ec08452c9927d25767e0d0155b5defc' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact reviewed compile delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='8975bf881ed238e31fb790ec4ec13d1a7f0ba1c4' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact reviewed compile delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact diagnostic patch or readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA,'wrong pinned verification tools or receipt')
     b.need(b.sha(ROOT/'ci/upgrade159/sat2b-retry-native-compile.patch')=='688bc3faed8feae64ec4726115c245cc695670e44d1f198828762fdf88fbfa2d' and b.sha(ROOT/'ci/upgrade159/sat2b-native-proof.json')=='6f7bb66686dc16d0e3d71c640a404f481bc9f8ab20032d4663cfd436f6e20c45','wrong exact retained prior SAT2B evidence')
@@ -101,9 +101,9 @@ def gate():
     b.need(re.fullmatch(r'[a-f0-9]{64}',GENERAL_SHA) and b.sha(GENERAL)==GENERAL_SHA and b.sha(SCOPE_PROOF)==SCOPE_PROOF_SHA and b.sha(OWNER_HELPER)==OWNER_HELPER_SHA,'HOLD exact reviewed general patch or owner helper')
     g=b.js(SCOPE_PROOF)
     b.need(g['checkout']=='ea1c9f42b9ea5837a953762f080caa47dc50e6bd' and g['scope_source_post_sha256']==SCOPE_POST and g['new_object_sha256']==SCOPE_OBJECT and g['native_compile_verified'] is True and g['apk_produced'] is False and g['signing_attempted'] is False,'wrong exact prior native scope proof')
-    b.need(b.sha(PREVIOUS_GENERAL_PROOF)==PREVIOUS_GENERAL_PROOF_SHA,'wrong #2100 preceding native proof')
+    b.need(b.sha(PREVIOUS_GENERAL_PROOF)==PREVIOUS_GENERAL_PROOF_SHA,'wrong #2103 preceding native proof')
     pg=b.js(PREVIOUS_GENERAL_PROOF)
-    b.need(pg['checkout']=='561a05c049343c9cb2a1931f3b55d4d03749f4c3' and pg['new_object_sha256']==PREVIOUS_GENERAL_DOC and pg['general_patch_sha256']=='d36c02d2f418bc0cd26b63cd2caf469c04797149e320896acca011b70d28dc93' and pg['native_compile_verified'] is True and pg['apk_produced'] is False and pg['signing_attempted'] is False and len(pg['general_owners'])==2 and any(o['new_object_sha256']==PREVIOUS_GENERAL_STYLE and o['source'].endswith('/style_resolver.cc') for o in pg['general_owners']),'wrong exact #2100 general receipt')
+    b.need(pg['checkout']=='53910facd855aac175b10e088e8ab403e0f9cddd' and pg['new_object_sha256']==PREVIOUS_GENERAL_DOC and pg['general_patch_sha256']=='c37e24bc29283274ab0bb15fbaf61b0c2d0c1093ce94d564893935b5c8a251bc' and pg['native_compile_verified'] is True and pg['apk_produced'] is False and pg['signing_attempted'] is False and len(pg['general_owners'])==2 and any(o['new_object_sha256']==PREVIOUS_GENERAL_STYLE and o['source'].endswith('/style_resolver.cc') for o in pg['general_owners']),'wrong exact #2103 general receipt')
     r=b.js(rr.RECEIPT_PATH)
     b.need(r['producer_checkout']==rr.PRODUCER and r['reconstruction_checkout']==rr.RECOVERY and r['physical_key']==rr.KEY and r['output_proof']['apk_sha256']==rr.APK_SHA and r['workspace_absolute_path']==str(rr.WORK),'wrong exact reconstructed receipt')
     return head,r
@@ -186,8 +186,8 @@ def run(head,r):
     for o in owners:
         result_object=b.safe(out,o['target']);o.update(old_object_sha256=old_objects[o['target']],new_object_sha256=b.sha(result_object),new_object_bytes=result_object.stat().st_size)
         b.need(o['new_object_sha256']!=o['old_object_sha256'] and o['new_object_bytes']>0,'general role object was not rebuilt '+o['target'])
-    b.need(b.sha(obj)!=SCOPE_OBJECT and b.sha(obj)!=PREVIOUS_GENERAL_DOC,'new scoped Document object unchanged from #2097/#2100')
-    b.need(sum(o['new_object_sha256']==PREVIOUS_GENERAL_STYLE and o['source'].endswith('/style_resolver.cc') for o in owners)==1,'unchanged resolver does not match verified #2100 compile')
+    b.need(b.sha(obj)!=SCOPE_OBJECT and b.sha(obj)!=PREVIOUS_GENERAL_DOC,'new scoped Document object unchanged from #2097/#2103')
+    b.need(sum(o['new_object_sha256']==PREVIOUS_GENERAL_STYLE and o['source'].endswith('/style_resolver.cc') for o in owners)==1,'unchanged resolver does not match verified #2103 compile')
     b.need(obj.is_file() and b.sha(obj) not in (BASE_DOC_OBJECT,PRIOR_TRACE_OBJECT,ENTRY_PRIOR_OBJECT,SCOPE_PRIOR_OBJECT),'trace object unchanged from exact prior product or diagnostic')
     b.need(obj.is_file() and b.sha(obj)!=OBJECT_PRE,'native Document object not rebuilt')
     # The only product source differences admitted are the two reviewed postimages.
