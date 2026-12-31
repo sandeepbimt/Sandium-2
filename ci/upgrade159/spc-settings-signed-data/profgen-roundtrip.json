@@ -1,0 +1,21 @@
+{
+  "array_class_rules_not_representable": 0,
+  "asset": "assets/art-profile/baseline.prof",
+  "classes": 56,
+  "dex_sha256": {
+    "classes.dex": "7f1f334a842c2f47ec599ffe35b857c11a5098a5ac8f19bcac7009db7a97ca0a",
+    "classes2.dex": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+  },
+  "diagnostic_checkout": "96b40d232b0b4993a86cb69d57d72fa490b66b6b",
+  "diagnostic_dex_archive_sha256": "6ca14bffdacd94b83f8e3025ae84214fa391a6a060fc4cda96bab52b2376fb45",
+  "diagnostic_dex_receipt_sha256": "50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df",
+  "equivalence_report_sha256": "a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430",
+  "flags_lost": 0,
+  "format": "V0_1_5_S",
+  "inline_cache_annotations_omitted": 0,
+  "methods": 238,
+  "profile_sha256": "a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945",
+  "roundtrip_coverage": 1.0,
+  "source_profile_sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+  "unique_nonarray_rules": 294
+}

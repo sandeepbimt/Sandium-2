@@ -1,0 +1,51 @@
+{
+  "actual_source_postimages_sha256": "3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4",
+  "apk_produced": false,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "checkout": "96b40d232b0b4993a86cb69d57d72fa490b66b6b",
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "clang_revision": "llvmorg-24-init-17044-gc3223914-1",
+  "depot": "f16280dcfa3b87960a46ddd57f019f0f6a66c683",
+  "dex_archive_sha256": "6ca14bffdacd94b83f8e3025ae84214fa391a6a060fc4cda96bab52b2376fb45",
+  "dex_dependency_graph_sha256": "c116243b7d5bb5d2a67b9820e0585a9fd13d7727b6bde06ea3ff649e8ce1c5fb",
+  "dex_graph_receipt_sha256": "027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39",
+  "dex_records": {
+    "classes.dex": {
+      "bytes": 10321112,
+      "dex_version": "039",
+      "sha256": "7f1f334a842c2f47ec599ffe35b857c11a5098a5ac8f19bcac7009db7a97ca0a"
+    },
+    "classes2.dex": {
+      "bytes": 3099796,
+      "dex_version": "039",
+      "sha256": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+    }
+  },
+  "dex_sha256": {
+    "classes.dex": "7f1f334a842c2f47ec599ffe35b857c11a5098a5ac8f19bcac7009db7a97ca0a",
+    "classes2.dex": "0fa7801e6ca942f5c6035ce36168fb2b4f7ea0046fdcc5d8951114b957bfd666"
+  },
+  "gn_action_graph_sha256": "950fc4fa95a33e78015cfde3dedddc2ccf9d69b4ddd911aae4f3b51c6e06fafb",
+  "jar_inputs": {
+    "obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar": "48525c7a75c61ca694c736c13cc389fc7b4dff07ed1147fa2086a67bbea425bb"
+  },
+  "jdk_release_sha256": "8545053a54a73969a65db2c8157f40f89bcdcf7526ae90a7ce9b3061c01bc34a",
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "product_parent": "5b15a87df6afb4fdbbe5482f4f9fdc461911e91c",
+  "profgen_jars_sha256": {
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/kotlin/kotlin-stdlib-common/2.0.21/kotlin-stdlib-common-2.0.21.jar": "28f09115977ff98c991fcf28538b7874287ae43670ec5f9c60d17c2b8305624b",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/kotlin/kotlin-stdlib-jdk7/2.2.10/kotlin-stdlib-jdk7-2.2.10.jar": "cf95eccc6cc784dff479dee0b8834f3584b93292cc5d91972e82f5d7b9e13e3b",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.2.10/kotlin-stdlib-jdk8-2.2.10.jar": "8974bfdd08b1d81843fe8d11f0729ab6e5b3c1f88d671ebe0c006358129ce149",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.jar": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/jetbrains/kotlinx/kotlinx-cli-jvm/0.3.1/kotlinx-cli-jvm-0.3.1.jar": "6c4182fbb93b8ff2399e9449d76f920eca54196c837c806a0f5c8f9adf445a35",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/external/org/ow2/asm/asm/9.9/asm-9.9.jar": "03d99a74ad1ee5c71334ef67437f4ef4fe3488caa7c96d8645abc73c8e2017d4",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/profgen-classpath.jar": "3a437ca46853e9cbfe75afed586ab2c4fda67f56cf2aa79d94ed545b5908c609",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/profgen/profgen-cli/libprofgen-cli-lib.jar": "30ccbfb42bb1e36733fbf97332516fae9467099b633b451ad4622c616595be74",
+    "//third_party/android_sdk/public/cmdline-tools/latest/lib/profgen/profgen/libprofgen.jar": "2dd7d0b57ecb4208facaf55a8dcd1a6440ae2d530521c2a78964e9bb9faa348e"
+  },
+  "r8_mapping_sha256": "e029ecfdc8b06da739464cc9b6c68162f3c24e7b796384b24018aa6a497fb6a8",
+  "schema": "sandium-m159-spc-unsigned-dex-v1",
+  "signing_attempted": false,
+  "target_kind": "unsigned_dex_only"
+}

@@ -1,0 +1,13 @@
+{
+  "abi_safe_link_verified": true,
+  "actual_link_action_verified": true,
+  "actual_reachable_count": 39697,
+  "all_required_outputs_materialized": true,
+  "generated_output_count": 22,
+  "hold_reasons": [],
+  "original_sealed_unchanged": true,
+  "proof_kind": "fresh_canonical_output_full_production_graph_materialization",
+  "signed_followup_admissible": false,
+  "witnessed_count": 39719,
+  "zero_action_reuse_verified": true
+}
