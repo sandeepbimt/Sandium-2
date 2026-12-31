@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-page-cleanup-video-wrapper-native:
+  m159-spc-lens-unsigned:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,8 +9,8 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Admit exact compile-only combined parent-wrapper cleanup and video candidate
-          command: python3 -u ci/upgrade159/page_cleanup_video_wrapper_native.py preflight
+          name: Verify exact held SPC and Lens admission
+          command: python3 -u ci/upgrade159/spc_lens_unsigned.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -23,16 +23,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Verify source and compile only the changed renderer owner
-          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/page_cleanup_video_wrapper_native.py compile
-          no_output_timeout: 20m
+          name: Replay #2110 and #2123 plus SPC and build unsigned native link and final R8 only
+          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_lens_unsigned.py compile
+          no_output_timeout: 50m
       - store_artifacts:
-          path: artifacts/page-cleanup-video-wrapper-native
-          destination: sandium-page-cleanup-video-wrapper-native
+          path: artifacts/spc-lens-unsigned
+          destination: sandium-spc-lens-unsigned
 workflows:
-  M159 Page Cleanup Wrapper and Video isolated native proof:
+  M159 unsigned SPC Lens proof:
     jobs:
-      - m159-page-cleanup-video-wrapper-native:
+      - m159-spc-lens-unsigned:
           filters:
             branches:
-              only: experiment/sandium-m159-page-cleanup-video-wrapper-native-dec31
+              only: experiment/sandium-m159-spc-lens-unsigned-dec31

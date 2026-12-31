@@ -1,0 +1,568 @@
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -665,6 +665,7 @@
+   "java/res/layout/raws_global_shield_sheet.xml",
+   "java/res/drawable/raws_lens_brush.xml",
+   "java/res/drawable/raws_lens_chevron.xml",
++  "java/res/drawable/raws_lens_cleanup.xml",
+   "java/res/drawable/raws_lens_cookie.xml",
+   "java/res/drawable/raws_lens_danger_tile.xml",
+   "java/res/drawable/raws_lens_dns.xml",
+--- /dev/null
++++ b/chrome/android/java/res/drawable/raws_lens_cleanup.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector android:tint="@color/sandium_icon_violet" xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="19dp" android:height="19dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:pathData="M14,3 L21,3 L21,10 M21,3 L12,12 M12,12 L16,16 L8,22 L2,16 L8,9 Z M4,18 L9,13"
++        android:strokeColor="@color/raws_shields_text" android:strokeWidth="1.7"
++        android:strokeLineCap="round" android:strokeLineJoin="round"/>
++    <path android:pathData="M5,2 L5,6 M3,4 L7,4 M20,15 L20,21 M17,18 L23,18"
++        android:strokeColor="@color/raws_shields_text" android:strokeWidth="1.5"
++        android:strokeLineCap="round"/>
++</vector>
+--- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
++++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
+@@ -38,6 +38,36 @@
+                     <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/raws_shields_dark_pages" android:layout_width="wrap_content" android:layout_height="48dp" android:minHeight="48dp" android:gravity="center_vertical" android:paddingEnd="0dp" android:paddingStart="0dp" android:enabled="false" android:alpha="0.55" android:contentDescription="@string/raws_shields_dark_pages" android:foreground="?android:attr/selectableItemBackground" style="@style/Widget.Sandium.ShieldsSwitch" android:showText="false" />
+                 </LinearLayout>
+                 <TextView android:textSize="12sp" android:textColor="@color/raws_shields_disabled" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:layout_marginStart="5dp" android:id="@+id/raws_shields_correct_colors" android:gravity="start|center_vertical" android:paddingHorizontal="7dp" android:paddingVertical="4dp" android:background="@drawable/raws_lens_tile" android:foreground="?android:attr/selectableItemBackground" android:clipToOutline="true" android:drawableStart="@drawable/raws_lens_palette" android:drawablePadding="4dp" android:text="@string/raws_lens_fix_element_colors" android:maxLines="2" android:ellipsize="end" android:enabled="false" android:visibility="visible" android:drawableEnd="@drawable/raws_lens_chevron" android:singleLine="false" android:fontFamily="sans-serif" android:textStyle="normal" android:letterSpacing="0" android:textAlignment="viewStart" />
++            </LinearLayout>
++            <LinearLayout android:orientation="horizontal" android:minHeight="48dp"
++                android:layout_width="match_parent" android:layout_height="wrap_content"
++                android:layout_marginTop="4dp" android:gravity="center_vertical"
++                android:background="@drawable/raws_lens_tile" android:paddingStart="7dp"
++                android:paddingEnd="4dp">
++                <LinearLayout android:orientation="vertical" android:layout_width="0dp"
++                    android:layout_height="wrap_content" android:layout_weight="1"
++                    android:paddingVertical="4dp">
++                    <TextView android:id="@+id/raws_page_cleanup_label"
++                        android:layout_width="match_parent" android:layout_height="wrap_content"
++                        android:text="@string/raws_page_cleanup_title" android:textSize="12sp"
++                        android:textColor="@color/raws_shields_text"
++                        android:drawableStart="@drawable/raws_lens_cleanup"
++                        android:drawablePadding="4dp" android:gravity="center_vertical"
++                        android:importantForAccessibility="no"/>
++                    <TextView android:layout_width="match_parent"
++                        android:layout_height="wrap_content" android:paddingStart="23dp"
++                        android:text="@string/raws_page_cleanup_reload" android:textSize="11sp"
++                        android:textColor="@color/raws_shields_secondary"
++                        android:importantForAccessibility="no"/>
++                </LinearLayout>
++                <com.google.android.material.materialswitch.MaterialSwitch
++                    android:id="@+id/raws_page_cleanup" android:layout_width="wrap_content"
++                    android:layout_height="48dp" android:minHeight="48dp"
++                    android:gravity="center_vertical" android:paddingEnd="0dp"
++                    android:paddingStart="0dp" android:enabled="false" android:alpha="0.55"
++                    android:contentDescription="@string/raws_page_cleanup_accessibility"
++                    android:foreground="?android:attr/selectableItemBackground"
++                    style="@style/Widget.Sandium.ShieldsSwitch" android:showText="false"/>
+             </LinearLayout>
+             <LinearLayout android:id="@+id/raws_lens_color_corrections"
+                 android:layout_width="match_parent" android:layout_height="wrap_content"
+--- a/chrome/android/java/res/values/raws_lens_strings.xml
++++ b/chrome/android/java/res/values/raws_lens_strings.xml
+@@ -2,6 +2,11 @@
+ <resources>
+     <string name="raws_lens_blocking">Ad blocking</string>
+     <string name="raws_lens_appearance">Appearance</string>
++    <string name="raws_page_cleanup_title">Page Cleanup</string>
++    <string name="raws_page_cleanup_reload">Refreshes this page on change</string>
++    <string name="raws_page_cleanup_accessibility">Page Cleanup for this site. Changing it refreshes this page.</string>
++    <string name="raws_page_cleanup_saved_next">Page Cleanup saved. Applies on next page load.</string>
++    <string name="raws_page_cleanup_not_changed">Page Cleanup setting could not be changed.</string>
+     <string name="raws_lens_privacy">Privacy</string>
+     <string name="raws_lens_connection">Connection</string>
+     <string name="raws_lens_site_controls">Site controls</string>
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -73,6 +73,9 @@
+ import org.chromium.url.GURL;
+ 
+ import java.lang.ref.WeakReference;
++import java.util.Collections;
++import java.util.IdentityHashMap;
++import java.util.Set;
+ import java.util.WeakHashMap;
+ import java.util.function.BooleanSupplier;
+ import java.util.function.Supplier;
+@@ -98,13 +101,22 @@
+     private @Nullable AlertDialog mResetColorConfirmation;
+     private @Nullable DnsProviderDialog mDnsProviderDialog;
+     private boolean mClearPending;
++    private boolean mPageCleanupReloadRequested;
++    private final Set<NavigationHandle> mPageCleanupPendingNavigations =
++            Collections.newSetFromMap(new IdentityHashMap<>());
+     private final TabObserver mOpeningTabLifetime =
+             new TabObserver() {
+                 @Override public void onHidden(Tab tab, @TabHidingType int type) { close(); }
+                 @Override public void onDestroyed(Tab tab) { close(); }
+                 @Override
++                public void onDidStartNavigationInPrimaryMainFrame(
++                        Tab tab, NavigationHandle navigation) {
++                    if (!navigation.isSameDocument()) mPageCleanupPendingNavigations.add(navigation);
++                }
++                @Override
+                 public void onDidFinishNavigationInPrimaryMainFrame(
+                         Tab tab, NavigationHandle navigation) {
++                    mPageCleanupPendingNavigations.remove(navigation);
+                     if (navigation.hasCommitted() && !navigation.isSameDocument()) close();
+                 }
+             };
+@@ -177,6 +189,7 @@
+ 
+         mDarkSwitch = mContent.findViewById(R.id.raws_shields_dark_pages);
+         configureDarkPages();
++        configurePageCleanup();
+         mCookieControl = mContent.findViewById(R.id.raws_shields_cookie_control);
+         configureCookies();
+         configureSiteNoHistory();
+@@ -1146,6 +1159,78 @@
+                 Toast.LENGTH_SHORT).show();
+     }
+ 
++    private void configurePageCleanup() {
++        SwitchCompat row = mContent.findViewById(R.id.raws_page_cleanup);
++        row.setChecked(false);
++        renderSiteSwitchEditability(row, R.id.raws_page_cleanup_label, false);
++        WebContents contents = mSiteWebContents;
++        if (contents == null || !stillOwnsSite()) return;
++        String document = RawsProtectionCopy.elementDocumentToken(contents);
++        if (document.isEmpty()) return;
++        renderPageCleanup(row, contents, document);
++        row.setOnClickListener(view -> {
++            if (mPageCleanupReloadRequested || !isCurrent() || !stillOwnsSite()) {
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            int state = RawsProtectionCopy.pageCleanupState(contents, document);
++            boolean requested = row.isChecked();
++            if (state < 0 || (state == 1) == requested) {
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            if (!RawsProtectionCopy.setPageCleanupEnabled(contents, document, requested)) {
++                Toast.makeText(view.getContext(), R.string.raws_page_cleanup_not_changed,
++                        Toast.LENGTH_SHORT).show();
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            // Preference is stored for the exact original committed site. Never
++            // override an unrelated pending navigation or reload a stale tab.
++            if (!isCurrent() || !stillOwnsSite()) {
++                Toast.makeText(view.getContext(), R.string.raws_page_cleanup_saved_next,
++                        Toast.LENGTH_SHORT).show();
++                return;
++            }
++            int applied = RawsProtectionCopy.pageCleanupState(contents, document);
++            if (applied < 0) {
++                Toast.makeText(view.getContext(), R.string.raws_page_cleanup_saved_next,
++                        Toast.LENGTH_SHORT).show();
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            if ((applied == 1) != requested) {
++                Toast.makeText(view.getContext(), R.string.raws_page_cleanup_not_changed,
++                        Toast.LENGTH_SHORT).show();
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            var navigation = contents.getNavigationController();
++            if (navigation == null || navigation.getPendingEntry() != null
++                    || !mPageCleanupPendingNavigations.isEmpty()) {
++                Toast.makeText(view.getContext(), R.string.raws_page_cleanup_saved_next,
++                        Toast.LENGTH_SHORT).show();
++                renderPageCleanup(row, contents, document);
++                return;
++            }
++            mPageCleanupReloadRequested = true;
++            renderPageCleanup(row, contents, document);
++            // Same normal reload path as TabImpl; preserve Chromium's repost
++            // confirmation rather than bypass it or bypass the HTTP cache.
++            navigation.reload(true);
++            if (isCurrent()) close();
++        });
++    }
++
++    private void renderPageCleanup(
++            SwitchCompat row, WebContents contents, String document) {
++        int state = stillOwnsSite()
++                ? RawsProtectionCopy.pageCleanupState(contents, document) : -1;
++        row.setChecked(state == 1);
++        renderSiteSwitchEditability(row, R.id.raws_page_cleanup_label,
++                state >= 0 && !mPageCleanupReloadRequested);
++    }
++
+     private void configureSiteAdFiltering(TextView status) {
+         var tab = mSiteTab;
+         var contents = mSiteWebContents;
+@@ -2270,6 +2355,7 @@
+         var open = sOpen.get(mController);
+         if (open != null && open.get() == this) sOpen.remove(mController);
+         if (mOpeningTab != null) mOpeningTab.removeObserver(mOpeningTabLifetime);
++        mPageCleanupPendingNavigations.clear();
+         var cookieDialog = mCookieDialog;
+         mCookieDialog = null;
+         if (cookieDialog != null) cookieDialog.dismiss();
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
+@@ -212,6 +212,21 @@
+         ThreadUtils.assertOnUiThread();
+         return LibraryLoader.getInstance().isInitialized()
+                 && RawsProtectionCopyJni.get().clearElementRules(contents, documentToken);
++    }
++
++    /** Saved choice for the current exact document's origin; applies on reload. */
++    public static int pageCleanupState(WebContents contents, String documentToken) {
++        ThreadUtils.assertOnUiThread();
++        return LibraryLoader.getInstance().isInitialized()
++                ? RawsProtectionCopyJni.get().pageCleanupState(contents, documentToken) : -1;
++    }
++
++    public static boolean setPageCleanupEnabled(
++            WebContents contents, String documentToken, boolean enabled) {
++        ThreadUtils.assertOnUiThread();
++        return LibraryLoader.getInstance().isInitialized()
++                && RawsProtectionCopyJni.get().setPageCleanupEnabled(
++                        contents, documentToken, enabled);
+     }
+ 
+     /** -1 when not an eligible current document; 0 off; 1 enabled for this site. */
+@@ -284,6 +299,12 @@
+         boolean replaceCustomNetworkRules(@JniType("Profile*") Profile profile,
+                 @JniType("std::string") String rules,
+                 @JniType("base::OnceCallback<void(bool)>") Callback<Boolean> completion);
++        int pageCleanupState(
++                @JniType("content::WebContents*") WebContents contents,
++                @JniType("std::string") String documentToken);
++        boolean setPageCleanupEnabled(
++                @JniType("content::WebContents*") WebContents contents,
++                @JniType("std::string") String documentToken, boolean enabled);
+         int siteAdFilteringState(
+                 @JniType("content::WebContents*") WebContents contents,
+                 @JniType("std::string") String documentToken);
+--- a/chrome/browser/chrome_browser_main_android.cc
++++ b/chrome/browser/chrome_browser_main_android.cc
+@@ -442,6 +442,29 @@
+   return true;
+ }
+ 
++static jint JNI_RawsProtectionCopy_PageCleanupState(
++    content::WebContents* contents, const std::string& expected_document) {
++  if (expected_document.empty() || expected_document !=
++      JNI_RawsProtectionCopy_ElementDocumentToken(contents)) return -1;
++  auto* frame = contents->GetPrimaryMainFrame();
++  auto* profile = Profile::FromBrowserContext(frame->GetBrowserContext());
++  return profile
++             ? (sandium::adblock_native::IsPageCleanupEnabled(
++                    *profile, frame->GetLastCommittedOrigin()) ? 1 : 0)
++             : -1;
++}
++
++static bool JNI_RawsProtectionCopy_SetPageCleanupEnabled(
++    content::WebContents* contents, const std::string& expected_document,
++    bool enabled) {
++  if (JNI_RawsProtectionCopy_PageCleanupState(contents, expected_document) < 0)
++    return false;
++  auto* frame = contents->GetPrimaryMainFrame();
++  auto* profile = Profile::FromBrowserContext(frame->GetBrowserContext());
++  return profile && sandium::adblock_native::SetPageCleanupEnabled(
++                        *profile, frame->GetLastCommittedOrigin(), enabled);
++}
++
+ static jint JNI_RawsProtectionCopy_SiteAdFilteringState(
+     content::WebContents* contents, const std::string& expected_document) {
+   if (expected_document.empty() || expected_document !=
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1892,6 +1892,8 @@
+   registry->RegisterBooleanPref(sandium::adblock_native::kGlobalAdsEnabledPref,
+                                 false);
+   registry->RegisterDictionaryPref(sandium::adblock_native::kSiteAdsDisabledPref);
++  registry->RegisterDictionaryPref(
++      sandium::adblock_native::kPageCleanupDisabledPref);
+   registry->RegisterStringPref(sandium::adblock_native::kScopedUserNetworkRulesPref, std::string());
+ #endif
+   registry->RegisterBooleanPref(prefs::kDisable3DAPIs, false);
+@@ -5166,6 +5168,21 @@
+ #endif
+ }
+ 
++bool ChromeContentBrowserClient::ShouldEnableRawSPageCleanup(
++    content::WebContents* web_contents,
++    const GURL& url,
++    const url::Origin& final_origin) {
++#if BUILDFLAG(IS_ANDROID)
++  if (web_contents && url.SchemeIsHTTPOrHTTPS() &&
++      final_origin.IsSameOriginWith(url::Origin::Create(url))) {
++    auto* profile = Profile::FromBrowserContext(web_contents->GetBrowserContext());
++    return profile &&
++           sandium::adblock_native::IsPageCleanupEnabled(*profile, final_origin);
++  }
++#endif
++  return false;
++}
++
+ bool ChromeContentBrowserClient::ShouldFilterRawSMobilePlayer(
+     content::WebContents* web_contents,
+     const GURL& url,
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -551,6 +551,10 @@
+       content::RenderFrameHost* render_frame_host,
+       const blink::Manifest& manifest) override;
+   content::TtsPlatform* GetTtsPlatform() override;
++  bool ShouldEnableRawSPageCleanup(
++      content::WebContents* web_contents,
++      const GURL& url,
++      const url::Origin& final_origin) override;
+   bool ShouldFilterRawSMobilePlayer(
+       content::WebContents* web_contents,
+       const GURL& url,
+--- a/chrome/browser/raws/raws_site_ads_policy.h
++++ b/chrome/browser/raws/raws_site_ads_policy.h
+@@ -34,6 +34,64 @@
+ inline constexpr char kSiteAdsDisabledPref[] = "sandium.site_ad_filtering_disabled";
+ inline constexpr char kRawSGoogleDeAmpPref[] = "sandium.google_de_amp_enabled";
+ inline constexpr char kSiteAdsControllerKey[] = "raws-site-ad-policy";
++
++// Page Cleanup is independent of every ad-list and manual element rule.
++inline constexpr char kPageCleanupDisabledPref[] =
++    "sandium.site_page_cleanup_disabled";
++inline constexpr char kPageCleanupPrivateKey[] = "raws-page-cleanup-private";
++
++struct PrivatePageCleanupExceptions final : public base::SupportsUserData::Data {
++  base::DictValue sites;
++};
++
++inline const base::DictValue* PageCleanupExceptions(Profile& profile) {
++  if (!profile.IsOffTheRecord())
++    return &profile.GetPrefs()->GetDict(kPageCleanupDisabledPref);
++  auto* session = static_cast<PrivatePageCleanupExceptions*>(
++      profile.GetUserData(kPageCleanupPrivateKey));
++  return session ? &session->sites : nullptr;
++}
++
++inline bool IsPageCleanupEnabled(Profile& profile, const url::Origin& origin) {
++  auto key = ElementRulesOriginKey(origin);
++  if (!key) return false;
++  const auto* exceptions = PageCleanupExceptions(profile);
++  return !exceptions || !exceptions->FindBool(*key).value_or(false);
++}
++
++inline bool SetPageCleanupEnabled(Profile& profile,
++                                  const url::Origin& origin, bool enabled) {
++  auto key = ElementRulesOriginKey(origin);
++  if (!key) return false;
++  if (IsPageCleanupEnabled(profile, origin) == enabled) return true;
++  const auto* before = PageCleanupExceptions(profile);
++  if (!enabled && before && before->size() >= kMaxElementRuleOrigins)
++    return false;
++  const auto update = [&](base::DictValue& exceptions) {
++    if (enabled)
++      exceptions.Remove(*key);
++    else
++      exceptions.Set(*key, true);
++  };
++  if (profile.IsOffTheRecord()) {
++    auto* session = static_cast<PrivatePageCleanupExceptions*>(
++        profile.GetUserData(kPageCleanupPrivateKey));
++    if (!session) {
++      auto item = std::make_unique<PrivatePageCleanupExceptions>();
++      session = item.get();
++      profile.SetUserData(kPageCleanupPrivateKey, std::move(item));
++    }
++    update(session->sites);
++  } else {
++    auto* prefs = profile.GetPrefs();
++    {
++      ScopedDictPrefUpdate dict(prefs, kPageCleanupDisabledPref);
++      update(dict.Get());
++    }
++    prefs->CommitPendingWrite();
++  }
++  return IsPageCleanupEnabled(profile, origin) == enabled;
++}
+ 
+ class SiteAdsController final : public base::SupportsUserData::Data {
+  public:
+--- a/content/browser/renderer_host/navigation_controller_impl.cc
++++ b/content/browser/renderer_host/navigation_controller_impl.cc
+@@ -4916,7 +4916,8 @@
+           blink::mojom::ScriptInjectionPolicy::kNone,
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+-          /*raws_mobile_player_filtering=*/false);
++          /*raws_mobile_player_filtering=*/false,
++          /*raws_page_cleanup_enabled=*/false);
+ 
+   // internal_scroll_to_text_fragment should only be set for browser-initiated
+   // navigations.
+--- a/content/browser/renderer_host/navigation_entry_impl.cc
++++ b/content/browser/renderer_host/navigation_entry_impl.cc
+@@ -1109,7 +1109,8 @@
+           blink::mojom::ScriptInjectionPolicy::kNone,
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+-          /*raws_mobile_player_filtering=*/false);
++          /*raws_mobile_player_filtering=*/false,
++          /*raws_page_cleanup_enabled=*/false);
+ #if BUILDFLAG(IS_ANDROID)
+   // `data_url_as_string` is saved in NavigationEntry but should only be used by
+   // main frames, because loadData* navigations can only happen on the main
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -1489,7 +1489,8 @@
+           blink::mojom::ScriptInjectionPolicy::kNone,
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+-          /*raws_mobile_player_filtering=*/false);
++          /*raws_mobile_player_filtering=*/false,
++          /*raws_page_cleanup_enabled=*/false);
+ #if !BUILDFLAG(IS_ANDROID)
+   CHECK(!GetContentClient()->browser()->IsInitialWebUIURL(common_params->url));
+ #endif
+@@ -1665,7 +1666,8 @@
+           blink::mojom::ScriptInjectionPolicy::kNone,
+           /*can_use_device_bound_session_js_api=*/false,
+           /*raws_page_text_policy=*/100,
+-          /*raws_mobile_player_filtering=*/false);
++          /*raws_mobile_player_filtering=*/false,
++          /*raws_page_cleanup_enabled=*/false);
+   blink::mojom::BeginNavigationParamsPtr begin_params =
+       blink::mojom::BeginNavigationParams::New();
+   std::unique_ptr<NavigationRequest> navigation_request(new NavigationRequest(
+@@ -7940,6 +7942,14 @@
+       GetContentClient()->browser()->ShouldFilterRawSMobilePlayer(
+           GetWebContents(), GetURL(), origin_to_commit);
+ 
++  // Independent site policy for this real primary document. Error, PDF,
++  // view-source and synthetic/child documents retain the conservative default.
++  commit_params_->raws_page_cleanup_enabled =
++      IsInPrimaryMainFrame() && !origin_to_commit.opaque() && !IsPdf() &&
++      !commit_params_->is_view_source && GetURL().SchemeIsHTTPOrHTTPS() &&
++      GetContentClient()->browser()->ShouldEnableRawSPageCleanup(
++          GetWebContents(), GetURL(), origin_to_commit);
++
+   auto common_params = common_params_->Clone();
+   auto commit_params = commit_params_.Clone();
+   auto response_head = response_head_.Clone();
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -1895,6 +1895,11 @@
+   return nullptr;
+ }
+ 
++bool ContentBrowserClient::ShouldEnableRawSPageCleanup(
++    WebContents*, const GURL&, const url::Origin&) {
++  return false;
++}
++
+ bool ContentBrowserClient::ShouldFilterRawSMobilePlayer(
+     WebContents*, const GURL&, const url::Origin&) {
+   return false;
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -1380,6 +1380,9 @@
+                                           const GURL& destination);
+ 
+   // A single browser-authored decision for issuance with a new navigation.
++  virtual bool ShouldEnableRawSPageCleanup(WebContents* web_contents,
++                                          const GURL& url,
++                                          const url::Origin& final_origin);
+   virtual bool ShouldFilterRawSMobilePlayer(WebContents* web_contents,
+                                            const GURL& url,
+                                            const url::Origin& final_origin);
+--- a/content/renderer/render_frame_impl.cc
++++ b/content/renderer/render_frame_impl.cc
+@@ -1047,6 +1047,8 @@
+   navigation_params->raws_page_text_policy = commit_params.raws_page_text_policy;
+   navigation_params->raws_mobile_player_filtering =
+       commit_params.raws_mobile_player_filtering;
++  navigation_params->raws_page_cleanup_enabled =
++      commit_params.raws_page_cleanup_enabled;
+ 
+   navigation_params->is_cross_site_cross_browsing_context_group =
+       commit_params.is_cross_site_cross_browsing_context_group;
+--- a/third_party/blink/public/mojom/navigation/navigation_params.mojom
++++ b/third_party/blink/public/mojom/navigation/navigation_params.mojom
+@@ -788,6 +788,8 @@
+   // percentage and bit 8 enables semantic article justification.
+   int32 raws_page_text_policy = 100;
+   bool raws_mobile_player_filtering = false;
++  // Browser-authored site policy. False is safe for error/empty commits.
++  bool raws_page_cleanup_enabled = false;
+ };
+ 
+ // Parameters used to dispatch the `pageswap` event on the old Document for
+--- a/third_party/blink/public/web/web_document_loader.h
++++ b/third_party/blink/public/web/web_document_loader.h
+@@ -71,6 +71,7 @@
+   // specified by a redirect that was followed.
+   virtual WebURL GetUrl() const = 0;
+   virtual bool RawSMobilePlayerFiltering() const;
++  virtual bool RawSPageCleanupEnabled() const;
+ 
+   // Returns the http method of the request corresponding to this load.
+   virtual WebString HttpMethod() const = 0;
+--- a/third_party/blink/public/web/web_navigation_params.h
++++ b/third_party/blink/public/web/web_navigation_params.h
+@@ -675,6 +675,7 @@
+ 
+   int32_t raws_page_text_policy = 100;
+   bool raws_mobile_player_filtering = false;
++  bool raws_page_cleanup_enabled = false;
+ };
+ 
+ }  // namespace blink
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -479,6 +479,7 @@
+       initial_permission_statuses;
+   bool force_new_document_sequence_number;
+   bool raws_mobile_player_filtering;
++  bool raws_page_cleanup_enabled;
+   base::TimeDelta total_taken_time_to_update_subresource_load_metrics;
+   TaskHandle cross_origin_parent_load_event_task;
+   std::unique_ptr<base::UnguessableToken> sandbox_origin_token;
+@@ -648,6 +649,7 @@
+       force_new_document_sequence_number_(
+           params_->force_new_document_sequence_number),
+       raws_mobile_player_filtering_(params_->raws_mobile_player_filtering),
++      raws_page_cleanup_enabled_(params_->raws_page_cleanup_enabled),
+       sandbox_origin_token_(std::move(params_->sandbox_origin_token)) {
+   TRACE_EVENT("loading", "DocumentLoader::DocumentLoader",
+               perfetto::Flow::FromPointer(this));
+@@ -2130,6 +2132,14 @@
+   return SchemeRegistry::ShouldLoadURLSchemeAsEmptyDocument(url.Protocol());
+ }
+ 
++bool WebDocumentLoader::RawSPageCleanupEnabled() const {
++  return false;
++}
++
++bool DocumentLoader::RawSPageCleanupEnabled() const {
++  return raws_page_cleanup_enabled_;
++}
++
+ bool WebDocumentLoader::RawSMobilePlayerFiltering() const {
+   return false;
+ }
+--- a/third_party/blink/renderer/core/loader/document_loader.h
++++ b/third_party/blink/renderer/core/loader/document_loader.h
+@@ -171,6 +171,7 @@
+   WebString OriginalReferrer() const override;
+   WebURL GetUrl() const override { return Url(); }
+   bool RawSMobilePlayerFiltering() const override;
++  bool RawSPageCleanupEnabled() const override;
+   WebString HttpMethod() const override;
+   WebString Referrer() const override { return GetReferrer(); }
+   bool HasUnreachableURL() const override {
+@@ -955,6 +956,7 @@
+   // (apart from error pages with the same precursor origin).
+   bool force_new_document_sequence_number_ = false;
+   const bool raws_mobile_player_filtering_;
++  const bool raws_page_cleanup_enabled_;
+ 
+   // Stores the total time taken by `UpdateSubresourceLoadMetrics()` for the
+   // measurement purpose.

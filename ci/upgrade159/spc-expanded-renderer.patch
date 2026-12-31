@@ -1,0 +1,603 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1262,6 +1262,584 @@
+       blink::mojom::PromiseResultOption::kDoNotWait, blink::WebString());
+ }
+ 
++// Separate from the user-origin leaf/wrapper sheet and manual/uBO rules.
++// Policy caller must check this exact committed loader.
++void RunSandiumPageCleanupOverlays(blink::WebLocalFrame& frame,
++                                   WebDocumentLoader* loader) {
++  if (!loader || frame.Parent() || frame.IsInFencedFrameTree() ||
++      frame.IsProvisional() || frame.GetDocumentLoader() != loader)
++    return;
++  auto doc = frame.GetDocument();
++  if (doc.IsNull() || !doc.IsActive() || !doc.IsHTMLDocument()) return;
++  const GURL url(doc.Url());
++  if (!url.SchemeIsHTTPOrHTTPS() || url.has_username() || url.has_password() ||
++      url != GURL(loader->GetUrl())) return;
++  const auto nonce = base::UnguessableToken::Create().ToString();
++  static constexpr char kCleanupCss0[] = R"SANDIUMCLEANCSS(:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss1[] = R"SANDIUMCLEANCSS(-f"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) { display:none!important; }
++:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss2[] = R"SANDIUMCLEANCSS(-c"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) { display:none!important; }
++:where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss3[] = R"SANDIUMCLEANCSS(-s"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]), :where(div,aside,section,footer)[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss4[] = R"SANDIUMCLEANCSS(-s"]:not(:has(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill)):not(form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden]) * { visibility:hidden!important; pointer-events:none!important; }
++:where(a[href],button,[role="button"])[data-sandium-page-cleanup-v1=")SANDIUMCLEANCSS";
++  static constexpr char kCleanupCss5[] = R"SANDIUMCLEANCSS(-a"]:not([aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]):not(:has(input,textarea,select,iframe,video,audio,form,[contenteditable])) { display:none!important; }
++)SANDIUMCLEANCSS";
++  static constexpr char kProgram[] = R"SANDIUMCLEANJS(((nonce) => {
++  // Private-world, document-scoped visual treatment; no network, consent,
++  // login, navigation, media-state changes, synthetic inputs or DOM deletion.
++  if (!/^[0-9A-Fa-f]{32}$/.test(nonce) || globalThis.__sandiumPageCleanupOverlaysV1)
++    return;
++  globalThis.__sandiumPageCleanupOverlaysV1 = true;
++  const marker = 'data-sandium-page-cleanup-v1';
++  const tags = 'div,aside,section,footer';
++  const protectedNode = 'form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],[hidden],[data-loading],[data-placeholder],[data-skeleton],[data-state="loading"],.skeleton,.placeholder,.loading';
++  const protectedChild = 'form,input,textarea,select,fieldset,dialog,nav,header,menu,details,summary,iframe,object,embed,canvas,[inert],[contenteditable],[role="dialog"],[role="alertdialog"],[role="navigation"],[role="menu"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[aria-busy="true"],[popover],raws-video-pill';
++  // An access or consent signal is a veto, never a classification target.
++  const accessIdentity = /(?:^| )(?:pay ?wall|login|log in|signin|sign in|auth(?:entication)?|captcha|turnstile|cookie|consent|gdpr|privacy consent|permission|age gate|age verification|verification|challenge|payment|checkout|checkout modal|metered|register|registration|restricted|access gate)(?: |$)/i;
++  const accessText = /(?:sign\s*in\s+to|log\s*in\s+to|continue\s+reading|unlock\s+(?:this|the|full)|subscribe\s+to\s+(?:read|continue|access)|subscribers?\s+only|members?\s+only|(?:account|age|identity|human)\s+verification|accept\s+(?:all\s+)?cookies|cookie\s+(?:consent|preferences)|consent\s+(?:choices|settings|required)|access\s+(?:denied|restricted)|payment\s+required)/i;
++  const floating = /(?:^| )(?:floating|fixed|sticky|docked|overlay|flyout|fly out|bottom bar|pinned)(?: |$)/;
++  const marked = new Map();
++  const visited = new WeakSet();
++  const touched = new WeakSet();
++  const pending = new Set();
++  let userClick = false;
++  let domScanDone = false;
++  let scrollScanDone = false;
++  let finalScanDone = false;
++  let frames = 0;
++  let observer = null;
++  let pendingFrame = false;
++  let batches = 0;
++  let observed = 0;
++  let callbacks = 0;
++  const startTime = performance.now();
++  const within = () => performance.now() - startTime < 6000;
++  function normalized(s) {
++    return String(s || '').slice(0, 512).replace(/([a-z0-9])([A-Z])/g, '$1 $2')
++      .replace(/[^a-zA-Z0-9]+/g, ' ').trim().toLowerCase();
++  }
++  function identity(e) {
++    return normalized((e.id || '') + ' ' + (e.getAttribute('class') || '') + ' ' +
++      (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('data-testid') || ''));
++  }
++  function paintAlready() {
++    try { return performance.getEntriesByType('paint').length > 0; }
++    catch { return true; }
++  }
++  // Bounded local text/element evidence; no output or telemetry.
++  // Unknown or large structures fail closed rather than read unbounded text.
++  function inspect(e) {
++    let text = '', count = 0, links = 0, buttons = 0, videos = 0;
++    let video = null, expanded = false, dismiss = false;
++    const walk = document.createTreeWalker(e, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
++    let n;
++    while ((n = walk.nextNode())) {
++      if (++count > 96) return null;
++      if (n.nodeType === Node.TEXT_NODE) {
++        text += ' ' + (n.nodeValue || '').slice(0, 250);
++        if (text.length > 1200) return null;
++      } else {
++        if (n.shadowRoot || n.matches(protectedChild) || accessIdentity.test(identity(n)))
++          return null;
++        if (n.matches('a[href]')) ++links;
++        if (n.matches('button,[role="button"]')) ++buttons;
++        if (n.matches('video')) { ++videos; video = n; }
++        if (n.matches('[aria-expanded="true"],[data-state="open"],[data-state="active"]'))
++          expanded = true;
++        if (n.matches('button,[role="button"],a[href]')) {
++          const label = normalized((n.textContent || '').slice(0, 80));
++          if (/(?:^| )(?:close|dismiss|not now|no thanks|maybe later)(?: |$)/.test(identity(n)) ||
++              /^(?:close|dismiss|not now|no thanks|maybe later)$/.test(label))
++            dismiss = true;
++        }
++      }
++    }
++    text = text.replace(/\s+/g, ' ').trim();
++    if (accessText.test(text)) return null;
++    return {text, links, buttons, videos, video, expanded, dismiss};
++  }
++  function hasAccessGuard() {
++    if (!document.body || !document.documentElement) return true;
++    const body = document.body, root = document.documentElement;
++    if (body.matches('[inert]') || root.matches('[inert]') ||
++        accessIdentity.test(identity(body)) || accessIdentity.test(identity(root)) ||
++        document.querySelector('dialog[open],[aria-modal="true"],[role="alertdialog"]'))
++      return true;
++    // Scroll lock or blurred reading surface can be associated with a
++    // restriction. Do not try to dismiss or undo it.
++    for (const node of [body, root]) {
++      const s = getComputedStyle(node);
++      if (s.overflowY === 'hidden' || s.overflowY === 'clip' ||
++          s.filter !== 'none') return true;
++    }
++    return false;
++  }
++  function ctaCopy(e) {
++    if (!e.matches('a[href],button,[role="button"]') || e.childElementCount > 3)
++      return '';
++    let raw = '', n, count = 0;
++    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
++    while ((n = walk.nextNode())) {
++      if (++count > 8 || raw.length + (n.nodeValue || '').length > 40) return '';
++      raw += n.nodeValue || '';
++    }
++    raw = (raw || e.getAttribute('aria-label') || '').trim();
++    if (raw.length > 40) return '';
++    const t = normalized(raw);
++    return /^(?:install app|install our app|subscribe|watch on app|watch on the app|open app|open the app|get app|get the app|download app|download the app|go pro now|go pro|upgrade to pro)$/.test(t) ? t : '';
++  }
++  const promoIdentity = /(?:^| )(?:promo|promotion|promotional|upsell|app install|app download|app upsell|subscribe banner|subscription offer|pro offer|upgrade offer|marketing|ad banner|sponsored|advertisement|paid content)(?: |$)/;
++  function kind(e) {
++    if (ctaCopy(e)) return 'cta';
++    if (!e.matches(tags)) return '';
++    const id = identity(e);
++    if (accessIdentity.test(id)) return '';
++    if (/(?:^| )(?:ad slot|ad container|ad wrapper|advertisement|adsbygoogle|ad strip|ad banner)(?: |$)/.test(id) &&
++        /(?:^| )(?:sticky|fixed|floating|bottom|anchor)(?: |$)/.test(id)) return 'emptyad';
++    if (/(?:^| )(?:breaking news|news ticker|headline ticker)(?: |$)/.test(id))
++      return 'breaking';
++    if (e.matches('footer,[role="contentinfo"]') ||
++        /(?:^| )(?:floating footer|sticky footer|fixed footer|footer overlay|footer banner|footer dock)(?: |$)/.test(id))
++      return 'footer';
++    if (/(?:^| )(?:social share|social sharing|share bar|sharebar|share buttons|floating share|sticky share|floating social)(?: |$)/.test(id))
++      return 'social';
++    if (/(?:^| )(?:newsletter|app install|install app|app banner|app download|subscription|subscribe)(?: |$)/.test(id) &&
++        /(?:^| )(?:promo|promotion|popup|pop up|banner|offer|teaser|floating|sticky)(?: |$)/.test(id))
++      return 'promotion';
++    if (/(?:^| )(?:video|player|mini player|miniplayer)(?: |$)/.test(id) &&
++        (floating.test(id) || /(?:^| )(?:mini player|miniplayer|picture in picture|pip video)(?: |$)/.test(id)))
++      return 'video';
++    if (/(?:^| )(?:chat|feedback|support chat)(?: |$)/.test(id) &&
++        (floating.test(id) || /(?:^| )(?:widget|launcher|bubble)(?: |$)/.test(id)))
++      return 'chat';
++    if (/(?:^| )(?:promo badge|promotion badge|promotional badge|investment promo|market news promo|offer badge|marketing widget|promo widget|promotional widget)(?: |$)/.test(id) ||
++        floating.test(id) && promoIdentity.test(id)) return 'badge';
++    if (/(?:^| )(?:paid content|sponsored content|product promo|product promotion|advertisement|paid promotion|promotional module|sponsored module)(?: |$)/.test(id)) return 'paid';
++    if (/(?:^| )(?:sponsored|promoted|promo card|promotional card|recommended content|recommended stories|recommended articles|related articles|recirculation)(?: |$)/.test(id))
++      return 'card';
++    return '';
++  }
++  function safeNode(e) {
++    if (!e.isConnected || visited.has(e) || e.shadowRoot || touched.has(e) ||
++        e.matches(protectedNode) || e.closest(protectedNode) ||
++        e.contains(document.activeElement) || e.matches('[tabindex]') ||
++        e.matches('[data-state="open"],[data-state="active"],[aria-expanded="true"]'))
++      return false;
++    const role = e.getAttribute('role');
++    if (role && !['none','presentation','complementary','contentinfo','region'].includes(role))
++      return false;
++    // Preserve an author-hidden or interactive state; never re-label it.
++    return !e.hasAttribute(marker);
++  }
++  function genuineParagraph(e) {
++    if (!e || !e.matches('p') || e.closest(protectedNode)) return false;
++    const first = e.textContent.slice(0, 120).trim();
++    return first.length >= 35;
++  }
++  function articleRoot() {
++    const candidate = document.querySelector('article,main,[role="main"]');
++    if (!candidate || candidate.shadowRoot || candidate.closest(protectedNode) ||
++        !candidate.querySelector('h1') || !candidate.querySelector('p')) return null;
++    // A functional account/transaction page may use main/h1/p but is not
++    // an ordinary reading surface. Leave its intentional controls intact.
++    const functionalPage = /(?:^| )(?:account settings|account management|account subscription|subscription settings|subscription management|manage (?:your )?subscription|billing settings|payment settings|payment details|checkout|profile settings|your account|your subscription|your plan)(?: |$)/;
++    const h = candidate.querySelector('h1');
++    if (functionalPage.test(identity(candidate)) ||
++        functionalPage.test(normalized((h.textContent || '').slice(0, 160)))) return null;
++    const s = getComputedStyle(candidate);
++    if (s.filter !== 'none' || s.visibility !== 'visible' || s.display === 'none')
++      return null;
++    return candidate;
++  }
++  function readingRects(article) {
++    const res = [];
++    const walk = document.createTreeWalker(article, NodeFilter.SHOW_ELEMENT);
++    let e, count = 0;
++    const bottom = innerHeight || document.documentElement.clientHeight;
++    while ((e = walk.nextNode()) && ++count <= 320 && res.length < 12) {
++      if (!e.matches('h1,p') || e.closest(protectedNode)) continue;
++      if (e.matches('p') && !genuineParagraph(e)) continue;
++      const rect = e.getBoundingClientRect();
++      if (rect.width > 70 && rect.height > 12 && rect.bottom > 0 && rect.top < bottom) {
++        const s = getComputedStyle(e);
++        if (s.visibility === 'visible' && s.display !== 'none') res.push({e, rect});
++      }
++    }
++    return res;
++  }
++  function obscuresReading(e, rect, reads) {
++    if (!document.elementsFromPoint) return false;
++    for (const row of reads) {
++      if (e.contains(row.e)) continue;
++      const r = row.rect;
++      const left = Math.max(0, rect.left, r.left);
++      const right = Math.min(innerWidth, rect.right, r.right);
++      const top = Math.max(0, rect.top, r.top);
++      const bottom = Math.min(innerHeight, rect.bottom, r.bottom);
++      if (right-left < 24 || bottom-top < 12) continue;
++      const hit = document.elementsFromPoint((left+right)/2, (top+bottom)/2);
++      const cover = hit.findIndex(n => e.contains(n));
++      const reading = hit.findIndex(n => row.e.contains(n));
++      if (cover >= 0 && reading > cover) return true;
++    }
++    return false;
++  }
++  function floatGeometry(e, k, reads, style) {
++    if (!['fixed','sticky'].includes(style.position) ||
++        style.display === 'none' || style.visibility !== 'visible' ||
++        parseFloat(style.opacity) <= 0.1 || style.pointerEvents === 'none') return false;
++    const w = innerWidth || document.documentElement.clientWidth;
++    const h = innerHeight || document.documentElement.clientHeight;
++    if (!w || !h) return false;
++    const r = e.getBoundingClientRect();
++    const iw = Math.min(w, r.right) - Math.max(0, r.left);
++    const ih = Math.min(h, r.bottom) - Math.max(0, r.top);
++    // No giant intercepting element, full-screen splash, or non-obstruction.
++    if (iw < 24 || ih < 24 || ih > h * 0.46 || iw * ih > w * h * 0.43 ||
++        !obscuresReading(e, r, reads)) return false;
++    const edge = r.top <= 24 || r.bottom >= h - 24 || r.left <= 20 || r.right >= w - 20;
++    return edge || k === 'promotion';  // Explicit non-modal promo may float centrally.
++  }
++  function safeFloat(e, k, reads, article) {
++    if (!safeNode(e) || ['promotion','chat','video','badge'].includes(k) && userClick ||
++        document.fullscreenElement || document.pictureInPictureElement) return '';
++    // Avoid an article/container that holds the actual reading surface.
++    if (e === article || e.contains(article) || e.querySelector('h1,article,main,[role="main"]'))
++      return '';
++    const bits = inspect(e);
++    if (!bits || bits.expanded) return '';
++    const {text,links,buttons,videos,video,dismiss} = bits;
++    const id = identity(e);
++    // Category-specific second independent evidence (in addition to position
++    // and reading overlap); don't hide arbitrary named or geometrical boxes.
++    if (k === 'emptyad') {
++      // Only a dedicated empty out-of-flow advertising strip, not a sticky
++      // normal-flow container, and no loaded/pending/semantic descendants.
++      if (text || links || buttons || videos || e.childElementCount > 4 ||
++          e.querySelector('img,svg,canvas,video,audio,iframe,object,embed,[data-loading],[aria-busy="true"],[data-placeholder],[data-skeleton],.loading,.placeholder,.skeleton'))
++        return '';
++      for (const child of e.children) {
++        if (!/(?:^| )(?:ad slot|ad unit|adsbygoogle|advertisement)(?: |$)/.test(identity(child)) ||
++            getComputedStyle(child).display !== 'none') return '';
++      }
++      const style = getComputedStyle(e);
++      if (style.position !== 'fixed' || style.backgroundImage !== 'none' ||
++          e.getBoundingClientRect().bottom < innerHeight-Math.min(112,innerHeight*0.18)) return '';
++      for (const pseudo of ['::before','::after']) {
++        const p = getComputedStyle(e,pseudo);
++        if (!['none','normal'].includes(p.content) || p.backgroundImage !== 'none') return '';
++      }
++    } else if (k === 'badge') {
++      let offersLink = false;
++      const anchor = e.querySelector('a[href]');
++      if (anchor && promoIdentity.test(id)) {
++        try { const u = new URL(anchor.href,document.baseURI);
++          offersLink = /^https?:$/.test(u.protocol) &&
++            /(?:^|\/)(?:offer|offers|promotion|promotions)(?:\/|$)/i.test(u.pathname);
++        } catch {}
++      }
++      if (videos || links + buttons !== 1 || text.length > 160 ||
++          !offersLink && !/(?:invest\s+in|start\s+small|get\s+daily|special\s+offer|get\s+(?:market|investment)\s+news|upgrade\s+to|try\s+(?:our|the)|shop\s+now|buy\s+now|limited\s+offer)/i.test(text)) return '';
++    } else if (k === 'footer') {
++      const explicitFooter = /(?:^| )(?:floating footer|sticky footer|fixed footer|footer overlay|footer banner|footer dock)(?: |$)/.test(id);
++      const ordinarySignals = /copyright|©|all rights reserved|terms of use|about (?:us|the site)/i.test(text);
++      const textualFooter = explicitFooter && /copyright|©|all rights reserved/i.test(text) &&
++          /about (?:us|the site)|editorial policy|advertis(?:e|ing)|terms of use/i.test(text);
++      if (videos || buttons > 1 || !(links >= 2 && ordinarySignals || textualFooter)) return '';
++    } else if (k === 'breaking') {
++      if (videos || text.length < 8 ||
++          !/breaking\s+news|news\s+alert|just\s+in|latest\s+news|عاجل|أخبار\s+عاجلة|ब्रेकिंग\s*न्यूज़|ताज़ा\s+खबर/i.test(text))
++        return '';
++    } else if (k === 'social') {
++      if (videos || links + buttons < 2 ||
++          !/share|social|facebook|whatsapp|twitter|telegram|linkedin/.test(id + ' ' + normalized(text)))
++        return '';
++    } else if (k === 'promotion') {
++      if (videos || !dismiss ||
++          !/news\s*letter|sign\s*up\s+for|download\s+(?:our|the)\s+(?:(?:free|news|mobile|official)\s+){0,2}app|install\s+(?:our|the)\s+(?:(?:free|news|mobile|official)\s+){0,2}app|get\s+the\s+app|subscribe|special offer/i.test(text))
++        return '';
++    } else if (k === 'chat') {
++      if (videos || links + buttons !== 1 || text.length > 160 ||
++          !/chat|feedback|help|support/i.test(text + ' ' + id)) return '';
++    } else if (k === 'video') {
++      // Only an explicit floating player with one already autoplaying muted
++      // video. Do not touch actual media state or selected/player/fullscreen.
++      if (videos !== 1 || !video.autoplay || !video.muted || !video.defaultMuted ||
++          video.paused || video.ended || video.controls || video.seeking ||
++          touched.has(video) || video === document.activeElement) return '';
++    } else return '';
++    const s = getComputedStyle(e);
++    if (!floatGeometry(e, k, reads, s)) return '';
++    // A sticky box still participates in normal flow: conceal it without
++    // a layout collapse. Fixed boxes are out of flow; a card is prepaint only.
++    return s.position === 'sticky' ? 's' : 'f';
++  }
++  function safeCTA(e, article) {
++    // Exact unsolicited, isolated promotional CTA only, in an article context.
++    // Do not collapse toolbar/menu/tab destinations, reading links, forms,
++    // access gates, pricing/checkouts, or a user-opened control.
++    if (userClick || paintAlready() || visited.has(e) || touched.has(e) ||
++        e.hasAttribute(marker) || !e.isConnected || e.shadowRoot ||
++        e.matches('[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]') ||
++        e.contains(document.activeElement) ||
++        e.closest('form,nav,[role="navigation"],menu,[role="menu"],[role="menubar"],[role="tablist"],footer,p,li,article h1,article h2,article h3,dialog,[role="dialog"],[aria-modal="true"],[inert],[contenteditable],[aria-live],[popover]'))
++      return false;
++    const functional = /(?:^| )(?:account|billing|settings|payment|checkout|manage subscription|subscription management|membership management|plan management|profile|preferences)(?: |$)/;
++    const header = e.closest('header,[role="banner"]');
++    if (!header && !article.contains(e)) return false;
++    if (e.querySelector('input,textarea,select,iframe,video,audio,[contenteditable],a,button,[role="button"]'))
++      return false;
++    // Header and article shell are permitted; preserve an explicitly
++    // interactive, transactional or account-related intermediary.
++    for (let a=e.parentElement, i=0; a && a!==article && a!==header && a!==document.body && i<5; a=a.parentElement,++i) {
++      if (accessIdentity.test(identity(a)) || functional.test(identity(a)) ||
++          a.matches('[aria-expanded="true"],[data-state="open"],[data-state="active"]') ||
++          a.querySelector('form,input,textarea,select,[contenteditable],[role="form"]')) return false;
++      const heading = a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
++      if (heading && functional.test(normalized((heading.textContent || '').slice(0,120)))) return false;
++    }
++    const text = ctaCopy(e);
++    const id = identity(e);
++    const parentId = identity(e.parentElement || e);
++    const namedPromo = promoIdentity.test(id) ||
++        (e.parentElement && e.parentElement.childElementCount <= 1 && promoIdentity.test(parentId));
++    const href = (e.getAttribute('href') || '').trim();
++    let linkSignal = false;
++    if (e.matches('a[href]')) {
++      try {
++        const u = new URL(href,document.baseURI);
++        if (accessIdentity.test(normalized(u.pathname)) || functional.test(normalized(u.pathname))) return false;
++        if (/^(?:https?):$/.test(u.protocol))
++          linkSignal = /^(?:play\.google\.com|apps\.apple\.com)$/.test(u.hostname) ||
++              /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|app-promo|watch-on-app|go-pro|pro-offer|upgrade-to-pro|subscription-offer)(?:\/|$)/i.test(u.pathname);
++        else linkSignal = /^(?:market|intent):$/.test(u.protocol);
++      } catch { return false; }
++    }
++    // Bare "Subscribe" is a genuine site action unless explicitly placed in
++    // marketing material. No shortcut for normal /subscribe or /pro links.
++    if (functional.test(id)) return false;
++    if (text === 'go pro' && !namedPromo) return false;
++    if (text === 'subscribe') {
++      if (!namedPromo || !/(?:^| )(?:offer|promo|promotion|marketing|upsell|banner)(?: |$)/.test(id+' '+parentId)) return false;
++    } else if (!namedPromo && !linkSignal) return false;
++    const style = getComputedStyle(e);
++    if (style.display === 'none' || style.visibility !== 'visible' ||
++        e.getBoundingClientRect().width < 24 || e.getBoundingClientRect().height < 15)
++      return false;
++    return !accessIdentity.test(id);
++  }
++  function readingNeighbour(e, direction) {
++    const first = e[direction];
++    if (genuineParagraph(first)) return true;
++    return first && first.matches('p') && !first.closest(protectedNode) &&
++        first.textContent.trim().length >= 15 && genuineParagraph(first[direction]);
++  }
++  function safeCard(e, article, paid) {
++    if (paintAlready() || !article.contains(e) || !safeNode(e) ||
++        !readingNeighbour(e,'previousElementSibling') || !readingNeighbour(e,'nextElementSibling') ||
++        e.querySelector('h1,article,main,[role="main"]')) return false;
++    const bits = inspect(e);
++    if (!bits || bits.videos || bits.buttons || bits.links < 1) return false;
++    if (paid) {
++      // Independently identified advertising module plus explicit paid or
++      // promotional copy. An ordinary singleton recommendation stays.
++      if (!/^(?:advertisement|sponsored|paid content|promoted|from our partners|special offer)(?:\b|\s|:)/i.test(bits.text) &&
++          !(promoIdentity.test(identity(e)) &&
++            /(?:try\s+(?:our|the)|upgrade\s+to|special offer|go pro now|buy\s+now|start\s+trading|live trades|super pro)/i.test(bits.text))) return false;
++    } else if (!/^(?:sponsored|promoted|advertisement|paid content|recommended (?:content|stories|articles|for you)|related articles|from our partners)(?:\b|\s|:)/i.test(bits.text)) return false;
++    const style = getComputedStyle(e);
++    return ['static','relative'].includes(style.position) && style.display !== 'none' &&
++        style.visibility === 'visible';
++  }
++  function restore(e) {
++    const old = marked.get(e);
++    if (!old) return;
++    old.watch.disconnect();
++    if (old.video) {
++      old.video.removeEventListener('volumechange', old.restore);
++      old.video.removeEventListener('pause', old.restore);
++    }
++    marked.delete(e);
++    if (e.getAttribute(marker) === old.value) e.removeAttribute(marker);
++  }
++  function mark(e, mode, k) {
++    if (marked.size >= 12 || visited.has(e) || e.hasAttribute(marker)) return;
++    if (Array.from(marked.keys()).some(m => m.contains(e) || e.contains(m))) return;
++    const value = nonce + '-' + mode;
++    const watch = new MutationObserver(() => restore(e));
++    const video = k === 'video' ? e.querySelector('video') : null;
++    const restoreFn = () => restore(e);
++    visited.add(e);
++    e.setAttribute(marker, value);
++    marked.set(e, {value, watch, video, restore: restoreFn});
++    watch.observe(e, {attributes:true, childList:true, characterData:true, subtree:true});
++    if (video) {
++      video.addEventListener('volumechange', restoreFn, {once:true});
++      video.addEventListener('pause', restoreFn, {once:true});
++    }
++  }
++  function onInteraction(event) {
++    if (!event.isTrusted) return;
++    if (event.type === 'click' || event.type === 'keydown') userClick = true;
++    let e = event.target instanceof Element ? event.target : null;
++    for (let i = 0; e && i < 8; ++i, e = e.parentElement) {
++      touched.add(e);
++      if (marked.has(e)) restore(e);
++    }
++  }
++  for (const type of ['pointerdown','click','keydown','focusin'])
++    document.addEventListener(type, onInteraction, {capture:true, passive:true});
++  document.addEventListener('fullscreenchange', () => {
++    if (document.fullscreenElement) for (const e of Array.from(marked.keys())) restore(e);
++  });
++  // A later scroll lock/permission or access state invalidates our work.
++  // Only two roots watched, no permanent whole-page mutation observer.
++  const guard = new MutationObserver(() => {
++    if (marked.size && hasAccessGuard())
++      for (const e of Array.from(marked.keys())) restore(e);
++  });
++  function armGuard() {
++    for (const root of [document.documentElement, document.body]) {
++      if (root) guard.observe(root, {attributes:true, attributeFilter:['class','style','inert','aria-hidden']});
++    }
++  }
++  function process(inputs, allowCards) {
++    if (document.hidden || !within() || marked.size >= 12 || hasAccessGuard()) return;
++    const article = articleRoot();
++    if (!article) return;
++    armGuard();
++    const begin = performance.now();
++    let reads = null;
++    const cardRows = [];
++    let checked = 0;
++    for (const e of inputs) {
++      if (++checked > 32 || marked.size >= 12 || performance.now() - begin > 6) break;
++      if (!e.isConnected || visited.has(e)) continue;
++      const k = kind(e);
++      if (!k) continue;
++      try {
++        if (k === 'cta') {
++          if (allowCards && safeCTA(e, article)) mark(e, 'a', k);
++        } else if (k === 'paid') {
++          if (allowCards && safeCard(e, article, true)) mark(e, 'c', k);
++        } else if (k === 'card') {
++          if (allowCards && safeCard(e, article, false)) cardRows.push(e);
++        } else {
++          if (!reads) reads = readingRects(article);
++          if (!reads.length) continue;
++          const mode = safeFloat(e, k, reads, article);
++          if (mode) mark(e, mode, k);
++        }
++      } catch { /* Uncertain content or state: preserve. */ }
++    }
++    // In-flow repeated modules are only admitted before first paint,
++    // alongside genuine reading paragraphs before and after EACH module.
++    if (allowCards && !paintAlready()) {
++      const groups = new Map();
++      for (const e of cardRows) {
++        const parent = e.parentElement;
++        const rows = groups.get(parent) || [];
++        rows.push(e); groups.set(parent, rows);
++      }
++      for (const rows of groups.values()) {
++        if (rows.length < 2 || rows.length > 4 || marked.size + rows.length > 12 ||
++            paintAlready() || performance.now() - begin > 6) continue;
++        for (const e of rows) mark(e, 'c', 'card');
++      }
++    }
++  }
++  function scan(allowCards = false) {
++    if (!document.body || !within() || document.hidden) return;
++    const start = performance.now();
++    const candidates = [];
++    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
++    let n, seen = 0;
++    while ((n = walk.nextNode()) && ++seen <= 768 && candidates.length < 32 &&
++           performance.now() - start < 3) {
++      if (kind(n)) candidates.push(n);
++    }
++    process(candidates, allowCards && !paintAlready());
++  }
++  function initialRound() {
++    if (!document.body) {
++      if (++frames < 4) requestAnimationFrame(initialRound);
++      return;
++    }
++    scan(true);
++  }
++  requestAnimationFrame(initialRound);
++  if (document.readyState === 'loading') {
++    document.addEventListener('DOMContentLoaded', event => {
++      if (!event.isTrusted || domScanDone) return;
++      domScanDone = true; scan(true);
++    }, {once:true});
++  }
++  document.addEventListener('scroll', event => {
++    if (!event.isTrusted || scrollScanDone) return;
++    scrollScanDone = true;
++    requestAnimationFrame(() => scan(false));
++  }, {once:true, passive:true, capture:true});
++  // A single bounded delayed pass plus at most four batches of newly added
++  // structured roots. Never maintain a perpetual subtree geometry scan.
++  setTimeout(() => {
++    if (!finalScanDone) {
++      finalScanDone = true;
++      scan();
++    }
++  }, 1300);
++  function stopObserving() {
++    if (observer) observer.disconnect();
++    observer = null; pending.clear();
++  }
++  function observeAdded(records) {
++    if (!within() || ++callbacks > 64 || batches >= 4 || observed >= 512 ||
++        marked.size >= 12) return stopObserving();
++    for (const record of records) {
++      for (const node of record.addedNodes) {
++        if (!(node instanceof Element)) continue;
++        let count = 0, e = node;
++        const walk = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
++        do {
++          if (++count > 32 || ++observed > 512 || pending.size >= 16) break;
++          if (kind(e)) pending.add(e);
++        } while ((e = walk.nextNode()));
++        if (observed >= 512 || pending.size >= 16) break;
++      }
++      if (observed >= 512 || pending.size >= 16) break;
++    }
++    if (pending.size && !pendingFrame) {
++      pendingFrame = true;
++      requestAnimationFrame(() => {
++        pendingFrame = false;
++        if (++batches > 4 || !within()) return stopObserving();
++        const rows = Array.from(pending); pending.clear();
++        process(rows, false);  // No late in-flow card collapse.
++        if (batches >= 4 || observed >= 512) stopObserving();
++      });
++    }
++  }
++  observer = new MutationObserver(observeAdded);
++  observer.observe(document, {childList:true, subtree:true});
++  setTimeout(stopObserving, 6000);
++})
++)SANDIUMCLEANJS";
++  const auto key = blink::WebString::FromUtf8("sandium-page-cleanup-overlays-v1");
++  doc.InsertStyleSheet(blink::WebString::FromUtf8(
++      base::StrCat({kCleanupCss0, nonce, kCleanupCss1, nonce, kCleanupCss2, nonce, kCleanupCss3, nonce, kCleanupCss4, nonce, kCleanupCss5})), &key,
++      blink::WebCssOrigin::kUser);
++  const blink::WebScriptSource sources[] = {blink::WebScriptSource(
++      blink::WebString::FromUtf8(base::StrCat({kProgram, "(\"", nonce, "\");"})))};
++  frame.RequestExecuteScript(
++      ISOLATED_WORLD_ID_CHROME_INTERNAL, sources,
++      blink::mojom::UserActivationOption::kDoNotActivate,
++      blink::mojom::EvaluationTiming::kSynchronous,
++      blink::mojom::LoadEventBlockingOption::kDoNotBlock,
++      blink::WebScriptExecutionCallback(), blink::BackForwardCacheAware::kAllow,
++      blink::mojom::WantResultOption::kNoResult,
++      blink::mojom::PromiseResultOption::kDoNotWait, blink::WebString());
++}
++
+ void RunRawSMobilePlayerFiltering(blink::WebLocalFrame& frame, bool enabled) {
+   if (frame.Parent() || frame.IsInFencedFrameTree() || frame.IsProvisional())
+     return;
+@@ -1388,10 +1966,13 @@
+ #if BUILDFLAG(IS_ANDROID)
+   // DispatchDidCommitLoad reaches this renderer observer before Blink opens
+   // the response parser. This decision belongs to this exact loader.
+-  if (document_loader && render_frame()->IsMainFrame()) {
++  if (document_loader && document_loader->RawSPageCleanupEnabled() &&
++      render_frame()->IsMainFrame()) {
+     auto* frame = render_frame()->GetWebFrame();
+-    if (frame && frame->GetDocumentLoader() == document_loader)
++    if (frame && frame->GetDocumentLoader() == document_loader) {
+       RunSandiumSmartBlankBoxCleanup(*frame, document_loader);
++      RunSandiumPageCleanupOverlays(*frame, document_loader);
++    }
+   }
+   if (document_loader && document_loader->RawSMobilePlayerFiltering() &&
+       render_frame()->IsMainFrame()) {

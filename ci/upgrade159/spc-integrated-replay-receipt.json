@@ -1,0 +1,23 @@
+{
+  "state": "HELD_SOURCE_QA_ADMITTED_PENDING_COMPILE",
+  "scope": "SPC = Sandium Page Cleanup; independent Lens toggle auto-refreshes same current document via normal reload(true) after verified change; pending navigation retains preference without interruption; no uBlock changes or serial wait for full page",
+  "engine_sha256": "5687fcb5b1dae32cae825de8d8dae3ee7d15c59947514b95012117ef46baf119",
+  "renderer_sha256": "1812504eed0f4fc83e22afc8290d95ebada750ea60d6ca4a30dfb77ae34e1c01",
+  "renderer_patch_sha256": "6d60c6abcd650f5a71c07e060c8a380b4267350157c85b67e3b02dfb07a3a625",
+  "lens_patch_sha256": "3c3b27152382cfb2aacbcadadf9d866350e629bd2a5682aaaf479e96ffa5c5e5",
+  "integrated_roster_sha256": "0166a7a487d75e57d1eafe51cb2d8ecafdb5bb0f50c811b2a53fdc4b3cebdb6b",
+  "original_inventory_sha256": "0a177a7d9c28ea8d865c7109ec77ff185c0aaf9b0c69ec2f0c316d73ba59bf12",
+  "signed_2119_inventory_sha256": "880f400e0926115000199dca1a9efa83e9fbee7d3e00649c1a039745f05437ca",
+  "paths": 22,
+  "existing_nonrenderer_preimages_checked": 20,
+  "new_icon_absence_verified": true,
+  "exact_2123_renderer_preimage_verified": true,
+  "no_extraneous_product_changes": true,
+  "host_validation_sha256": "1185e65c8b9ca52aaaa61b5c9337af90479e9740ebe15c0c28fbe912fcf1b0a7",
+  "host_policy_assertions": 35,
+  "android_resource_compile_files": 3,
+  "host_exact_java_reload_guard_assertions": 11,
+  "host_reload_validation_sha256": "96b0c54ef33f1d3e24593d06047d60cda43837c1c37a38a012e338e110d36be7",
+  "normal_repost_confirmation": true,
+  "actual_native_jni_dex_link_verified": false
+}
