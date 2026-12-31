@@ -11,14 +11,15 @@ import resolve_native_owners as resolver
 ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/'ci/upgrade159'
 BRANCH='experiment/sandium-m159-spc-settings-combined-signed-dec31'
-PARENT='96b40d232b0b4993a86cb69d57d72fa490b66b6b'
+PARENT='662a588b97c0b6b48c00777b3b126598747cd008'
+BASE_2130='96b40d232b0b4993a86cb69d57d72fa490b66b6b'
 BASE_2126='ded03d19f18ff73f953c19ba66addf409ead5c7f'
 BASE_2123='6965607ffb444d6f4f88259550a0405f43c4715b'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='a288421af69a2680d7724e1a925f46689a35d9b9'
+PARENT_TREE='e7d71ec5025a2aedfc4a082a821e2c670290c3dd'
 CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
-DELTA={'A\tci/upgrade159/spc-settings-signed-data/profgen-final.json', 'A\tci/upgrade159/spc-settings-signed-data/reviewed-local-action-owners.json', 'A\tci/upgrade159/spc-settings-signed-data/derived-exact-dex.json', 'A\tci/upgrade159/spc-settings-signed-data/unsigned-proof.json', 'A\tci/upgrade159/spc-settings-signed-data/signed_stage.py', 'A\tci/upgrade159/spc-settings-signed-data/java-resource-proof.json', 'A\tci/upgrade159/spc-settings-signed-data/direct-action-graph.json', 'A\tci/upgrade159/spc-settings-signed-data/reviewed-local-output-bytes.json', 'A\tci/upgrade159/spc-settings-signed-data/abi-closure.json', 'M\t.circleci/config.yml', 'A\tci/upgrade159/spc_settings_combined_signed.py', 'A\tci/upgrade159/spc-settings-signed-data/dex-graph.json', 'A\tci/upgrade159/spc-settings-signed-data/profgen-roundtrip.json', 'A\tci/upgrade159/spc-settings-signed-data/reviewed-unsigned-artifact-pins.json', 'A\tci/upgrade159/spc-settings-signed-data/compatibility_projection.py', 'A\tci/upgrade159/spc-settings-signed-data/equivalence-report.json', 'A\tci/upgrade159/spc-settings-signed-data/generated-after.json', 'A\tci/upgrade159/spc-settings-signed-data/derived-profile.txt', 'A\tci/upgrade159/spc-settings-signed-data/dex-receipt.json', 'A\tci/upgrade159/spc-settings-signed-data/verify_resource_delta.py', 'A\tci/upgrade159/spc-settings-signed-data/native-object-postimages.json', 'A\tci/upgrade159/spc-settings-signed-data/baseline.prof', 'A\tci/upgrade159/spc-settings-signed-data/allowed-resource-delta.json', 'A\tci/upgrade159/spc-settings-signed-data/linked_resource_gate.py'}
+DELTA={'M\tci/upgrade159/spc-settings-signed-data/verify_resource_delta.py', 'M\tci/upgrade159/spc_settings_combined_signed.py', 'A\tci/upgrade159/spc-settings-signed-data/admitted-2130-source-postimages.json'}
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -152,16 +153,18 @@ def gate():
     sp=b.js(HERE/'spc-2126-proof.json');q=b.js(HERE/'settings-2120-compile.json');fproof=b.js(HERE/'settings-2125-final.json');dexproof=b.js(HERE/'settings-2125-dex-receipt.json');artproof=b.js(HERE/'settings-2127-art-proof.json')
     b.need(sp['checkout']==BASE_2126 and str(sp['pipeline'])=='2126' and sp['native_full_link_verified'] is True and sp['original_apk_unchanged'] is True and not sp['apk_produced'] and not sp['signing_attempted'] and sp['integrated_roster_sha256']==SPC_PINS['spc-integrated-hashes.json'],'SPC actual prior receipt not verified')
     b.need(q['pipeline']=='2120' and q['java_resource_compile_verified'] and not q['apk_produced'] and not q['signing_attempted'] and fproof['pipeline']=='2125' and fproof['dex_export_verified'] and fproof['reproduced_ui_compiled_outputs'] and fproof['ui_compile_receipt_sha256']==COMBINED_PINS['settings-2120-compile.json'] and fproof['ui_dex_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'] and dexproof['dex_sha256']==fproof['dex_sha256'] and artproof['pipeline']=='2127' and artproof['profgen_roundtrip_verified'] and artproof['candidate_final_proof_sha256']==COMBINED_PINS['settings-2125-final.json'] and artproof['candidate_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'],'wrong authenticated settings compile/DEX/ART lineage; no prior profile reused')
-    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_unsigned.py'],timeout=60)).hexdigest()=='056a3739767fa62d119af040655db75207b43fda59f0cb8901b9819bc3afc3f7','wrong exact #2130 parent driver')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2130+':ci/upgrade159/spc_settings_combined_unsigned.py'],timeout=60)).hexdigest()=='056a3739767fa62d119af040655db75207b43fda59f0cb8901b9819bc3afc3f7','wrong exact #2130 parent driver')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='31847db3e6b9cfcd33c6c0e7c9c8cd254594fa45058d857389b3b0b67f33725c' and b.git(ROOT,'rev-list','--parents','-n','1',PARENT).split()==[PARENT,BASE_2130],'wrong exact #2132 parent driver or #2130 lineage')
     for n,h in SIGNED_PINS.items():
         b.need(b.sha(b.safe(HERE/'spc-settings-signed-data',n))==h,'actual signed data pin differs '+n)
     new=b.js(HERE/'spc-settings-signed-data/unsigned-proof.json')
-    b.need(new['checkout']==PARENT and str(new['pipeline'])=='2130' and new['abi_safe_link_verified'] is True and new['native_full_link_verified'] is True and not new['apk_produced'] and not new['signing_attempted'],'actual fresh combined unsigned proof invalid')
+    b.need(new['checkout']==BASE_2130 and str(new['pipeline'])=='2130' and new['abi_safe_link_verified'] is True and new['native_full_link_verified'] is True and not new['apk_produced'] and not new['signing_attempted'],'actual fresh combined unsigned proof invalid')
+    b.need(b.sha(HERE/'spc-settings-signed-data/admitted-2130-source-postimages.json')==new['source_inventory_sha256']=='3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4','prior exact #2130 source receipt binding drift')
     return head,a,d,r,number
 
 SPC_PINS={'spc-lens-native-ui.patch': '3c3b27152382cfb2aacbcadadf9d866350e629bd2a5682aaaf479e96ffa5c5e5', 'spc-expanded-renderer.patch': '6d60c6abcd650f5a71c07e060c8a380b4267350157c85b67e3b02dfb07a3a625', 'spc-integrated-hashes.json': '0166a7a487d75e57d1eafe51cb2d8ecafdb5bb0f50c811b2a53fdc4b3cebdb6b', 'spc-integrated-replay-receipt.json': 'd7faed036d52756e605efd629fe64ef4e51b089119944725e8611d0d7cec287d', 'page-cleanup-video-wrapper-native-proof.json': '7c2105e0f856f088cdb842b274cfab628fdb23cdc4b5fd0a69801c665b23784c'}
 COMBINED_PINS={'settings-on-spc.patch': '5d7b4dccfb0d286781a95a012fc40654b455a0553a0fd428e1d43f3f4b50608e', 'spc-settings-combined-hashes.json': '3ea6843f0970ae234da91fec6e3cd78daa93b3bd38c61bb741498ad0c51c49f1', 'spc-2126-proof.json': '1cbc053683d07fdac8323362d642dcba281ecbd37b9c3e28b7349b26c729c450', 'settings-2120-compile.json': '28507de68afa247f2b23537c6e7fe16914a984866c4f68567e78e76fd75a3594', 'settings-2125-final.json': '8b84a02e375f8742e15853529cb5696bae3d9658fe126dad2cacb4687b7fb2a1', 'settings-2125-dex-receipt.json': '8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427', 'settings-2127-art-proof.json': '25a5f0307fd1f13bc5ad0577f5017483be155ca3182ab6b39f84f60be3f46317'}
-SIGNED_PINS={'generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'f0a0ed77661c8612f9034c4c8304ece745f958a80e8106651de745b2814fd6e2', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'b7976fde02eaf9ee63a1ff98f8310f1eb48a5ce9588ed2ffefb45e355f119515', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': 'cad3bd180ef9dfc74472979ade5521fe47c875fffed7d36e5f5590428b4273bf', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39'}
+SIGNED_PINS={'admitted-2130-source-postimages.json':'3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4','generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'f0a0ed77661c8612f9034c4c8304ece745f958a80e8106651de745b2814fd6e2', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'dbcc3fb1da1e994c96296aed6efd8ce75dda3b53f5334b0423efb596dd469824', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': 'cad3bd180ef9dfc74472979ade5521fe47c875fffed7d36e5f5590428b4273bf', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39'}
 REMOTE_PIN='935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8'
 SOURCE_COMPAT_PIN='6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30'
 EXPORTER_PIN='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
@@ -819,6 +822,29 @@ def fresh_closure(reachable,generated,witness,missing_files,zero,link,sealed):
       'actual_reachable_count':len(reachable),'generated_output_count':len(generated),'witnessed_count':len(seen),
       'all_required_outputs_materialized':complete,'zero_action_reuse_verified':zero,'actual_link_action_verified':link,'original_sealed_unchanged':sealed,'hold_reasons':reasons}
 
+def admitted_inventory_order(actual,prior):
+    # The settings patch has a set loop for new file insertions, so its
+    # resulting row order is not stable across Python hash seeds. Never
+    # compare only counts or silently trust a prior inventory: verify each
+    # complete unique actual path/hash/mode triple first, then serialize the
+    # actual triples in the authenticated #2130 row order.
+    def mapped(rows):
+        b.need(isinstance(rows,list) and len(rows)==2572,'wrong exact source row count')
+        result={}
+        for row in rows:
+            b.need(isinstance(row,list) and len(row)==3,'invalid source inventory row')
+            path,digest,mode=row
+            b.need(isinstance(path,str) and path and not Path(path).is_absolute() and '..' not in Path(path).parts and path not in result,'nonunique/unsafe source inventory path')
+            b.need((digest is None and mode is None) or (isinstance(digest,str) and re.fullmatch(r'[0-9a-f]{64}',digest) and type(mode) is int and 0<=mode<=0o7777),'invalid exact source hash/mode row '+path)
+            result[path]=row
+        return result
+    current,expected=mapped(actual),mapped(prior)
+    b.need(current==expected,'source inventory content/hash/mode differs from reviewed #2130')
+    canonical=lambda rows:hashlib.sha256(json.dumps(sorted(rows),separators=(',',':')).encode()).hexdigest()
+    b.need(canonical(actual)==canonical(prior)=='02d39f9f9e447416dac329452973d93c9376aa32c8df43297af5c9e22b1b903f','actual canonical source roster differs')
+    ordered=[current[r[0]] for r in prior]
+    return ordered
+
 def run(head,a,d,r,number):
     rr.restore(r);src,proof,_,base=rr.verified_folder(r);out=src/'out'/b.OUTPUT
     apk_before=apk_inventory(out);args=b.sha(out/'args.gn')
@@ -831,6 +857,11 @@ def run(head,a,d,r,number):
     resource['capture_resources'](src,out,rr.WORK/'depot_tools/gn',os.environ.copy(),out/'apks/ChromePublic.apk',baseline_capture,b)
     retained=replay_retained(src,proof,out,d);inventory,rows,verify=replay_spc(src,proof,retained)
     inventory,rows,verify=apply_settings(src,inventory,rows,verify)
+    verify()
+    current_inventory=inventory
+    prior_inventory_path=HERE/'spc-settings-signed-data/admitted-2130-source-postimages.json'
+    inventory=admitted_inventory_order(current_inventory,b.js(prior_inventory_path))
+    source_order_receipt={'schema':'sandium-exact-source-inventory-order-v1','prior_raw_sha256':b.sha(prior_inventory_path),'actual_original_order_sha256':hashlib.sha256((json.dumps(current_inventory,sort_keys=True,indent=2)+'\n').encode()).hexdigest(),'canonical_sorted_sha256':'02d39f9f9e447416dac329452973d93c9376aa32c8df43297af5c9e22b1b903f','unique_path_hash_mode_rows':len(inventory),'only_order_normalized':True,'actual_source_verified':True}
     sealed_out=rr.WORK/'sealed-original-M159-output'
     b.need(not sealed_out.exists() and not sealed_out.is_symlink(),'unexpected sealed original directory')
     arg_bytes=(out/'args.gn').read_bytes();arg_mode=stat.S_IMODE((out/'args.gn').stat().st_mode)
@@ -848,6 +879,9 @@ def run(head,a,d,r,number):
     baseline_capture.rmdir()
     b.write(REPORT/'fresh-output-proof.json',{'canonical_out':str(out),'sealed_original_out':str(sealed_out),'only_args_initial':True,'args_sha256':args,'sealed_apk':apk_before,'sealed_native_sha256':baseline_lib})
     b.write(REPORT/'actual-source-postimages.json',inventory)
+    source_order_receipt['actual_admitted_order_sha256']=b.sha(REPORT/'actual-source-postimages.json')
+    b.need(source_order_receipt['actual_admitted_order_sha256']==source_order_receipt['prior_raw_sha256'],'source inventory exact admitted serialization differs')
+    b.write(REPORT/'source-inventory-order-proof.json',source_order_receipt)
     b.write(REPORT/'sealed-apk-before.json',apk_before)
     sys.path.insert(0,str(ROOT/'tools'))
     from ci_remote import configure,remote_command,run_logged,audit

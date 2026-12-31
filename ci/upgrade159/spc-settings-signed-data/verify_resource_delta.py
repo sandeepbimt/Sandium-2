@@ -198,10 +198,18 @@ def linked_symbol_proof(table_text,emitted_text,rtxt_text):
     need(len(packages)==1,'ambiguous linked named package')
     _,named=parse(table_text);emitted=parse_emitted_ids(emitted_text,packages[0]);java=parse_java_rtxt(rtxt_text)
     need(all(emitted.get(name)==rid for rid,name in named.items()),'named linked resource absent or mismatched in actual emitted ID map')
-    # Only Java's canonical style-dot replacement, and only when bijective.
+    # Java's canonical style-dot replacement plus the two actual Android
+    # credential string names with dots witnessed in the authenticated
+    # emitted ID table/R.txt. No other dotted strings may be normalized.
+    credential_java_names={
+        'string/android.credentials.TYPE_PASSWORD_CREDENTIAL',
+        'string/androidx.credentials.TYPE_PUBLIC_KEY_CREDENTIAL',
+    }
+    def java_resource_name(name):
+        return name.replace('.','_') if name.startswith('style/') or name in credential_java_names else name
     normalized={}
     for name,rid in emitted.items():
-        j=name.replace('.','_') if name.startswith('style/') else name
+        j=java_resource_name(name)
         need(j not in normalized,'ambiguous emitted name after Java normalization')
         normalized[j]=rid
     need(all(normalized.get(j)==rid for j,rid in java.items()),'Java R.txt ID not uniquely bound to emitted actual resource')
@@ -210,7 +218,7 @@ def linked_symbol_proof(table_text,emitted_text,rtxt_text):
     # no blanket bypass. No ordinary named identity may omit Java binding.
     generated=[]
     for rid,name in named.items():
-        j=name.replace('.','_') if name.startswith('style/') else name
+        j=java_resource_name(name)
         if j in java:
             need(java[j]==rid,'named linked resource Java R.txt ID mismatch')
         else:
