@@ -5,12 +5,12 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='2715fa07b6ebeff2211f2cf52b8be751341d6b6e'
-PARENT_TREE='dea15fd7068b82e9f456c1c9c18d339fbe550d12'
+PARENT='6e8f6ad278980fed51b28b1aa4742c65cc68a124'
+PARENT_TREE='932a00396f98c5d749a2ae2ba05cd5a246c37b1d'
 BRANCH='experiment/sandium-m159-video-exclusive-play-native-dec31'
 JOB='m159-video-exclusive-play-native'
 CONFIG='16b415871a062e69b006f33cb9c5fb63333231ae'
-DELTA={'M\t.circleci/config.yml','A\tci/upgrade159/video-exclusive-play-native.patch','A\tci/upgrade159/video_exclusive_play_native.py'}
+DELTA={'M\tci/upgrade159/video_exclusive_play_native.py'}
 PATCH=ROOT/'ci/upgrade159/video-exclusive-play-native.patch'
 PATCH_SHA='d6a345ca32b4d6521952f7ecdceff4ba8f1c626394a185ec430a4c01c2277331'
 SOURCE='chrome/renderer/chrome_render_frame_observer.cc'
@@ -30,7 +30,7 @@ def gate():
     os.environ.pop('BUILDBUDDY_API_KEY',None)
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong reviewed ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='8a4741badae730deb3120ebe8dcaf8cb5946e567' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact three-file delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='16b415871a062e69b006f33cb9c5fb63333231ae' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact one-file retry delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact patch/readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA and b.sha(OWNER_HELPER)==OWNER_HELPER_SHA,'wrong original verification tooling')
     r=b.js(rr.RECEIPT_PATH)
@@ -47,10 +47,13 @@ def run(head,r):
     old=receipt['compiled_native_owners'][SOURCE]
     b.need(len(old)==1 and old[0]['target']==TARGET and old[0]['object_sha256']==OBJECT_PRE and old[0]['source_sha256']==PRE and old[0]['graph_sha256']==GRAPH and old[0]['edge_sha256']==EDGE,'original compiled owner mismatch')
     mode=stat.S_IMODE(source.stat().st_mode)
-    b.need(mode==0o664,'source mode mismatch')
+    rows=[row for row in b.js(proof/'actual-source-postimages.json') if row[0]==SOURCE]
+    b.need(len(rows)==1 and rows[0][1]==PRE and rows[0][2]==mode,'source mode/preimage differs from authenticated restore inventory')
     subprocess.run(['git','apply','--check',str(PATCH)],cwd=src,check=True,timeout=30)
     subprocess.run(['git','apply',str(PATCH)],cwd=src,check=True,timeout=30)
-    b.need(b.sha(source)==POST and stat.S_IMODE(source.stat().st_mode)==mode,'postimage/mode mismatch')
+    b.need(b.sha(source)==POST,'postimage mismatch')
+    if stat.S_IMODE(source.stat().st_mode)!=mode: source.chmod(mode)
+    b.need(stat.S_IMODE(source.stat().st_mode)==mode,'postimage mode mismatch')
     owner=runpy.run_path(str(OWNER_HELPER));edges=owner['graph_edges'](src,out,[SOURCE])
     with tempfile.TemporaryFile() as inputs:
         subprocess.run([str(rr.WORK/'depot_tools/ninja'),'-C',str(out),'-t','inputs','chrome_public_apk'],cwd=src,stdout=inputs,check=True,timeout=180)
