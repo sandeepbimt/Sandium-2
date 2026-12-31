@@ -5,12 +5,12 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='2715fa07b6ebeff2211f2cf52b8be751341d6b6e'
-PARENT_TREE='dea15fd7068b82e9f456c1c9c18d339fbe550d12'
+PARENT='b72418a00559bc997fd514aab42447ac12ea1529'
+PARENT_TREE='565b9e942425a78796776376c02882a4271db7ed'
 BRANCH='experiment/sandium-m159-settings-combined-ui-proof-dec31'
 JOB='m159-settings-combined-ui-proof'
 CONFIG='ae3b16da48b142eea7c8a0f639ab063cd09ec80f'
-DELTA={'M\t.circleci/config.yml','A\tci/upgrade159/settings-combined-ui.patch','A\tci/upgrade159/settings_combined_ui_proof.py','A\tci/upgrade159/settings-combined-ui-hashes.json'}
+DELTA={'M\tci/upgrade159/settings_combined_ui_proof.py'}
 PATCH=ROOT/'ci/upgrade159/settings-combined-ui.patch'
 PATCH_SHA='cf71205fcce7f49bdcc6b32e9b3856ab80961db1652e43a653050d367a15a304'
 HASHES=ROOT/'ci/upgrade159/settings-combined-ui-hashes.json'
@@ -26,7 +26,7 @@ def gate():
     os.environ.pop('BUILDBUDDY_API_KEY',None)
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong direct reviewed ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='8a4741badae730deb3120ebe8dcaf8cb5946e567' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed exact four-file delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='ae3b16da48b142eea7c8a0f639ab063cd09ec80f' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed exact one-file retry delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(HASHES)==HASHES_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact patch/hash roster/readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA,'wrong original verification tooling')
     r=b.js(rr.RECEIPT_PATH)
@@ -54,7 +54,12 @@ def run(head,r):
         if name in modes:
             if stat.S_IMODE(p.stat().st_mode)!=modes[name]:p.chmod(modes[name])
             b.need(stat.S_IMODE(p.stat().st_mode)==modes[name],'source mode drift '+name)
-        else:b.need(stat.S_IMODE(p.stat().st_mode)==0o644,'new file mode differs '+name)
+        else:
+            # CI restore tooling keeps a restrictive umask. A reviewed new
+            # non-executable source file must have the patch's exact 0644 mode.
+            b.need(not p.is_symlink(),'new source must be regular '+name)
+            if stat.S_IMODE(p.stat().st_mode)!=0o644:p.chmod(0o644)
+            b.need(stat.S_IMODE(p.stat().st_mode)==0o644,'new file mode differs '+name)
     REPORT.mkdir(parents=True,exist_ok=False)
     env={k:v for k,v in os.environ.items() if not any(x in k.upper() for x in ('TOKEN','PASSWORD','SECRET','API_KEY','CREDENTIAL','AUTH'))}
     env['DEPOT_TOOLS_UPDATE']='0';env['PATH']=str(rr.WORK/'depot_tools')+os.pathsep+env.get('PATH','')
