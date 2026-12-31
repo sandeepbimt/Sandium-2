@@ -1,0 +1,20 @@
+{
+  "r8": {
+    "action": "__chrome_android_chrome_public_apk__final_dex___build_toolchain_android_android_clang_arm64__rule",
+    "cached": null,
+    "cmdhash": "+qGDby6bm4Pw3pPkG9UPmUIwSv2W3xwY+Gq33eKv9cw=",
+    "digest": "98457e3614fdfa7d9a9f83830666b51a962253fdc9f9eae6ab1947a880756cad/353",
+    "gn_target": "chrome/android:chrome_public_apk__final_dex",
+    "is_remote": true,
+    "outputs": [
+      "obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar",
+      "apks/ChromePublic.apk.mapping",
+      "gen/chrome/android/chrome_public_apk__final_dex.keepradius.html",
+      "obj/chrome/android/chrome_public_apk.shrunk.proto.ap_",
+      "obj/chrome/android/chrome_public_apk.shrunk.proto.ap_.log",
+      "gen/chrome/android/chrome_public_apk__final_dex.tracerefs.json"
+    ],
+    "rule": "android/proguard",
+    "step_id": "3b819a87-83b0-4096-94dd-271448f56c00"
+  }
+}

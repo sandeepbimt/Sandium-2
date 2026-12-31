@@ -1,0 +1,107 @@
+[
+  {
+    "edge_sha256": "64435b26839aaae72b528204abeff55fb0f85e24c0d6d5efd3562d9dd0346072",
+    "graph": "obj/chrome/android/libchrome__jni_registration_source_set.ninja",
+    "graph_sha256": "717e7fcc4a535f1754fc0501d5ddc549b3dd92cfb2172a97a6b78e527accd449",
+    "source": "out/SandiumM159Full/gen/jni_headers/chrome/android/libchrome__jni_registration.cc",
+    "target": "obj/chrome/android/libchrome__jni_registration_source_set/libchrome__jni_registration.o"
+  },
+  {
+    "edge_sha256": "3e539e5f36e58488c66f614f33d3560ccee4aa833ae692a332bfad7b32ec376c",
+    "graph": "obj/chrome/browser/core.ninja",
+    "graph_sha256": "bb7bbdcd27292a51495f83ca9b647998b40124db6d4eb0881ffe7ab17fb58db7",
+    "source": "chrome/browser/chrome_browser_main_android.cc",
+    "target": "obj/chrome/browser/core/chrome_browser_main_android.o"
+  },
+  {
+    "edge_sha256": "c758fc314decdb0d7ec36800a04061109484ff397814fee5cf4931e9da10bba1",
+    "graph": "obj/chrome/browser/core.ninja",
+    "graph_sha256": "bb7bbdcd27292a51495f83ca9b647998b40124db6d4eb0881ffe7ab17fb58db7",
+    "source": "chrome/browser/chrome_content_browser_client.cc",
+    "target": "obj/chrome/browser/core/chrome_content_browser_client.o"
+  },
+  {
+    "edge_sha256": "6f17b182249f7c2844914578827236be06df377fdb2fa5b44f67ab14803364cc",
+    "graph": "obj/chrome/renderer/renderer.ninja",
+    "graph_sha256": "d60ca1f3f72dd187b1a45c4d9163c63fedb6f8648ee4cec3c25e3ba126bc3dd0",
+    "source": "chrome/renderer/chrome_render_frame_observer.cc",
+    "target": "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+  },
+  {
+    "edge_sha256": "8b28e5ac934eb9b54bb809cea188c9a868e7cde9cb8187824468cd15ebeda9ca",
+    "graph": "obj/content/browser/browser.ninja",
+    "graph_sha256": "f45d1f99eac1c12d9b119611a038144ac9d1c07e1ff41bb2a3b77f2dae02a968",
+    "source": "content/browser/renderer_host/navigation_controller_impl.cc",
+    "target": "obj/content/browser/browser/navigation_controller_impl.o"
+  },
+  {
+    "edge_sha256": "c7b1413f4fa03bbe45e1ed03742f5cd8cd5fe081fd8c5307938b1eb525a10a83",
+    "graph": "obj/content/browser/browser.ninja",
+    "graph_sha256": "f45d1f99eac1c12d9b119611a038144ac9d1c07e1ff41bb2a3b77f2dae02a968",
+    "source": "content/browser/renderer_host/navigation_entry_impl.cc",
+    "target": "obj/content/browser/browser/navigation_entry_impl.o"
+  },
+  {
+    "edge_sha256": "4aa46a7242b725f2455584ea9e6a31478fad9318621753ea63fe2c3a5faf3e39",
+    "graph": "obj/content/browser/browser.ninja",
+    "graph_sha256": "f45d1f99eac1c12d9b119611a038144ac9d1c07e1ff41bb2a3b77f2dae02a968",
+    "source": "content/browser/renderer_host/navigation_request.cc",
+    "target": "obj/content/browser/browser/navigation_request.o"
+  },
+  {
+    "edge_sha256": "d60015979f1ea72c220858752df544dedfc8a27f8b54647af90d935da55e685e",
+    "graph": "obj/content/public/browser/browser_sources.ninja",
+    "graph_sha256": "7d123b0f2dd161ec1664dab9199bc22efac4f4f7b4328f50fb783fd02068ae3f",
+    "source": "content/public/browser/content_browser_client.cc",
+    "target": "obj/content/public/browser/browser_sources/content_browser_client.o"
+  },
+  {
+    "edge_sha256": "252b19d3114e245ba07e67ac0d9e44e98b37a466985ab7f53911595f6486fa27",
+    "graph": "obj/content/renderer/renderer.ninja",
+    "graph_sha256": "dc272b92c3524aafd2eef05c9f0b4dfdb12c9b9218fd6b0bad9b56f508fcf464",
+    "source": "content/renderer/render_frame_impl.cc",
+    "target": "obj/content/renderer/renderer/render_frame_impl.o"
+  },
+  {
+    "edge_sha256": "17c1431e02ff9b4df91da2729f336f7b46a8d75c50463375c27b463eda8bfb7c",
+    "graph": "obj/third_party/blink/public/mojom/mojom_core.ninja",
+    "graph_sha256": "2164f282081ea1fdb06a174fb4f44da66ab4170b17a08e763b81a633dbc1f457",
+    "source": "out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom.cc",
+    "target": "obj/third_party/blink/public/mojom/mojom_core/navigation_params.mojom.o"
+  },
+  {
+    "edge_sha256": "c5690cab9d00c9ff8315050ba7d33435a8ca0efc6be27386ad2bc7ec702bbac8",
+    "graph": "obj/third_party/blink/public/mojom/mojom_core_blink.ninja",
+    "graph_sha256": "7c02ac6b60c4d3467323f204a38cd01ed83b6b8f2f694c106398254558da6878",
+    "source": "out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink.cc",
+    "target": "obj/third_party/blink/public/mojom/mojom_core_blink/navigation_params.mojom-blink.o"
+  },
+  {
+    "edge_sha256": "b560020ab84c47d3bc7d95e782faa420baa6eb8950bfd5b686a5a32ba4c65d7b",
+    "graph": "obj/third_party/blink/public/mojom/mojom_core_shared_cpp_sources.ninja",
+    "graph_sha256": "0ffdcc403848d67ab6395e54b03a4938280df29d70eb0b2aae072a1a8214f816",
+    "source": "out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-shared.cc",
+    "target": "obj/third_party/blink/public/mojom/mojom_core_shared_cpp_sources/navigation_params.mojom-shared.o"
+  },
+  {
+    "edge_sha256": "806816d53d0d480c517e26fd9db9930828ea5c063f6215fee48fe31ebb443696",
+    "graph": "obj/third_party/blink/renderer/core/core.ninja",
+    "graph_sha256": "008a743113789da9822ff927dbbf430365e47863a3f4cb5446593688d206dd6a",
+    "source": "third_party/blink/renderer/core/loader/document_loader.cc",
+    "target": "obj/third_party/blink/renderer/core/core/document_loader.o"
+  },
+  {
+    "edge_sha256": "8f8b1fef32856cfee37eee0ae6d232f5c17e3d8a56553e24d72d52662693f46d",
+    "graph": "obj/third_party/blink/renderer/core/core_hot.ninja",
+    "graph_sha256": "1b558b3526e3e0731562c3d6341d893dca6cd3f27639fc325b065cbe6b97352a",
+    "source": "third_party/blink/renderer/core/dom/document.cc",
+    "target": "obj/third_party/blink/renderer/core/core_hot/document.o"
+  },
+  {
+    "edge_sha256": "0181eaa5bbfa7bdcfa74e8d0d9d46093be7abe0a8c57ca33f707f9ff3857aaa4",
+    "graph": "obj/third_party/blink/renderer/core/core_hot.ninja",
+    "graph_sha256": "1b558b3526e3e0731562c3d6341d893dca6cd3f27639fc325b065cbe6b97352a",
+    "source": "third_party/blink/renderer/core/css/resolver/style_resolver.cc",
+    "target": "obj/third_party/blink/renderer/core/core_hot/style_resolver.o"
+  }
+]

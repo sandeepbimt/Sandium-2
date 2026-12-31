@@ -1,0 +1,18 @@
+{
+  "native": {
+    "action": "solink",
+    "cached": null,
+    "cmdhash": "x8IakDUr3K+MXMFugCau8FgwOAd0GgsKtSXg83iGi+o=",
+    "digest": "4696a64907c48af3a6cd61c720a5cf0a5e79d0fc132fb2f4f6516bde935d29bd/354",
+    "gn_target": "chrome/android:libchrome",
+    "is_remote": true,
+    "outputs": [
+      "libchrome.so",
+      "libchrome.so.TOC",
+      "lib.unstripped/libchrome.so",
+      "lib.unstripped/libchrome.so.map.gz"
+    ],
+    "rule": "clang/solink",
+    "step_id": "526fb320-d13c-4e39-911b-024b05053bcf"
+  }
+}

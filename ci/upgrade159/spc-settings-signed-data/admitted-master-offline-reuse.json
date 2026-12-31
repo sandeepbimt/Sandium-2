@@ -1,0 +1,9 @@
+{
+  "dry_run": true,
+  "offline": true,
+  "output_sha256": "48e1db57f085d13df3d1a180f036eba19d4b075c58d1e22f5c7e0eb12d398291",
+  "planned_steps": 0,
+  "sealed_outputs_unchanged": true,
+  "target": "libchrome.so",
+  "zero_action_reuse_verified": true
+}

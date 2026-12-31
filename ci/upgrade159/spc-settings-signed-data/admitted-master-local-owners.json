@@ -1,0 +1,1360 @@
+{
+  "gen/chrome/android/chrome_jni_headers.srcjar": {
+    "actual_descriptor_sha256": "128979ed4fbc39cb5c06c9cdf6e6dc565414502cbb1f1dafa8b75f549a905d93",
+    "gn_action": "//chrome/android:chrome_jni_headers__action",
+    "type": "jni"
+  },
+  "gen/chrome/android/chrome_jni_headers_placeholder.srcjar": {
+    "actual_descriptor_sha256": "128979ed4fbc39cb5c06c9cdf6e6dc565414502cbb1f1dafa8b75f549a905d93",
+    "gn_action": "//chrome/android:chrome_jni_headers__action",
+    "type": "jni"
+  },
+  "gen/chrome/android/libchrome__jni_registration.srcjar": {
+    "actual_descriptor_sha256": "767c57512690be6c34e563055df267294b842b527c4800e3ee5889c43ed9addf",
+    "gn_action": "//chrome/android:libchrome__jni_registration",
+    "type": "jni"
+  },
+  "gen/jni_headers/chrome/android/chrome_jni_headers/RawSAdRuleBackupSettings_jni.h": {
+    "actual_descriptor_sha256": "128979ed4fbc39cb5c06c9cdf6e6dc565414502cbb1f1dafa8b75f549a905d93",
+    "gn_action": "//chrome/android:chrome_jni_headers__action",
+    "type": "jni"
+  },
+  "gen/jni_headers/chrome/android/chrome_jni_headers/RawsProtectionCopy_jni.h": {
+    "actual_descriptor_sha256": "128979ed4fbc39cb5c06c9cdf6e6dc565414502cbb1f1dafa8b75f549a905d93",
+    "gn_action": "//chrome/android:chrome_jni_headers__action",
+    "type": "jni"
+  },
+  "gen/jni_headers/chrome/android/libchrome__jni_registration.cc": {
+    "actual_descriptor_sha256": "767c57512690be6c34e563055df267294b842b527c4800e3ee5889c43ed9addf",
+    "gn_action": "//chrome/android:libchrome__jni_registration",
+    "type": "jni"
+  },
+  "obj/buildtools/third_party/libunwind/libunwind/UnwindRegistersRestore.o": {
+    "edge_sha256": "fd0c6343cca846b43bd4e1be81369077c5370123bf7d7f20be56a95aa18873a6",
+    "graph": "obj/buildtools/third_party/libunwind/libunwind.ninja",
+    "graph_sha256": "980f6efc6480758e8d54018790322559ade05c0d921a98b293d5e21ac215b3ce",
+    "rule": "asm",
+    "source": "../../third_party/libunwind/src/src/UnwindRegistersRestore.S",
+    "type": "asm"
+  },
+  "obj/buildtools/third_party/libunwind/libunwind/UnwindRegistersSave.o": {
+    "edge_sha256": "cf0cc670ef71cddd14ffb6130fe7ca52c8e18bf9e16ddfbe964732a0756f9959",
+    "graph": "obj/buildtools/third_party/libunwind/libunwind.ninja",
+    "graph_sha256": "980f6efc6480758e8d54018790322559ade05c0d921a98b293d5e21ac215b3ce",
+    "rule": "asm",
+    "source": "../../third_party/libunwind/src/src/UnwindRegistersSave.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes-gcm-avx2-x86_64-apple.o": {
+    "edge_sha256": "fc66bc76acbc82e88ffb1152112c6ad3cdc01b60f56df099d8bbf66247053eb7",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aes-gcm-avx2-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes-gcm-avx2-x86_64-linux.o": {
+    "edge_sha256": "85e49ccda06a2e9a26c958158e89aa4957cdd5eb9a63e1fd334ff2e9790ead72",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aes-gcm-avx2-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes-gcm-avx512-x86_64-apple.o": {
+    "edge_sha256": "ed10439994ec8b814dd2fb08775850a3dc7b13424a3c82b024632d20e49738a5",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aes-gcm-avx512-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes-gcm-avx512-x86_64-linux.o": {
+    "edge_sha256": "26a4f673ac9c696edd1deb105fb74ddf4f25110b8f418e56fc39db0c7a503bb7",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aes-gcm-avx512-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes128gcmsiv-x86_64-apple.o": {
+    "edge_sha256": "24c05a2f679751d609242ca4ea2d9e57e399f63f0c401c1fa7affbc99f6b7d89",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/aes128gcmsiv-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aes128gcmsiv-x86_64-linux.o": {
+    "edge_sha256": "32c74e9b12c5739f52c48f7316855e011fc770643f5a8703cbcc71bd57a6deaa",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/aes128gcmsiv-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-gcm-x86_64-apple.o": {
+    "edge_sha256": "a2fc41aba531d92f8fd2b4897bfb1ec255e64a2e4f3b7ade2b20b5d7d93b1d05",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-gcm-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-gcm-x86_64-linux.o": {
+    "edge_sha256": "5d2e5b88e556d192871bb6f5872b4d96a060d88810cb58e5673d4316d3b80d6f",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-gcm-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-x86-apple.o": {
+    "edge_sha256": "fe3eaa9c6ab37ba1c472e543126645c068c5ff80d4fc022235bad21e8ee96f87",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-x86-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-x86-linux.o": {
+    "edge_sha256": "2a0af5bbf4eddd6027ba1df2ecaffa976c389f135f06b66eeac469588b5f0a2c",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-x86-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-x86_64-apple.o": {
+    "edge_sha256": "b267d4cb862cc09cafe166523b9af224120b5b454cad78cf89541b4328dbbf82",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesni-x86_64-linux.o": {
+    "edge_sha256": "52b79a9101703556e786ee3571a4af8946c8f24d5d615df542a60221f023d89a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesni-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-armv7-linux.o": {
+    "edge_sha256": "9270773cd3fc4e249740a8bb3bb06ab2086d640c69d8b82f0cd23574a48c689e",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-armv7-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-armv8-apple.o": {
+    "edge_sha256": "90b20689c3a4bdf4f422240fbca69d24a5753cc08584ab68bff9c9a2bcfdfe63",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-armv8-linux.o": {
+    "edge_sha256": "0f685a8479d406b993afe104a4f4edb4be154615de550d4f15fa22a07dc17b50",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-armv8-win.o": {
+    "edge_sha256": "45cd3f771107336f2f8f9d007f6f51bf2e05310498228702de517b01074f4e35",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-gcm-armv8-apple.o": {
+    "edge_sha256": "5edb391ed43774f7d038ff4bfd2fa816af8e7eae27598d47acd0ba546021ef9a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-gcm-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-gcm-armv8-linux.o": {
+    "edge_sha256": "7e8cbb58fc5add5fe14f4bc42f2b3c124cda8d782360ecd79f5d286d22f7a48b",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-gcm-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/aesv8-gcm-armv8-win.o": {
+    "edge_sha256": "c11560dba2a3450bf25c903585d6fb50774528f47c1b451d58a4985e69245859",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/aesv8-gcm-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/armv4-mont-linux.o": {
+    "edge_sha256": "e8c13461e507038e7939df6c0ebf4cd2ba755ebe0417972a4a828b30c53864cc",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/armv4-mont-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/armv8-mont-apple.o": {
+    "edge_sha256": "3f924acf3717ebea89ed3b522e032db9e2ed386c18731c110ba48a4c97e7a2ac",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/armv8-mont-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/armv8-mont-linux.o": {
+    "edge_sha256": "3dc1de9c0bb84b1dc3b2f9e43a570812e9f52b14be99a432dfe928fdbeb0df04",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/armv8-mont-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/armv8-mont-win.o": {
+    "edge_sha256": "f4223286c741b0cc0e3ce04f2d80377e498410b69f610522f14b6417f1bdd8f5",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/armv8-mont-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bn-586-apple.o": {
+    "edge_sha256": "92dd54be5d4caec2a38695d329b42ff94c236d9d624dcef4bcc10989f53f9aec",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bn-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bn-586-linux.o": {
+    "edge_sha256": "269bb9dbf037f3877aae99495ba51b679695fc888fba886fb2c0fa7c9c3ac199",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bn-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bn-armv8-apple.o": {
+    "edge_sha256": "ff893b3c62fafede5d69f0963eff49f01775def0add776cec0d4bb687069a96a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bn-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bn-armv8-linux.o": {
+    "edge_sha256": "1e2693070d1e5dcbc853ed17226da46999f1f87ca8cebfa959562c1acded12e4",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bn-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bn-armv8-win.o": {
+    "edge_sha256": "99ceca93ad97f81dd6590c917084c13cf0bf2665e16796605c63c4eba793cea2",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bn-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/bsaes-armv7-linux.o": {
+    "edge_sha256": "4fc96350592bb4a0a724eeae43d8f985a9ae41c69e3fe20693cca25d44c8615e",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/bsaes-armv7-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-armv4-linux.o": {
+    "edge_sha256": "6adf3fa74b8707052f858d73d7eeeb52762c61e8d100792538c4a7743749b232",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-armv4-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-armv8-apple.o": {
+    "edge_sha256": "b63fd569ebec4c28bcc142389907de1cfc30399f0a59fb16b9855303f8236364",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-armv8-linux.o": {
+    "edge_sha256": "dbca083bf96d31bc84a005ebc966182130dfa19923579c9c9e830dc21f6ff769",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-armv8-win.o": {
+    "edge_sha256": "f6ce7699a21ce994da3f4a264d4f53fcf3c2f402678be0cbee823a64fc2f1959",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-x86-apple.o": {
+    "edge_sha256": "c58f4bc68590ed3afaac517ef6603f3e7931a259acb0b6139eb7a1f67e8599bf",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-x86-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-x86-linux.o": {
+    "edge_sha256": "1e344a4bd62bc96d29eec2af654476971f5f5f96fda16f6ac4162c2359c34b91",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-x86-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-x86_64-apple.o": {
+    "edge_sha256": "b810ce4f72f84ec08b750ae51a0ca0e9656df2065f63103cd7f7b3141914a864",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha-x86_64-linux.o": {
+    "edge_sha256": "0af9b4f9c572fdefc6d2b8a546b68d231531f6cdc365ab94c5a144b2eb43e7d8",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha20_poly1305_armv8-apple.o": {
+    "edge_sha256": "4d3b0c2034fb41b551cd8408a6e35eeb3c9c0438f0d554b46cf0dc31ef5acc55",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha20_poly1305_armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha20_poly1305_armv8-linux.o": {
+    "edge_sha256": "c7a7955b0003eb66ff72d1d9fb4b4ee137d8289c692ef5f94d7d2c2079f72993",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha20_poly1305_armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha20_poly1305_armv8-win.o": {
+    "edge_sha256": "9e067f2ddb91ca036c044195e699aaad1bd5de2700473b2932eb90d37a27ee53",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha20_poly1305_armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha20_poly1305_x86_64-apple.o": {
+    "edge_sha256": "d37dd706f0a07e0c7dcae15f163772c70f898fd78a18d3c9cdd685e570f97a06",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha20_poly1305_x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/chacha20_poly1305_x86_64-linux.o": {
+    "edge_sha256": "11499fcca8b3b330758530dc115acdede8100dd317305dc5478460c73dcaa586",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/chacha20_poly1305_x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/co-586-apple.o": {
+    "edge_sha256": "02224787c399811b51b06d06bde61c839d22e0eaf1ed7cd809c6ac5c5a2476de",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/co-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/co-586-linux.o": {
+    "edge_sha256": "782d6a039105425a0b472ad3cd6eb080c4c7fb94f7a8be03654956c3e37d22c4",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/co-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/fiat_curve25519_adx_mul.o": {
+    "edge_sha256": "516e8e16f425627e17c944145cb2b066b8b4c917ca7fb4aaded30d29e959ee83",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/third_party/fiat/asm/fiat_curve25519_adx_mul.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/fiat_curve25519_adx_square.o": {
+    "edge_sha256": "323e7f4cf9c78f568143b95fb7c689bf50bf0221625b1df2ef4055ade03212e3",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/third_party/fiat/asm/fiat_curve25519_adx_square.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/fiat_p256_adx_mul.o": {
+    "edge_sha256": "3f8f0395da7c87860caa4cdbdd1eceb1da81c633aace5dca52174c5754b98614",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/third_party/fiat/asm/fiat_p256_adx_mul.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/fiat_p256_adx_sqr.o": {
+    "edge_sha256": "05fa66588f878c1a7301b80c2b02e924915ce95ed2a68d265e4c67a0870b64ee",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/third_party/fiat/asm/fiat_p256_adx_sqr.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-armv4-linux.o": {
+    "edge_sha256": "301d840862d3f9f048b550f70e795dca62e44a56e7e20984eaad79a49947aac1",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-armv4-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-neon-armv8-apple.o": {
+    "edge_sha256": "ad562a1ed96b05b66272982d923dd3cf75baf9bbde4eb4e8a63df329fe4374ac",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-neon-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-neon-armv8-linux.o": {
+    "edge_sha256": "132a51d1bf130656410501b024d62158c1073551707ab113d42266daf79a5964",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-neon-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-neon-armv8-win.o": {
+    "edge_sha256": "8c5021d8c3252c91098697677f23dbe1d67145f5c89c8a80837c5764b2a9dc34",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-neon-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-ssse3-x86-apple.o": {
+    "edge_sha256": "ac6bed162655de4962de4e63005ed74a1ba23eecb3f583eaced0a58f7fb20d33",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-ssse3-x86-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-ssse3-x86-linux.o": {
+    "edge_sha256": "cd89a18e6a8de6784e9134bda4d4ef6e8cdacdaafa10a630e82bf42e6f0b5c05",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-ssse3-x86-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-ssse3-x86_64-apple.o": {
+    "edge_sha256": "254216a858fd02691f6fc2419b85eb9cccd485246e82591e6f329ec70415606d",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-ssse3-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-ssse3-x86_64-linux.o": {
+    "edge_sha256": "2ab0895484348336df6ee1ec17e86fd3373537f2b8a4ef1a171cd81317563279",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-ssse3-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-x86-apple.o": {
+    "edge_sha256": "0d75bd603657eba3d3c82fdb400e093ccfc54e217dc308f6a654be0ab6d22e79",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-x86-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-x86-linux.o": {
+    "edge_sha256": "10e51a468ead2685cae84aa2113921b145664bff53628e1f00cd793af1ccbb03",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-x86-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-x86_64-apple.o": {
+    "edge_sha256": "b56bb2ff8a79f9070de54aed1f0c9b2ad76e1130cf3f365e30f83a59e75d56ab",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghash-x86_64-linux.o": {
+    "edge_sha256": "b13cead605569c86fae68018b538d302ae49ecf63d17c509bd9131c2f284ad71",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghash-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghashv8-armv7-linux.o": {
+    "edge_sha256": "28856913c79ceac446cb06e5fe8691c383d74402bec719d5d488ce1e2a74a3d3",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghashv8-armv7-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghashv8-armv8-apple.o": {
+    "edge_sha256": "aa92ca39d68e43028155433884410dcd7092d3585af93f9c34dfa6ac71efdb36",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghashv8-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghashv8-armv8-linux.o": {
+    "edge_sha256": "2cd6359903453bb23c59a24730efa5151552981a07f8bc81ec08deea3b9997f9",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghashv8-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/ghashv8-armv8-win.o": {
+    "edge_sha256": "691bad999699f3e32ebdf80003be6d07362774e2290a16dfea97bcd34ff87119",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/ghashv8-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/md5-586-apple.o": {
+    "edge_sha256": "490de9517f94f8f8af19cd143fb4b6a0d1d16a1d5ab9753602fa953c691e3df6",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/md5-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/md5-586-linux.o": {
+    "edge_sha256": "1d8ed1dc120299a04ad5993d91ec5fdba7ca26e39216e560755df7576285926d",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/md5-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/md5-x86_64-apple.o": {
+    "edge_sha256": "477b14705a44a98d9e9b567a46d2f4e3b68cfb693c55f47e10ff33371a7870da",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/md5-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/md5-x86_64-linux.o": {
+    "edge_sha256": "865ff4be494c34630f688c6d01d61b437b269c41567b09c6b114340bb918e1d9",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/crypto/md5-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256-armv8-asm-apple.o": {
+    "edge_sha256": "d8805ffd359ecd3815deba23af4bbed0e700ac9dfd00fe90162fb70090cbbb37",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256-armv8-asm-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256-armv8-asm-linux.o": {
+    "edge_sha256": "e27b0f78f1f4cd7a058dbb28e0dec5dc3d6953ed6276acb9b971438b0f17d69a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256-armv8-asm-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256-armv8-asm-win.o": {
+    "edge_sha256": "5eac5955d248c3b6ed1c22165e6e0e34325c3a514a826ddbe621b849f8a4c50e",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256-armv8-asm-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256-x86_64-asm-apple.o": {
+    "edge_sha256": "ba31eed7ce7808fc938a5600ce77cb0d9117bc3d8c1dce1098a8c97f21131b5f",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256-x86_64-asm-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256-x86_64-asm-linux.o": {
+    "edge_sha256": "7ce2d10e55c9a19a517439ee8f9c3670c7f0ec6635e715bbc43d0c58f7513270",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256-x86_64-asm-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256_beeu-armv8-asm-apple.o": {
+    "edge_sha256": "4e37959141cb2661f7b6aeb38c7fe2cee34beeda37430287ed0e9b5ccb447a41",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256_beeu-armv8-asm-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256_beeu-armv8-asm-linux.o": {
+    "edge_sha256": "2021815678036a57472bbc0765934a24874e3a933329ec48821b27b5d72b015b",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256_beeu-armv8-asm-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256_beeu-armv8-asm-win.o": {
+    "edge_sha256": "f07c29a7ad068466cbf72f69c821303e96f667a8de3ef008a6da468f0957f910",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256_beeu-armv8-asm-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256_beeu-x86_64-asm-apple.o": {
+    "edge_sha256": "0b126b0dc851d1a7279e3d82492ac0f95c243c95357849ce524ad000dd0c392b",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256_beeu-x86_64-asm-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/p256_beeu-x86_64-asm-linux.o": {
+    "edge_sha256": "7e2d5a00a548719a06f489eb0fa09e38d8e326c9fb975950e5a6b9c2496c13cf",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/p256_beeu-x86_64-asm-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/poly1305_arm_asm.o": {
+    "edge_sha256": "120b120321f681f79d4398e6b4b91966a339754e3d333ba3499e88599101a5ce",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/crypto/poly1305/poly1305_arm_asm.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/poly_rq_mul.o": {
+    "edge_sha256": "585c9854fda69da1d53f1a6b52bdfbd53899b71e767909dcf94a4eec99579969",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/crypto/hrss/asm/poly_rq_mul.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/rdrand-x86_64-apple.o": {
+    "edge_sha256": "9f9d3d1552fb7da9e466467dfb85902a784cd001c2131d7a03713c906811c7b0",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/rdrand-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/rdrand-x86_64-linux.o": {
+    "edge_sha256": "5a103632249be7486e5ba2fe93c357ef05195c19dfd30d36c604afc05eae96f3",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/rdrand-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/rsaz-avx2-apple.o": {
+    "edge_sha256": "99180f52e91daf72d39a05a5719077febf65b6f9eb7fafa42b5c1e2882bce1ce",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/rsaz-avx2-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/rsaz-avx2-linux.o": {
+    "edge_sha256": "952a9660384bd8da79559d9945fab021e25f16be45177871d4cf7ccc72ec9c8f",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/rsaz-avx2-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-586-apple.o": {
+    "edge_sha256": "58dc83e70c84e5c6fcfcc918a67ff2f1477386aafe8fe9d8002db88e10a3d741",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-586-linux.o": {
+    "edge_sha256": "634adffd5357abc69cb550ee04b2e36fe4100ae77c58f8a65f04f5c1b95b1089",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-armv4-large-linux.o": {
+    "edge_sha256": "ca425d4187a1fb0c1d5255593f311792c37c5e26bf54da0ccab24437ff06db59",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-armv4-large-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-armv8-apple.o": {
+    "edge_sha256": "d16747bdc81a6ec4c7b25ddabc43b7ee52b5007aae3db5f9c7a6b1c66a92bf36",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-armv8-linux.o": {
+    "edge_sha256": "dc614f32fd24b5b1c21924f0a69fe8fe83f155ef161cb5076a99d61ff8cfa8ae",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-armv8-win.o": {
+    "edge_sha256": "ff185ad4f3c56b6f4e07964b2b86d125fab299717149fdaeffc7da9ba2802edc",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-x86_64-apple.o": {
+    "edge_sha256": "493e61adef3ccd0ed1e72c5e35daf3a95136d5361b4137352a97b9d56c98e1f2",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha1-x86_64-linux.o": {
+    "edge_sha256": "a6a0db4c50fd81bedc738795029d8b6ca43e2a3767046c25780f97e1c36ee0ae",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha1-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-586-apple.o": {
+    "edge_sha256": "3d57c97b3a1dfa11e2fe56a3df262e603f1627865cb2e1b0bee4b49dee4b82d5",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-586-linux.o": {
+    "edge_sha256": "eb998b7f17a5178b68e6c3efe8f8c33a9e7f6d816431a480c5f696d7188c16aa",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-armv4-linux.o": {
+    "edge_sha256": "79b654d84098bcff7f23d5aa1b0ae9e8eaeb869a5dab0ade077cbf5e567727ee",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-armv4-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-armv8-apple.o": {
+    "edge_sha256": "fdc37fe2c6eabd87d0abeabd539c9b6039d41528668c248b3921f4a9d2078da6",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-armv8-linux.o": {
+    "edge_sha256": "412b8cbe13f8caaad5ba719a828f52df3ad1abb22afecc3bd73a854bd4fa65fe",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-armv8-win.o": {
+    "edge_sha256": "6d0890abad5976742d206de54ee5b2e2e9c5f835e87f1b3ed9939c9ee3357fbf",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-x86_64-apple.o": {
+    "edge_sha256": "c2406628cd7158db361a8d475b571972b342d8283e1fbfe32cb855bd193a1b35",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha256-x86_64-linux.o": {
+    "edge_sha256": "0737ba2930046a6bd0724c8415f23656a29b96c746452355b05e4411d273fe06",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha256-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-586-apple.o": {
+    "edge_sha256": "fb5fb13164941498d490f2f06d24acb16eea0e5ee88aaf84081b11c65aca2729",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-586-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-586-linux.o": {
+    "edge_sha256": "6006ebb1646d477f7f77722eedb2af1a8522130eeab86c40069027bb7599736a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-586-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-armv4-linux.o": {
+    "edge_sha256": "03fb246cb028e553d7cf7bcf80d696d871a41169c6adab25fffa07a21507c1fc",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-armv4-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-armv8-apple.o": {
+    "edge_sha256": "4815721cca7b12cf9a77adaf2dfb3e731e6cf6e54a5d97726edcdd7556c41a3d",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-armv8-linux.o": {
+    "edge_sha256": "e4e5e172a2275db096de4ebcb0f4385248032c855ef7c88c750ceb7949d4a6f0",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-armv8-win.o": {
+    "edge_sha256": "b1fba76e2f3209e69632b4a8ede7b193159eeaefd28e1d39d9ce1e09e64d4375",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-x86_64-apple.o": {
+    "edge_sha256": "0be6049338e08da1a728226d1975018da073862c828b67f596194d8b9ecc45db",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/sha512-x86_64-linux.o": {
+    "edge_sha256": "fb3220ad673359f047da7f3ecdef5f0202ee241d172e1d1425de2664c80671c0",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/sha512-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-armv7-linux.o": {
+    "edge_sha256": "aec9f124c7f1136840a5bc67b64dd579b9255e35b4cb1cfc7847d8b8027bfba9",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-armv7-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-armv8-apple.o": {
+    "edge_sha256": "4f472c43e6029fe64d41208beed393d089c004ca78759bab0e2c1fe757dc8e22",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-armv8-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-armv8-linux.o": {
+    "edge_sha256": "8b13e1d48d1e205fa58f3abb6a953c51e2862e60f00ddcce86e2e6c440fcea47",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-armv8-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-armv8-win.o": {
+    "edge_sha256": "1d669b6d2dad8d9fd5c164b8f30fe808e651ed5239fe58ed5ab5a3c41b5bb4b1",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-armv8-win.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-x86-apple.o": {
+    "edge_sha256": "5fad83fcb1efa846cd41f403e611c321f9ef7f2a89abed9fc272f0583c503c4a",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-x86-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-x86-linux.o": {
+    "edge_sha256": "9e77d1c9ff05e556eb1d5ee4fca1ac1493ba974fe8c0f843f5acd81857217d38",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-x86-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-x86_64-apple.o": {
+    "edge_sha256": "56aa03ff0b0a25ddb1cd5b9909df7926f91446fb326b67d0c750ba7f1cb06322",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-x86_64-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/vpaes-x86_64-linux.o": {
+    "edge_sha256": "cba6f4655db3ddafebbc153ab6ad4dc0a5b696f812491fdd248959d88d20eaaf",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/vpaes-x86_64-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x25519-asm-arm.o": {
+    "edge_sha256": "b200c2225bd50213342a3e56dbfee941108c0e8276f70e769de6660ff4e208ff",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/crypto/curve25519/asm/x25519-asm-arm.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86-mont-apple.o": {
+    "edge_sha256": "b14985a8c1913cbdcd23036a432f8029ebfccb0aeb3865f89b4ea8899e0aa0d5",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86-mont-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86-mont-linux.o": {
+    "edge_sha256": "351ec0f86c3c8481519af1a50c29e0d8b4e2ec38cfac0ba690085dec70a7ee58",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86-mont-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86_64-mont-apple.o": {
+    "edge_sha256": "304a1fadbd47832520ce940bad933254a16a1d0d22ecf2ab045741cdf9a54e16",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86_64-mont-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86_64-mont-linux.o": {
+    "edge_sha256": "1300b4ddba637568c0e3ce65d7c1e11fe5653bcfbdf9391b720c31851f97944d",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86_64-mont-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86_64-mont5-apple.o": {
+    "edge_sha256": "ff1700fca4b43562871effa28210e559d51518a35cbde7a16ee77cdd632f7a9e",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86_64-mont5-apple.S",
+    "type": "asm"
+  },
+  "obj/third_party/boringssl/boringssl_asm/x86_64-mont5-linux.o": {
+    "edge_sha256": "3f74cee6bf986b1768dc68b7aad08e447612b675c567bf8903fa0e5c14e3c1cb",
+    "graph": "obj/third_party/boringssl/boringssl_asm.ninja",
+    "graph_sha256": "fd8320dc0fa2abec450ae893d65380ef69e2363069e4f4e5a12f1f7efe275a99",
+    "rule": "asm",
+    "source": "../../third_party/boringssl/src/gen/bcm/x86_64-mont5-linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/crashpad/crashpad/client/common/crashpad_info_note.o": {
+    "edge_sha256": "a6600a9888f35a184923f833740119310fd8cc376568f75e399e2f19f2743e17",
+    "graph": "obj/third_party/crashpad/crashpad/client/common.ninja",
+    "graph_sha256": "2864fb8f0e76ddbc704098d5d2ee7a5776a55cfd98f05c08611dc3e4c110b6a3",
+    "rule": "asm",
+    "source": "../../third_party/crashpad/crashpad/client/crashpad_info_note.S",
+    "type": "asm"
+  },
+  "obj/third_party/crashpad/crashpad/util/util/capture_context_linux.o": {
+    "edge_sha256": "a3d8020f8d97f9343692280e252d64c6f5784fb77f2aaef15e84647753017631",
+    "graph": "obj/third_party/crashpad/crashpad/util/util.ninja",
+    "graph_sha256": "c7306882fedc2d75f01e914d647dec717be51001cfc5b7951177b6c9eff1bc9e",
+    "rule": "asm",
+    "source": "../../third_party/crashpad/crashpad/util/misc/capture_context_linux.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/cdef.o": {
+    "edge_sha256": "f00279397cfbe826ada680b19f2a242c386e2bbd1adb3c466da5a16cff883c4f",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/cdef.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/cdef16.o": {
+    "edge_sha256": "73f6d8f877374f205597edc82adff509a4e6560d21cf85a7c61e1200d432a2a4",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/cdef16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/filmgrain.o": {
+    "edge_sha256": "4d4899166e620523b54afe975022c480e69b049f5d155a4846bcb9f50c8aa677",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/filmgrain.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/filmgrain16.o": {
+    "edge_sha256": "51b9e0077c12875209ba129981dc5029f41df4e0095062f8461a6c4b17ece6d8",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/filmgrain16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/ipred.o": {
+    "edge_sha256": "c38c10bccc974cac7bd6cd88f78b655a202880872c145d20b3810a07e75de86d",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/ipred.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/ipred16.o": {
+    "edge_sha256": "c21383ad456c19a9565d0cb9d068f1b9f95ac2c7760b8d11b4674453f37254ab",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/ipred16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/itx.o": {
+    "edge_sha256": "3a148c421b8e08b3bff5ec60b667910f2288bed72ab1c4ddf3b32d70199f76e3",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/itx.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/itx16.o": {
+    "edge_sha256": "9f6bad85e54d9229ec551ddd92f6955b8694dd40a2e4f709e4f0e376fc8e4b32",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/itx16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/lf_mask.o": {
+    "edge_sha256": "f612819eefc062d2b9e66b68e3671e420ec0849de341b042dc57b48b58d32748",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/lf_mask.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/loopfilter.o": {
+    "edge_sha256": "4c1c2882150045c079db036acc118f7fa9c95bf0e1e7801123647717ed3d12a2",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/loopfilter.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/loopfilter16.o": {
+    "edge_sha256": "3718892057c945c84c74e9c8c5a10dd9554068a9fb274e387ecc078d5bdd9225",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/loopfilter16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/looprestoration.o": {
+    "edge_sha256": "4aacbdcd1d25e3621cc1576b93421eca1a07633f2047136e9ef7aa16774dbda2",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/looprestoration.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/looprestoration16.o": {
+    "edge_sha256": "48a9dc9b5c52be50d4ad2c39aef6deeaf5ecd973b4bb5dfee3b59a5d13e63bb9",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/looprestoration16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/looprestoration_common.o": {
+    "edge_sha256": "87f9a4a5c6950cb9cb9fdc4759f0123931a113a5d0c7385dff7d6f6468baa10e",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/looprestoration_common.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/mc.o": {
+    "edge_sha256": "f9768b8bf3f40002ef9db3f54d00d4e6a1dd2c2fa7d1fef0900785bf872401e3",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/mc.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/mc16.o": {
+    "edge_sha256": "6f4c84ffdeaae8659caa4c2c1e92aa51e44b7f6ec13eb3fa4b117bd523f3fbd2",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/mc16.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/mc16_sve.o": {
+    "edge_sha256": "f018de7b6f2d6ac6686983ab60f542496be9c0b9afab749039ef5314fb34ded3",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/mc16_sve.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/mc_dotprod.o": {
+    "edge_sha256": "c3961e861792cf412e81b77050e5a01520722dd4588e09cd93c085c0ea9c27b3",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/mc_dotprod.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/msac.o": {
+    "edge_sha256": "5d17e601c662d123487ef614e1471808aee0d22d50400e643aeeced08a6c02fc",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/msac.S",
+    "type": "asm"
+  },
+  "obj/third_party/dav1d/dav1d_arm/refmvs.o": {
+    "edge_sha256": "1f1a0e3b6b0c26b3375abd874524d2a9c0aa00490b27061869cddcc26d43f87e",
+    "graph": "obj/third_party/dav1d/dav1d_arm.ninja",
+    "graph_sha256": "b7b617598841318f977d6796327627ea948877f9742ff8e2253b329f28920665",
+    "rule": "asm",
+    "source": "../../third_party/dav1d/libdav1d/src/arm/64/refmvs.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/aes.o": {
+    "edge_sha256": "f9cd3096b7ad89a4e8830a9b34d2a0946e605b22b0cfec1aa25a88c33081fb57",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/aes.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_aacpsdsp_neon.o": {
+    "edge_sha256": "56a0e1ac9e1837c42aa31e82670936e9dadba4e9ba847115e71a1b979507ea89",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_aacpsdsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_h264cmc_neon.o": {
+    "edge_sha256": "5858635eb79e5b472bf1ee22003662c34751d45a75f2676150958795ac3c5414",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_h264cmc_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_h264dsp_neon.o": {
+    "edge_sha256": "e93033f2086ab6656ac89ca680b15d72664af927429c89579e5f08cf6fb7ac28",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_h264dsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_h264idct_neon.o": {
+    "edge_sha256": "9fee7e5a5aaecfe9f7618bd25880cba5c823e4efcd09328e2e73a9949870b978",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_h264idct_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_h264pred_neon.o": {
+    "edge_sha256": "e3bac568b28034bb27283a70937660e77fd72f7a78a14405390fd6d8fcbd72cc",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_h264pred_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_h264qpel_neon.o": {
+    "edge_sha256": "efd119c2488c9e680deb17da20997b2b565f21f91cecae1101b94821fa3c0c24",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_h264qpel_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_hpeldsp_neon.o": {
+    "edge_sha256": "e199ddf29871c410a98522e79a8f44fa226993a27b2af525384e545ce5d233e5",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_hpeldsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_sbrdsp_neon.o": {
+    "edge_sha256": "9d13ec302283baf24f9a9b01961ea51b53452b1e5f824b995a1189b17690ede4",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_sbrdsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavcodec_aarch64_vorbisdsp_neon.o": {
+    "edge_sha256": "bcd8031e7298d819a7e7b3aa78f629ffce04ac9fa400399bdd792fc1c7db804b",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/autorename_libavcodec_aarch64_vorbisdsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/autorename_libavutil_aarch64_float_dsp_neon.o": {
+    "edge_sha256": "798ea0380b2cc1bca656621fa69d65caa8aa4307ab662c507218cd135b46b71f",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/autorename_libavutil_aarch64_float_dsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/base64.o": {
+    "edge_sha256": "3c829797bc32c0b0a75afbaa296bd9d19ad4832ac1f95264b6a66a344eb7bac0",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/base64.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/cpu_sme.o": {
+    "edge_sha256": "48f1942654f58cf2463242d5686aaabe3bd75f12b02fd9dbaf818fd60b5fb8e5",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/cpu_sme.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/cpu_sve.o": {
+    "edge_sha256": "4c2142dbd642db1137199743337d1ad5270fd4e49da9c7483c94a339c8b9319a",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/cpu_sve.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/crc.o": {
+    "edge_sha256": "3422dbfd4a95711f2936951b59035ffab334890dcb665524a857fe2d9d0e05fe",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/crc.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/mpegaudiodsp_neon.o": {
+    "edge_sha256": "cb60c358d8702d35377b7f617891069c0cb10764aa10c4f2162a0d508cb4efdf",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/mpegaudiodsp_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/tx_float_neon.o": {
+    "edge_sha256": "97dab64ee7d6b23cf626a9a3c047f4be9f20dcc366dd31ff8b017c75fd6d4839",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavutil/aarch64/tx_float_neon.S",
+    "type": "asm"
+  },
+  "obj/third_party/ffmpeg/ffmpeg_internal/videodsp.o": {
+    "edge_sha256": "953bd56f07fe2b5c70540141a51958c2f171d68dab870dbedac47abf4b86eaf5",
+    "graph": "obj/third_party/ffmpeg/ffmpeg_internal.ninja",
+    "graph_sha256": "eb939ba4733eb3c8a0e7293b297f9a00108b04c19cf5441515e09fa5c1799e21",
+    "rule": "asm",
+    "source": "../../third_party/ffmpeg/libavcodec/aarch64/videodsp.S",
+    "type": "asm"
+  },
+  "obj/v8/v8_snapshot/embedded.o": {
+    "edge_sha256": "d743445f522a7e50665bc0460d0481bbc9bcf03ad2b257930637ce2f7144b266",
+    "graph": "obj/v8/v8_snapshot.ninja",
+    "graph_sha256": "959a45569f1c200249daa90a8ad18315fafbfc441138525ea37b5fc8b1ca76dc",
+    "rule": "asm",
+    "source": "gen/v8/embedded.S",
+    "type": "asm"
+  }
+}

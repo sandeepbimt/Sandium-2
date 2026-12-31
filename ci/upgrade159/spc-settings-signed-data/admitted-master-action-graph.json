@@ -1,0 +1,89 @@
+{
+  "dependency_sha256": {
+    "//chrome/android:chrome_public_apk": "410265822fdc4d7f9e91caca5932bae92f08553d694d12b810066f0bb1f58969",
+    "//chrome/android:chrome_public_apk__final_dex": "c116243b7d5bb5d2a67b9820e0585a9fd13d7727b6bde06ea3ff649e8ce1c5fb",
+    "//chrome/android:libchrome": "6acddb3882152ee339dba3350d06f4385284da7503661ca6f036c4b01de10382"
+  },
+  "descriptor_sha256": {
+    "//chrome/android:chrome_app_java_resources__prepare": "3d71e0ed292ec918f697c05de39fc512c82ed9409c75c7605de1e6008da67cd9",
+    "//chrome/android:chrome_java__compile_java": "b1e28417d79b56298b2ec736ee100623dcf90fc3c7083a41f2ca90aaf4eb5c4d",
+    "//chrome/android:chrome_jni_headers__action": "128979ed4fbc39cb5c06c9cdf6e6dc565414502cbb1f1dafa8b75f549a905d93",
+    "//chrome/android:libchrome": "e4cc9b3c7ec94decd0fe568e75bc849280e2effe22ddf4c340eca9aead2aab73",
+    "//chrome/android:libchrome__jni_registration": "767c57512690be6c34e563055df267294b842b527c4800e3ee5889c43ed9addf",
+    "//chrome/android:libchrome__jni_registration_source_set": "a83674bd118953076a908c808d4350e62742029b91c9e3b0dc57d9b294409a40",
+    "//third_party/blink/public/mojom:mojom_core__generator": "fa7e4e9073e6929e7890fb6e8e20bb5fc79819f4242c872f5c3a21f59d8ec2d6",
+    "//third_party/blink/public/mojom:mojom_core__parser_action": "c83022d87d6108dfd68910c6c1725783e59ea604592ce9dc7bae92c381a5521d",
+    "//third_party/blink/public/mojom:mojom_core_blink__generator": "6b96804acb1d0806838f22d9376cb59c9258d614f5ea08a9b07b3d335de29525",
+    "//third_party/blink/public/mojom:mojom_core_shared__generator": "ae7466356fec702477cdfd86c6e6bdac5e586febc831578b89d986a7adc07088"
+  },
+  "generated": [
+    "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers.srcjar",
+    "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers_placeholder.srcjar",
+    "//out/SandiumM159Full/gen/chrome/android/libchrome__jni_registration.srcjar",
+    "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawSAdRuleBackupSettings_jni.h",
+    "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawsProtectionCopy_jni.h",
+    "//out/SandiumM159Full/gen/jni_headers/chrome/android/libchrome__jni_registration.cc",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink-forward.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink-import-headers.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink-test-utils.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink.cc",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-blink.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-data-view.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-features.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-forward.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-import-headers.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-params-data.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-send-validation.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-shared-internal.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-shared.cc",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-shared.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom-test-utils.h",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom.cc",
+    "//out/SandiumM159Full/gen/third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
+  ],
+  "java_jar": "//out/SandiumM159Full/obj/chrome/android/chrome_java.javac.jar",
+  "java_sources": [
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSAdRuleBackupSettings.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java"
+  ],
+  "jni_header": "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawsProtectionCopy_jni.h",
+  "jni_srcjars": [
+    "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers.srcjar",
+    "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers_placeholder.srcjar"
+  ],
+  "manifest_sha256": {
+    "chrome_app_java_resources.res.sources": "a58e41fe78366465013d304a070bcdf7252e28a834476b1842eb68ea8ed533c6",
+    "chrome_java.sources": "94c371ef2ebc60b2c06f9376fd264773e54b024cb2dcd6bb8c56de815f8c91cc"
+  },
+  "master_jni_header": "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawSAdRuleBackupSettings_jni.h",
+  "native_output": [
+    "//out/SandiumM159Full/libchrome.so",
+    "//out/SandiumM159Full/libchrome.so.TOC",
+    "//out/SandiumM159Full/lib.unstripped/libchrome.so",
+    "//out/SandiumM159Full/lib.unstripped/libchrome.so.map.gz"
+  ],
+  "registration_sources": [
+    "//out/SandiumM159Full/gen/jni_headers/chrome/android/libchrome__jni_registration.cc"
+  ],
+  "resource_sources": [
+    "chrome/android/java/res/drawable/raws_lens_cleanup.xml",
+    "chrome/android/java/res/drawable/sandium_setting_auto_typography.xml",
+    "chrome/android/java/res/layout/raws_global_shield_sheet.xml",
+    "chrome/android/java/res/values/raws_global_shield_strings.xml",
+    "chrome/android/java/res/values/raws_inline_help_strings.xml",
+    "chrome/android/java/res/values/raws_lens_strings.xml",
+    "chrome/android/java/res/values/raws_main_settings_strings.xml",
+    "chrome/android/java/res/xml/appearance_preferences.xml",
+    "chrome/android/java/res/xml/raws_protection_preferences.xml"
+  ],
+  "resources_zip": "//out/SandiumM159Full/obj/chrome/android/chrome_app_java_resources.resources.zip",
+  "rtxt": "//out/SandiumM159Full/gen/chrome/android/chrome_app_java_resources_R.txt"
+}

@@ -1,0 +1,21 @@
+{
+  "action_graph_sha256": "950fc4fa95a33e78015cfde3dedddc2ccf9d69b4ddd911aae4f3b51c6e06fafb",
+  "compile_target": "obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar",
+  "dependency_graph_sha256": "c116243b7d5bb5d2a67b9820e0585a9fd13d7727b6bde06ea3ff649e8ce1c5fb",
+  "jar_paths": [
+    "obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar"
+  ],
+  "mapping_path": "apks/ChromePublic.apk.mapping",
+  "outputs": [
+    "//out/SandiumM159Full/obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar",
+    "//out/SandiumM159Full/apks/ChromePublic.apk.mapping",
+    "//out/SandiumM159Full/gen/chrome/android/chrome_public_apk__final_dex.keepradius.html",
+    "//out/SandiumM159Full/obj/chrome/android/chrome_public_apk.shrunk.proto.ap_",
+    "//out/SandiumM159Full/obj/chrome/android/chrome_public_apk.shrunk.proto.ap_.log",
+    "//out/SandiumM159Full/gen/chrome/android/chrome_public_apk__final_dex.tracerefs.json"
+  ],
+  "schema": "sandium-m159-dex-action-graph-v1",
+  "script": "//build/android/gyp/proguard.py",
+  "script_sha256": "6b1e2b8d8d4fe93a28a6bfe536c70d180ac30022ee90913a3992825d1c1f6b5f",
+  "target": "//chrome/android:chrome_public_apk__final_dex"
+}
