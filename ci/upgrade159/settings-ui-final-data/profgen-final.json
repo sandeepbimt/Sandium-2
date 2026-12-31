@@ -1,0 +1,18 @@
+{
+  "apk_produced": false,
+  "candidate_dex_sha256": "3474823072d34805e479f9bbe552873fb0d4d1c42ee4d0a3167a9860a67e8b16",
+  "candidate_export_receipt_sha256": "8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427",
+  "candidate_final_proof_sha256": "8b84a02e375f8742e15853529cb5696bae3d9658fe126dad2cacb4687b7fb2a1",
+  "checkout": "9236f60d27c8e6cd865dd39d7ebee567373b321b",
+  "compile_attempted": false,
+  "equivalence_report_sha256": "002f0f4c9461ae1d70093ac11c7915ae05d98d0056add5c1d42d86ba8e2d936f",
+  "original_apk_unchanged": true,
+  "parent": "ead7564c5b471694e2c37ea16b5350f21784f160",
+  "pipeline": "2127",
+  "profgen_roundtrip_verified": true,
+  "profile_sha256": "f163af6196116f0213fc393eabef6f13f92209c5b44a18854eaa2ff22297425a",
+  "roundtrip_report_sha256": "5b8406299406727a651e1a2d927e0a4c4f685a4d607aee869f5f2d0c5225876a",
+  "runtime_verified": false,
+  "schema": "sandium-settings-ui-2125-profgen-v1",
+  "signing_attempted": false
+}

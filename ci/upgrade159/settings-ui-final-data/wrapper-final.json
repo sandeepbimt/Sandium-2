@@ -1,0 +1,376 @@
+{
+  "admitted_postimages_sha256": "31fb2de0077f3fbd29ae18a103e2a35ae46f01eccbce760bae5a1848a87027a1",
+  "all_reviewed_feature_proofs_verified": true,
+  "apk_abis": [
+    "arm64-v8a"
+  ],
+  "apk_package": "io.github.sandeepbimt.raws",
+  "apk_sha256": "9303fba734f2a90bb0f6cbed7d2511737b7bd6973b559e47497a3bc1e31fc0a7",
+  "apk_signature_verified": true,
+  "apk_signer_sha256": "32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0",
+  "apk_version": "159.0.8154.113",
+  "base64_compatibility_proof": {
+    "archive_sha256": "f0a89acb1ba599d34cd7cc35aa36a789a04b1301658a4c6d58071487ec5d5d6b",
+    "manifest_sha256": "b0b686a915f05bad9713b5c0f5d532e101226583a289fb1f37d785a0567189e8",
+    "native_graph": {
+      "adblock_graph_sha256": "7b21761bff56555cc5a4ae08df9c52231f4c4056b6391a76dfa720f730ef5925",
+      "apk_graph_sha256": "410265822fdc4d7f9e91caca5932bae92f08553d694d12b810066f0bb1f58969",
+      "base64_graph_sha256": "6e33fe1dc4ef6dd6b60df21bc694e0805129f225752923e054388cf7a2aa7265",
+      "base64_target": "//brave/third_party/rust/base64/v0_22:lib",
+      "owner": "//brave/components/brave_shields/core/common/adblock/rs:rust_lib",
+      "production_root": "//chrome/android:chrome_public_apk",
+      "rlib": "obj/brave/third_party/rust/base64/v0_22/lib/libbase64_lib.rlib",
+      "rlib_bytes": 428662,
+      "rlib_sha256": "c0a7c3a1fd71a8cf40f9600ad2e2ae68d092a3f60a2518338b6be79684ddd498",
+      "schema": "sandium-m159-base64-native-graph-v1"
+    },
+    "new_source_paths": 40,
+    "source_paths_verified": 42,
+    "stock_0_23": {
+      "third_party/rust/base64/v0_23": {
+        "file_count": 2,
+        "inventory_sha256": "d29553ed930faf7348fef5b3116ca54e286df621023725573f8938986e8ac60d",
+        "tree_git_sha1": "2cbf7316edfaeee2b7338210c154b82dc74c3cf6"
+      },
+      "third_party/rust/chromium_crates_io/vendor/base64-v0_23": {
+        "file_count": 41,
+        "inventory_sha256": "960afbce52dde58990ab03a8ae4013f940810891ee61acac91d4b9c5e6ad4bba",
+        "tree_git_sha1": "e61895f790cc112eb52fb6e1086c1a1afa806511"
+      }
+    }
+  },
+  "checkout": "6762908f9733442269a3e84386205d3c899f10e3",
+  "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2",
+  "client_hint_map_compatibility_proof": [
+    {
+      "changes": [
+        {
+          "new": "    for (const auto& item : network::kClientHintToNameMap) {\n",
+          "old": "    for (const auto& item : network::GetClientHintToNameMap()) {\n"
+        }
+      ],
+      "exact_inverse": true,
+      "mode": 384,
+      "path": "content/browser/client_hints/client_hints.cc",
+      "post_sha256": "36317c96b80e6d8f45ff117285403f3bfd0f17ad9c5d4738c982ea83c6022839",
+      "pre_sha256": "564d09348849564a4c8ec356ea6055b8ba3b1b27f1ff548b31a726744301e169"
+    },
+    {
+      "changes": [
+        {
+          "new": "  for (const auto& item : network::kClientHintToNameMap) {\n",
+          "old": "  for (const auto& item : network::GetClientHintToNameMap()) {\n"
+        }
+      ],
+      "exact_inverse": true,
+      "mode": 384,
+      "path": "content/browser/renderer_host/navigation_request.cc",
+      "post_sha256": "0cdb8ca61a28564dd61a91436190a1309e15d52e841add5ee1903502d8a302fd",
+      "pre_sha256": "97665554dc20ae137ab3196a73418fdf7950615b26cc95e7757291a0568431e3"
+    }
+  ],
+  "compiled_native_owners": {
+    "cc/input/browser_controls_offset_manager.cc": [
+      {
+        "edge_sha256": "8ed9ca0130d596707109bb970eae2eae48f21d0410e47646b47be67a662d5535",
+        "graph": "obj/cc/cc.ninja",
+        "graph_sha256": "063fbba5a852fcdf1123f4e339d5523a93f897032d87ccf048b9551758b2dc7d",
+        "object_bytes": 200644,
+        "object_sha256": "892b08eb7c7673a54bebc66a4be32fc2fe81099045c626dd395b11f77c0866fd",
+        "source_sha256": "0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c",
+        "target": "obj/cc/cc/browser_controls_offset_manager.o"
+      }
+    ],
+    "cc/trees/layer_tree_host_impl.cc": [
+      {
+        "edge_sha256": "fd9658ba55fdb3b85b7f3fb22164a61af4ca24a0bd4c0deb601bc19db9082a91",
+        "graph": "obj/cc/cc.ninja",
+        "graph_sha256": "063fbba5a852fcdf1123f4e339d5523a93f897032d87ccf048b9551758b2dc7d",
+        "object_bytes": 2773088,
+        "object_sha256": "9e00594c0d9d5357b4956a294378cbe58750c3799efd3a5462e7895b2c49ec87",
+        "source_sha256": "7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9",
+        "target": "obj/cc/cc/layer_tree_host_impl.o"
+      }
+    ],
+    "chrome/browser/about_flags.cc": [
+      {
+        "edge_sha256": "39201cfc207946916bb2049b7146ebfd9d3b5c970106fe33044946f7a83ff3a7",
+        "graph": "obj/chrome/browser/core.ninja",
+        "graph_sha256": "bb7bbdcd27292a51495f83ca9b647998b40124db6d4eb0881ffe7ab17fb58db7",
+        "object_bytes": 1218996,
+        "object_sha256": "9c5f8c9fec74d71568ed1a7d4410494cb151d2067985b2b8b3162abc9223a648",
+        "source_sha256": "1cf916bd76567345ffb18d68fa36db3b6b9b489bde0c250512371f439a570c7b",
+        "target": "obj/chrome/browser/core/about_flags.o"
+      }
+    ],
+    "chrome/browser/chrome_content_browser_client.cc": [
+      {
+        "edge_sha256": "c758fc314decdb0d7ec36800a04061109484ff397814fee5cf4931e9da10bba1",
+        "graph": "obj/chrome/browser/core.ninja",
+        "graph_sha256": "bb7bbdcd27292a51495f83ca9b647998b40124db6d4eb0881ffe7ab17fb58db7",
+        "object_bytes": 2830956,
+        "object_sha256": "81fc6c35650fc470c39e0b34b2422998ee5ac8b65e95dadf6542fd39258d5365",
+        "source_sha256": "7572697da7e8758cd37d482bcba0a59f82927d87fa9bebcbe944e6277836be6c",
+        "target": "obj/chrome/browser/core/chrome_content_browser_client.o"
+      }
+    ],
+    "chrome/browser/extensions/api/developer_private/developer_private_functions.cc": [
+      {
+        "edge_sha256": "5c3e87197171aeb77225375720f218c88350b9536ee54c34f9cdb8c358716af3",
+        "graph": "obj/chrome/browser/extensions/extensions.ninja",
+        "graph_sha256": "ef4af1be1dc07c7983c543bf2af8d4d8203fcb1f5bbd660f2a9d2627de3eb92d",
+        "object_bytes": 1459800,
+        "object_sha256": "aadcb8c2c00e8cccaee38e11e3558b30c980dad25b3dd3533dc7b5b7de232db1",
+        "source_sha256": "b44a2c8c46744f9f6365265aa8c4b5adde70ac1c39b570b417a0b6a03d7637fc",
+        "target": "obj/chrome/browser/extensions/extensions/developer_private_functions.o"
+      }
+    ],
+    "chrome/browser/sandium_deamp/handler.cc": [
+      {
+        "edge_sha256": "44ac0362d8abc87f375f3abd0f413ea2298d8e59952f584b10583146c93fd732",
+        "graph": "obj/chrome/browser/sandium_deamp_response.ninja",
+        "graph_sha256": "b80f5462f26811b703a61ae13c14cb84556de9ece4cd63c4d0b230141f54460f",
+        "object_bytes": 265396,
+        "object_sha256": "25bf7271cf1647d3bd09e18b84ec9f90a2c25debf50cd143aa6c317062df84ae",
+        "source_sha256": "89c5e0ad8e98d271d34ade04e72094221571e5e04bada1130504f2b45164a8d4",
+        "target": "obj/chrome/browser/sandium_deamp_response/handler.o"
+      }
+    ],
+    "chrome/browser/ui/android/extensions/extension_util_bridge.cc": [
+      {
+        "edge_sha256": "4fdf56185661e54f80b11b8fa82fa90552b6e520805bfdb05886dc0d685ab9df",
+        "graph": "obj/chrome/browser/ui/android/extensions/extensions.ninja",
+        "graph_sha256": "f9c62ba7e125ea0b4807d0aa237b92390995a71235abbe939691b8739466e7e2",
+        "object_bytes": 480200,
+        "object_sha256": "101a55077b2b04309e934455f53fc6277f444b5e03382b667910be0e31c98a6e",
+        "source_sha256": "afc9e97cccfd8808533deb6907a58fa30d949fcdc30ce606eb946a87280c5f3d",
+        "target": "obj/chrome/browser/ui/android/extensions/extensions/extension_util_bridge.o"
+      }
+    ],
+    "chrome/renderer/chrome_render_frame_observer.cc": [
+      {
+        "edge_sha256": "6f17b182249f7c2844914578827236be06df377fdb2fa5b44f67ab14803364cc",
+        "graph": "obj/chrome/renderer/renderer.ninja",
+        "graph_sha256": "d60ca1f3f72dd187b1a45c4d9163c63fedb6f8648ee4cec3c25e3ba126bc3dd0",
+        "object_bytes": 1620044,
+        "object_sha256": "0486210568e5344c85c56bbcbfaa5e48a1df1bc6933f4476bcc87cf21640706f",
+        "source_sha256": "dfca0832075951c3b79dff0810acf045b29f2b815c577534c6f5651006eee98a",
+        "target": "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+      }
+    ],
+    "content/browser/client_hints/client_hints.cc": [
+      {
+        "edge_sha256": "34cb7cc76a4962b9702f5113d89de155c8ed3b7393c9afd107d62b605369e050",
+        "graph": "obj/content/browser/browser.ninja",
+        "graph_sha256": "f45d1f99eac1c12d9b119611a038144ac9d1c07e1ff41bb2a3b77f2dae02a968",
+        "object_bytes": 354764,
+        "object_sha256": "9bef909bfb51ba863a3faf1c1295281418eebacd1501441644e449d22140a3a6",
+        "source_sha256": "36317c96b80e6d8f45ff117285403f3bfd0f17ad9c5d4738c982ea83c6022839",
+        "target": "obj/content/browser/browser/client_hints.o"
+      }
+    ],
+    "content/browser/renderer_host/navigation_request.cc": [
+      {
+        "edge_sha256": "4aa46a7242b725f2455584ea9e6a31478fad9318621753ea63fe2c3a5faf3e39",
+        "graph": "obj/content/browser/browser.ninja",
+        "graph_sha256": "f45d1f99eac1c12d9b119611a038144ac9d1c07e1ff41bb2a3b77f2dae02a968",
+        "object_bytes": 5070684,
+        "object_sha256": "61d02fa92d3828a2a2349417dd1212fbbdf6dc7ed209d46e50db410562041a1c",
+        "source_sha256": "0cdb8ca61a28564dd61a91436190a1309e15d52e841add5ee1903502d8a302fd",
+        "target": "obj/content/browser/browser/navigation_request.o"
+      }
+    ],
+    "content/public/browser/content_browser_client.cc": [
+      {
+        "edge_sha256": "d60015979f1ea72c220858752df544dedfc8a27f8b54647af90d935da55e685e",
+        "graph": "obj/content/public/browser/browser_sources.ninja",
+        "graph_sha256": "7d123b0f2dd161ec1664dab9199bc22efac4f4f7b4328f50fb783fd02068ae3f",
+        "object_bytes": 371276,
+        "object_sha256": "8ca32b82a47bafbab7be7b359e9ff040cad8b934d8cd5974ae2ccbbe5ec54d8f",
+        "source_sha256": "b37d569697fcd3532c7483c163de408982cf433015dd57dc58e7324b39471e9a",
+        "target": "obj/content/public/browser/browser_sources/content_browser_client.o"
+      }
+    ],
+    "extensions/browser/crx_installer.cc": [
+      {
+        "edge_sha256": "13c0fe6913f7266518fa56e06bcc5ff17185911bbab67a5fe129a7e93dc5d685",
+        "graph": "obj/extensions/browser/crx_installer.ninja",
+        "graph_sha256": "748b9dcedf695f51f4ac442fb8fa1782906b5143ed0e77ad865be939ad89bbf9",
+        "object_bytes": 534316,
+        "object_sha256": "5a156f161940007d0b9b6aef8fa209042a0bfdae293f26c3a0e40a94164d00d0",
+        "source_sha256": "d66c1ad2cc910038023cb3f61bb25087e7798da3cb161d413f9862668fae6857",
+        "target": "obj/extensions/browser/crx_installer/crx_installer.o"
+      }
+    ],
+    "net/http/http_stream_pool_attempt_manager.cc": [
+      {
+        "edge_sha256": "f084c5ab53de7152c584f7012f032cb06490ea6518055ccca705c17d7a5b8328",
+        "graph": "obj/net/net.ninja",
+        "graph_sha256": "a4fdac6f0be9def8f6dca0165255d744898edf9bd257af4e07596c98311ff5fb",
+        "object_bytes": 1039076,
+        "object_sha256": "437239162b514c27c584a529ab74fa5ba73d354f37eeba7f15df75e113334b72",
+        "source_sha256": "719a1fff633d58725829856f23915d6f99e09ebf9001125ea223d542d6be0655",
+        "target": "obj/net/net/http_stream_pool_attempt_manager.o"
+      }
+    ],
+    "third_party/blink/renderer/core/dom/document.cc": [
+      {
+        "edge_sha256": "8f8b1fef32856cfee37eee0ae6d232f5c17e3d8a56553e24d72d52662693f46d",
+        "graph": "obj/third_party/blink/renderer/core/core_hot.ninja",
+        "graph_sha256": "1b558b3526e3e0731562c3d6341d893dca6cd3f27639fc325b065cbe6b97352a",
+        "object_bytes": 7135924,
+        "object_sha256": "6144e03d6db7077311c4b9cc61bb152a68bc588149b495f96e90a07738d471de",
+        "source_sha256": "586b5dd3f80eb580a499fb9f20146495d749af61929d6e043ed0d4a81ae1e70c",
+        "target": "obj/third_party/blink/renderer/core/core_hot/document.o"
+      }
+    ]
+  },
+  "exact_final_art_receipt_sha256": "f13c60863507370d0fdb7d159bef15ad174264136b768c2f3e5c8e2ad1ebed89",
+  "extensions_menu_compatibility_proof": {
+    "exact_inverse": true,
+    "mode": 436,
+    "new": "import org.chromium.chrome.browser.ui.extensions.ExtensionsMenuTypes.MenuEntryState;\n",
+    "old": "import org.chromium.chrome.browser.ui.extensions.MenuEntryState;\n",
+    "path": "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuMediator.java",
+    "post_sha256": "05acfff489a67bd5057616f31d6f22181c21620fc01a81d819a511cacc3b9114",
+    "pre_sha256": "bc6ab67719991d5155d2d51a6fca0614e1cbe933c96a5c0b4cb8163a55a14b93"
+  },
+  "generated_webui_sha256": {
+    "gen/chrome/browser/resources/extensions/bundled/extensions.rollup.js": "f63124a56434e957a3ffdbdeb67f008b703dd62b6066409ba37b287735b22c20",
+    "gen/chrome/browser/resources/extensions/minified/extensions.rollup.js": "153a1ec2ac71fe46841f5d56b6515bcfcfee571a76e4e76602899d8aef19f94f",
+    "gen/chrome/browser/resources/extensions/tsc/toolbar.html.js": "1ef3255288c11f9417691522fe664c950f04dce31b1c05a5fcbdcac459c597aa",
+    "gen/chrome/browser/resources/extensions/tsc/toolbar.js": "3956f32f6a2091c9c9affec59ac74a5f493dd25177efb5f803c0e934b5c20f54"
+  },
+  "linked_asset_proof": {
+    "dex_markers": 3,
+    "native_negative_markers": 20,
+    "native_positive_markers": 69,
+    "publisher_rsa_verified": true,
+    "ubo_crx_sha256": "85cce5295b64830e34d2cdd212eb19954190f35fa118053d239b1377d8753f56",
+    "ubo_manifest_sha256": "1abc665ef95541915c77a3d1fcd12b0de88bfad56bc56d3c7d04def1e109942b"
+  },
+  "native_art_exact_dex_verified": true,
+  "native_art_flags_lost": 0,
+  "native_art_roundtrip_coverage": 1.0,
+  "official_release": false,
+  "omnibox_scrim_compatibility_proof": {
+    "exact_inverse": true,
+    "mode": 436,
+    "new": "                && !mResourceProvider.isIncognito()\n",
+    "old": "                && !mLocationBarDataProvider.isIncognitoBranded()\n",
+    "path": "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarFocusScrimHandler.java",
+    "post_sha256": "6cd81f502e4deaa80d19d34c057f32d9fa38e70bc11707d6822344e6014bca8d",
+    "pre_sha256": "dd18c6f89e41f7454059f00bb78872d450681f69e4d3137e25983d92583b0fc7"
+  },
+  "reviewed_source_paths": 2558,
+  "runtime_verified": false,
+  "sandium_about_pipeline_number": 2124,
+  "schema": "sandium-m159-full-feature-proof-v1",
+  "sequence_token_compatibility_proof": {
+    "changes": [
+      {
+        "new": "#include <atomic>\n#include <cstdint>\n",
+        "old": "#include <atomic>\n"
+      },
+      {
+        "new": "  int64_t token_ = -1;\n",
+        "old": "  int token_ = -1;\n"
+      }
+    ],
+    "exact_inverse": true,
+    "mode": 436,
+    "path": "base/task/thread_pool/task_tracker.cc",
+    "post_sha256": "e427900fca8c728bfb49072181b66b5fea55aab6257cfd69d3a59f1503246c79",
+    "pre_sha256": "15469532c5e6b54721430de369e743c7bfdb18995ebf2b24ab48086973798920"
+  },
+  "sheet_back_compatibility_proof": [
+    {
+      "changes": [
+        {
+          "new": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\nimport org.chromium.components.browser_ui.bottomsheet.BottomSheetType;\n",
+          "old": "import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;\n"
+        },
+        {
+          "new": "    @Override public int getPriority() { return ContentPriority.LOW; }\n    @Override public BottomSheetType getSheetType() { return new BottomSheetType.Builder().build(); }\n",
+          "old": "    @Override public int getPriority() { return ContentPriority.LOW; }\n"
+        }
+      ],
+      "exact_inverse": true,
+      "mode": 436,
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java",
+      "post_sha256": "cb17f448ceb975d4f825361fe6bae58f64fe7306cd355940e26dd4922464d867",
+      "pre_sha256": "03499ae5f61d2999c4936a59c5fcdcd881382c1421f2b136d7b440d6681b37e6"
+    },
+    {
+      "changes": [
+        {
+          "new": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled();\n",
+          "old": "                // If Home committed during the gesture, cancel the old web preview before Back.\n                mHandler.onBackCancelled(mIsGestureMode);\n"
+        }
+      ],
+      "exact_inverse": true,
+      "mode": 436,
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java",
+      "post_sha256": "bab2c6d2c92882d7f841792c8e30d353f9927e044bf7fd990c1eb9b0e2393b48",
+      "pre_sha256": "ca3b029904ebe56045f50c6a68faf880df19b4233dee1b5bd4494f266b69f490"
+    }
+  ],
+  "style_compatibility_proof": {
+    "entries": [
+      {
+        "exact_inverse": true,
+        "mode": 436,
+        "path": "cc/input/browser_controls_offset_manager_client.h",
+        "post_sha256": "eeb2c94fdb5236480a9793f3af258c03d531a85a157df88e655bc2cc756d1640",
+        "pre_sha256": "ca0b4dfba7c4db1a8cf735d56cd6a1d9aa683231ed1d2610e883a1d22d4ea358",
+        "stock_git_blob": null
+      },
+      {
+        "exact_inverse": true,
+        "mode": 436,
+        "path": "cc/input/browser_controls_offset_manager.cc",
+        "post_sha256": "0b2adca68c1d88dfdbb821a7d31e280aa32cfa926959e098a0fc0286fd013e8c",
+        "pre_sha256": "3279efbc161e2936a46929ec10c1f3f217fb191fdb7e68a56e733b0b634b6756",
+        "stock_git_blob": null
+      },
+      {
+        "exact_inverse": true,
+        "mode": 436,
+        "path": "cc/trees/layer_tree_host_impl.h",
+        "post_sha256": "a32bc8deafaf94e828cb5789dbcbc2248d9e0149cffdb45f301259517a7cb0e0",
+        "pre_sha256": "8a50237074125dc7db1f03ca159b0ac8b8ae18a33bccd2dd8d4b9e675946f1e0",
+        "stock_git_blob": null
+      },
+      {
+        "exact_inverse": true,
+        "mode": 436,
+        "path": "cc/trees/layer_tree_host_impl.cc",
+        "post_sha256": "7137165430f2affc8541e263cfe600565562c3f0f97cdaa4e72470b837223cb9",
+        "pre_sha256": "bbc3c5dd87f12c3c54948246dab02dc3d5b73488c7a5bb149a3da945fdc412cf",
+        "stock_git_blob": "1b88721d6ea675528326309ed8f54795500d6dbd"
+      }
+    ],
+    "exact_body_relocation": true,
+    "source_paths_verified": 4,
+    "supplemental_stock_owner_paths": 1
+  },
+  "verified_feature_gate_ids": [
+    "all_reviewed_postimages",
+    "dynamic_about_source",
+    "original_67_native_markers_plus_he3_cookie",
+    "original_20_forbidden_markers_absent",
+    "original_3_omnibox_dex_markers",
+    "signed_ubo_exact_crx_mv2",
+    "original_2_crx_webui_markers",
+    "native_owner_edges",
+    "base64_exact_0_22_stock_0_23_and_native_graph",
+    "m159_controls_style_exact_body_relocation",
+    "m159_omnibox_scrim_exact_provider_correction",
+    "m159_extensions_menu_exact_nested_type",
+    "m159_sequence_token_exact_width",
+    "m159_sheet_back_exact_api",
+    "m159_client_hint_map_exact_api",
+    "m159_orderfile_link_and_apk",
+    "independent_signer_version_fresh_art"
+  ]
+}

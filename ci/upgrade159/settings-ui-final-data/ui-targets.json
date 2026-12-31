@@ -1,0 +1,74 @@
+{
+  "compile_targets": [
+    "obj/chrome/android/chrome_java.javac.jar",
+    "obj/chrome/android/chrome_app_java_resources.resources.zip"
+  ],
+  "group_and_apk_dependency_graph_sha256": {
+    "//chrome/android:chrome_app_java_resources": "0c0c2cbf22e75715d436fe5e3c64cbdb4b2b8b288937d374a745ff8ab8812354",
+    "//chrome/android:chrome_java": "56fa9e6fe0b7f8d988fcf0e518eb668ef688adee5e95e06ed67507da78b7028d",
+    "//chrome/android:chrome_public_apk": "410265822fdc4d7f9e91caca5932bae92f08553d694d12b810066f0bb1f58969"
+  },
+  "java": {
+    "action_sha256": "b1e28417d79b56298b2ec736ee100623dcf90fc3c7083a41f2ca90aaf4eb5c4d",
+    "label": "//chrome/android:chrome_java__compile_java",
+    "manifest": {
+      "path": "//out/SandiumM159Full/gen/chrome/android/chrome_java.sources",
+      "reviewed_entries": [
+        "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java",
+        "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java"
+      ],
+      "sha256": "94c371ef2ebc60b2c06f9376fd264773e54b024cb2dcd6bb8c56de815f8c91cc"
+    },
+    "script": "//build/android/gyp/compile_java.py",
+    "sources": [
+      "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java",
+      "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java"
+    ]
+  },
+  "outputs": {
+    ".javac.jar": "//out/SandiumM159Full/obj/chrome/android/chrome_java.javac.jar",
+    ".resources.zip": "//out/SandiumM159Full/obj/chrome/android/chrome_app_java_resources.resources.zip",
+    "_R.txt": "//out/SandiumM159Full/gen/chrome/android/chrome_app_java_resources_R.txt"
+  },
+  "resources": {
+    "action_sha256": "2e2ebcd7fba4a35d2aa45b5b3f75c5022b9e17e5c2cce8147c1706c98d65258c",
+    "label": "//chrome/android:chrome_app_java_resources__prepare",
+    "manifest": {
+      "path": "//out/SandiumM159Full/gen/chrome/android/chrome_app_java_resources.res.sources",
+      "reviewed_entries": [
+        "chrome/android/java/res/drawable/sandium_setting_auto_typography.xml",
+        "chrome/android/java/res/values/raws_inline_help_strings.xml",
+        "chrome/android/java/res/values/raws_main_settings_strings.xml",
+        "chrome/android/java/res/xml/appearance_preferences.xml",
+        "chrome/android/java/res/xml/raws_protection_preferences.xml"
+      ],
+      "sha256": "20fa94a53f508df72f9c86e2c304498f5b59e0fcaaab38dc328f1cd5e98c82b1"
+    },
+    "script": "//build/android/gyp/prepare_resources.py",
+    "sources": [
+      "chrome/android/java/res/drawable/sandium_setting_auto_typography.xml",
+      "chrome/android/java/res/values/raws_inline_help_strings.xml",
+      "chrome/android/java/res/values/raws_main_settings_strings.xml",
+      "chrome/android/java/res/xml/appearance_preferences.xml",
+      "chrome/android/java/res/xml/raws_protection_preferences.xml"
+    ]
+  },
+  "schema": "sandium-m159-ui-direct-action-owners-v1",
+  "source_pins": {
+    "build/android/gyp/compile_java.py": "609f692a3d5b49ee09e7b2ebc8e7d2201a1b83c6a5cd406ab622aba06db85d9e",
+    "build/android/gyp/prepare_resources.py": "203fa7dbaad40b1506372fd3872bd6cebbe63987b03c2cc09225c4c01ecee656",
+    "build/config/android/internal_rules.gni": "99d1d50f994ebfab3b863971956a5a83122d7cafaa937b4e6493d6fa8598645f",
+    "build/config/android/rules.gni": "4754664c31997c627a83c7a497825808eade95824b2cf23b48dcde141454814b",
+    "chrome/android/BUILD.gn": "5adeb80999a74a5d7294e9e642810a277d8cc0ed57f686e3c09170ed91768992"
+  }
+}

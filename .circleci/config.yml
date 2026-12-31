@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-page-cleanup-video-wrapper-test-apk:
+  m159-settings-full-test-apk:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,8 +9,8 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Verify exact reviewed general SAT test-build admission
-          command: python3 -u ci/upgrade159/page_cleanup_video_wrapper_test_apk.py preflight
+          name: Verify exact reviewed settings full test-build admission
+          command: python3 -u ci/upgrade159/settings_full_test_apk.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -23,16 +23,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore audited baseline, compile exact SAT source, verify full signed test APK
-          command: python3 -u ci/upgrade159/page_cleanup_video_wrapper_test_apk.py run
+          name: Restore audited baseline, compile exact SAT, wrapper and settings source, verify full signed test APK
+          command: python3 -u ci/upgrade159/settings_full_test_apk.py run
           no_output_timeout: 45m
       - store_artifacts:
-          path: artifacts/page-cleanup-video-wrapper-test-apk
-          destination: sandium-page-cleanup-video-wrapper-test-apk
+          path: artifacts/settings-full-test-apk
+          destination: sandium-settings-full-test-apk
 workflows:
   M159 general SAT roles signed isolated candidate:
     jobs:
-      - m159-page-cleanup-video-wrapper-test-apk:
+      - m159-settings-full-test-apk:
           filters:
             branches:
               only: experiment/sandium-m159-page-cleanup-video-wrapper-test-apk-dec31
