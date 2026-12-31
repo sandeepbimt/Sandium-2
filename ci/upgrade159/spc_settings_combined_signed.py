@@ -11,15 +11,16 @@ import resolve_native_owners as resolver
 ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/'ci/upgrade159'
 BRANCH='experiment/sandium-m159-spc-settings-combined-signed-dec31'
-PARENT='662a588b97c0b6b48c00777b3b126598747cd008'
+PARENT='e0a05268e0c7ae77a1d681484681a929e0ff1db7'
+BASE_2132='662a588b97c0b6b48c00777b3b126598747cd008'
 BASE_2130='96b40d232b0b4993a86cb69d57d72fa490b66b6b'
 BASE_2126='ded03d19f18ff73f953c19ba66addf409ead5c7f'
 BASE_2123='6965607ffb444d6f4f88259550a0405f43c4715b'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='e7d71ec5025a2aedfc4a082a821e2c670290c3dd'
+PARENT_TREE='b3e4cc6d387e8955747112fcd41387cd533f7f1e'
 CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
-DELTA={'M\tci/upgrade159/spc-settings-signed-data/verify_resource_delta.py', 'M\tci/upgrade159/spc_settings_combined_signed.py', 'A\tci/upgrade159/spc-settings-signed-data/admitted-2130-source-postimages.json'}
+DELTA={'M\tci/upgrade159/spc_settings_combined_signed.py'}
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -90,7 +91,7 @@ def gate():
     b.need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'release signing credentials prohibited')
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong reviewed direct parent')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
+    b.need(b.git(ROOT,'rev-parse',BASE_2130+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',BASE_2132+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
     pins={'ci/upgrade159/reconstructed_readback.py':'57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf',
           'ci/upgrade159/reconstruct_full_backup.py':'cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970',
           'ci/upgrade159/full_workspace_backup.py':rr.HELPER_SHA,
@@ -154,7 +155,8 @@ def gate():
     b.need(sp['checkout']==BASE_2126 and str(sp['pipeline'])=='2126' and sp['native_full_link_verified'] is True and sp['original_apk_unchanged'] is True and not sp['apk_produced'] and not sp['signing_attempted'] and sp['integrated_roster_sha256']==SPC_PINS['spc-integrated-hashes.json'],'SPC actual prior receipt not verified')
     b.need(q['pipeline']=='2120' and q['java_resource_compile_verified'] and not q['apk_produced'] and not q['signing_attempted'] and fproof['pipeline']=='2125' and fproof['dex_export_verified'] and fproof['reproduced_ui_compiled_outputs'] and fproof['ui_compile_receipt_sha256']==COMBINED_PINS['settings-2120-compile.json'] and fproof['ui_dex_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'] and dexproof['dex_sha256']==fproof['dex_sha256'] and artproof['pipeline']=='2127' and artproof['profgen_roundtrip_verified'] and artproof['candidate_final_proof_sha256']==COMBINED_PINS['settings-2125-final.json'] and artproof['candidate_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'],'wrong authenticated settings compile/DEX/ART lineage; no prior profile reused')
     b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2130+':ci/upgrade159/spc_settings_combined_unsigned.py'],timeout=60)).hexdigest()=='056a3739767fa62d119af040655db75207b43fda59f0cb8901b9819bc3afc3f7','wrong exact #2130 parent driver')
-    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='31847db3e6b9cfcd33c6c0e7c9c8cd254594fa45058d857389b3b0b67f33725c' and b.git(ROOT,'rev-list','--parents','-n','1',PARENT).split()==[PARENT,BASE_2130],'wrong exact #2132 parent driver or #2130 lineage')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2132+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='31847db3e6b9cfcd33c6c0e7c9c8cd254594fa45058d857389b3b0b67f33725c' and b.git(ROOT,'rev-list','--parents','-n','1',BASE_2132).split()==[BASE_2132,BASE_2130],'wrong exact #2132 parent driver or #2130 lineage')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='e799ecaeab1884b02fec67175755a46b706ded2435a86e50ebb3998c855ecc60' and b.git(ROOT,'rev-list','--parents','-n','1',PARENT).split()==[PARENT,BASE_2132],'wrong exact #2133 parent driver or lineage')
     for n,h in SIGNED_PINS.items():
         b.need(b.sha(b.safe(HERE/'spc-settings-signed-data',n))==h,'actual signed data pin differs '+n)
     new=b.js(HERE/'spc-settings-signed-data/unsigned-proof.json')
