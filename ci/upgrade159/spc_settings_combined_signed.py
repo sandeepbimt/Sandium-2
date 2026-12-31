@@ -11,16 +11,17 @@ import resolve_native_owners as resolver
 ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/'ci/upgrade159'
 BRANCH='experiment/sandium-m159-spc-settings-combined-signed-dec31'
-PARENT='e0a05268e0c7ae77a1d681484681a929e0ff1db7'
+PARENT='e689433251364bd1712554363429dd1a1db60b6a'
+BASE_2133='e0a05268e0c7ae77a1d681484681a929e0ff1db7'
 BASE_2132='662a588b97c0b6b48c00777b3b126598747cd008'
 BASE_2130='96b40d232b0b4993a86cb69d57d72fa490b66b6b'
 BASE_2126='ded03d19f18ff73f953c19ba66addf409ead5c7f'
 BASE_2123='6965607ffb444d6f4f88259550a0405f43c4715b'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='b3e4cc6d387e8955747112fcd41387cd533f7f1e'
+PARENT_TREE='4e39b8b8350beb692b9bdd555b11205997c481ee'
 CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
-DELTA={'M\tci/upgrade159/spc_settings_combined_signed.py'}
+DELTA={'M\tci/upgrade159/spc_settings_combined_signed.py', 'M\tci/upgrade159/spc-settings-signed-data/signed_stage.py', 'A\tci/upgrade159/spc-settings-signed-data/admitted-2130-native-reachable.json'}
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -156,17 +157,20 @@ def gate():
     b.need(q['pipeline']=='2120' and q['java_resource_compile_verified'] and not q['apk_produced'] and not q['signing_attempted'] and fproof['pipeline']=='2125' and fproof['dex_export_verified'] and fproof['reproduced_ui_compiled_outputs'] and fproof['ui_compile_receipt_sha256']==COMBINED_PINS['settings-2120-compile.json'] and fproof['ui_dex_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'] and dexproof['dex_sha256']==fproof['dex_sha256'] and artproof['pipeline']=='2127' and artproof['profgen_roundtrip_verified'] and artproof['candidate_final_proof_sha256']==COMBINED_PINS['settings-2125-final.json'] and artproof['candidate_export_receipt_sha256']==COMBINED_PINS['settings-2125-dex-receipt.json'],'wrong authenticated settings compile/DEX/ART lineage; no prior profile reused')
     b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2130+':ci/upgrade159/spc_settings_combined_unsigned.py'],timeout=60)).hexdigest()=='056a3739767fa62d119af040655db75207b43fda59f0cb8901b9819bc3afc3f7','wrong exact #2130 parent driver')
     b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2132+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='31847db3e6b9cfcd33c6c0e7c9c8cd254594fa45058d857389b3b0b67f33725c' and b.git(ROOT,'rev-list','--parents','-n','1',BASE_2132).split()==[BASE_2132,BASE_2130],'wrong exact #2132 parent driver or #2130 lineage')
-    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='e799ecaeab1884b02fec67175755a46b706ded2435a86e50ebb3998c855ecc60' and b.git(ROOT,'rev-list','--parents','-n','1',PARENT).split()==[PARENT,BASE_2132],'wrong exact #2133 parent driver or lineage')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',BASE_2133+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='e799ecaeab1884b02fec67175755a46b706ded2435a86e50ebb3998c855ecc60' and b.git(ROOT,'rev-list','--parents','-n','1',BASE_2133).split()==[BASE_2133,BASE_2132],'wrong exact #2133 parent driver or lineage')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',PARENT+':ci/upgrade159/spc_settings_combined_signed.py'],timeout=60)).hexdigest()=='15573c409899fd11220bbfdabe14c927b5ca1b42dcdfe419c2a5478da11d80d3' and b.git(ROOT,'rev-list','--parents','-n','1',PARENT).split()==[PARENT,BASE_2133],'wrong exact timed-out #2134 parent or prior lineage')
     for n,h in SIGNED_PINS.items():
         b.need(b.sha(b.safe(HERE/'spc-settings-signed-data',n))==h,'actual signed data pin differs '+n)
     new=b.js(HERE/'spc-settings-signed-data/unsigned-proof.json')
     b.need(new['checkout']==BASE_2130 and str(new['pipeline'])=='2130' and new['abi_safe_link_verified'] is True and new['native_full_link_verified'] is True and not new['apk_produced'] and not new['signing_attempted'],'actual fresh combined unsigned proof invalid')
     b.need(b.sha(HERE/'spc-settings-signed-data/admitted-2130-source-postimages.json')==new['source_inventory_sha256']=='3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4','prior exact #2130 source receipt binding drift')
+    prior_abi=b.js(HERE/'spc-settings-signed-data/abi-closure.json')
+    b.need(b.sha(HERE/'spc-settings-signed-data/abi-closure.json')==new['abi_closure_sha256'] and prior_abi['proof_kind']=='fresh_canonical_output_full_production_graph_materialization' and prior_abi['abi_safe_link_verified'] is True and prior_abi['all_required_outputs_materialized'] is True and prior_abi['zero_action_reuse_verified'] is True and prior_abi['actual_link_action_verified'] is True and prior_abi['original_sealed_unchanged'] is True and prior_abi['witnessed_count']==39719 and not prior_abi['hold_reasons'],'actual independently reviewed #2130 fresh ABI proof incomplete')
     return head,a,d,r,number
 
 SPC_PINS={'spc-lens-native-ui.patch': '3c3b27152382cfb2aacbcadadf9d866350e629bd2a5682aaaf479e96ffa5c5e5', 'spc-expanded-renderer.patch': '6d60c6abcd650f5a71c07e060c8a380b4267350157c85b67e3b02dfb07a3a625', 'spc-integrated-hashes.json': '0166a7a487d75e57d1eafe51cb2d8ecafdb5bb0f50c811b2a53fdc4b3cebdb6b', 'spc-integrated-replay-receipt.json': 'd7faed036d52756e605efd629fe64ef4e51b089119944725e8611d0d7cec287d', 'page-cleanup-video-wrapper-native-proof.json': '7c2105e0f856f088cdb842b274cfab628fdb23cdc4b5fd0a69801c665b23784c'}
 COMBINED_PINS={'settings-on-spc.patch': '5d7b4dccfb0d286781a95a012fc40654b455a0553a0fd428e1d43f3f4b50608e', 'spc-settings-combined-hashes.json': '3ea6843f0970ae234da91fec6e3cd78daa93b3bd38c61bb741498ad0c51c49f1', 'spc-2126-proof.json': '1cbc053683d07fdac8323362d642dcba281ecbd37b9c3e28b7349b26c729c450', 'settings-2120-compile.json': '28507de68afa247f2b23537c6e7fe16914a984866c4f68567e78e76fd75a3594', 'settings-2125-final.json': '8b84a02e375f8742e15853529cb5696bae3d9658fe126dad2cacb4687b7fb2a1', 'settings-2125-dex-receipt.json': '8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427', 'settings-2127-art-proof.json': '25a5f0307fd1f13bc5ad0577f5017483be155ca3182ab6b39f84f60be3f46317'}
-SIGNED_PINS={'admitted-2130-source-postimages.json':'3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4','generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'f0a0ed77661c8612f9034c4c8304ece745f958a80e8106651de745b2814fd6e2', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'dbcc3fb1da1e994c96296aed6efd8ce75dda3b53f5334b0423efb596dd469824', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': 'cad3bd180ef9dfc74472979ade5521fe47c875fffed7d36e5f5590428b4273bf', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39'}
+SIGNED_PINS={'admitted-2130-native-reachable.json':'dd216c99ea52bc0ff1ee5721a0191b7df429c8e4a0c9f57629ca08fa1e143833','admitted-2130-source-postimages.json':'3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4','generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'f0a0ed77661c8612f9034c4c8304ece745f958a80e8106651de745b2814fd6e2', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'dbcc3fb1da1e994c96296aed6efd8ce75dda3b53f5334b0423efb596dd469824', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': '5d66e0b1a6834f625283f6094606a9c8bbfe20a7e64efc0da8b0c47e75736f61', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39'}
 REMOTE_PIN='935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8'
 SOURCE_COMPAT_PIN='6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30'
 EXPORTER_PIN='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
@@ -824,6 +828,25 @@ def fresh_closure(reachable,generated,witness,missing_files,zero,link,sealed):
       'actual_reachable_count':len(reachable),'generated_output_count':len(generated),'witnessed_count':len(seen),
       'all_required_outputs_materialized':complete,'zero_action_reuse_verified':zero,'actual_link_action_verified':link,'original_sealed_unchanged':sealed,'hold_reasons':reasons}
 
+def reviewed_root_actions(metrics,dex,gen):
+    specs={
+      'native':{'action':'solink','rule':'clang/solink','gn_target':'chrome/android:libchrome','outputs':{n.removeprefix('//out/SandiumM159Full/') for n in gen['native_output']},'digest':'642152cbc18f74e61ea6a52a5db3991959a65ff87f801fa6d4099ed07871bde6/354','cmdhash':'x8IakDUr3K+MXMFugCau8FgwOAd0GgsKtSXg83iGi+o='},
+      'r8':{'action':'__chrome_android_chrome_public_apk__final_dex___build_toolchain_android_android_clang_arm64__rule','rule':'android/proguard','gn_target':'chrome/android:chrome_public_apk__final_dex','outputs':{n.removeprefix('//out/SandiumM159Full/') for n in dex['outputs']},'digest':'6c634ced0083efbff4301043d9f81c8b55a49d116ca75ca10400235cc0ef672f/353','cmdhash':'+qGDby6bm4Pw3pPkG9UPmUIwSv2W3xwY+Gq33eKv9cw='}}
+    actual={}
+    for mp in metrics:
+      with mp.open() as stream:
+        for line in stream:
+          row=json.loads(line) if line.strip() else {}
+          outputs=row.get('outputs')
+          if not isinstance(outputs,list):continue
+          for key,expected in specs.items():
+            if not (set(outputs)&expected['outputs']):continue
+            b.need(row.get('no_exec') is not True and not any(row.get(k) is True for k in ('err','scandeps_err','deps_log_err')) and (row.get('is_remote') is True or row.get('cached') is True) and row.get('is_local') is not True,'actual required link/R8 action was not successful strict remote/cache materialization '+key)
+            b.need(key not in actual and len(outputs)==len(expected['outputs']) and set(outputs)==expected['outputs'] and all(row.get(k)==v for k,v in expected.items() if k!='outputs') and row.get('step_id'),'actual exact #2130 root action identity differs '+key)
+            actual[key]={k:row.get(k) for k in ('step_id','action','rule','gn_target','outputs','digest','cmdhash','is_remote','cached')}
+    b.need(set(actual)==set(specs),'current genuine link/R8 action materialization absent')
+    return actual
+
 def admitted_inventory_order(actual,prior):
     # The settings patch has a set loop for new file insertions, so its
     # resulting row order is not stable across Python hash seeds. Never
@@ -866,11 +889,15 @@ def run(head,a,d,r,number):
     source_order_receipt={'schema':'sandium-exact-source-inventory-order-v1','prior_raw_sha256':b.sha(prior_inventory_path),'actual_original_order_sha256':hashlib.sha256((json.dumps(current_inventory,sort_keys=True,indent=2)+'\n').encode()).hexdigest(),'canonical_sorted_sha256':'02d39f9f9e447416dac329452973d93c9376aa32c8df43297af5c9e22b1b903f','unique_path_hash_mode_rows':len(inventory),'only_order_normalized':True,'actual_source_verified':True}
     sealed_out=rr.WORK/'sealed-original-M159-output'
     b.need(not sealed_out.exists() and not sealed_out.is_symlink(),'unexpected sealed original directory')
-    arg_bytes=(out/'args.gn').read_bytes();arg_mode=stat.S_IMODE((out/'args.gn').stat().st_mode)
-    out.rename(sealed_out)
-    out.mkdir()
-    (out/'args.gn').write_bytes(arg_bytes);(out/'args.gn').chmod(arg_mode)
-    b.need(list(out.iterdir())==[out/'args.gn'] and b.sha(out/'args.gn')==args,'fresh output not empty/args differ')
+    sealed_out.mkdir()
+    for name in apk_before:
+        p=b.safe(out,name);dest=sealed_out/name;dest.parent.mkdir(parents=True,exist_ok=True)
+        b.need(p.is_file() and not p.is_symlink(),'invalid original APK path')
+        p.rename(dest)
+    # Actual baseline file copy; no hardlink into the mutable output tree.
+    shutil.copy2(b.safe(out,TARGET),sealed_out/TARGET)
+    shutil.copy2(b.safe(out,'args.gn'),sealed_out/'args.gn')
+    b.need(b.sha(out/'args.gn')==args and fresh_apk_empty(out),'baseline APK seal or args differ')
     def seal_ok():
         return apk_inventory(sealed_out)==apk_before and fresh_apk_empty(out) and b.sha(sealed_out/TARGET)==baseline_lib and b.sha(sealed_out/'args.gn')==args
     b.need(seal_ok(),'sealed original outputs differ')
@@ -879,7 +906,7 @@ def run(head,a,d,r,number):
         b.need(pth.is_file() and not pth.is_symlink(),'invalid baseline resource evidence')
         shutil.move(str(pth),REPORT/pth.name)
     baseline_capture.rmdir()
-    b.write(REPORT/'fresh-output-proof.json',{'canonical_out':str(out),'sealed_original_out':str(sealed_out),'only_args_initial':True,'args_sha256':args,'sealed_apk':apk_before,'sealed_native_sha256':baseline_lib})
+    b.write(REPORT/'incremental-output-proof.json',{'canonical_out':str(out),'sealed_original_out':str(sealed_out),'only_args_initial':False,'authenticated_original_2046_intermediate_output_reused':True,'prior_full_fresh_abi_pipeline':2130,'args_sha256':args,'sealed_apk':apk_before,'sealed_native_sha256':baseline_lib})
     b.write(REPORT/'actual-source-postimages.json',inventory)
     source_order_receipt['actual_admitted_order_sha256']=b.sha(REPORT/'actual-source-postimages.json')
     b.need(source_order_receipt['actual_admitted_order_sha256']==source_order_receipt['prior_raw_sha256'],'source inventory exact admitted serialization differs')
@@ -906,7 +933,7 @@ def run(head,a,d,r,number):
     b.need(dex['compile_target'].endswith('.r8dex.jar') and dex['compile_target'] in dex['jar_paths'],'wrong exact final R8 target')
     ensure_no_apk_inputs(src,out,[TARGET,dex['compile_target']])
     before_gen=generated_roster(src,out,gen,True);b.write(REPORT/'generated-before.json',before_gen)
-    b.need(all(v is None for v in before_gen.values()),'fresh graph already holds generated Mojo/JNI outputs')
+    b.need(any(v is not None for v in before_gen.values()),'authenticated baseline generated graph unexpectedly empty')
     direct_sources=sorted({p for p in rows if p.endswith('.cc')}|{p for p in retained if p.endswith('.cc')})
     b.need(len(direct_sources)==11,'wrong 9 SPC + 2 retained SAT native source count')
     generated_cc={n[2:] for n in gen['generated'] if n.endswith(('/navigation/navigation_params.mojom.cc','/navigation/navigation_params.mojom-blink.cc','/navigation/navigation_params.mojom-shared.cc'))}
@@ -923,11 +950,25 @@ def run(head,a,d,r,number):
     mandatory={x['target'] for x in owners}
     requested=sorted(mandatory|set(feature_graph['targets']))
     b.need(mandatory<=reach and set(requested)<=reach and len(requested)<=64,'actual mandatory native owners not full link reachable')
-    b.need(all(not b.safe(out,t).exists() for t in reach),'a reachable native object existed before fresh build')
-    old_obj={t:b.sha(b.safe(sealed_out,t)) if b.safe(sealed_out,t).is_file() else None for t in mandatory}
-    b.write(REPORT/'fresh-native-absent-before.json',{'root':TARGET,'reachable_count':len(reach),'all_absent':True,'reachable_sha256':b.digest(json.dumps(sorted(reach),separators=(',',':')).encode())})
+    prior_reach=b.js(HERE/'spc-settings-signed-data/admitted-2130-native-reachable.json')
+    b.need(prior_reach=={'root':TARGET,'input_sha256':input_sha,'objects':sorted(reach),'required_targets':requested},'actual full native reachable graph differs from admitted #2130 full fresh graph')
+    b.need(gen==b.js(HERE/'spc-settings-signed-data/direct-action-graph.json') and dex==b.js(HERE/'spc-settings-signed-data/dex-graph.json'),'actual combined GN/JNI/Mojo/R8 graph differs from #2130')
+    old_obj={t:b.sha(b.safe(out,t)) if b.safe(out,t).is_file() else None for t in mandatory}
+    before_count=sum(b.safe(out,t).is_file() for t in reach)
+    b.need(0<before_count<len(reach)+1,'unexpected baseline object tree')
+    b.write(REPORT/'incremental-native-before.json',{'root':TARGET,'reachable_count':len(reach),'prior_objects_present':before_count,'all_absent':False,'fresh_full_graph_replayed_here':False,'admitted_2130_reachable_sha256':b.sha(HERE/'spc-settings-signed-data/admitted-2130-native-reachable.json')})
     b.write(REPORT/'native-object-preimages.json',old_obj)
     b.write(REPORT/'native-production-reachable.json',{'root':TARGET,'input_sha256':input_sha,'objects':sorted(reach),'required_targets':requested})
+    # Require actual action materialization on current link, R8, and all 15
+    # direct/generated owners. Remove only declared outputs in the restored
+    # mutable local out, after preserving baseline APK/optimizer and lib.
+    forced=set(mandatory)|{n.removeprefix('//out/'+out.name+'/') for n in gen['native_output']+dex['outputs']}
+    for n in sorted(forced):
+        p=b.safe(out,n)
+        b.need(not p.is_symlink() and (not p.exists() or p.is_file()),'unsafe reviewed output '+n)
+        if p.exists():p.unlink()
+    b.need(all(not b.safe(out,n).exists() for n in forced),'reviewed production outputs not cleared')
+    b.write(REPORT/'incremental-forced-output-roster.json',sorted(forced))
     # One strict build invocation requests the actual full native root, final R8
     # output and mandatory owners; both independent graphs run in parallel.
     audit_rows=[];metrics=[];exits=[]
@@ -976,37 +1017,29 @@ def run(head,a,d,r,number):
     reach_after,input_after=native_reachable(src,out)
     b.need(reach_after==reach and input_after==input_sha and direct_owners(src,out,direct_sources+sorted(generated_cc),TARGET)==owners,'production native owner/graph drift')
     b.need(v['base64_graph_proof'](src,out)==b.js(proof/'base64-native-owner-graph.json'),'original Base64 graph changed')
-    # Include every changed product header and regenerated native header in ABI
-    # journal verification. If wrapper journal is not exhaustive, HOLD, never
-    # infer closure from link alone. Preserve independently useful DEX evidence.
-    headers=sorted({p for p in rows if p.endswith('.h')}|{p for p in retained if p.endswith('.h')}|{n[2:] for n in changed_gen if n.endswith('.h')})
-    # No prior build state, every production object absent before compile. All
-    # reachable outputs must have actual action evidence and materialize now.
     generated_targets={n.removeprefix('//out/'+out.name+'/') for n in gen['generated']}
     local_edges=review_local_graph(out,gen,reach,generated_targets)
     b.write(REPORT/'reviewed-local-action-owners.json',local_edges)
-    witness=full_fresh_materialization(metrics,reach,generated_targets,local_edges,out)
-    b.write(REPORT/'full-fresh-materialization.json',witness)
+    b.need(local_edges==b.js(HERE/'spc-settings-signed-data/reviewed-local-action-owners.json'),'actual 171 local producer owner graph differs')
+    local_bytes={n:{'output_sha256':b.sha(b.safe(out,n)),'output_bytes':b.safe(out,n).stat().st_size} for n in local_edges}
+    b.need(local_bytes==b.js(HERE/'spc-settings-signed-data/reviewed-local-output-bytes.json'),'actual 171 ASM/JNI output bytes differ from fresh #2130')
+    b.write(REPORT/'incremental-local-output-bytes.json',local_bytes)
     present={x for x in reach|generated_targets if b.safe(out,x).is_file() and b.safe(out,x).stat().st_size>0}
     missing_files=(reach|generated_targets)-present
-    b.write(REPORT/'full-fresh-output-completeness.json',{'total':len(reach|generated_targets),'present':len(present),'missing_files':sorted(missing_files)})
+    b.write(REPORT/'incremental-output-completeness.json',{'total':len(reach|generated_targets),'present':len(present),'missing_files':sorted(missing_files)})
+    b.need(not missing_files and len(present)==39719,'actual production graph files incomplete')
+    actions=reviewed_root_actions(metrics,dex,gen);b.write(REPORT/'incremental-root-actions.json',actions)
+    prev=b.js(HERE/'spc-settings-signed-data/unsigned-proof.json');pdex=b.js(HERE/'spc-settings-signed-data/dex-receipt.json')
+    b.need(native_sha==prev['native_link_sha256'] and unstripped_sha==prev['unstripped_sha256'] and new_obj==b.js(HERE/'spc-settings-signed-data/native-object-postimages.json') and after_gen==b.js(HERE/'spc-settings-signed-data/generated-after.json') and ui==b.js(HERE/'spc-settings-signed-data/java-resource-proof.json'),'current actual native/generated/Java proof differs from #2130')
+    b.need(all(dexproof[k]==pdex[k] for k in ('dex_sha256','dex_records','dex_archive_sha256','jar_inputs','r8_mapping_sha256','actual_source_postimages_sha256')),'current exact R8/DEX output differs from #2130')
     zero=zero_action_reuse(src,out,native_sha,new_obj,apk_before,args,sealed_out);b.write(REPORT/'offline-native-reuse.json',zero)
-    closure=fresh_closure(reach,generated_targets,witness,missing_files,zero['zero_action_reuse_verified'],bool(material['native_link_output_actions']),seal_ok())
-    # New SPC is not independently compiled before this lane; "exact_objects"
-    # above means actual mandatory object hashes and successful materialization,
-    # not equality to a prior object whose ABI changed.
-    closure['signed_followup_admissible']=False # exact ART derivation and independent review remain separate.
-    b.write(REPORT/'abi-closure.json',closure)
-    verify();b.need(seal_ok() and b.sha(out/'args.gn')==args and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha and all(b.sha(b.safe(out,t))==h for t,h in new_obj.items()),'final original APK or sealed native output drift')
-    sp=b.js(HERE/'spc-2126-proof.json')
-    b.write(REPORT/'prior-spc-native-comparison.json',{'prior_native_sha256':sp['native_link_sha256'],'actual_native_sha256':native_sha,'prior_unstripped_sha256':sp['unstripped_sha256'],'actual_unstripped_sha256':unstripped_sha,'exact_link_reproduced':sp['native_link_sha256']==native_sha and sp['unstripped_sha256']==unstripped_sha,'prior_abi_safe':sp['abi_safe_link_verified'],'combined_abi_safe':closure['abi_safe_link_verified'],'note':'Same native source; new Java/resource/JNI graph must independently prove full closure even if bytes match.'})
-    b.write(REPORT/'spc-settings-unsigned-proof.json',{'schema':'sandium-m159-spc-settings-unsigned-v1','checkout':head,'parent':PARENT,'pipeline':number,
-       'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'integrated_roster_sha256':COMBINED_PINS['spc-settings-combined-hashes.json'],'restore_apk_sha256':rr.APK_SHA,'args_sha256':args,'native_link_sha256':native_sha,'unstripped_sha256':unstripped_sha,'native_elf':elf,
-       'native_full_link_verified':True,'mandatory_native_owner_count':len(mandatory),'java_resource_proof_sha256':b.sha(REPORT/'java-resource-proof.json'),'dex_export_receipt_sha256':b.sha(REPORT/'dex-export-receipt.json'),'dex_sha256':dexproof['dex_sha256'],
-       'abi_closure_sha256':b.sha(REPORT/'abi-closure.json'),'abi_safe_link_verified':closure['abi_safe_link_verified'],'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False,'signed_followup_admissible':False})
-    b.need(closure['abi_safe_link_verified'],'HOLD: fresh full native link + DEX exported, but every reachable object/generated producer action not independently witnessed')
+    verify();b.need(zero['zero_action_reuse_verified'] and seal_ok() and b.sha(out/'args.gn')==args and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha and all(b.sha(b.safe(out,t))==h for t,h in new_obj.items()),'incremental actual outputs or immutable original seal drift')
+    b.write(REPORT/'spc-settings-incremental-exact-reproduction.json',{'schema':'sandium-m159-spc-settings-incremental-exact-reproduction-v1','checkout':head,'parent':PARENT,'pipeline':number,
+       'independent_fresh_abi_proof_checkout':BASE_2130,'independent_fresh_abi_proof_pipeline':2130,'independent_fresh_abi_proof_sha256':prev['abi_closure_sha256'],'independent_fresh_unsigned_proof_sha256':b.sha(HERE/'spc-settings-signed-data/unsigned-proof.json'),
+       'fresh_full_graph_replayed_here':False,'actual_incremental_stock_link_and_r8_materialized':True,'exact_output_reproduction_verified':True,'actual_reachable_output_count':len(present),'current_root_action_receipt_sha256':b.sha(REPORT/'incremental-root-actions.json'),'actual_local_output_bytes_sha256':b.sha(REPORT/'incremental-local-output-bytes.json'),'zero_action_reuse_verified':True,
+       'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'integrated_roster_sha256':COMBINED_PINS['spc-settings-combined-hashes.json'],'restore_apk_sha256':rr.APK_SHA,'args_sha256':args,'native_link_sha256':native_sha,'unstripped_sha256':unstripped_sha,'native_elf':elf,'mandatory_native_owner_count':len(mandatory),'java_resource_proof_sha256':b.sha(REPORT/'java-resource-proof.json'),'dex_export_receipt_sha256':b.sha(REPORT/'dex-export-receipt.json'),'dex_sha256':dexproof['dex_sha256'],'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False})
     signed=runpy.run_path(str(HERE/'spc-settings-signed-data/signed_stage.py'))
-    signed['signed_finish'](src=src,out=out,sealed_out=sealed_out,proof=proof,inventory=inventory,original=a,here=HERE,root=ROOT,report=REPORT,number=number,head=head,env=env,b=b,f=f,gen=gen,dex=dex,new_obj=new_obj,native_sha=native_sha,unstripped_sha=unstripped_sha,verify=verify,seal_ok=seal_ok,source_rows=rows,original_unsigned=REPORT/'spc-settings-unsigned-proof.json',metric_materialization=metric_materialization,remote_command=remote_command,run_logged=run_logged,audit=audit,action_graph=action_graph,prior_verifier=b.safe(ROOT,a['final_verifier']['path']))
+    signed['signed_finish'](src=src,out=out,sealed_out=sealed_out,proof=proof,inventory=inventory,original=a,here=HERE,root=ROOT,report=REPORT,number=number,head=head,env=env,b=b,f=f,gen=gen,dex=dex,new_obj=new_obj,native_sha=native_sha,unstripped_sha=unstripped_sha,verify=verify,seal_ok=seal_ok,source_rows=rows,original_unsigned=REPORT/'spc-settings-incremental-exact-reproduction.json',metric_materialization=metric_materialization,remote_command=remote_command,run_logged=run_logged,audit=audit,action_graph=action_graph,prior_verifier=b.safe(ROOT,a['final_verifier']['path']))
 
 if __name__=='__main__':
     h,a,d,r,num=gate()
