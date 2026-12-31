@@ -1,0 +1,82 @@
+{
+  "apk_produced": false,
+  "checkout": "2bf54247705a371d6d534ae2da2c6e972feeef2b",
+  "hashes_sha256": "aba66d144b83566feb02288bf29f481af6f065bb74c5439bef9ff94d678b4578",
+  "java_resource_compile_verified": true,
+  "logical_targets": [
+    "chrome_java",
+    "chrome_app_java_resources"
+  ],
+  "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
+  "original_apk_unchanged": true,
+  "parent": "e94ac5fcb837780db302c63020c254ecf78f2d2a",
+  "patch_sha256": "cf71205fcce7f49bdcc6b32e9b3856ab80961db1652e43a653050d367a15a304",
+  "pipeline": "2120",
+  "reviewed_ui_compiled_outputs_sha256": "1fa5dedb5584bd21be91c00156b33ed3ce2506be0c7dfefcaa19f08e0e8686ac",
+  "reviewed_ui_targets_sha256": "ee71803fc992986c86d5f0c3037e3f77760c6145cafd96935a0f627448459374",
+  "runtime_verified": false,
+  "schema": "sandium-settings-combined-ui-proof-v1",
+  "signing_attempted": false,
+  "source_hashes": {
+    "chrome/android/chrome_java_resources.gni": {
+      "post": "e58f19beb758580c07ac2d94696200c15f66157a1877979147fffaa0217dae72",
+      "pre": "756a7e5ad62ed79d4da9640038fa2164fe39322c511c95f4c32937e6964a22c8"
+    },
+    "chrome/android/chrome_java_sources.gni": {
+      "post": "83898f7fb09b2ec6b6b96ca10cb0a55ca11b64c08c0862ded34e45dfafaacfa9",
+      "pre": "acd947d1a4fbb085ce84597a03d2f1ade3006280244c7063b3aa6963ce16de24"
+    },
+    "chrome/android/java/res/drawable/sandium_setting_auto_typography.xml": {
+      "post": "195bbc3f7a082a28a4f03d0eb5fcb6039bfc8479e7dd50d37bbbbfa1ea0f100a",
+      "pre": null
+    },
+    "chrome/android/java/res/values/raws_inline_help_strings.xml": {
+      "post": "8ead1838c0610ca83a08b940f644aa512091d7715485562cf7ea847da506e5a9",
+      "pre": null
+    },
+    "chrome/android/java/res/values/raws_main_settings_strings.xml": {
+      "post": "acc88dcc951e702f65509facf4106d3da49b9429c48b4c44c87c74b12f6887f7",
+      "pre": "b2d64ded711947cbd7f700e472da61b88e23d09e5eb184b4b76b1082cfd83514"
+    },
+    "chrome/android/java/res/xml/appearance_preferences.xml": {
+      "post": "13d03e03575f024a37c0c3349a0277e3265c46b4dfad2a434221d54dede9c1f7",
+      "pre": "5bea8ec3a842e310ffbebf6a0262fe0b06d8da68ab15421e4a9f9dd715e64c8c"
+    },
+    "chrome/android/java/res/xml/raws_protection_preferences.xml": {
+      "post": "b7e4dad29d83810c61028bdd6ec7c1941af10b5e75e8df3764cf8c8e4d63ef56",
+      "pre": "481ff2318705e1574848659904fd98715215b1467ac310cdae75b0b89010be62"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java": {
+      "post": "cd128367f50dc5381bc4e87ad28e3ead4889ad3c6defea1f7b39fe5962adc70a",
+      "pre": "62f710c9ae5c9ec54edb57ff6527acc1e121ba3ade654b32795f15c26601eb3e"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java": {
+      "post": "e9f96e60d851cb37afd10865dc851be3b70aa3a1f0f6be55b94a309ceee24f90",
+      "pre": "378f6fb83b1439db7e49c073c22b9d4b03480dea1534c9c046e96887a356c49f"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java": {
+      "post": "6d1b204be23059f5d9026abd69544b82f14158d2da0f1c721d97426ec39ea970",
+      "pre": "7fbd8012ace8cc8db2a2207ac9084646a4772838f52b7b929d1766af1f10103d"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpPreference.java": {
+      "post": "6fa6eb547809bc5aec77df630250d06cb98725e74d28c4a553a73ae41b3cc17a",
+      "pre": null
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSHelpSwitchPreference.java": {
+      "post": "2567bc63bf5b7d51cdbef46b96f6e082c8f2e8699b2d988fc60029212161fcfc",
+      "pre": null
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawSInlineHelp.java": {
+      "post": "c527c9d416fc642b5c41c0566df22f8f8b996b0b2a2d71fb65b67172878cb5b7",
+      "pre": null
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionSettings.java": {
+      "post": "1d965c9f7f74fb7dadc061b5ca20635842f78160a14a8eb4fd961558ccbf8a90",
+      "pre": "697d83e28fa033632b8472493ca74410d64b6bf310319825b95c59d81392f631"
+    }
+  },
+  "targets": [
+    "obj/chrome/android/chrome_java.javac.jar",
+    "obj/chrome/android/chrome_app_java_resources.resources.zip"
+  ]
+}
