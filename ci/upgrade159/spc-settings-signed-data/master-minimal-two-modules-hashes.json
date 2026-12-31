@@ -1,0 +1,7 @@
+{
+  "chrome/renderer/chrome_render_frame_observer.cc": {
+    "pre_sha256": "4e20162e8010e6402cc5d7204b4b1504874a2d44450448248cd153bb669f5bc2",
+    "post_sha256": "76df0009b07ea2dac3dc4abf93160f59eec58f761a559fa4f041f9587fcb420d",
+    "mode": 384
+  }
+}

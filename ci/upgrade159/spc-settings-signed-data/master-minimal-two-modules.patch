@@ -1,0 +1,320 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1317,6 +1317,7 @@
+   const accessText = /(?:sign\s*in\s+to|log\s*in\s+to|continue\s+reading|unlock\s+(?:this|the|full)|subscribe\s+to\s+(?:read|continue|access)|subscribers?\s+only|members?\s+only|(?:account|age|identity|human)\s+verification|accept\s+(?:all\s+)?cookies|cookie\s+(?:consent|preferences)|consent\s+(?:choices|settings|required)|access\s+(?:denied|restricted)|payment\s+required)/i;
+   const floating = /(?:^| )(?:floating|fixed|sticky|docked|overlay|flyout|fly out|bottom bar|pinned)(?: |$)/;
+   const marked = new Map();
++  const terminalChains=new WeakSet();
+   const visited = new WeakSet();
+   const touched = new WeakSet();
+   const pending = new Set();
+@@ -1401,7 +1402,30 @@
+     }
+     return false;
+   }
++  function compactGraphicDestination(e) {
++    if(!e?.matches('a[href]'))return false;
++    if(externalAppDestination(e))return true;
++    try{
++      const u=new URL(e.href,document.baseURI);
++      if(u.origin!==location.origin||!/^https?:$/.test(u.protocol))return false;
++      let path=u.pathname;try{path=decodeURIComponent(path);}catch{return false;}
++      const t=normalized(path);
++      return !/(?:^| )(?:account|settings|auth|login|signin|checkout|payment|billing|profile|password|verify|register|cart)(?: |$)/.test(t)&&
++        /(?:^| )(?:app|apps|mobile|reader)(?: |$)/.test(t)&&/(?:^| )(?:get|install|download|open|distribution)(?: |$)/.test(t);
++    }catch{return false;}
++  }
++  function compactGraphicCopy(e) {
++    if(!e?.matches('a[href][aria-label]'))return '';
++    const t=normalized((e.getAttribute('aria-label')||'').trim());
++    if(!/^(?:get app|get apps|get the app|install app|download app|open app|read in app|watch on app)$/.test(t)||
++       e.childElementCount<1||e.childElementCount>3||
++       e.childElementCount===1&&e.firstElementChild.matches('svg')||
++       !Array.from(e.children).every(c=>c.matches('svg,img,i,span,b,em'))||
++       (e.innerText||'').trim()||e.querySelector('a,button,input,textarea,select,iframe,video,audio,[role="button"]'))return '';
++    return compactGraphicDestination(e)?t:'';
++  }
+   function ctaCopy(e) {
++    const graphic=compactGraphicCopy(e);if(graphic)return graphic;
+     if (!e.matches('a[href],button,[role="button"]') || e.childElementCount > 3)
+       return '';
+     let raw = '', n, count = 0;
+@@ -1440,6 +1464,7 @@
+   }
+   function appDestination(e) {
+     if (!e.matches('a[href]')) return false;
++    if(compactGraphicCopy(e))return true;
+     try {
+       const u=new URL(e.href,document.baseURI);
+       if (u.protocol==='market:'||u.protocol==='intent:')return true;
+@@ -1565,6 +1590,123 @@
+     return /(?:^| )(?:app|application|install app|get app|download app)(?: |$)/.test(words);
+   }
+   const promoIdentity = /(?:^| )(?:promo|promotion|promotional|upsell|app install|app download|app upsell|subscribe banner|subscription offer|pro offer|upgrade offer|marketing|ad banner|sponsored|advertisement|paid content)(?: |$)/;
++  function terminalPublicReadingWitness(article) {
++    if(!article||!article.querySelector('h1'))return false;
++    // A rendered restriction, including an offscreen gate, is not marketing.
++    const gates=document.querySelectorAll('[data-paywall],[class*="paywall" i],[id*="paywall" i],[class*="access-gate" i],[id*="access-gate" i],[class*="subscription-gate" i]');
++    if(gates.length>24)return false;
++    for(const gate of gates) {
++      const style=getComputedStyle(gate);
++      if(style.display!=='none'&&style.visibility!=='hidden'&&gate.getClientRects().length)return false;
++    }
++    const walk=document.createTreeWalker(article,NodeFilter.SHOW_ELEMENT);
++    let n,i=0,count=0;
++    while((n=walk.nextNode())&&++i<=300) {
++      if(n.matches('div,section,aside,button,[role="button"]')&&n.childElementCount<=2) {
++        const copy=boundedText(n,180);
++        if(copy!==null&&accessText.test(copy)&&getComputedStyle(n).visibility==='visible'&&n.getClientRects().length)return false;
++      }
++    }
++    const nested=article.querySelector('article'),h=article.querySelector('h1');
++    const core=nested&&h&&nested.contains(h)&&nested.querySelector('p')?nested:article,paragraphs=core.getElementsByTagName('p');
++    let chars=0,long=false;
++    for(let j=0;j<24&&!(count>=2&&chars>=150&&long);++j){
++      const p=paragraphs.item(j);if(!p)break;
++      if(genuineParagraph(p)&&p.getBoundingClientRect().height>12&&getComputedStyle(p).visibility==='visible'){
++        const len=Math.min(250,p.textContent.trim().length);++count;chars+=len;if(len>=65)long=true;
++      }
++    }
++    return count>=2&&chars>=150&&long;
++  }
++  function explicitTerminalAdLeaf(e) {
++    if(!e?.matches('div,ins')||e.childNodes.length||e.shadowRoot||e.matches(protectedNode)||
++       !(/^(?:div[-_]gpt[-_]ad[-_]|gpt[-_]ad[-_])/i.test(e.id||'')||
++         /(?:^| )(?:adsbygoogle|ad slot|ad unit)(?: |$)/.test(identity(e))))return false;
++    const r=e.getBoundingClientRect(),st=getComputedStyle(e);
++    return st.display==='none'&&r.width<=1&&r.height<=1&&st.backgroundImage==='none'&&
++      !e.matches('[data-src],[data-lazy-src],[data-href],[data-loading],[data-placeholder],[data-skeleton],[aria-busy="true"]');
++  }
++  function terminalChainRoot(leaf) {
++    if(!explicitTerminalAdLeaf(leaf))return null;
++    let branch=leaf,best=null;
++    for(let i=0;i<4;++i) {
++      const a=branch.parentElement;
++      if(!a?.matches(tags)||a.childElementCount!==1||a.firstElementChild!==branch||a.shadowRoot||
++         a===document.body||a===document.documentElement||a.matches(protectedNode)||a.matches('[data-src],[data-lazy-src],[data-href]')||a.closest(protectedNode)||
++         [...a.childNodes].some(n=>n!==branch&&(n.nodeType!==Node.TEXT_NODE||n.textContent.trim())))break;
++      const st=getComputedStyle(a),r=a.getBoundingClientRect();
++      if(!['static','relative'].includes(st.position)||st.backgroundImage!=='none'||st.boxShadow!=='none')break;
++      let pseudo=false;for(const k of ['::before','::after']){const q=getComputedStyle(a,k);if(!['none','normal'].includes(q.content)||q.backgroundImage!=='none')pseudo=true;}
++      if(pseudo)break;
++      if(st.visibility==='visible'&&st.display!=='none'&&r.width>=100&&r.height>=50&&r.height<=320)best=a;
++      branch=a;
++    }
++    return best;
++  }
++  function terminalNeighbour(e,article,dir) {
++    const before=dir==='previousElementSibling';
++    let n=e[dir];
++    for(let i=0;n&&i<2&&n.matches('style,script');++i)n=n[dir];
++    if(!n||!article.contains(n)||n.closest('form,nav,footer,dialog,[role="dialog"],[aria-modal="true"],[aria-live],[inert],[contenteditable]'))return null;
++    const visible=p=>{if(!genuineParagraph(p))return false;const r=p.getBoundingClientRect(),st=getComputedStyle(p);return r.width>=70&&r.height>=15&&st.visibility==='visible'&&st.display!=='none';};
++    if(visible(n))return n;
++    if(!n.matches('div,section,article,header'))return null;
++    const ps=n.getElementsByTagName('p');
++    let match=null;
++    for(let j=0;j<32;++j){const p=ps.item(j);if(!p)break;if(visible(p)){match=p;if(!before)break;}}
++    if(match)return match;
++    if(before){
++      const h=article.querySelector('h1');
++      if(h&&n.contains(h)){const r=h.getBoundingClientRect();if(r.width>=70&&r.height>=15&&getComputedStyle(h).visibility==='visible')return h;}
++    }
++    return null;
++  }
++  function terminalChainWitness(e,article) {
++    if(!article?.contains(e)||!safeNode(e)||e.contains(article))return null;
++    let leaf=e;
++    for(let i=0;i<4&&!explicitTerminalAdLeaf(leaf);++i){if(leaf.childElementCount!==1)return null;leaf=leaf.firstElementChild;}
++    if(!explicitTerminalAdLeaf(leaf)||terminalChainRoot(leaf)!==e)return null;
++    const prev=terminalNeighbour(e,article,'previousElementSibling'),next=terminalNeighbour(e,article,'nextElementSibling');
++    if(prev&&next)return {prev,next};
++    // A mixed reading wrapper can end with an exact terminal slot. Require
++    // a direct preceding sibling holding real rendered reading, current
++    // local last sibling and at least one distinct genuine reading witness.
++    if(prev&&genuineParagraph(prev)&&!e.nextElementSibling&&e.parentElement!==article&&terminalPublicReadingWitness(article))return {prev,next:null};
++    if(!e.previousElementSibling&&next&&genuineParagraph(next)&&e.parentElement!==article&&terminalPublicReadingWitness(article)){
++      const h=article.querySelector('h1');
++      if(h&&(h.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))return {prev:h,next};
++    }
++    return null;
++  }
++  function safeTerminalChain(e,article){return !!terminalChainWitness(e,article);}
++  function collapseTerminalChain(e,article,early) {
++    const local=terminalChainWitness(e,article);if(!local)return;
++    if(early&&!paintAlready()){mark(e,'c','offerBanner');return;}
++    const r=e.getBoundingClientRect(),st=getComputedStyle(e),y=scrollY;
++    const margins=Math.max(0,parseFloat(st.marginTop)||0)+Math.max(0,parseFloat(st.marginBottom)||0);
++    if(r.height<50||r.height>320||margins>64||!['static','relative'].includes(st.position))return;
++    const rows=new Map();
++    for(const v of readingRects(article).concat(readingControlRects(article)))rows.set(v.e,v.rect);
++    for(const n of [local.prev,local.next,article.querySelector('h1')])if(n)rows.set(n,n.getBoundingClientRect());
++    const imgs=article.getElementsByTagName('img');
++    for(let i=0;i<16;++i){const n=imgs.item(i);if(!n)break;const q=n.getBoundingClientRect();if(q.width>=100&&q.height>=50&&q.top<innerHeight&&q.bottom>0&&getComputedStyle(n).visibility==='visible')rows.set(n,q);}
++    if(rows.size<2)return;
++    const oldNext=local.next&&rows.get(local.next);
++    mark(e,'c','offerBanner');if(!marked.has(e))return;
++    const y2=scrollY,nextRect=local.next?.getBoundingClientRect();
++    const removed=oldNext?oldNext.top+y-nextRect.top-y2:null,limit=r.height+margins+16;
++    let stable=getComputedStyle(e).display==='none'&&Math.abs(y2-y)<=limit&&
++      (!oldNext||(removed>0.5&&removed<=limit));
++    let followingDelta=removed;
++    for(const [n,old] of rows){
++      const q=n.getBoundingClientRect(),following=!!(e.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING),delta=old.top+y-q.top-y2;
++      if(following&&followingDelta===null)followingDelta=delta;
++      if(!n.isConnected||['left','width','height'].some(k=>Math.abs(q[k]-old[k])>1.1)||
++         following&&(delta < -1.1||delta>limit||Math.abs(delta-followingDelta)>2.1)||!following&&Math.abs(delta)>2.1||
++         (r.bottom<=0||r.top>=innerHeight)&&old.top<innerHeight&&old.bottom>0&&Math.abs(old.top-q.top)>2.1)stable=false;
++    }
++    if(!stable)restore(e);
++  }
+   const learnedQualifiers = [
+     [2,'newsletter overlay','promotion'],
+     [4,'app install overlay','promotion'],
+@@ -1586,6 +1728,7 @@
+     return selectors.join(',');
+   }
+   function kind(e) {
++    if(terminalChains.has(e))return 'terminalAdChain';
+     if (ctaCopy(e)) return 'cta';
+     if(e.matches('div,aside')&&/^(?:इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें|install app|get app)$/i.test((e.getAttribute('aria-label')||'').trim())&&e.childElementCount<=2)return 'appBadge';
+     if (navImageApp(e)) return 'navImageApp';
+@@ -2297,7 +2440,7 @@
+     } else if (!namedPromo && !linkSignal && !(appCopy(e)&&appDestination(e))) return false;
+     const style = getComputedStyle(e);
+     if (style.display === 'none' || style.visibility !== 'visible' ||
+-        e.getBoundingClientRect().width < 24 || e.getBoundingClientRect().height < 15)
++        e.getBoundingClientRect().width < (header&&compactGraphicCopy(e)?16:24) || e.getBoundingClientRect().height < 15)
+       return false;
+     if (!accessIdentity.test(id)) return true;
+     // Some upsell buttons carry implementation sign-in naming even though
+@@ -2313,6 +2456,47 @@
+       return target.href===current.href && /(?:^| )(?:link sign in|link signin)(?: |$)/.test(id) &&
+           !/(?:pay ?wall|captcha|payment|checkout|consent|verification|access gate|restricted|metered)/i.test(id);
+     } catch {return false;}
++  }
++  function safeCompactGraphicCTA(e,article) {
++    const header=explicitHeader(e),h=article?.querySelector('h1'),first=article?.querySelector('p');
++    if(!article||!header||article.contains(e)||!compactGraphicCopy(e)||!safeCTA(e,article)||
++       /^(?:get|install|download|open)\s+(?:our |the |this )?app\b|\bfor (?:android|ios|iphone|ipad|windows|mac|macos)\b|^(?:app support|app download|product|pricing|plans)\b/i.test((h?.textContent||'').trim().slice(0,160))||
++       /^(?:product details|product information|features|system requirements|pricing|compatibility)\b/i.test((first?.textContent||'').trim().slice(0,180)))return false;
++    const gates=document.querySelectorAll('[data-paywall],[class*="paywall" i],[id*="paywall" i],[class*="access-gate" i],[id*="access-gate" i]');
++    if(gates.length>24)return false;
++    for(const g of gates)if(g.getClientRects().length&&getComputedStyle(g).visibility!=='hidden')return false;
++    const ps=article.getElementsByTagName('p');let count=0,total=0;
++    for(let i=0;i<24;++i){const p=ps.item(i);if(!p)break;if(genuineParagraph(p)&&p.getBoundingClientRect().height>12&&getComputedStyle(p).visibility==='visible'){++count;total+=Math.min(250,p.textContent.trim().length);if(count>=2&&total>=150)break;}}
++    if(count<2||total<150)return false;
++    const hr=header.getBoundingClientRect(),r=e.getBoundingClientRect(),controls=header.querySelectorAll('a[href],button,[role="button"]');
++    if(hr.height<15||hr.height>190||r.width<16||r.width>100||r.height<15||r.height>70||controls.length>32)return false;
++    let distinct=0;
++    for(const c of controls){if(c===e||c.contains(e)||e.contains(c))continue;const q=c.getBoundingClientRect(),s=getComputedStyle(c);if(q.width>=14&&q.height>=12&&s.visibility==='visible'&&s.display!=='none')++distinct;}
++    return distinct>=2;
++  }
++  function collapseCompactGraphicCTA(e,article,early) {
++    if(!safeCompactGraphicCTA(e,article))return;
++    if(early&&!paintAlready()){mark(e,'a','cta');return;}
++    const header=explicitHeader(e),hr=header.getBoundingClientRect(),y=scrollY,rows=[];
++    for(const c of header.querySelectorAll('a[href],button,[role="button"]')){
++      if(c===e||e.contains(c)||c.contains(e))continue;
++      const r=c.getBoundingClientRect(),s=getComputedStyle(c);
++      if(r.width<14||r.height<12||r.bottom<=0||r.top>=innerHeight||r.left>=innerWidth||r.right<=0||s.visibility!=='visible'||s.display==='none')continue;
++      const hit=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));
++      rows.push({c,r,hit:!!hit&&c.contains(hit)});
++    }
++    const reads=readingRects(article).concat(readingControlRects(article));const h=article.querySelector('h1');if(h&&!reads.some(x=>x.e===h))reads.push({e:h,rect:h.getBoundingClientRect()});
++    if(rows.length<2||!reads.length)return;
++    mark(e,'a','cta');if(!marked.has(e))return;
++    const nr=header.getBoundingClientRect();
++    let stable=getComputedStyle(e).display==='none'&&Math.abs(scrollY-y)<1.1&&['top','left','width','height'].every(k=>Math.abs(hr[k]-nr[k])<1.1)&&
++      reads.every(row=>['top','left','width','height'].every(k=>Math.abs(row.rect[k]-row.e.getBoundingClientRect()[k])<1.1));
++    for(const row of rows){
++      const r=row.c.getBoundingClientRect(),s=getComputedStyle(row.c);
++      if(!row.c.isConnected||['top','width','height'].some(k=>Math.abs(r[k]-row.r[k])>1.1)||s.visibility!=='visible'||s.display==='none'||r.left<Math.min(0,row.r.left)-1||r.right>Math.max(innerWidth,row.r.right)+1)stable=false;
++      if(row.hit){const hit=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));if(!hit||!row.c.contains(hit))stable=false;}
++    }
++    if(!stable){restore(e);visited.delete(e);mark(e,'l','cta');}
+   }
+   function standaloneOfferBanner(e,article) {
+     if (userClick || !article.contains(e) || !safeNode(e)||e.childElementCount!==1 ||
+@@ -2658,7 +2842,8 @@
+       if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
+       try {
+         if (k === 'cta') {
+-          if (safeCTA(e, context)) mark(e, allowCards && !paintAlready() ? 'a' : 'l', k);
++          if(compactGraphicCopy(e)) {if(article)collapseCompactGraphicCTA(e,article,allowCards);}
++          else if (safeCTA(e, context)) mark(e, allowCards && !paintAlready() ? 'a' : 'l', k);
+           else if(article&&appCopy(e)) {
+             if(!reads)reads=readingRects(article).concat(readingControlRects(article));
+             if(safeFloatingAppCTA(e,article,reads))mark(e,'a',k);
+@@ -2677,6 +2862,8 @@
+           if(mode)mark(e,mode==='s'&&allowCards&&!paintAlready()?'c':mode,k);
+         } else if(k==='navImageApp') {
+           if(safeNavImageApp(e,context))mark(e,allowCards&&!paintAlready()?'a':'l',k);
++        } else if(k==='terminalAdChain') {
++          collapseTerminalChain(e,article,allowCards);
+         } else if(k==='emptyCarousel') {
+           if(!reads)reads=readingRects(article).concat(readingControlRects(article));
+           const mode=emptyCarousel(e,reads);
+@@ -2738,16 +2925,44 @@
+     // has an independent count cap; all candidates still pass full classifiers.
+     const lanes=[
+       ['[id*="sticky" i],[class*="sticky" i],[id*="fixed" i],[class*="fixed" i],footer,[role="contentinfo"]',false],
+-      ['a[href][class*="promo" i],a[href][class*="subscribe" i],button[class*="subscribe" i],a[href*="app" i],a[href*="subscribe" i],a[href*="wa.me" i],a[href*="telegram.me" i],a[aria-label="get app" i],a[aria-label="get apps" i],a[aria-label="install app" i],a[aria-label="open app" i],a[aria-label="download app" i],a[aria-label="read in app" i],header button,header a[href]',true],
++      ['a[href][class*="promo" i],a[href][class*="subscribe" i],button[class*="subscribe" i],a[href*="app" i],a[href*="subscribe" i],a[href*="wa.me" i],a[href*="telegram.me" i],a[aria-label="get app" i],a[aria-label="get-app" i],a[aria-label="get apps" i],a[aria-label="get-apps" i],a[aria-label="install app" i],a[aria-label="open app" i],a[aria-label="download app" i],a[aria-label="read in app" i],header button,header a[href]',true],
+       ['a[href][class*="banner" i],a[href][class*="offer" i],button[class*="offer" i],[class*="promo" i],[class*="slideshow" i],[class*="touchpoint" i]',true]
+     ];
+-    for(const [selector,parent] of lanes) {
+-      const nodes=document.body.querySelectorAll(selector);
++    const leafSelector='[id^="div-gpt-ad-" i],[id^="gpt-ad-" i],.adsbygoogle,[class*="ad-slot" i]';
++    const leaves=[];
++    for(let li=0;li<lanes.length;++li) {
++      const [selector,parent]=lanes[li],last=li===lanes.length-1;
++      const nodes=document.body.querySelectorAll(last?selector+','+leafSelector:selector);
+       let hits=0;const before=candidates.length;
+-      for(let i=0;i<Math.min(nodes.length,48)&&candidates.length-before<8;++i) {
+-        const e=nodes[i];add(e);if(parent)add(e.parentElement);
+-        if(++hits>=48)break;
++      if(!last){
++        for(let i=0;i<Math.min(nodes.length,48)&&candidates.length-before<8;++i){
++          const e=nodes[i];add(e);if(parent)add(e.parentElement);++hits;
++        }
++        continue;
+       }
++      // Reuse existing last candidate query for exact terminal leaves. No
++      // additional full document query on ordinary pages. Independent small
++      // matched-node cap keeps new leaf work bounded; legacy candidate order
++      // and quota retained even when a page has pathological matched noise.
++      for(let i=0;i<Math.min(nodes.length,192);++i){
++        const e=nodes[i];
++        if(leaves.length<24&&e.matches(leafSelector))leaves.push(e);
++        if(hits<48&&candidates.length-before<8&&e.matches(selector)){
++          add(e);if(parent)add(e.parentElement);++hits;
++        }
++        if(leaves.length>=24&&(hits>=48||candidates.length-before>=8))break;
++      }
++      if(nodes.length>192&&hits<48&&candidates.length-before<8){
++        const legacy=document.body.querySelectorAll(selector);
++        for(let i=0;i<Math.min(legacy.length,48)&&candidates.length-before<8;++i){
++          const e=legacy[i];add(e);if(parent)add(e.parentElement);
++        }
++      }
++    }
++    let chainCount=0;
++    for(let i=0;i<leaves.length&&chainCount<4&&candidates.length<32;++i){
++      const chain=terminalChainRoot(leaves[i]);
++      if(chain){terminalChains.add(chain);add(chain);++chainCount;}
+     }
+     if (master & 0x1fe) {
+       const selector=learnedCandidateSelector();
+@@ -2807,7 +3022,10 @@
+         const walk = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
+         do {
+           if (++count > 32 || ++observed > 512 || pending.size >= 16) break;
+-          if (kind(e)) pending.add(e);
++          if(kind(e))pending.add(e);
++          if(pending.size<16&&e.matches('[id^="div-gpt-ad-" i],[id^="gpt-ad-" i],.adsbygoogle,[class*="ad-slot" i]')){
++            const chain=terminalChainRoot(e);if(chain){terminalChains.add(chain);pending.add(chain);}
++          }
+         } while ((e = walk.nextNode()));
+         if (observed >= 512 || pending.size >= 16) break;
+       }

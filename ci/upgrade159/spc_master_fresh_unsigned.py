@@ -22,10 +22,11 @@ BASE_2126='ded03d19f18ff73f953c19ba66addf409ead5c7f'
 BASE_2123='6965607ffb444d6f4f88259550a0405f43c4715b'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='9ee9417c24835b382e1ef4fe042085cc52f26548'
-CONFIG='a4aad825b4c6d45e41605eea5e503f575b6717f1'
+SPLIT_PARENT='33f39cde2532f9de2476e2c67f3373e6c24b7ed0'
+PARENT_TREE='4a58a569b2f78a8db4dc272997b9e9a586fdabb3'
+CONFIG='b4dfcb36a997db2ea5c7d4be5ea72a4378dc2203'
 PRIOR_SIGNED_CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
-DELTA={'A\tci/upgrade159/spc-settings-signed-data/master.patch', 'M\t.circleci/config.yml', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-dex-receipt.json', 'A\tci/upgrade159/spc-settings-signed-data/repair-source-hashes.json', 'A\tci/upgrade159/spc-settings-signed-data/master-source-hashes.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-profgen-final.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-native-object-postimages.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-equivalence-report.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-incremental-root-actions.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-derived-profile.txt', 'A\tci/upgrade159/spc_master_fresh_unsigned.py', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-java-resource-proof.json', 'A\tci/upgrade159/spc-settings-signed-data/repair-renderer.patch', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-derived-exact-dex.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-spc-settings-interim-scoped-reproduction.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-candidate-receipt.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-actual-source-postimages.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-apk-receipt.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-baseline.prof', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-resource-delta.json', 'A\tci/upgrade159/spc-settings-signed-data/prior-2137-profile-roundtrip.json'}
+DELTA={'M\tci/upgrade159/spc_master_fresh_unsigned.py', 'M\t.circleci/config.yml', 'A\tci/upgrade159/spc-settings-signed-data/master-minimal-two-modules-hashes.json', 'A\tci/upgrade159/spc-settings-signed-data/master-minimal-two-modules.patch', 'A\tci/upgrade159/spc-settings-signed-data/master-minimal-two-modules-host-receipt.json'}
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -33,7 +34,9 @@ DIAG_SHA='1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a'
 FILES={
  'third_party/blink/renderer/core/dom/document.cc':('88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08','0c8ed36a9b7e83ab659c8978f558adbd69cc3c0d623e300358899acf44170d6c'),
  'third_party/blink/renderer/core/dom/document.h':('cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5','654049b4e9d8c5ea10b63793417a6840ff56a08c0acbb90385b56ecddd674697')}
-REPORT=ROOT/'artifacts/spc-master-fresh-unsigned'
+LANES={'m159-spc-master-fresh-native':'native','m159-spc-master-fresh-dex':'dex'}
+LANE=LANES.get(os.environ.get('CIRCLE_JOB'))
+REPORT=ROOT/('artifacts/spc-master-fresh-'+str(LANE))
 EXT_PATCH=HERE/'page-cleanup-video-wrapper-native.patch'
 EXT_PATCH_SHA='19006efd7ba38a1cdcff80f706f35d3bd4dbcb3f6edff868f9a260ec1a37d858'
 EXT_PROOF=HERE/'page-cleanup-video-wrapper-native-proof.json'
@@ -92,11 +95,11 @@ BASELINE_NATIVE_SHA='1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f257
 
 def gate():
     b.need(isinstance(DIAG_SHA,str) and re.fullmatch(r'[a-f0-9]{64}',DIAG_SHA),'HOLD: actual #2063 native receipt not reviewed and pinned')
-    b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB')=='m159-spc-master-fresh-unsigned','wrong isolated test lane')
+    b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and LANE in ('native','dex'),'wrong isolated test lane')
     b.need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'release signing credentials prohibited')
     head=b.git(ROOT,'rev-parse','HEAD')
-    b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong reviewed direct parent')
-    b.need(b.git(ROOT,'rev-parse',BASE_2130+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',BASE_2132+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
+    b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,SPLIT_PARENT] and b.git(ROOT,'rev-parse',SPLIT_PARENT+'^{tree}')==PARENT_TREE and b.git(ROOT,'rev-list','--parents','-n','1',SPLIT_PARENT).split()==[SPLIT_PARENT,PARENT],'wrong reviewed direct parent')
+    b.need(b.git(ROOT,'rev-parse',BASE_2130+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',BASE_2132+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',SPLIT_PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
     pins={'ci/upgrade159/reconstructed_readback.py':'57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf',
           'ci/upgrade159/reconstruct_full_backup.py':'cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970',
           'ci/upgrade159/full_workspace_backup.py':rr.HELPER_SHA,
@@ -181,11 +184,12 @@ def gate():
     b.need(pc7['checkout']==pa7['checkout']==pi7['checkout']==pd7['checkout']==pf7['checkout']==PARENT and pc7['pipeline_number']==2137 and pc7['apk_sha256']==pa7['apk_sha256']=='430e00c380f1a07927bc0948f936c0e9dbd8fcbe287c47bcc7c23cc6ce57ceb4' and pa7['all_reviewed_feature_proofs_verified'] is True and pa7['verified_feature_gate_ids']==a['final_verifier']['required_feature_gate_ids'] and pa7['apk_signature_verified'] is True and pa7['apk_signer_sha256']=='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0','wrong actual signed #2137 admission')
     b.need(pc7['final_apk_receipt_sha256']==b.sha(dd/'prior-2137-apk-receipt.json') and pc7['interim_scoped_reproduction_sha256']==b.sha(dd/'prior-2137-spc-settings-interim-scoped-reproduction.json') and pc7['resource_delta_sha256']==b.sha(dd/'prior-2137-resource-delta.json') and pc7['combined_art_proof_sha256']==b.sha(dd/'prior-2137-profgen-final.json') and pi7['source_inventory_sha256']==b.sha(dd/'prior-2137-actual-source-postimages.json') and pi7['current_root_action_receipt_sha256']==b.sha(dd/'prior-2137-incremental-root-actions.json') and pi7['java_resource_proof_sha256']==b.sha(dd/'prior-2137-java-resource-proof.json') and pi7['affected_abi_unchanged_verified'] is True and pi7['independent_fresh_abi_proof_sha256']==new['abi_closure_sha256'],'prior #2137 exact scoped lineage proof drift')
     b.need(pi7['dex_export_receipt_sha256']==pf7['candidate_export_receipt_sha256']==b.sha(dd/'prior-2137-dex-receipt.json') and pf7['candidate_final_proof_sha256']==pc7['interim_scoped_reproduction_sha256'] and pf7['candidate_dex_sha256']==pd7['dex_archive_sha256'] and pf7['candidate_dex_inner_sha256']==pd7['dex_sha256'] and pf7['profgen_roundtrip_verified'] is True and pf7['roundtrip_coverage']==1.0 and pf7['flags_lost']==0 and pf7['profile_sha256']==b.sha(dd/'prior-2137-baseline.prof') and pf7['equivalence_report_sha256']==b.sha(dd/'prior-2137-equivalence-report.json') and pf7['roundtrip_sha256']==b.sha(dd/'prior-2137-profile-roundtrip.json'),'prior actual #2137 ART provenance drift')
+    b.need(hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',SPLIT_PARENT+':ci/upgrade159/spc_master_fresh_unsigned.py'],timeout=60)).hexdigest()=='9862270d3f324ec939898beba81b65b49820fc4abd909766d87ddc7620983aed','wrong exact #2138 timedout parent')
     return head,a,d,r,number
 
 SPC_PINS={'spc-lens-native-ui.patch': '3c3b27152382cfb2aacbcadadf9d866350e629bd2a5682aaaf479e96ffa5c5e5', 'spc-expanded-renderer.patch': '6d60c6abcd650f5a71c07e060c8a380b4267350157c85b67e3b02dfb07a3a625', 'spc-integrated-hashes.json': '0166a7a487d75e57d1eafe51cb2d8ecafdb5bb0f50c811b2a53fdc4b3cebdb6b', 'spc-integrated-replay-receipt.json': 'd7faed036d52756e605efd629fe64ef4e51b089119944725e8611d0d7cec287d', 'page-cleanup-video-wrapper-native-proof.json': '7c2105e0f856f088cdb842b274cfab628fdb23cdc4b5fd0a69801c665b23784c'}
 COMBINED_PINS={'settings-on-spc.patch': '5d7b4dccfb0d286781a95a012fc40654b455a0553a0fd428e1d43f3f4b50608e', 'spc-settings-combined-hashes.json': '3ea6843f0970ae234da91fec6e3cd78daa93b3bd38c61bb741498ad0c51c49f1', 'spc-2126-proof.json': '1cbc053683d07fdac8323362d642dcba281ecbd37b9c3e28b7349b26c729c450', 'settings-2120-compile.json': '28507de68afa247f2b23537c6e7fe16914a984866c4f68567e78e76fd75a3594', 'settings-2125-final.json': '8b84a02e375f8742e15853529cb5696bae3d9658fe126dad2cacb4687b7fb2a1', 'settings-2125-dex-receipt.json': '8aaa8e7c359723b2384076c30d870d0d9a2cf9ffd3fc01605afd4d9dfca25427', 'settings-2127-art-proof.json': '25a5f0307fd1f13bc5ad0577f5017483be155ca3182ab6b39f84f60be3f46317'}
-SIGNED_PINS={'prior-2137-candidate-receipt.json': '026ecee4d1899e540a73739fabe66d0e0591aa22ef18011fb1dbb3d3c7bdbe86', 'prior-2137-baseline.prof': 'ded83f9695755ddbbab54cf11bbd7221613ade2eff6047ec37b01d97d2519c03', 'prior-2137-resource-delta.json': '64fbd7163ac2d5f88e1bdffb7df6c26ec7c45026977b8a6704105bd1841eda75', 'prior-2137-native-object-postimages.json': '3a86b28c2293a4913fb3fc04bb9943434fc9177165d467410349cf5266285f76', 'prior-2137-derived-exact-dex.json': '95dc35ed9d72f50556c05c84286798787f8ba93ec694a8516d0f25f722fe33c0', 'prior-2137-actual-source-postimages.json': '25798e96c5535854fbc19af430ab62f4a39cf73f3eec3408e29a15dbf4869ac2', 'prior-2137-equivalence-report.json': '94a0cf2a0342cc370d59850b9271d93016622e02df12fc5963177c07c955f79d', 'prior-2137-profgen-final.json': 'e80c369bd075da106e21f67b2df7858190ba8c5c9a7958c1107c1be43254e483', 'repair-source-hashes.json': '04173c1eb70ebf43ee087ff19db4c7b4f506c6f5b479f99c346c9ff565a9405a', 'prior-2137-apk-receipt.json': 'b753bb2a29e95030e8ba86bf1bf646514761f62338472a6a5edd9340814e9214', 'prior-2137-profile-roundtrip.json': 'ac95050454aa7117565a329601e8d55c268a09f95f3191e35bbe1919fe6de948', 'prior-2137-incremental-root-actions.json': '30dd0a9fb44f6c6532af9eb2baf842eb06d358781187bf013b898465b24b0210', 'prior-2137-dex-receipt.json': '97cce4d08ea7ed2281b6e9d26706b5b219ecf4cdeb83922bf678c933975fb586', 'prior-2137-derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'prior-2137-java-resource-proof.json': '867a032ec230247addff06e8fafccb40e71ad25e669015a504b9af051e4e014d', 'repair-renderer.patch': 'c2f639c4197f1de22e2a9d0e54e1bc6f7ac75aa434ab46758f8efb0440221776', 'prior-2137-spc-settings-interim-scoped-reproduction.json': '63489da41f7413690790f6ba9b4702314118c8632251f7f2571b1bb2c1619ed1', 'interim-renderer.patch': '21e79ab3e2ae3cc5d952baa5439b1a608c1fc3565aa1fd576e5aebef01e09120', 'derive-current-art.py': '32b28d292f87b8951b2bb7baf4ccd3e97732615d76ff45e11edabc89122e4420', 'derive_interim_art.py': '13d6fc3017eb2eafc0d5de53954c57a8c8f9fac0b0b9ef71ae8cb980c40d7245', 'interim-help.patch': '3029f00eb677b7a1bc8dcfc39e503ffd5c1a09dba6354141096c4f664e486e7b', 'interim-source-hashes.json': '79fc46a1521e3a2132f29e3cabedd6f6fa70943cd70602cf18a5f2db274059d3', 'prior-2136-apk-receipt.json': '8a3b692fb921c714eb6fd5c75d21d8c259e569c2c0951e888d18254571e00b9e', 'ConservativeDexAudit.java': '38945eed6dd3dc6094bb287aa881348a5c99ae187ffee720d9dcd9b6c74df956', 'prior-2136-resource-delta.json': '4e2bdde3af47de0c87ddc6086d5b282ede5fac2a97ee23a11c4fb6bb743fad18', 'prior-2136-spc-settings-incremental-exact-reproduction.json': '632b320d4353bb714ae2e2bf5f9d46a5df4e181b87c54a41aaecb13a39f6cbdf', 'prior-2136-candidate-receipt.json': 'e7ba87baa3085cbaebd922aa20c245d57e8b44ae2b0bbaac95975f3b19f95a4b', 'admitted-2130-native-reachable.json': 'dd216c99ea52bc0ff1ee5721a0191b7df429c8e4a0c9f57629ca08fa1e143833', 'admitted-2130-source-postimages.json': '3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4', 'generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'fdad7aee215ece8b579ae0d1676c8e38ff8fad064354300938688427d3f00412', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'dbcc3fb1da1e994c96296aed6efd8ce75dda3b53f5334b0423efb596dd469824', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': 'd22e3a25d511d501d926c2c647870b3754a4edb6d91ac81788f3ddcae71c211c', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39', 'master-source-hashes.json': '5e1bd55049f966914318f1f41c6028adf6c3d2464907a384d0c20f38da082ba8', 'master.patch': '80dab044435b76403458be4b403ec7a84abe26278edcb807f939af6b7f4a69b2'}
+SIGNED_PINS={'master-minimal-two-modules-hashes.json':'bc0af9e236a72b2012efe530913636cb564c6783cbcd1387c385803297476b7b','master-minimal-two-modules-host-receipt.json':'15db53caed24acb22cd95ad4f13cdb9ce448beca2a2d4efa218cf1a551d75ec1','master-minimal-two-modules.patch':'9e2c31ab76a7ae26f12fca513e45f795ac08aa3dc53121e4e77c35dfe91280b5','prior-2137-candidate-receipt.json': '026ecee4d1899e540a73739fabe66d0e0591aa22ef18011fb1dbb3d3c7bdbe86', 'prior-2137-baseline.prof': 'ded83f9695755ddbbab54cf11bbd7221613ade2eff6047ec37b01d97d2519c03', 'prior-2137-resource-delta.json': '64fbd7163ac2d5f88e1bdffb7df6c26ec7c45026977b8a6704105bd1841eda75', 'prior-2137-native-object-postimages.json': '3a86b28c2293a4913fb3fc04bb9943434fc9177165d467410349cf5266285f76', 'prior-2137-derived-exact-dex.json': '95dc35ed9d72f50556c05c84286798787f8ba93ec694a8516d0f25f722fe33c0', 'prior-2137-actual-source-postimages.json': '25798e96c5535854fbc19af430ab62f4a39cf73f3eec3408e29a15dbf4869ac2', 'prior-2137-equivalence-report.json': '94a0cf2a0342cc370d59850b9271d93016622e02df12fc5963177c07c955f79d', 'prior-2137-profgen-final.json': 'e80c369bd075da106e21f67b2df7858190ba8c5c9a7958c1107c1be43254e483', 'repair-source-hashes.json': '04173c1eb70ebf43ee087ff19db4c7b4f506c6f5b479f99c346c9ff565a9405a', 'prior-2137-apk-receipt.json': 'b753bb2a29e95030e8ba86bf1bf646514761f62338472a6a5edd9340814e9214', 'prior-2137-profile-roundtrip.json': 'ac95050454aa7117565a329601e8d55c268a09f95f3191e35bbe1919fe6de948', 'prior-2137-incremental-root-actions.json': '30dd0a9fb44f6c6532af9eb2baf842eb06d358781187bf013b898465b24b0210', 'prior-2137-dex-receipt.json': '97cce4d08ea7ed2281b6e9d26706b5b219ecf4cdeb83922bf678c933975fb586', 'prior-2137-derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'prior-2137-java-resource-proof.json': '867a032ec230247addff06e8fafccb40e71ad25e669015a504b9af051e4e014d', 'repair-renderer.patch': 'c2f639c4197f1de22e2a9d0e54e1bc6f7ac75aa434ab46758f8efb0440221776', 'prior-2137-spc-settings-interim-scoped-reproduction.json': '63489da41f7413690790f6ba9b4702314118c8632251f7f2571b1bb2c1619ed1', 'interim-renderer.patch': '21e79ab3e2ae3cc5d952baa5439b1a608c1fc3565aa1fd576e5aebef01e09120', 'derive-current-art.py': '32b28d292f87b8951b2bb7baf4ccd3e97732615d76ff45e11edabc89122e4420', 'derive_interim_art.py': '13d6fc3017eb2eafc0d5de53954c57a8c8f9fac0b0b9ef71ae8cb980c40d7245', 'interim-help.patch': '3029f00eb677b7a1bc8dcfc39e503ffd5c1a09dba6354141096c4f664e486e7b', 'interim-source-hashes.json': '79fc46a1521e3a2132f29e3cabedd6f6fa70943cd70602cf18a5f2db274059d3', 'prior-2136-apk-receipt.json': '8a3b692fb921c714eb6fd5c75d21d8c259e569c2c0951e888d18254571e00b9e', 'ConservativeDexAudit.java': '38945eed6dd3dc6094bb287aa881348a5c99ae187ffee720d9dcd9b6c74df956', 'prior-2136-resource-delta.json': '4e2bdde3af47de0c87ddc6086d5b282ede5fac2a97ee23a11c4fb6bb743fad18', 'prior-2136-spc-settings-incremental-exact-reproduction.json': '632b320d4353bb714ae2e2bf5f9d46a5df4e181b87c54a41aaecb13a39f6cbdf', 'prior-2136-candidate-receipt.json': 'e7ba87baa3085cbaebd922aa20c245d57e8b44ae2b0bbaac95975f3b19f95a4b', 'admitted-2130-native-reachable.json': 'dd216c99ea52bc0ff1ee5721a0191b7df429c8e4a0c9f57629ca08fa1e143833', 'admitted-2130-source-postimages.json': '3730fc004b86939bdb61d62f97591fd82d091bb8b70949e9379fb0c67b0df9b4', 'generated-after.json': '7d35a709b688d2b321ea57ab0fa7ccbb34570ed706db76fe56556b48103e750a', 'reviewed-local-action-owners.json': 'ac6500c222aba91c2011978c5a9dca75d8e282c716ea6e77e567364f425b54d8', 'linked_resource_gate.py': 'f3a97b26ad56fb9c71aeb9307a8dc6abf8839a816b4b497da785204102ca1769', 'direct-action-graph.json': '7b178a484b64dfa06a924b0f6110ec76e16d10cf036a9ac5adf06b9353e9348d', 'baseline.prof': 'a9a50cc35873e0c0e266d13e1de32e79576bd93f2cfc773d0924bba55c811945', 'reviewed-unsigned-artifact-pins.json': '4f1757788e3884848e3bab6147f2d6c16337bdc3907e79178a1535f9bb97aec5', 'unsigned-proof.json': 'b1ee51ed2199e8ed7f0f89b7a08a1b18a5767b07022412258e29b57ae256598b', 'native-object-postimages.json': '446b9cb34de1ffc6daf250f06cca6e62b557c639844fdf49cc00c205684ec9e3', 'abi-closure.json': 'bad2bb2c2a02e51f90d5f8cf50411bcfc368630f4067408dfdb4ed412a2fceec', 'allowed-resource-delta.json': '8f4dd8b18e28226da4fea475c3da7aa1cd820d4322dcc970914dd01f18ebd0a6', 'java-resource-proof.json': '2b541edde3147ed33bcfca714d16594da57c5e2c5eb1f315821d8d8f1bd2d89a', 'compatibility_projection.py': 'fdad7aee215ece8b579ae0d1676c8e38ff8fad064354300938688427d3f00412', 'profgen-roundtrip.json': '1a9f2ae619b3bc45fd513e64186577d4efd827179bde933ef103a79055dd0b4c', 'derived-profile.txt': '70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d', 'derived-exact-dex.json': '6080f74e6366198bc360803e456454b20aac27f0008485cc16c40a3eef84e0ec', 'dex-receipt.json': '50b46deaf6623f6bee7a7c2ab4807d435d8b5e8f867376b446cdb94ba2abe2df', 'verify_resource_delta.py': 'dbcc3fb1da1e994c96296aed6efd8ce75dda3b53f5334b0423efb596dd469824', 'reviewed-local-output-bytes.json': 'f87835502dd1f8acfd6b7a3ab80c33664d14d90a37ed1a63069a71253b20451c', 'profgen-final.json': '20a7210413e5839a4a1079e216b2ffc52de825ac30faf286fdde39f588fd37da', 'signed_stage.py': 'd22e3a25d511d501d926c2c647870b3754a4edb6d91ac81788f3ddcae71c211c', 'equivalence-report.json': 'a312c9085e4554f3b79cc87e04b51afa718f063635e95bbffe9cff4bd4c85430', 'dex-graph.json': '027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39', 'master-source-hashes.json': '5e1bd55049f966914318f1f41c6028adf6c3d2464907a384d0c20f38da082ba8', 'master.patch': '80dab044435b76403458be4b403ec7a84abe26278edcb807f939af6b7f4a69b2'}
 REMOTE_PIN='935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8'
 SOURCE_COMPAT_PIN='6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30'
 EXPORTER_PIN='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
@@ -584,6 +588,7 @@ def action_graph(src,out,env,art):
     apklabels=labels(deps[APK]);nativelabels=labels(deps[NATIVE]);dexlabels=labels(deps[DEX])
     b.need({NATIVE,JAVA,RES,JNI,REG,REGS,*mojolabels,DEX}<=apklabels,'required generated/direct action not APK reachable')
     b.need({JNI,REG,REGS,*mojolabels}<=nativelabels and {JAVA,RES,JNI}<=dexlabels,'required JNI/Java/resource/Mojo paths not reachable from actual unsigned build targets')
+    b.need(DEX not in nativelabels and NATIVE not in dexlabels,'split lane root dependency crossover')
     for k in (NATIVE,DEX):
         dep=deps[k];raw=json.dumps(dep)
         b.need(not any(t in raw for t in ('chrome_public_apk__create','ChromePublic.apk.idsig','__sandium_art_profile')),'unsigned target depends on APK/sign/profile')
@@ -851,6 +856,7 @@ def reviewed_root_actions(metrics,dex,gen):
     specs={
       'native':{'action':'solink','rule':'clang/solink','gn_target':'chrome/android:libchrome','outputs':{n.removeprefix('//out/SandiumM159Full/') for n in gen['native_output']},'digest':'7869bdfac464408d00f941d1bff575e72dd4327e296aa46cfd4ea0d2d1d83b31/354','cmdhash':'x8IakDUr3K+MXMFugCau8FgwOAd0GgsKtSXg83iGi+o='},
       'r8':{'action':'__chrome_android_chrome_public_apk__final_dex___build_toolchain_android_android_clang_arm64__rule','rule':'android/proguard','gn_target':'chrome/android:chrome_public_apk__final_dex','outputs':{n.removeprefix('//out/SandiumM159Full/') for n in dex['outputs']},'digest':'8f4cc5387fec5aee27202556f5af1da102f9dc25f98491c9abc05a200d37266a/353','cmdhash':'+qGDby6bm4Pw3pPkG9UPmUIwSv2W3xwY+Gq33eKv9cw='}}
+    specs={LANE if LANE=='native' else 'r8':specs[LANE if LANE=='native' else 'r8']}
     actual={}
     for mp in metrics:
       with mp.open() as stream:
@@ -932,6 +938,21 @@ def run(head,a,d,r,number):
         p=b.safe(src,n);b.need(b.sha(p)==row['post_sha256'],'exact master postimage differs '+n);p.chmod(row['mode'])
     inventory=[[n,master[n]['post_sha256'] if n in master else h,m] for n,h,m in inventory]
     rows={**rows,**master}
+    # Only reviewed FPJ/Autocar renderer raw JS body delta. ABI and all other
+    # Master source paths remain identical to frozen #2138 composition.
+    n='chrome/renderer/chrome_render_frame_observer.cc';p=b.safe(src,n)
+    minimal=b.js(dd/'master-minimal-two-modules-hashes.json')
+    host=b.js(dd/'master-minimal-two-modules-host-receipt.json')
+    b.need(set(minimal)=={n} and minimal[n]['pre_sha256']==master[n]['post_sha256']==host['base_sha256']==b.sha(p) and minimal[n]['post_sha256']==host['post_sha256'] and minimal[n]['mode']==384==stat.S_IMODE(p.stat().st_mode) and host['abi_changes'] is False and host['source_outside_raw_js_unchanged'] is True and host['exact_master_transform_matches_previous_bytes'] is True,'wrong reviewed minimal body scope')
+    original=p.read_bytes();exact_patch(src,dd/'master-minimal-two-modules.patch')
+    b.need(b.sha(p)==minimal[n]['post_sha256'],'wrong exact minimal renderer postimage');p.chmod(384)
+    def outside(raw):
+        pattern=rb'R"SANDIUMCLEANJS\(.*?\)SANDIUMCLEANJS"'
+        b.need(len(re.findall(pattern,raw,re.S))==1,'wrong raw cleanup JS roster')
+        return re.sub(pattern,b'<JS>',raw,flags=re.S)
+    b.need(outside(original)==outside(p.read_bytes()),'minimal body changed outside isolated JS')
+    inventory=[[n,minimal[n]['post_sha256'] if n in minimal else h,m] for n,h,m in inventory]
+    rows={**rows,**minimal}
     def verify():
         for n,h,m in inventory:
             p=b.safe(src,n);b.need((p.is_file() and b.sha(p)==h and stat.S_IMODE(p.stat().st_mode)==m) if h is not None else not p.exists(),'interim unexpected product source drift '+n)
@@ -1006,8 +1027,11 @@ def run(head,a,d,r,number):
     audit_rows=[];metrics=[];exits=[]
     for i in (1,2,3):
         mp=REPORT/('metrics-slice-'+str(i)+'.jsonl');lp=REPORT/('compile-slice-'+str(i)+'.log')
-        targets=[dex['compile_target']]+requested
-        result=run_logged(remote_command(out,str(mp),TARGET,2400,m159_extended=True)+targets,lp,phase='spc-unsigned-native-r8-slice-'+str(i),cwd=src,env=env)
+        shared={n.removeprefix('//out/'+out.name+'/') for n in [gen['jni_header'],gen['master_jni_header'],*gen['jni_srcjars']]}
+        b.need(len(shared)==4,'wrong shared JNI output count')
+        primary=TARGET if LANE=='native' else dex['compile_target']
+        targets=(requested if LANE=='native' else [])+sorted(n.removeprefix('//out/'+out.name+'/') for n in gen['generated'])
+        result=run_logged(remote_command(out,str(mp),primary,2400,m159_extended=True)+targets,lp,phase='spc-master-'+LANE+'-slice-'+str(i),cwd=src,env=env)
         if result.returncode==124:
             summaries=re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining',lp.read_text())
             b.need(i<3 and summaries and summaries[-1][0]=='0' and int(summaries[-1][1])>0,'not a clean bounded strict continuation')
@@ -1017,6 +1041,32 @@ def run(head,a,d,r,number):
         if result.returncode==0:break
     b.need(exits[-1]==0,'bounded strict unsigned link/R8 incomplete')
     b.write(REPORT/'remote-audits.json',audit_rows)
+    common={'checkout':head,'parent':SPLIT_PARENT,'pipeline':number,'lane':LANE,'prior_2137_candidate_receipt_sha256':b.sha(dd/'prior-2137-candidate-receipt.json'),'master_source_roster_sha256':b.sha(dd/'master-source-hashes.json'),'minimal_renderer_roster_sha256':b.sha(dd/'master-minimal-two-modules-hashes.json'),'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'direct_action_graph_sha256':b.sha(REPORT/'direct-action-graph.json'),'dex_graph_sha256':b.sha(REPORT/'dex-graph.json'),'native_reachable_sha256':b.sha(REPORT/'native-production-reachable.json'),'restore_apk_sha256':rr.APK_SHA,'args_sha256':args,'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False,'own_lane_fresh_canonical':True}
+    if LANE=='dex':
+        b.need(not b.safe(out,TARGET).exists() and not b.safe(out,UNSTRIPPED).exists(),'DEX-only lane unexpectedly linked native root')
+        b.need(exporter.resolve_graph(src,out,rr.WORK/'depot_tools')==dex and action_graph(src,out,env,REPORT/'graph-after')==gen,'actual DEX action graph drift')
+        ui=java_resource_proof(src,out,gen);b.write(REPORT/'java-resource-proof.json',ui)
+        dexproof=export_final_dex(src,out,dex,exporter,env,head,b.sha(REPORT/'actual-source-postimages.json'),rr.APK_SHA)
+        b.write(REPORT/'dex-export-receipt.json',dexproof)
+        pdex=b.js(dd/'prior-2137-dex-receipt.json')
+        b.need(dexproof['dex_sha256']!=pdex['dex_sha256'] and dexproof['dex_archive_sha256']!=pdex['dex_archive_sha256'] and dexproof['r8_mapping_sha256']!=pdex['r8_mapping_sha256'],'actual master new DEX output not observed')
+        generated_targets={n.removeprefix('//out/'+out.name+'/') for n in gen['generated']}
+        local_edges=review_local_graph(out,gen,reach,generated_targets)
+        after_gen=generated_roster(src,out,gen);b.write(REPORT/'generated-after.json',after_gen)
+        b.need(len(after_gen)==23 and all(before_gen[n] is None and row['bytes']>0 for n,row in after_gen.items()),'actual DEX lane all23 generated outputs not fresh materialized')
+        shared={n:after_gen[n] for n in [gen['jni_header'],gen['master_jni_header'],*gen['jni_srcjars']]}
+        b.need(len(shared)==4,'exact shared JNI roster differs')
+        all_gen=full_fresh_materialization(metrics,set(),generated_targets,local_edges,out)
+        b.need(all_gen['required_count']==23 and all_gen['witnessed_count']==23 and not all_gen['missing'] and not all_gen['duplicate'],'DEX lane fresh generated producer witness incomplete')
+        local_gen={n for n in generated_targets if n in LOCAL_EXPECTED}
+        b.need(len(local_gen)==6 and all(all_gen['outputs'][n]['local'] is True for n in local_gen),'DEX lane all six JNI local witnesses missing')
+        b.need(len(generated_targets-local_gen)==17 and all(all_gen['outputs'][n].get('remote') is True or all_gen['outputs'][n].get('cached') is True for n in generated_targets-local_gen),'DEX lane Mojo cache/remote evidence incomplete')
+        b.write(REPORT/'shared-generated-witness.json',all_gen);b.write(REPORT/'shared-jni-outputs.json',shared)
+        actions=reviewed_root_actions(metrics,dex,gen);b.write(REPORT/'master-root-actions.json',actions)
+        verify();b.need(seal_ok() and b.sha(out/'args.gn')==args and not b.safe(out,TARGET).exists(),'DEX-only original seal or native root drift')
+        b.write(REPORT/'spc-master-dex-only-proof.json',dict(common,schema='sandium-m159-spc-master-fresh-dex-only-v1',native_link_attempted=False,dex_export_verified=True,shared_jni_outputs_sha256=b.sha(REPORT/'shared-jni-outputs.json'),generated_output_inventory_sha256=b.sha(REPORT/'generated-after.json'),shared_generated_witness_sha256=b.sha(REPORT/'shared-generated-witness.json'),java_resource_proof_sha256=b.sha(REPORT/'java-resource-proof.json'),dex_export_receipt_sha256=b.sha(REPORT/'dex-export-receipt.json'),dex_sha256=dexproof['dex_sha256'],current_root_action_receipt_sha256=b.sha(REPORT/'master-root-actions.json')))
+        print('SANDIUM_SPC_MASTER_FRESH_DEX_ONLY_VERIFIED',flush=True)
+        return
     lib=b.safe(out,TARGET);unstripped=b.safe(out,UNSTRIPPED)
     native_sha=b.sha(lib);unstripped_sha=b.sha(unstripped)
     b.need(native_sha!=baseline_lib and unstripped_sha!=original_unstripped,'full native link did not change')
@@ -1036,18 +1086,15 @@ def run(head,a,d,r,number):
     positive=prior['linked_native_required']+['AttemptManager::TcpUnblockedSlowQuic','fanboy-cookiemonster']+TRACE_REQUIRED+HYBRID_REQUIRED+ENTRY_REQUIRED+GENERAL_REQUIRED+EXT_REQUIRED+['sandium.site_page_cleanup_disabled','data-sandium-page-cleanup-v1','sandium.spc_learned_master']
     with lib.open('rb') as stream:v['stream_gate'](stream,positive,prior['linked_native_forbidden']+TRACE_FORBIDDEN)
     after_gen=generated_roster(src,out,gen);b.write(REPORT/'generated-after.json',after_gen)
+    b.need(not b.safe(out,dex['compile_target']).exists(),'native-only lane unexpectedly produced final R8 output')
     changed_gen={n for n,row in after_gen.items() if before_gen[n]!=row}
     mojo_headers={n for n in gen['generated'] if '/navigation/navigation_params.mojom' in n and n.endswith('.h')}
-    b.need(any(n in changed_gen and b'raws_page_cleanup_policy' in logical_file(src,out,n).read_bytes() for n in mojo_headers),'generated Mojom bool not observed')
-    b.need(gen['jni_header'] in changed_gen,'JNI generator did not rebuild reviewed header')
-    b.need(set(gen['jni_srcjars'])&changed_gen,'JNI srcjar not regenerated')
-    ui=java_resource_proof(src,out,gen);b.write(REPORT/'java-resource-proof.json',ui)
-    b.need(exporter.resolve_graph(src,out,rr.WORK/'depot_tools')==dex,'final R8 graph changed')
-    dexproof=export_final_dex(src,out,dex,exporter,env,head,b.sha(REPORT/'actual-source-postimages.json'),rr.APK_SHA)
-    b.write(REPORT/'dex-export-receipt.json',dexproof)
-    b.need(action_graph(src,out,env,REPORT/'graph-after')==gen,'actual action graph drift')
+    b.need(any(n in changed_gen and b'raws_page_cleanup_policy' in logical_file(src,out,n).read_bytes() for n in mojo_headers),'generated Mojom uint policy not observed')
+    b.need(gen['jni_header'] in changed_gen and b'ResetSpcMaster' in logical_file(src,out,gen['master_jni_header']).read_bytes(),'generated JNI master header missing')
+    b.need(set(gen['jni_srcjars'])<=changed_gen,'generated JNI srcjars missing')
+    b.need(action_graph(src,out,env,REPORT/'graph-after')==gen,'actual native action graph drift')
     reach_after,input_after=native_reachable(src,out)
-    b.need(reach_after==reach and input_after==input_sha and direct_owners(src,out,direct_sources+sorted(generated_cc),TARGET)==owners,'production native owner/graph drift')
+    b.need(reach_after==reach and input_after==input_sha and direct_owners(src,out,direct_sources+sorted(generated_cc),TARGET)==owners,'actual native production graph drift')
     b.need(v['base64_graph_proof'](src,out)==b.js(proof/'base64-native-owner-graph.json'),'original Base64 graph changed')
     generated_targets={n.removeprefix('//out/'+out.name+'/') for n in gen['generated']}
     local_edges=review_local_graph(out,gen,reach,generated_targets);b.write(REPORT/'reviewed-local-action-owners.json',local_edges)
@@ -1055,17 +1102,17 @@ def run(head,a,d,r,number):
     present={x for x in reach|generated_targets if b.safe(out,x).is_file() and b.safe(out,x).stat().st_size>0}
     missing_files=(reach|generated_targets)-present
     b.write(REPORT/'full-fresh-output-completeness.json',{'total':len(reach|generated_targets),'present':len(present),'missing_files':sorted(missing_files)})
-    b.need(len(reach)==39697 and len(generated_targets)==23 and len(present)==39720,'master actual expected full object/generated roster incomplete')
+    b.need(len(reach)==39697 and len(generated_targets)==23 and len(present)==39720,'master fresh full native roster incomplete')
     actions=reviewed_root_actions(metrics,dex,gen);b.write(REPORT/'master-root-actions.json',actions)
-    prior=b.js(dd/'prior-2137-spc-settings-interim-scoped-reproduction.json');pdex=b.js(dd/'prior-2137-dex-receipt.json')
-    b.need(native_sha!=prior['native_link_sha256'] and unstripped_sha!=prior['unstripped_sha256'] and dexproof['dex_sha256']!=pdex['dex_sha256'] and dexproof['dex_archive_sha256']!=pdex['dex_archive_sha256'],'master actual new native/R8 output not established')
     zero=zero_action_reuse(src,out,native_sha,new_obj,apk_before,args,sealed_out);b.write(REPORT/'offline-native-reuse.json',zero)
     closure=fresh_closure(reach,generated_targets,witness,missing_files,zero['zero_action_reuse_verified'],bool(material['native_link_output_actions']),seal_ok());closure['signed_followup_admissible']=False
     b.write(REPORT/'abi-closure.json',closure)
-    verify();b.need(seal_ok() and b.sha(out/'args.gn')==args and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha,'master actual source/native/original seal drift')
-    b.write(REPORT/'spc-master-unsigned-proof.json',{'schema':'sandium-m159-spc-master-unsigned-v1','checkout':head,'parent':PARENT,'pipeline':number,'prior_2137_candidate_receipt_sha256':b.sha(dd/'prior-2137-candidate-receipt.json'),'master_source_roster_sha256':b.sha(dd/'master-source-hashes.json'),'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'native_link_sha256':native_sha,'unstripped_sha256':unstripped_sha,'native_full_link_verified':True,'abi_safe_link_verified':closure['abi_safe_link_verified'],'actual_reachable_output_count':len(present),'current_root_action_receipt_sha256':b.sha(REPORT/'master-root-actions.json'),'abi_closure_sha256':b.sha(REPORT/'abi-closure.json'),'java_resource_proof_sha256':b.sha(REPORT/'java-resource-proof.json'),'dex_export_receipt_sha256':b.sha(REPORT/'dex-export-receipt.json'),'dex_sha256':dexproof['dex_sha256'],'restore_apk_sha256':rr.APK_SHA,'args_sha256':args,'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False})
-    b.need(closure['abi_safe_link_verified'],'HOLD: fresh full master ABI closure is incomplete')
-    print('SANDIUM_SPC_MASTER_FRESH_NATIVE_DEX_VERIFIED',flush=True)
+    b.need(closure['abi_safe_link_verified'],'HOLD: fresh full master ABI closure incomplete')
+    verify();b.need(seal_ok() and b.sha(out/'args.gn')==args and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha,'actual native/immutable source drift')
+    shared={n:after_gen[n] for n in [gen['jni_header'],gen['master_jni_header'],*gen['jni_srcjars']]}
+    b.write(REPORT/'shared-jni-outputs.json',shared)
+    b.write(REPORT/'spc-master-native-only-proof.json',dict(common, schema='sandium-m159-spc-master-fresh-native-only-v1',native_link_sha256=native_sha,unstripped_sha256=unstripped_sha,native_full_link_verified=True,abi_safe_link_verified=True,actual_reachable_output_count=len(present),abi_closure_sha256=b.sha(REPORT/'abi-closure.json'),shared_jni_outputs_sha256=b.sha(REPORT/'shared-jni-outputs.json'),generated_output_inventory_sha256=b.sha(REPORT/'generated-after.json'),current_root_action_receipt_sha256=b.sha(REPORT/'master-root-actions.json'),dex_export_attempted=False))
+    print('SANDIUM_SPC_MASTER_FRESH_NATIVE_ONLY_VERIFIED',flush=True)
 
 if __name__=='__main__':
     h,a,d,r,num=gate()

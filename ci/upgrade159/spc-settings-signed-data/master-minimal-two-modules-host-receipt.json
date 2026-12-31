@@ -1,0 +1,15 @@
+{
+  "state": "HELD_BODY_ONLY_FROM_EXACT_V7_MASTER_POST; MASTER_TRANSFORM_REPRODUCED; NATIVE_AND_ACTUAL_APK_PENDING",
+  "owner": "chrome/renderer/chrome_render_frame_observer.cc",
+  "base_sha256": "4e20162e8010e6402cc5d7204b4b1504874a2d44450448248cd153bb669f5bc2",
+  "post_sha256": "76df0009b07ea2dac3dc4abf93160f59eec58f761a559fa4f041f9587fcb420d",
+  "patch_sha256": "9e2c31ab76a7ae26f12fca513e45f795ac08aa3dc53121e4e77c35dfe91280b5",
+  "js_sha256": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
+  "css_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "mode_decimal": 384,
+  "abi_changes": false,
+  "source_outside_raw_js_unchanged": true,
+  "exact_master_transform_matches_previous_bytes": true,
+  "no_fuzz_replay": true,
+  "raw_literal_compiled": true
+}
