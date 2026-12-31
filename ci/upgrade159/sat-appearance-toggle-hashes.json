@@ -1,0 +1,30 @@
+{
+  "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java": {
+    "pre": "378f6fb83b1439db7e49c073c22b9d4b03480dea1534c9c046e96887a356c49f",
+    "post": "e9f96e60d851cb37afd10865dc851be3b70aa3a1f0f6be55b94a309ceee24f90"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java": {
+    "pre": "7fbd8012ace8cc8db2a2207ac9084646a4772838f52b7b929d1766af1f10103d",
+    "post": "6d1b204be23059f5d9026abd69544b82f14158d2da0f1c721d97426ec39ea970"
+  },
+  "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java": {
+    "pre": "62f710c9ae5c9ec54edb57ff6527acc1e121ba3ade654b32795f15c26601eb3e",
+    "post": "dac5ea065f864eeff6eb0362903fc6615e23576983de57512c2dcec24f64be67"
+  },
+  "chrome/android/java/res/xml/appearance_preferences.xml": {
+    "pre": "5bea8ec3a842e310ffbebf6a0262fe0b06d8da68ab15421e4a9f9dd715e64c8c",
+    "post": "ddc1e9930a2c8ebac3761ec68afbba9635d789a26ec2e73061e8cfb731e7b413"
+  },
+  "chrome/android/java/res/values/raws_main_settings_strings.xml": {
+    "pre": "b2d64ded711947cbd7f700e472da61b88e23d09e5eb184b4b76b1082cfd83514",
+    "post": "acc88dcc951e702f65509facf4106d3da49b9429c48b4c44c87c74b12f6887f7"
+  },
+  "chrome/android/chrome_java_resources.gni": {
+    "pre": "756a7e5ad62ed79d4da9640038fa2164fe39322c511c95f4c32937e6964a22c8",
+    "post": "8fe1773771d3f6a3f62367e83e4c7182103dd8bba8fe7a6ccb55573f4f209215"
+  },
+  "chrome/android/java/res/drawable/sandium_setting_auto_typography.xml": {
+    "pre": null,
+    "post": "195bbc3f7a082a28a4f03d0eb5fcb6039bfc8479e7dd50d37bbbbfa1ea0f100a"
+  }
+}

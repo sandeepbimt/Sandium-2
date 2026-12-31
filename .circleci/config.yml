@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-sat-general-roles-test-apk:
+  m159-sat-appearance-ui-proof:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,8 +9,8 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Verify exact reviewed general SAT test-build admission
-          command: python3 -u ci/upgrade159/sat_general_roles_test_apk.py preflight
+          name: Admit exact compile-only SAT Appearance candidate
+          command: python3 -u ci/upgrade159/sat_appearance_ui_proof.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
@@ -19,20 +19,20 @@ jobs:
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore immutable verified #2046 full workspace
+          name: Restore immutable verified M159 workspace
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Restore audited baseline, compile exact SAT source, verify full signed test APK
-          command: python3 -u ci/upgrade159/sat_general_roles_test_apk.py run
-          no_output_timeout: 45m
+          name: Verify source and compile only the reviewed Java and resource targets
+          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sat_appearance_ui_proof.py compile
+          no_output_timeout: 20m
       - store_artifacts:
-          path: artifacts/sat-general-roles-test-apk
-          destination: sandium-sat-general-roles-test-apk
+          path: artifacts/sat-appearance-ui-proof
+          destination: sandium-sat-appearance-ui-proof
 workflows:
-  M159 general SAT roles signed isolated candidate:
+  M159 SAT Appearance isolated UI compile proof:
     jobs:
-      - m159-sat-general-roles-test-apk:
+      - m159-sat-appearance-ui-proof:
           filters:
             branches:
-              only: experiment/sandium-m159-sat-general-roles-test-apk-r4-dec31
+              only: experiment/sandium-m159-sat-appearance-ui-proof-dec31

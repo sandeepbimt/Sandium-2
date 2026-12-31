@@ -1,0 +1,220 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageText.java
+@@ -40,9 +40,17 @@
+     }
+ 
+     static boolean canWrite(Profile profile) {
+-        return canRead(profile)
+-                && !UserPrefs.get(profile).isManagedPreference(PREF)
+-                && !UserPrefs.get(profile).isManagedPreference(AUTO_PREF);
++        return canRead(profile) && !UserPrefs.get(profile).isManagedPreference(PREF);
++    }
++
++    static boolean canWriteAuto(Profile profile) {
++        return canRead(profile) && !UserPrefs.get(profile).isManagedPreference(AUTO_PREF);
++    }
++
++    static boolean setAuto(Profile profile, boolean enabled) {
++        if (!canWriteAuto(profile)) return false;
++        UserPrefs.get(profile).setBoolean(AUTO_PREF, enabled);
++        return auto(profile) == enabled;
+     }
+ 
+     static boolean auto(Profile profile) {
+@@ -53,14 +61,13 @@
+         return canRead(profile) ? normalize(UserPrefs.get(profile).getInteger(PREF)) : DEFAULT;
+     }
+ 
+-    static boolean save(Profile profile, int scale, boolean justify, boolean auto) {
++    static boolean save(Profile profile, int scale, boolean justify) {
+         if (scale < MIN || scale > MAX || scale % STEP != 0 || !canWrite(profile)) return false;
+ 
+         int packed = scale | (justify ? JUSTIFY : 0);
+         // The native incognito user-pref overlay owns any OTR changes. Never
+         // obtain or write the original regular profile for a private read/write.
+         UserPrefs.get(profile).setInteger(PREF, packed);
+-        UserPrefs.get(profile).setBoolean(AUTO_PREF, auto);
+-        return read(profile) == packed && auto(profile) == auto;
++        return read(profile) == packed;
+     }
+ }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/RawSPageTextDialog.java
+@@ -8,12 +8,10 @@
+ import android.graphics.Color;
+ import android.graphics.drawable.GradientDrawable;
+ import android.graphics.text.LineBreaker;
+-import android.view.View;
+ import android.widget.CheckBox;
+ import android.widget.LinearLayout;
+ import android.widget.ScrollView;
+ import android.widget.SeekBar;
+-import android.widget.Switch;
+ import android.widget.TextView;
+ import android.widget.Toast;
+ 
+@@ -35,14 +33,11 @@
+         LinearLayout body = new LinearLayout(context);
+         body.setOrientation(LinearLayout.VERTICAL);
+         body.setPadding(pad, pad / 2, pad, 0);
+-        Switch autoTypography = new Switch(context);
+-        autoTypography.setText(R.string.sandium_auto_typography_title);
+-        autoTypography.setChecked(RawSPageText.auto(profile));
+-        body.addView(autoTypography);
+-
+-        TextView autoSummary = new TextView(context);
+-        autoSummary.setText(R.string.sandium_auto_typography_summary);
+-        body.addView(autoSummary);
++        if (RawSPageText.auto(profile)) {
++            TextView fallbackSummary = new TextView(context);
++            fallbackSummary.setText(R.string.raws_page_text_auto_fallback);
++            body.addView(fallbackSummary);
++        }
+ 
+         TextView size = new TextView(context);
+         size.setTextSize(16);
+@@ -80,16 +75,12 @@
+             body.addView(privateNote);
+         }
+         Runnable preview = () -> {
+-            boolean auto = autoTypography.isChecked();
+-            scale.setVisibility(auto ? View.GONE : View.VISIBLE);
+-            justify.setVisibility(auto ? View.GONE : View.VISIBLE);
+-            size.setVisibility(auto ? View.GONE : View.VISIBLE);
+             int percent = RawSPageText.MIN + RawSPageText.STEP * scale.getProgress();
+-            size.setText(auto || percent == RawSPageText.DEFAULT
++            size.setText(percent == RawSPageText.DEFAULT
+                     ? context.getString(R.string.raws_page_text_size_default)
+                     : context.getString(R.string.raws_page_text_size_value, percent));
+-            sample.setTextSize(auto ? 15f : 16f * percent / RawSPageText.DEFAULT);
+-            sample.setJustificationMode(!auto && justify.isChecked()
++            sample.setTextSize(16f * percent / RawSPageText.DEFAULT);
++            sample.setJustificationMode(justify.isChecked()
+                     ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD
+                     : LineBreaker.JUSTIFICATION_MODE_NONE);
+         };
+@@ -100,7 +91,6 @@
+                 preview.run();
+             }
+         });
+-        autoTypography.setOnCheckedChangeListener((view, checked) -> preview.run());
+         justify.setOnCheckedChangeListener((view, checked) -> preview.run());
+         preview.run();
+ 
+@@ -116,7 +106,7 @@
+                 .setOnClickListener(view -> {
+                     int percent = RawSPageText.MIN + RawSPageText.STEP * scale.getProgress();
+                     if (!RawSPageText.save(
+-                            profile, percent, justify.isChecked(), autoTypography.isChecked())) {
++                            profile, percent, justify.isChecked())) {
+                         Toast.makeText(context, R.string.raws_page_text_save_error,
+                                        Toast.LENGTH_SHORT).show();
+                         return;
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -83,6 +83,7 @@
+             ObservableSuppliers.createMonotonic();
+     private boolean mUseProfileUserPrefs;
+ 
++    private static final String PREF_SANDIUM_AUTO_TYPOGRAPHY = "sandium_auto_typography";
+     private static final String RAWS_TOOLBAR_PAGE = "sandium.toolbar.edit";
+     private static final String RAWS_TOOLBAR_BUTTONS_PAGE = "sandium.toolbar.buttons";
+     private static final String RAWS_CHEVRON_PAGE = "sandium.toolbar.chevron";
+@@ -534,6 +535,7 @@
+         initHomepagePref();
+         initTabPositionPref();
+         initRawSPageAppearance();
++        initRawSAutoTypography();
+         initRawSMultipleWindows();
+         Preference pageText = new Preference(requireContext());
+         pageText.setKey("raws_page_text");
+@@ -597,6 +599,7 @@
+         }
+         updateTabPositionPref();
+         updateRawSDarkPages();
++        updateRawSAutoTypography();
+ 
+         TrackerFactory.getTrackerForProfile(getProfile())
+                 .notifyEvent(EventConstants.SETTINGS_APPEARANCE_OPENED);
+@@ -742,6 +745,23 @@
+         });
+     }
+ 
++    private void initRawSAutoTypography() {
++        ChromeSwitchPreference row = findPreference(PREF_SANDIUM_AUTO_TYPOGRAPHY);
++        if (row == null) return;
++        row.setOnPreferenceChangeListener((preference, value) ->
++                value instanceof Boolean enabled && RawSPageText.setAuto(getProfile(), enabled));
++        updateRawSAutoTypography();
++    }
++
++    private void updateRawSAutoTypography() {
++        ChromeSwitchPreference row = findPreference(PREF_SANDIUM_AUTO_TYPOGRAPHY);
++        if (row == null) return;
++        row.setChecked(RawSPageText.auto(getProfile()));
++        row.setEnabled(RawSPageText.canWriteAuto(getProfile()));
++        Preference pageText = findPreference("raws_page_text");
++        if (pageText != null) pageText.setEnabled(RawSPageText.canWrite(getProfile()));
++    }
++
+     private void updateRawSDarkPages() {
+         ChromeSwitchPreference darkPages =
+                 (ChromeSwitchPreference) findPreference("raws_parity_night_mode");
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -44,10 +44,18 @@
+         android:persistent="false"
+         android:summary="@string/raws_dark_pages_next_load" />
+ 
++    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
++        android:key="sandium_auto_typography"
++        android:icon="@drawable/sandium_setting_auto_typography"
++        android:order="10"
++        android:title="@string/sandium_auto_typography_title"
++        android:persistent="false"
++        android:summary="@string/sandium_auto_typography_summary" />
++
+     <androidx.preference.ListPreference
+         android:key="raws_parity_transition_blur"
+         android:icon="@drawable/sandium_setting_layers"
+-        android:order="10"
++        android:order="11"
+         android:title="@string/raws_settings_transition_blur"
+         android:persistent="false"
+         android:entries="@array/raws_settings_blur_entries"
+--- a/chrome/android/java/res/values/raws_main_settings_strings.xml
++++ b/chrome/android/java/res/values/raws_main_settings_strings.xml
+@@ -47,8 +47,9 @@
+     <string name="raws_transition_blur_restart_value">%1$s · Applies after restarting Sandium.</string>
+     <string name="raws_page_text_title">Webpage text</string>
+     <string name="sandium_auto_typography_title">Sandium Auto Typography</string>
+-    <string name="sandium_auto_typography_summary">Uses 20 px for recognized article headlines and 15 px for article text, with 90% sizing elsewhere. Turn off to use your chosen font size.</string>
++    <string name="sandium_auto_typography_summary">Automatically sizes recognized webpage text. Turn off to use your chosen font size. Applies on the next page load.</string>
+     <string name="raws_page_text_summary">Text size and article justification</string>
++    <string name="raws_page_text_auto_fallback">These settings apply when Sandium Auto Typography is off. You can preview and save them here.</string>
+     <string name="raws_page_text_scale_label">Webpage text size</string>
+     <string name="raws_page_text_size_default" formatted="false">Text size · Website default (100%)</string>
+     <string name="raws_page_text_size_value">Text size · %1$d%%</string>
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -696,6 +696,7 @@
+   "java/res/drawable/sandium_setting_app_version.xml",
+   "java/res/drawable/sandium_setting_appearance.xml",
+   "java/res/drawable/sandium_setting_archive.xml",
++  "java/res/drawable/sandium_setting_auto_typography.xml",
+   "java/res/drawable/sandium_setting_autofill.xml",
+   "java/res/drawable/sandium_setting_bell.xml",
+   "java/res/drawable/sandium_setting_bluetooth.xml",
+--- /dev/null
++++ b/chrome/android/java/res/drawable/sandium_setting_auto_typography.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="@color/sandium_icon_mint">
++    <path android:fillColor="@android:color/transparent"
++        android:strokeColor="@android:color/white" android:strokeWidth="1.7"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M3,18 L8,6 L13,18 M5,13.5 H11 M15,7 H21 M15,11 H21 M16,15 H21 M16,19 H20"/>
++</vector>
