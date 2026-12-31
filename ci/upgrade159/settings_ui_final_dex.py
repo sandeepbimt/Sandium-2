@@ -5,13 +5,13 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='d7f730427eff4fa2f555f5931d2b187623dccda4'
+PARENT='483c3d730766ab951b104b2ef3c71522a28dc9fd'
 UI_CHECKOUT='2bf54247705a371d6d534ae2da2c6e972feeef2b'
-PARENT_TREE='91682fb5620b2525d4146f9debbd9e223c133986'
+PARENT_TREE='7cbd18e0759cf8b840e2f35fc48efcf1e03d455f'
 BRANCH='experiment/sandium-m159-settings-ui-final-dex-dec31'
 JOB='m159-settings-ui-final-dex'
 CONFIG='66965bb609167380fc5932610032161464194621'
-DELTA={'M\t.circleci/config.yml','M\tci/upgrade159/settings_ui_final_dex.py','M\tci/upgrade159/dex_export_core.py'}
+DELTA={'M\tci/upgrade159/settings_ui_final_dex.py'}
 PATCH=ROOT/'ci/upgrade159/settings-combined-ui.patch'
 PATCH_SHA='cf71205fcce7f49bdcc6b32e9b3856ab80961db1652e43a653050d367a15a304'
 HASHES=ROOT/'ci/upgrade159/settings-combined-ui-hashes.json'
@@ -36,7 +36,7 @@ def gate():
     b.need(bool(os.environ.get('BUILDBUDDY_API_KEY')),'missing existing remote execution credential')
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong direct reviewed ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='22c986db853f11da19cf842da578d805cd1b1838' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact #2121 direct remote-only retry delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='66965bb609167380fc5932610032161464194621' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact #2122 direct serialization-only retry delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(HASHES)==HASHES_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact patch/hash roster/readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA,'wrong original verification tooling')
     b.need(b.sha(UI_PROOF)==UI_PROOF_SHA and b.sha(UI_OWNERS)==UI_OWNERS_SHA and b.sha(UI_OUTPUTS)==UI_OUTPUTS_SHA,'wrong actual independently reconciled #2120 receipts')
@@ -279,7 +279,7 @@ def run(head,r):
     b.need(inspect(src,out,files,gn,env,REPORT/'graph-after')==owners,'actual UI action graph changed during DEX export')
     compiled=output_proof(src,out,owners)
     b.write(REPORT/'reviewed-ui-compiled-outputs.json',compiled)
-    b.need(compiled==b.js(UI_OUTPUTS),'R8 dependency UI compiled outputs differ from exact #2120 proof')
+    b.need(b.sha(REPORT/'reviewed-ui-compiled-outputs.json')==UI_OUTPUTS_SHA and b.js(REPORT/'reviewed-ui-compiled-outputs.json')==b.js(UI_OUTPUTS),'R8 dependency UI compiled outputs differ from exact #2120 proof')
     b.need(b.sha(apk)==rr.APK_SHA,'original APK changed')
     verify_source()
     b.write(REPORT/'ui-dex-final-proof.json',{'schema':'sandium-m159-ui-dex-final-proof-v1','checkout':head,'parent':PARENT,
