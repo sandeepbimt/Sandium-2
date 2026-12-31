@@ -1,0 +1,127 @@
+--- a/chrome/renderer/chrome_render_frame_observer.cc
++++ b/chrome/renderer/chrome_render_frame_observer.cc
+@@ -1913,6 +1913,7 @@
+   let playbackHints = new WeakSet();
+   const mediaEvents = ['play', 'playing', 'loadedmetadata', 'loadeddata', 'timeupdate', 'error'];
+   let tapped = null, down = null, press = null, fullscreenAttempt = null;
++  let exclusivePlayback = null;
+   // Respect the frame's delegated fullscreen permission. The standard trusted
+   // click / requestFullscreen path additionally enforces Chromium activation
+   // and sandbox policy, including nested cross-origin documents.
+@@ -2106,6 +2107,72 @@
+         (attempt.wanted === attempt.selected.element ||
+             playerContainer(attempt.selected.element) === attempt.wanted);
+   }
++  // Exclusive playback is owned by the pill's exact fullscreen and media
++  // identity, independently of the short-lived orientation attempt. Never
++  // interrupt audio, another document, or ordinary page playback.
++  function cancelExclusivePlayback(session) {
++    if (session && exclusivePlayback === session) {
++      exclusivePlayback = null;
++      session.abort.abort();
++    }
++  }
++  function ownsExclusivePlayback(session) {
++    return exclusivePlayback === session && sameVideo(session.selected) &&
++        !!document.fullscreenElement &&
++        session.wanted.getRootNode().fullscreenElement === session.wanted &&
++        (session.wanted === session.selected.element ||
++            playerContainer(session.selected.element) === session.wanted);
++  }
++  function pauseOtherVideo(session, v) {
++    if (!ownsExclusivePlayback(session) || session.selected.element.paused ||
++        session.selected.element.ended || !(v instanceof HTMLVideoElement) ||
++        v === session.selected.element || v.ownerDocument !== document ||
++        !v.isConnected || v.paused || v.ended) return;
++    // Bound retries: a hostile page must not create an unbounded play/pause loop.
++    const count = session.paused.get(v) || 0;
++    if (count >= 3 || session.actions >= 192) return;
++    session.paused.set(v, count + 1);
++    ++session.actions;
++    try { HTMLMediaElement.prototype.pause.call(v); } catch (_) {}
++  }
++  function pauseBackgroundVideos(session) {
++    if (!ownsExclusivePlayback(session) || session.selected.element.paused ||
++        session.selected.element.ended) return;
++    // Include offscreen, hidden and not-yet-indexed ordinary DOM videos,
++    // plus the bounded open shadow roots already discovered by the pill.
++    let count = 0;
++    const direct = document.getElementsByTagName('video');
++    for (let i = 0; i < direct.length && count < 192; ++i, ++count)
++      pauseOtherVideo(session, direct[i]);
++    for (const root of mediaRoots) {
++      if (root.host?.ownerDocument !== document || !root.host.isConnected) continue;
++      for (const v of root.querySelectorAll('video')) {
++        if (++count > 192) return;
++        pauseOtherVideo(session, v);
++      }
++    }
++    for (const v of videos) pauseOtherVideo(session, v);
++    for (const v of mediaHints) pauseOtherVideo(session, v);
++  }
++  function startExclusivePlayback(attempt) {
++    if (!ownsFullscreen(attempt)) return;
++    cancelExclusivePlayback(exclusivePlayback);
++    const session = {selected:attempt.selected, wanted:attempt.wanted,
++      abort:new AbortController(), paused:new WeakMap(), actions:0};
++    exclusivePlayback = session;
++    const reset = e => { if (e.isTrusted) cancelExclusivePlayback(session); };
++    for (const type of ['loadstart', 'emptied'])
++      session.selected.element.addEventListener(type, reset, {signal:session.abort.signal});
++    // Fullscreen can succeed before play() does. Only pause after selected
++    // playback can actually start, and retry on its trusted playing event.
++    session.selected.element.addEventListener('playing', e => {
++      if (e.isTrusted) pauseBackgroundVideos(session);
++    }, {signal:session.abort.signal});
++    const selected = session.selected.element;
++    if (!selected.paused && !selected.ended &&
++        selected.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)
++      pauseBackgroundVideos(session);
++  }
+   function keepYouTubePreviewOrientation(element) {
+     const h = document.location.hostname;
+     if (h !== 'm.youtube.com' && h !== 'www.youtube.com' && h !== 'youtube.com') {
+@@ -2133,6 +2200,7 @@
+     const wanted = playerContainer(selected.element) || selected.element;
+     if (!document.fullscreenEnabled || typeof wanted.requestFullscreen !== 'function') return;
+     cancelFullscreenAttempt(fullscreenAttempt);
++    cancelExclusivePlayback(exclusivePlayback);
+     const attempt = {selected, wanted, abort:new AbortController(), timer:0, paint:0, entered:false};
+     fullscreenAttempt = attempt;
+     const reset = e => { if (e.isTrusted) cancelFullscreenAttempt(attempt); };
+@@ -2157,6 +2225,7 @@
+       scheduleLayout();
+       return;
+     }
++    startExclusivePlayback(attempt);
+     scheduleLayout();
+     const orientation = videoOrientation(selected.element);
+     if (keepPreviewOrientation || !ownsFullscreen(attempt) ||
+@@ -2184,6 +2253,10 @@
+     const v = e.target;
+     if (!running || !e.isTrusted || !(v instanceof HTMLVideoElement) ||
+         v.ownerDocument !== document || !v.isConnected) return;
++    if ((e.type === 'play' || e.type === 'playing') && exclusivePlayback &&
++        v !== exclusivePlayback.selected.element) {
++      pauseOtherVideo(exclusivePlayback, v);
++    }
+     // timeupdate is frequent. Retry only for a playing candidate that was
+     // missed, or once for an aria-hidden player that has just begun painting.
+     if (e.type === 'timeupdate') {
+@@ -2289,6 +2362,7 @@
+     ++generation;
+     press = null;
+     cancelFullscreenAttempt(fullscreenAttempt);
++    cancelExclusivePlayback(exclusivePlayback);
+     observer?.disconnect(); observer = null;
+     if (frame) cancelAnimationFrame(frame);
+     clearInterval(clock);
+@@ -2333,6 +2407,8 @@
+   for (const name of ['play','pause','loadedmetadata','emptied','fullscreenchange',
+                       'webkitbeginfullscreen','webkitendfullscreen','resize','scroll']) {
+     addEventListener(name, e => {
++      if (name === 'fullscreenchange' && e.isTrusted && exclusivePlayback &&
++          !ownsExclusivePlayback(exclusivePlayback)) cancelExclusivePlayback(exclusivePlayback);
+       if (name === 'fullscreenchange' && e.isTrusted && fullscreenAttempt) {
+         const attempt = fullscreenAttempt;
+         // A second native transition is not part of this click, even if the
