@@ -5,12 +5,13 @@ from pathlib import Path
 import full_workspace_backup as b
 import reconstructed_readback as rr
 ROOT=Path(__file__).resolve().parents[2]
-PARENT='2bf54247705a371d6d534ae2da2c6e972feeef2b'
-PARENT_TREE='80fdb405d29339a600e42859b9c1bf422139b399'
+PARENT='d7f730427eff4fa2f555f5931d2b187623dccda4'
+UI_CHECKOUT='2bf54247705a371d6d534ae2da2c6e972feeef2b'
+PARENT_TREE='91682fb5620b2525d4146f9debbd9e223c133986'
 BRANCH='experiment/sandium-m159-settings-ui-final-dex-dec31'
 JOB='m159-settings-ui-final-dex'
-CONFIG='22c986db853f11da19cf842da578d805cd1b1838'
-DELTA=set(['A\tci/upgrade159/dex_export_core.py', 'A\tci/upgrade159/settings-ui-2120-compiled-outputs.json', 'A\tci/upgrade159/settings-ui-2120-owners.json', 'A\tci/upgrade159/settings-ui-compile-proof.json', 'A\tci/upgrade159/settings_ui_final_dex.py', 'M\t.circleci/config.yml'])
+CONFIG='66965bb609167380fc5932610032161464194621'
+DELTA={'M\t.circleci/config.yml','M\tci/upgrade159/settings_ui_final_dex.py','M\tci/upgrade159/dex_export_core.py'}
 PATCH=ROOT/'ci/upgrade159/settings-combined-ui.patch'
 PATCH_SHA='cf71205fcce7f49bdcc6b32e9b3856ab80961db1652e43a653050d367a15a304'
 HASHES=ROOT/'ci/upgrade159/settings-combined-ui-hashes.json'
@@ -24,22 +25,24 @@ UI_OWNERS_SHA='ee71803fc992986c86d5f0c3037e3f77760c6145cafd96935a0f627448459374'
 UI_OUTPUTS_SHA='1fa5dedb5584bd21be91c00156b33ed3ce2506be0c7dfefcaa19f08e0e8686ac'
 EXPORTER_SHA='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
 PROFGEN_SHA='a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f'
-CORE_SHA='c1216c0193069d44bad7b85d7caeca017d1dbdc725373a6d25ff5ff795b70bb9'
+CORE_SHA='5138a77739110d86cebe4d786085293a24417e0f9e464564b0ef71ef89e91fa4'
+REMOTE_SHA='935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8'
+SOURCE_COMPAT_SHA='6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30'
 LOGICAL_TARGETS=['chrome_java','chrome_app_java_resources']
 
 def gate():
     b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB')==JOB,'wrong isolated UI compile lane')
     b.need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing credentials prohibited')
-    os.environ.pop('BUILDBUDDY_API_KEY',None)
+    b.need(bool(os.environ.get('BUILDBUDDY_API_KEY')),'missing existing remote execution credential')
     head=b.git(ROOT,'rev-parse','HEAD')
     b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,PARENT] and b.git(ROOT,'rev-parse',PARENT+'^{tree}')==PARENT_TREE,'wrong direct reviewed ancestry')
-    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='ae3b16da48b142eea7c8a0f639ab063cd09ec80f' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong reviewed exact #2120 DEX-only child delta')
+    b.need(b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')=='22c986db853f11da19cf842da578d805cd1b1838' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',PARENT,head).splitlines())==DELTA,'wrong exact #2121 direct remote-only retry delta')
     b.need(b.sha(PATCH)==PATCH_SHA and b.sha(HASHES)==HASHES_SHA and b.sha(Path(rr.__file__))=='57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf','wrong exact patch/hash roster/readback helper')
     b.need(b.sha(Path(b.__file__))==rr.HELPER_SHA and b.sha(Path(rr.reconstruction.__file__))=='cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970' and b.sha(rr.PINS)==rr.PINS_SHA and b.sha(rr.RECEIPT_PATH)==rr.RECEIPT_SHA,'wrong original verification tooling')
     b.need(b.sha(UI_PROOF)==UI_PROOF_SHA and b.sha(UI_OWNERS)==UI_OWNERS_SHA and b.sha(UI_OUTPUTS)==UI_OUTPUTS_SHA,'wrong actual independently reconciled #2120 receipts')
     b.need(b.sha(ROOT/'ci/upgrade159/export_m159_dex.py')==EXPORTER_SHA and b.sha(ROOT/'ci/upgrade159/sandium_m159_art_profile.py')==PROFGEN_SHA and b.sha(ROOT/'ci/upgrade159/dex_export_core.py')==CORE_SHA,'wrong independently reviewed export inputs')
     prior=b.js(UI_PROOF)
-    b.need(prior['checkout']==PARENT and prior['parent']=='e94ac5fcb837780db302c63020c254ecf78f2d2a' and str(prior['pipeline'])=='2120' and prior['java_resource_compile_verified'] is True and prior['apk_produced'] is False and prior['signing_attempted'] is False and prior['original_apk_unchanged'] is True and prior['runtime_verified'] is False and prior['source_hashes']==b.js(HASHES) and prior['reviewed_ui_targets_sha256']==UI_OWNERS_SHA and prior['reviewed_ui_compiled_outputs_sha256']==UI_OUTPUTS_SHA and prior['targets']==b.js(UI_OWNERS)['compile_targets'],'wrong exact #2120 successful evidence')
+    b.need(prior['checkout']==UI_CHECKOUT and prior['parent']=='e94ac5fcb837780db302c63020c254ecf78f2d2a' and str(prior['pipeline'])=='2120' and prior['java_resource_compile_verified'] is True and prior['apk_produced'] is False and prior['signing_attempted'] is False and prior['original_apk_unchanged'] is True and prior['runtime_verified'] is False and prior['source_hashes']==b.js(HASHES) and prior['reviewed_ui_targets_sha256']==UI_OWNERS_SHA and prior['reviewed_ui_compiled_outputs_sha256']==UI_OUTPUTS_SHA and prior['targets']==b.js(UI_OWNERS)['compile_targets'],'wrong exact #2120 successful evidence')
     r=b.js(rr.RECEIPT_PATH)
     b.need(r['producer_checkout']==rr.PRODUCER and r['reconstruction_checkout']==rr.RECOVERY and r['physical_key']==rr.KEY and r['output_proof']['apk_sha256']==rr.APK_SHA and r['workspace_absolute_path']==str(rr.WORK),'wrong exact authenticated M159 receipt')
     return head,r
@@ -247,6 +250,10 @@ def run(head,r):
             b.need((p.is_file() and b.sha(p)==digest and stat.S_IMODE(p.stat().st_mode)==mode) if digest is not None else not p.exists(),'unexpected source drift '+name)
     verify_source()
     b.write(REPORT/'actual-source-postimages.json',source_rows)
+    b.need(b.sha(ROOT/'tools/ci_remote.py')==REMOTE_SHA and b.sha(ROOT/'tools/source_compat.py')==SOURCE_COMPAT_SHA,'wrong established remote execution adapter')
+    sys.path.insert(0,str(ROOT/'tools'))
+    import ci_remote,source_compat
+    b.need(b.sha(Path(ci_remote.__file__))==REMOTE_SHA and b.sha(Path(source_compat.__file__))==SOURCE_COMPAT_SHA,'wrong actual loaded remote execution modules')
     import export_m159_dex as exporter
     import dex_export_core as core
     b.need(b.sha(Path(exporter.__file__))==EXPORTER_SHA and b.sha(Path(core.__file__))==CORE_SHA,'wrong loaded export modules')
@@ -263,8 +270,10 @@ def run(head,r):
         b.need(graph==exporter.resolve_graph(src,out,rr.WORK/'depot_tools'),'actual DEX graph differs from pinned export adapter')
         return graph
     dex_before=actual_dex_graph('dex-before')
+    b.need(dex_before['action_graph_sha256']=='950fc4fa95a33e78015cfde3dedddc2ccf9d69b4ddd911aae4f3b51c6e06fafb' and dex_before['dependency_graph_sha256']=='c116243b7d5bb5d2a67b9820e0585a9fd13d7727b6bde06ea3ff649e8ce1c5fb','DEX graph drift from #2121')
     print('M159_EXACT_UI_R8_GRAPH_ADMITTED '+dex_before['action_graph_sha256'],flush=True)
-    receipt=core.export(src,out,rr.WORK/'depot_tools',REPORT,env,exporter,ROOT/'ci/upgrade159/sandium_m159_art_profile.py',rr.APK_SHA,verify_source,head,b.sha(REPORT/'actual-source-postimages.json'),UI_PROOF_SHA)
+    remote_env=dict(env,BUILDBUDDY_API_KEY=os.environ['BUILDBUDDY_API_KEY'])
+    receipt=core.export(src,out,rr.WORK/'depot_tools',REPORT,remote_env,exporter,ROOT/'ci/upgrade159/sandium_m159_art_profile.py',rr.APK_SHA,verify_source,head,b.sha(REPORT/'actual-source-postimages.json'),UI_PROOF_SHA)
     b.need(receipt['args_sha256']==args==base['args_sha256'],'wrong final DEX arguments')
     b.need(actual_dex_graph('dex-after')==dex_before,'actual R8 graph changed during export')
     b.need(inspect(src,out,files,gn,env,REPORT/'graph-after')==owners,'actual UI action graph changed during DEX export')
@@ -274,7 +283,7 @@ def run(head,r):
     b.need(b.sha(apk)==rr.APK_SHA,'original APK changed')
     verify_source()
     b.write(REPORT/'ui-dex-final-proof.json',{'schema':'sandium-m159-ui-dex-final-proof-v1','checkout':head,'parent':PARENT,
-       'pipeline':os.environ.get('M159_PIPELINE'),'ui_compile_receipt_sha256':UI_PROOF_SHA,'ui_owner_receipt_sha256':UI_OWNERS_SHA,
+       'pipeline':os.environ.get('M159_PIPELINE'),'ui_compile_checkout':UI_CHECKOUT,'strict_remote_audits_sha256':receipt['remote_audits_sha256'],'ui_compile_receipt_sha256':UI_PROOF_SHA,'ui_owner_receipt_sha256':UI_OWNERS_SHA,
        'ui_compiled_outputs_receipt_sha256':UI_OUTPUTS_SHA,'reproduced_ui_compiled_outputs':True,
        'ui_dex_export_receipt_sha256':b.sha(REPORT/'ui-dex-export-receipt.json'),'dex_sha256':receipt['dex_sha256'],
        'actual_source_postimages_sha256':receipt['actual_source_postimages_sha256'],'original_apk_unchanged':True,

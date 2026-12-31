@@ -23,7 +23,8 @@ def export(src,out,dep,report,env,exporter,profgen_helper,baseline_sha,
     report: fresh existing artifact dir. Must be called by authenticated lane.
     """
     need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'signing context forbidden')
-    env={k:v for k,v in env.items() if not any(x in k.upper() for x in ('TOKEN','PASSWORD','SECRET','API_KEY','CREDENTIAL','AUTH','KEYSTORE','SIGNING'))}
+    env={k:v for k,v in env.items() if k=='BUILDBUDDY_API_KEY' or not any(x in k.upper() for x in ('TOKEN','PASSWORD','SECRET','API_KEY','CREDENTIAL','AUTH','KEYSTORE','SIGNING'))}
+    need(bool(env.get('BUILDBUDDY_API_KEY')),'missing admitted remote execution credential')
     apk=out/'apks/ChromePublic.apk'
     idsig=out/'apks/ChromePublic.apk.idsig'
     old_idsig=sha(idsig) if idsig.exists() else None
@@ -36,10 +37,31 @@ def export(src,out,dep,report,env,exporter,profgen_helper,baseline_sha,
     put(report/'dex-graph.json',graph)
     target=graph['compile_target']
     need(target.endswith('.r8dex.jar') and target in graph['jar_paths'],'not exact final R8 jar target')
-    siso=src/'third_party/siso/cipd/siso'
-    need(siso.is_file() and os.access(siso,os.X_OK),'missing pinned Siso')
-    with (report/'dex-compile.log').open('x') as log:
-        subprocess.run([str(siso),'ninja','-C',str(out),'-offline','-config','googlechrome,remote-link','-j','4',target],cwd=src,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=2400,check=True)
+    from ci_remote import configure,remote_command,run_logged,audit
+    env,remote=configure(src,dep,env)
+    need(remote['strict_remote'] is True and remote['address']=='remote.buildbuddy.io:443' and remote['instance']=='default' and remote['limits']=='local=8,remote=80','wrong pinned remote execution policy')
+    put(report/'remote-configuration.json',remote)
+    unchanged();verified_source()
+    need(exporter.resolve_graph(src,out,dep)==graph,'remote setup changed exact DEX graph')
+    audits=[]
+    for i in (1,2):
+        metrics=report/('dex-metrics-slice-'+str(i)+'.jsonl')
+        log=report/('dex-compile-slice-'+str(i)+'.log')
+        build=run_logged(remote_command(out,str(metrics),target,2400,m159_extended=True),log,phase='m159-ui-final-dex-slice-'+str(i),cwd=src,env=env)
+        if build.returncode==124:
+            summaries=re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining',log.read_text())
+            need(i==1 and summaries and summaries[-1][0]=='0' and int(summaries[-1][1])>0,'cannot prove clean bounded remote interruption')
+            audits.append(audit(metrics,require_fresh=False))
+            unchanged();verified_source()
+            need(exporter.resolve_graph(src,out,dep)==graph,'DEX graph changed during bounded interruption')
+            continue
+        build.check_returncode()
+        audits.append(audit(metrics,require_fresh=False))
+        break
+    need(build.returncode==0,'bounded strict remote DEX build incomplete')
+    put(report/'dex-remote-audits.json',audits)
+    # Profgen tooling requires no build credential; omit it outside remote runner.
+    env={k:v for k,v in env.items() if k not in ('BUILDBUDDY_API_KEY','SISO_CREDENTIAL_HELPER')}
     unchanged();verified_source()
     need(sha(out/'args.gn')==args and exporter.resolve_graph(src,out,dep)==graph,'DEX action graph or args changed')
     records={}
@@ -63,7 +85,7 @@ def export(src,out,dep,report,env,exporter,profgen_helper,baseline_sha,
         'apk_produced':False,'signing_attempted':False,'original_apk_sha256':baseline_sha,'original_apk_unchanged':True,
         'ui_compile_receipt_sha256':ui_receipt_sha,'actual_source_postimages_sha256':source_inventory_sha,
         'args_sha256':args,'gn_action_graph_sha256':graph['action_graph_sha256'],'dex_target':graph['target'],
-        'dex_dependency_graph_sha256':graph['dependency_graph_sha256'],'dex_graph_receipt_sha256':sha(report/'dex-graph.json'),
+        'dex_dependency_graph_sha256':graph['dependency_graph_sha256'],'dex_graph_receipt_sha256':sha(report/'dex-graph.json'),'remote_audits_sha256':sha(report/'dex-remote-audits.json'),'remote_configuration_sha256':sha(report/'remote-configuration.json'),
         'jar_inputs':{n:sha(exporter.safe(out,n)) for n in graph['jar_paths']},'dex_archive_sha256':sha(dest),
         'dex_sha256':{n:v['sha256'] for n,v in records.items()},'dex_records':records,
         'r8_mapping_sha256':sha(mapdst),'profgen_jars_sha256':{n:sha(exporter.safe(src,n[2:])) for n in refs},
