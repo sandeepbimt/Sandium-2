@@ -1,36 +1,38 @@
 version: 2.1
 jobs:
-  m159-sat-general-roles-native:
+  m159-sat-general-roles-test-apk:
     machine:
       image: ubuntu-2404:current
     resource_class: large
+    environment:
+      M159_PIPELINE: << pipeline.number >>
     steps:
       - checkout
       - run:
-          name: Admit exact compile-only SAT candidate and fresh worker
-          command: python3 -u ci/upgrade159/sat_general_roles_native.py preflight
+          name: Verify exact reviewed general SAT test-build admission
+          command: python3 -u ci/upgrade159/sat_general_roles_test_apk.py preflight
       - run:
-          name: Prepare verified backup restore tools
+          name: Prepare verified restore tools
           command: |
             if ! command -v zstd; then
               sudo apt-get update -qq
               sudo apt-get install -y zstd
             fi
       - restore_cache:
-          name: Restore exact verified Chromium 159 backup
+          name: Restore immutable verified #2046 full workspace
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Authenticate restore and apply exact SAT general-role source delta; compile only reviewed native role owners
-          command: timeout --kill-after=30s 40m python3 -u ci/upgrade159/sat_general_roles_native.py compile
-          no_output_timeout: 20m
+          name: Restore audited baseline, compile exact SAT source, verify full signed test APK
+          command: python3 -u ci/upgrade159/sat_general_roles_test_apk.py run
+          no_output_timeout: 45m
       - store_artifacts:
-          path: artifacts/sat-general-roles-native
-          destination: sandium-sat-general-roles-native
+          path: artifacts/sat-general-roles-test-apk
+          destination: sandium-sat-general-roles-test-apk
 workflows:
-  M159 general SAT roles candidate compile-only:
+  M159 general SAT roles signed isolated candidate:
     jobs:
-      - m159-sat-general-roles-native:
+      - m159-sat-general-roles-test-apk:
           filters:
             branches:
-              only: experiment/sandium-m159-sat-general-roles-native-r4-dec31
+              only: experiment/sandium-m159-sat-general-roles-test-apk-r4-dec31

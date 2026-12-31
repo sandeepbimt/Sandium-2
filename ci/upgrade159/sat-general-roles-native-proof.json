@@ -5,7 +5,7 @@
   "baseline_native_receipt_sha256": "1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f2579133a",
   "baseline_signed_apk_sha256": "03a244a4e369569be97c2c3d28108f9868ebcc7efb197dd4a2abdad65582e79e",
   "behavior_candidate": true,
-  "checkout": "53910facd855aac175b10e088e8ab403e0f9cddd",
+  "checkout": "0a98c7ccfd9ea879492bcf23e2f04b9c67d6fbf9",
   "entry_patch_sha256": "e59d80e8d8998b65696522bfc5a39694ee90bf5c2a81c4e98ad5e036baa7d100",
   "entry_prior_native_receipt_sha256": "68719e55fbaf6dc5c3f708ad516cffd4f847b3618cb5aa9fb339106d1545670b",
   "entry_prior_object_sha256": "808e34bc95ede4466b2906f3d895266948d0fed59506203ab22d4642933c2061",
@@ -16,8 +16,8 @@
       "edge_sha256": "8f8b1fef32856cfee37eee0ae6d232f5c17e3d8a56553e24d72d52662693f46d",
       "graph": "obj/third_party/blink/renderer/core/core_hot.ninja",
       "graph_sha256": "1b558b3526e3e0731562c3d6341d893dca6cd3f27639fc325b065cbe6b97352a",
-      "new_object_bytes": 7099624,
-      "new_object_sha256": "aa79a41bc45f4804c49c0bc233f71ce560c8070296f25a24ad7d9cdf57d52557",
+      "new_object_bytes": 7135924,
+      "new_object_sha256": "6144e03d6db7077311c4b9cc61bb152a68bc588149b495f96e90a07738d471de",
       "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
       "source": "third_party/blink/renderer/core/dom/document.cc",
       "target": "obj/third_party/blink/renderer/core/core_hot/document.o"
@@ -33,7 +33,7 @@
       "target": "obj/third_party/blink/renderer/core/core_hot/style_resolver.o"
     }
   ],
-  "general_patch_sha256": "c37e24bc29283274ab0bb15fbaf61b0c2d0c1093ce94d564893935b5c8a251bc",
+  "general_patch_sha256": "b60d725a662e19a777e944fa966c7686fbd8af6f8ce678ff58551de904dc693c",
   "general_prior_document_object_sha256": "13d9f0725225ddf345c4fdf096372f2cf37f21c4c631dabcfcf27fd8b3831c79",
   "general_prior_native_receipt_sha256": "ee433d419e440ea430765f9f051042517806f70f15665e62b4823cb79967a173",
   "general_source_postimages": {
@@ -43,23 +43,23 @@
     ],
     "third_party/blink/renderer/core/dom/document.cc": [
       "9b42bd1fb083489a57f2cd5d6df9ed6bb7470bce5ff8d8cf350d1234a1e3c25d",
-      "ddf7aaf4b3f41ef2485b580ae81cf97392161aa9f281664193935fc6a4e093b2"
+      "586b5dd3f80eb580a499fb9f20146495d749af61929d6e043ed0d4a81ae1e70c"
     ]
   },
   "hybrid_patch_sha256": "68e0a838ea953d73244198a11b42acdbc37060b47430d89fa6c99593e3a6861e",
   "hybrid_source_post_sha256": "a22c700b1f422dc5a9d85ae34acfacd5827cb44148eb784b9ec688b0db7a6104",
   "hybrid_source_pre_sha256": "359bfd9dac215d1da1f39987457824383c4ad8cfbbfee068e96b04db6bd49cf8",
   "native_compile_verified": true,
-  "new_object_bytes": 7099624,
-  "new_object_sha256": "aa79a41bc45f4804c49c0bc233f71ce560c8070296f25a24ad7d9cdf57d52557",
+  "new_object_bytes": 7135924,
+  "new_object_sha256": "6144e03d6db7077311c4b9cc61bb152a68bc588149b495f96e90a07738d471de",
   "old_object_sha256": "5b7bd532cb3b9dce05bb9e608628b386e63a88c24bacbe2b9df016d0be51f150",
   "original_apk_sha256": "31134010109afec7297d3c93d3d8ef4efe4bd7ee62d0bd13b9c304c717d856a6",
   "original_apk_unchanged": true,
-  "parent": "bc592155d0f9fffb0626c2a2741deef4721f8ae9",
+  "parent": "e91612b1e23c8dd208c8b405949aabc0ead9d9dc",
   "patch_sha256": "af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2",
   "pipeline": null,
-  "previous_general_document_object_sha256": "d6e62eb46ec48cc63d9441e3081f7deb6fa3f472ccc5f732d9337682bd239788",
-  "previous_general_native_receipt_sha256": "1511fb6a0724b5acb8997a7ef3ea8bcb540267d9b31918451a1968e275711946",
+  "previous_general_document_object_sha256": "aa79a41bc45f4804c49c0bc233f71ce560c8070296f25a24ad7d9cdf57d52557",
+  "previous_general_native_receipt_sha256": "154093c1e0e4c732078445a93c5496b4338a45570f7ebb627d6e32ab01ee736a",
   "previous_general_style_object_sha256": "73a661ec28270203658df6f5dc44b53f7ff2af5733e8f32e06a6c256eef7e362",
   "prior_native_receipt_sha256": "b51fb7d4989ff037da5bbf8641fa2a53ba4f7faabf82874e3133957e6cb0e704",
   "prior_object_sha256": "b7ceee2e2daa7f9f8bd480e6e3e4ed60d3345538ad5450118cd44531a87c4a06",
@@ -79,7 +79,7 @@
     ],
     "third_party/blink/renderer/core/dom/document.cc": [
       "88848af5dfbd1444d1437c6a988f648883271bb5b2ef562c5545579268608e08",
-      "ddf7aaf4b3f41ef2485b580ae81cf97392161aa9f281664193935fc6a4e093b2"
+      "586b5dd3f80eb580a499fb9f20146495d749af61929d6e043ed0d4a81ae1e70c"
     ],
     "third_party/blink/renderer/core/dom/document.h": [
       "cfd96cbea44b18de5e6e684b3325977ee26623fecf3ecdfa0f2e308b46a930c5",
