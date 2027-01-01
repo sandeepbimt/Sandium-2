@@ -403,6 +403,103 @@
     }
     if(!stable)restore(e);
   }
+  // A finite semantic observation, never a selector generator or exported DOM record.
+  // 1 newsletter, 2 app, 3 share, 4 feedback, 5 news, 6 promo, 7 mini video, 8 ad.
+  function semanticMasterType(e) {
+    if (!(e instanceof Element) || !e.isConnected || e.getRootNode() !== document ||
+        e === document.body || e === document.documentElement || e.shadowRoot ||
+        e.matches('[hidden],[inert],[disabled],[aria-current],[aria-expanded="true"],[aria-haspopup],[aria-controls],[aria-pressed],[contenteditable],[tabindex]') ||
+        e.closest('form,fieldset,input,textarea,select,dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"],[contenteditable],[inert]')) return 0;
+    const norm = x => String(x || '').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+    const identity = n => String((n.id||'')+' '+(n.getAttribute('class')||'')+' '+(n.getAttribute('aria-label')||'')).slice(0,300)
+        .replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[^a-zA-Z0-9]+/g,' ').toLowerCase();
+    const veto = /(?:^| )(?:paywall|pay wall|login|log in|signin|sign in|account|checkout|payment|captcha|turnstile|auth|authentication|consent|cookie preferences|age gate|verification|settings|order entry|trade order|cart|basket|access gate|password|security)(?: |$)/;
+    const vetoCopy = /(?:sign\s*in\s*to|log\s*in\s*to|continue\s+reading|unlock\s+(?:this|the|full)|subscribe\s+to\s+(?:read|continue|access)|members?\s+only|subscribers?\s+only|payment\s+required|age\s+verification|accept\s+(?:all\s+)?cookies|confirm\s+(?:order|purchase|payment)|place\s+(?:an?\s+)?order)/i;
+    let dock=false;
+    for(let a=e,i=0;a&&a!==document.body&&i<5;a=a.parentElement,++i) {
+      if(veto.test(identity(a)) || a.matches('[aria-busy="true"],[data-loading],[data-state="loading"],[aria-expanded="true"]')) return 0;
+      const s=getComputedStyle(a);
+      if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)return 0;
+      if(i<4&&(s.position==='fixed'||s.position==='sticky'))dock=true;
+    }
+    const box=e.getBoundingClientRect();
+    if(!(box.width>=8&&box.height>=8&&box.right>0&&box.left<innerWidth&&box.bottom>0&&box.top<innerHeight)||
+       box.width>innerWidth+4||box.height>Math.min(240,innerHeight*.48)||e.childElementCount>8)return 0;
+    let text='',n,count=0,links=[],controls=[],videos=[],protectedChild=false,pending=false;
+    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    const inspectNode=x=>{
+      if(x.nodeType===Node.TEXT_NODE){
+        const v=x.nodeValue||'';if(text.length+v.length>220)return false;text+=' '+v;return true;
+      }
+      if(x.matches('form,input,textarea,select,fieldset,dialog,nav,[role="navigation"],iframe,object,embed,canvas,audio,[inert],[contenteditable],[aria-haspopup],[aria-controls],[aria-current],[aria-expanded="true"],[tabindex],[role="dialog"],[role="menuitem"]'))protectedChild=true;
+      if(x.matches('[aria-busy="true"],[data-loading],[data-src],[data-lazy-src],[data-placeholder],[loading="lazy"],.loading,.skeleton,.placeholder'))pending=true;
+      if(x.matches('a[href]'))links.push(x);
+      if(x.matches('a[href],button,[role="button"]'))controls.push(x);
+      if(x.matches('video'))videos.push(x);
+      return !veto.test(identity(x));
+    };
+    if(!inspectNode(e))return 0;
+    while((n=walk.nextNode()))if(++count>64||!inspectNode(n))return 0;
+    if(protectedChild||pending||vetoCopy.test(text)||controls.length>5||videos.length>1)return 0;
+    const label=x=>{
+      const a=x.getAttribute('aria-label')||'', t=x.getAttribute('title')||'';
+      if(a.length>100||t.length>100)return '';
+      let r='',k=0,v;const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);
+      while((v=w.nextNode())){if(++k>12||r.length+(v.nodeValue||'').length>100)return '';r+=v.nodeValue||'';}
+      // Visible text takes precedence; icon-only control may use its authored label.
+      return norm(r||a||t);
+    };
+    const url=x=>{try{const a=x.getAttribute('href')||'';if(!a||a.length>512)return null;return new URL(a,document.baseURI);}catch{return null;}};
+    const appLabel=x=>/^(?:get (?:the |our )?apps?|install (?:the |our )?app|download (?:the |our )?app|open (?:the |our )?app|(?:read|watch|open) (?:in|on) (?:the |our )?app|इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें)$/i.test(label(x));
+    const appRoute=x=>{const u=url(x);return !!u&&(
+      u.protocol==='market:'||u.protocol==='intent:'||
+      u.protocol==='https:'&&((u.hostname==='play.google.com'&&u.pathname==='/store/apps/details')||
+        (u.hostname==='apps.apple.com'&&u.pathname.includes('/app/'))||
+        /(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname)||
+        /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|web-to-app-banner)(?:\/|$)/i.test(u.pathname)));};
+    const dismiss=x=>x.matches('button,[role="button"]')&&/^(?:close|dismiss|not now|no thanks|skip|×|x)$/.test(label(x));
+    const copy=norm(text), id=identity(e);
+    const app=links.filter(x=>appLabel(x)&&appRoute(x));
+    if(!videos.length&&app.length===1&&controls.every(x=>x===app[0]||dismiss(x))&&
+       ((e===app[0]&&controls.length===1&&box.width<=Math.min(230,innerWidth*.8)&&box.height<=90)||
+        (dock&&controls.length<=2&&app[0]!==e&&copy.length<=120&&controls.some(dismiss))))return 2;
+    if(!dock)return 0;
+    const shareRoute=x=>{
+      const u=url(x);if(!u||u.protocol!=='https:')return '';
+      const h=u.hostname.replace(/^www\./,'');
+      if(h==='facebook.com'&&/^\/sharer(?:\.php|\/)/.test(u.pathname))return 'facebook';
+      if((h==='twitter.com'||h==='x.com')&&/^\/intent\/(?:tweet|post)\/?$/.test(u.pathname))return 'x';
+      if(h==='api.whatsapp.com'&&u.pathname==='/send'&&u.searchParams.has('text'))return 'whatsapp';
+      if(h==='wa.me'&&u.searchParams.has('text')&&(u.pathname==='/'||u.pathname===''))return 'whatsapp';
+      if(h==='t.me'&&u.pathname==='/share/url')return 'telegram';
+      if(h==='linkedin.com'&&u.pathname==='/sharing/share-offsite/')return 'linkedin';
+      return '';
+    };
+    const shares=links.map(shareRoute);
+    if(!videos.length&&links.length>=2&&links.length<=4&&shares.every(Boolean)&&new Set(shares).size>=2&&
+       controls.every(x=>links.includes(x)||dismiss(x))&&copy.length<=100&&
+       (/(?:share|social)/.test(id+' '+copy)||links.every(x=>!!label(x)&&/(?:share|facebook|whatsapp|twitter|telegram|linkedin|\bx\b)/.test(label(x)))))return 3;
+    if(!videos.length&&controls.length<=2&&controls.some(dismiss)&&
+       /(?:subscribe|sign up|join|get)\s+(?:for\s+|our\s+|the\s+)?(?:\w+\s+){0,2}newsletter/i.test(copy)&&
+       (/(?:newsletter|promotion|promo|overlay|banner)/.test(id)||controls.some(x=>!dismiss(x)&&/newsletter/.test(label(x)))))return 1;
+    if(!videos.length&&controls.length===1&&/^(?:feedback|give feedback|send feedback|share feedback)$/.test(label(controls[0]))&&
+       /(?:feedback|widget|launcher|dock|floating)/.test(id)&&copy.length<=100)return 4;
+    if(!videos.length&&controls.length<=2&&/(?:^| )(?:breaking news|news ticker|headline ticker|news strip)(?: |$)/.test(id)&&
+       /(?:breaking news|news alert|just in|latest news|ब्रेकिंग न्यूज़|ताज़ा खबर)/i.test(copy)&&copy.length<=160)return 5;
+    if(!videos.length&&controls.length===1&&links.length===1&&
+       /(?:special offer|limited (?:time )?offer|get offer|check offer|promotional offer|sponsored offer)/i.test(copy+' '+label(links[0]))&&
+       /(?:promo|offer|marketing|sponsored)/.test(id)&&
+       (()=>{const u=url(links[0]);return !!u&&u.protocol==='https:'&&/(?:^|\/)(?:offers?|promotions?)(?:\/|$)/i.test(u.pathname);})())return 6;
+    if(videos.length===1&&controls.length===0&&
+       /(?:mini player|mini video|video dock|floating video|pip video|miniplayer)/.test(id)){
+      const v=videos[0];if(v.autoplay&&v.muted&&v.defaultMuted&&!v.controls&&!v.paused&&!v.seeking&&!v.ended&&document.activeElement!==v)return 7;
+    }
+    if(!videos.length&&!controls.length&&!copy&&
+       /(?:^| )(?:ad slot|ad reservation|ad placeholder|ad container|ad wrapper|advertisement|adsbygoogle)(?: |$)/.test(id)&&
+       !e.querySelector('img,svg,picture,video,audio,iframe,object,embed,canvas,[data-src],[data-lazy-src]'))return 8;
+    return 0;
+  }
+  const learnedSemanticEvidence = (master & 0x1fe) ? new WeakMap() : null;
   const learnedQualifiers = [
     [2,'newsletter overlay','promotion'],
     [4,'app install overlay','promotion'],
@@ -421,6 +518,20 @@
       const variants=[parts.join('-'),parts.join('_'),parts[0]+parts.slice(1).map(x=>x[0].toUpperCase()+x.slice(1)).join('')];
       for(const alias of variants)for(const attr of ['id','class']) selectors.push('['+attr+'*="'+alias+'" i]');
     }
+    return selectors.join(',');
+  }
+  function learnedSemanticSelector() {
+    const selectors=[];
+    // Fixed finite semantic discovery hints, not imported/learned CSS.
+    // Destination evidence and ordinary SPC protections still decide.
+    if(master&4)selectors.push('a[href^="market:" i]','a[href^="intent:" i]','a[href*="play.google.com/store/apps/details" i]','a[href*="apps.apple.com/" i]','a[href*="onelink.me" i]','a[href*="/get-app" i]','a[href*="/install-app" i]','a[aria-label="Get App" i]');
+    if(master&8)selectors.push('a[href*="facebook.com/sharer" i]','a[href*="/intent/tweet" i]','a[href*="api.whatsapp.com/send" i]','a[href*="t.me/share/url" i]','a[href*="linkedin.com/sharing/share-offsite" i]');
+    if(master&2)selectors.push('[aria-label*="newsletter" i]','[class*="newsletter" i]');
+    if(master&16)selectors.push('[aria-label="Give feedback" i]','[aria-label="Send feedback" i]');
+    if(master&32)selectors.push('[class*="news-ticker" i]','[class*="breaking-news" i]');
+    if(master&64)selectors.push('a[href*="/offers" i]','a[href*="/promotions" i]');
+    if(master&128)selectors.push('[class*="mini-player" i]','[class*="video-dock" i]');
+    if(master&256)selectors.push('[class*="ad-placeholder" i]','[class*="ad-reservation" i]');
     return selectors.join(',');
   }
   function kind(e) {
@@ -503,6 +614,8 @@
       const local = ' '+normalized((e.id||'')+' '+(e.getAttribute('class')||''))+' ';
       for(const [bit,words,category] of learnedQualifiers)
         if((master & bit) && local.includes(' '+words+' '))return category;
+      const type=learnedSemanticEvidence.get(e);
+      if(type&&(master&(1<<type))&&semanticMasterType(e)===type)return learnedQualifiers[type-1][2];
     }
     return '';
   }
@@ -1987,6 +2100,31 @@ return createOwnedAcquisitionTransaction;})();
         const nodes=document.body.querySelectorAll(selector);
         const before=candidates.length;
         for(let i=0;i<Math.min(nodes.length,48)&&candidates.length-before<8;++i)add(nodes[i]);
+      }
+      const hints=learnedSemanticSelector();
+      if(hints) {
+        const start=performance.now(), nodes=document.body.querySelectorAll(hints);
+        const before=candidates.length;
+        let checked=0;
+        const seen=new Set();
+        for(let i=0;i<Math.min(nodes.length,24)&&checked<12&&
+            candidates.length-before<8&&performance.now()-start<2;++i) {
+          // Match a leaf or its own compact dock, never a positional selector.
+          for(let a=nodes[i],j=0;a&&a!==document.body&&j<4&&
+              checked<12&&candidates.length-before<8&&performance.now()-start<2;a=a.parentElement,++j) {
+            if(seen.has(a))continue;
+            seen.add(a);++checked;
+            const type=semanticMasterType(a);
+            if(type&&(master&(1<<type))) {
+              learnedSemanticEvidence.set(a,type);
+              // An earlier ordinary lane may have probed this exact node
+              // before verified semantic evidence existed. Re-admit only
+              // that unqueued typed owner; never duplicate a queued action.
+              if(added.has(a)&&!candidates.includes(a))added.delete(a);
+              add(a);
+            }
+          }
+        }
       }
     }
     const legacyStart=performance.now();

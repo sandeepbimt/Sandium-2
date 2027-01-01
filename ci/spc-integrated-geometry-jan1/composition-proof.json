@@ -1,19 +1,12 @@
 {
-  "acquisition_inputs": {
-    "discovery.mjs": "3b6fc88afb887a2e6da77b21a732c8c12424527393581bfe07c8e99507d3c9da",
-    "owned-transaction.mjs": "0b37bcd0d19d4cec78994d2e9b75cd77aed40eb6dbae7c36ab46de9fb2fcf0fc",
-    "qualification.mjs": "97da391657735c392edc42600b21f7f6552640775f20472ebac1c71c13a62e20"
-  },
-  "actual_browser_verified": false,
-  "candidate_sha256": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794",
-  "independent_temporary_replay_byte_equal": true,
+  "actual_browser_full_regression_not_yet_run": true,
+  "actual_semantic_owned_pipeline": 2152,
+  "actual_semantic_owned_receipt_sha256": "bd6d5b9fd98b56fe24444a79ad5de403f444f033ea700ee8c4c10152d8efb5c9",
+  "actual_semantic_preflight_sha256": "32a284715d1f401f6e1d8150a2014e24162c3f5bbbf9d637b5dbd8a763ee4f3e",
+  "new_semantic_candidate_sha256": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
   "original_css_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
   "original_js_sha256": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
-  "schema": "held-exact-local-composition-reproduction-v1",
-  "scripts": {
-    "compose_combined.py": "942aa11611936a79c6d43ce485aad7a62219b94b2d6c9bdf755e1caeecc3d1e4",
-    "compose_terminal.py": "97fe618d5cbe74ff130d8c0f6e66e623e53e3436f5f4a45c005d008dd4ad61c5",
-    "terminal-lane.js": "ce4306a0617531430724a5e2672d595f36f36db480a1017920247fbd964bfb43"
-  },
-  "terminal_intermediate_sha256": "e9c3efd3f9127d6c1bb5dd452f6b52a924e2daaefc84b886f32c9f7a954c9e74"
+  "prior_2149_composition_proof_sha256": "c37eb1f215ce1930e116b5e737861cc0753a65d90ab9057e82530f9b4b44518e",
+  "prior_integrated_candidate_sha256": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794",
+  "schema": "held-semantic-master-regression-input-v1"
 }
