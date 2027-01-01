@@ -1,0 +1,12 @@
+{
+  "README.md": "a34595622f214bfbfec679b6bb9dad7247b72b1465b7590d26f293ae40f31f8b",
+  "discovery.mjs": "045c5db1327c5adf3d71cbdbbdb62d804e4f1e60761b3a01ada9bcd590353d16",
+  "literal-recovery.json": "3b9e09dc802becde07545730b23e436073e15c260f695bd40dc5076f446fe9cf",
+  "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "master_engine.js": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
+  "qualification.mjs": "97da391657735c392edc42600b21f7f6552640775f20472ebac1c71c13a62e20",
+  "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+  "run_fixture.py": "c18fc44c2abcd12ffdcd11aa63c3f9fc0ec16651080f68fe8b56377d7769dfcc",
+  "terminal.js": "3ca043d23577a0f89473e52d33e77d929dca2da855ce2f891611093ce0a91737",
+  "test.mjs": "2e8f6fb80b84850e98630be08ca32579c1505a7c0fa1b3c707000b77bf6e2079"
+}
