@@ -1,0 +1,1026 @@
+{
+  "state": "HELD_COMPLETE_DORMANT_SOURCE_GRAPH_DIAGNOSTIC_ONLY_NO_NATIVE_COMPILE_NO_APK",
+  "base_commit": "5663871d66b436f869e34e049d4fe12a8f67ccc9",
+  "lanes": {
+    "home": "5b045cf7052590a35b0ebe98e01c5b44a5638373f849051813419d3b600d8635",
+    "chevron": "50c80e33039e32dfff100c6dc466db9c8cd82db07033f9172da380581c6223a0",
+    "address": "d49a8de25bc58123baaf7e25816f970f8b4542014fac3b29cbbd28cca9498331",
+    "graphite": "a9bd15a7685940f3e4e4caffd911d9607168a59d57be4f6e3aeb0c2e7618ab7d",
+    "blur": "3857cae06602aab8ba9f8a92f82e48d24d347efbb0ab9d9f61c42320caf921d9",
+    "guide": "e2d502cd019ed36ea67c8f9feaf167936d8c420958cc4a404b23f16992016ac6",
+    "surfaces": "7d610e61116e2d16e3ed22e3d9169a9c50d8257d28d1b2b15722ae22f4a5af65",
+    "green_owner_dormant": "5394edd08ce0066cb6898a6a87ff2431b049e0a5ed8066cc3d43482d2276ce9a",
+    "green_qa_appearance": "fdd7d3736eee9cb2ad505eeb2ca129e8f401958353bd1069e97c286e9b1248d3",
+    "green_native_convergence": "a71a5aa4378a74200f3fe35b87aa2bb5ea1f1e9df2ff298f9f16b6862a4f8d19",
+    "green_blink_gn_roster": "c67f2be6cd95890ba894e7ee76430e6a43ee57eb11a679a3965c300c3ea21071",
+    "green_public_header_ownership": "233145079231c35a57b2196b7a6f04f0adaac786317c8b1cf3374e768fe58c23"
+  },
+  "paths": 111,
+  "shared_path": "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java",
+  "two_order_merge_equal": true,
+  "full_exact_forward_reverse": true,
+  "combined_patch_sha256": "bd83eba44f2171c54f20c529707e4ae2f7dcd1059843b1aa5dc99610867be7a5",
+  "merged_host_assertions": 132857,
+  "Android_compiled": false,
+  "runtime_verified": false,
+  "stock_preimage_pins_needing_worker_mode_readback": {
+    "extensions/browser/api/web_request/web_request_info.h": {
+      "git_blob": "9e7cd68392426d7a9e0a83f03a3005ed6f4db3ee",
+      "pre_sha256": "8f275ec7ab71aa56b4a98555e13ecd8b6433660b465b4528cbe0c30c84394957",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/extensions_browser_client.h": {
+      "git_blob": "c4cc41ab5f6424c99be95c6ed392c69af663b27c",
+      "pre_sha256": "ebc1e9f767fb65cd112c78e9531572ab78b07d7cade2c8aa04cd10bc7e3741f8",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "chrome/browser/extensions/chrome_extensions_browser_client.h": {
+      "git_blob": "f3fd1564a8e8f42cd2ae7f95b90321382b1ffa77",
+      "pre_sha256": "8b75c089d3f14e101103389e88783347814f8cc6a3a4fb449a4ad30e14334bba",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "chrome/browser/extensions/chrome_extensions_browser_client.cc": {
+      "git_blob": "887123792ea2a9d254044ae334b30d222af7df9c",
+      "pre_sha256": "395c64016fdb26002de76a15a8086acac8441fecb7f7d2d6a9aa2b83675ba734",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/renderer/extensions_renderer_client.h": {
+      "git_blob": "39c3df4205334c70158a0e8c22d6ad7e54529e77",
+      "pre_sha256": "fb81cee95597258506f4240aff492b17e0164938183aae644188d53585448be4",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/renderer/extension_injection_host.cc": {
+      "git_blob": "e89596d1b38a685cb7e96f70bff1b74aececd46d",
+      "pre_sha256": "692252215f1f49fe8c91875e632bdc7b2874c5703b4a0750bfe5f28702ad53eb",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "chrome/renderer/extensions/chrome_extensions_renderer_client.h": {
+      "git_blob": "b0e632f0c3041972c8fe59b8adec299abcd571fd",
+      "pre_sha256": "ea8edb374376c0becf47196faaea245f1f26aa3f5d280970766cb31c47e63606",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "chrome/renderer/extensions/chrome_extensions_renderer_client.cc": {
+      "git_blob": "0d792dc3e18d4fd408c94a7fa369c71a739aea41",
+      "pre_sha256": "ed79f961d5feac6a5f91e42ed91877b4937149476f22ddd3a12ff0668a095880",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/extension_navigation_ui_data.h": {
+      "git_blob": "0f7827643fca04079136d370132383cdabeb8f19",
+      "pre_sha256": "7dbfe07baaf500043f49e58e5cbcf159f17bbb626cd3ba02124a870bbe7a0a21",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/extension_navigation_ui_data.cc": {
+      "git_blob": "d06548a1e9900450a9a150fd681cab5645c729ec",
+      "pre_sha256": "4fd592b0925a3da739d5b86c790a4481cf8a95002f05bbd905a10be5326319dd",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/api/web_request/web_request_info.cc": {
+      "git_blob": "fa2ae305641d65ed5fedf0c2b6b9887aa7c4e34e",
+      "pre_sha256": "9ebc12680a7d79163d552560555892cfebba648caa09c17c6dcd0d5848ebeec8",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/api/web_request/web_request_api.cc": {
+      "git_blob": "55ebd64c1f69f590a1b266866bcb22fba1b4a091",
+      "pre_sha256": "7fb6f3f8a82ee2b2ab0d61c234934088ddf021559ed279d54313670f6a9305c7",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "content/browser/worker_host/dedicated_worker_host.h": {
+      "git_blob": "db3564c1525ba5396d72e5107d15e1b6e49511e2",
+      "pre_sha256": "fa6b0b46d50f30aecbb93dab4e61b99d6a5382fc91f059e5d4b3ec92e31e3ecc",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "content/browser/worker_host/dedicated_worker_host.cc": {
+      "git_blob": "68ad74642db81b6da4b67cbf75ec4acb5d52a8d6",
+      "pre_sha256": "7f0fd21b68a77f2d8877611c69978d39063ae5a20ada53a39422a00445f8a740",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/api/web_request/web_request_api.h": {
+      "git_blob": "78163189a8ac383070764de22f76ef5fdac4bfb8",
+      "pre_sha256": "8dfe242ce26e52b4b706986ab500f15e39e5bf15583a51ed753a806970b96e64",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h": {
+      "git_blob": "4cb84b2ddfae158c3118ba61d276d4d11f26ace4",
+      "pre_sha256": "23336beed82d6a677ed45e2c88da93c415972b1a5ec9077ab80a6680b427ecbd",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc": {
+      "git_blob": "425e8cddc4acf41f5c2ebd52b5a62f59296c5935",
+      "pre_sha256": "caa017b921aa0accb5a6d1cecc24001c7594cb2677258b6a2b54e71f2416ad2a",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "content/public/browser/BUILD.gn": {
+      "git_blob": "08510753e671aefae3e57b11b25ef7de999a68c5",
+      "pre_sha256": "d657518409cf48f6945717130c00343052b1b90760530dbfa9638339babcabfd",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "chrome/browser/history/BUILD.gn": {
+      "git_blob": "5b6e827d97e222148cdcabaf926b0874c49656af",
+      "pre_sha256": "8139a58f14df28d4177c1f16cdeeff149927334560f163713e4517df0afb82c1",
+      "checkout_mode_preserve_verified_on_worker": true
+    }
+  },
+  "files": {
+    "chrome/android/java/res/drawable/raws_frozen_shields_rim.xml": {
+      "lanes": [
+        "surfaces"
+      ],
+      "pre_sha256": "eef3883b0b7f65a8ac29d5571a47ccb37fbed304f7afc7e8651f9fc097f8faf5",
+      "post_sha256": "157c5c3a36602b51d40e8c09429a5ebd5917433a76a692737faa35ebd01f0871",
+      "mode": 420
+    },
+    "chrome/android/java/res/layout/raws_global_shield_sheet.xml": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": "34ad7d8eecfa62684c2f1653c50d02c23b34747a20b2b3daa79d751b050fcb47",
+      "post_sha256": "921b95e181f7fd25cda998d75028f4be605e0cc0ffc00e5a87473ae998190d95",
+      "mode": 436
+    },
+    "chrome/android/java/res/values-night/raws_lens_palette.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "pre_sha256": "70bad3ac5c7cb320ce7056228b90d5b6705bc28e1f687f2176f22bc5f34e4c79",
+      "post_sha256": "4816086ced0dc1f97bea2bc219e7d4c3f9a0b90506913d0bf8b524e59e349ad5",
+      "mode": 436
+    },
+    "chrome/android/java/res/values-night/raws_main_settings_palette.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "pre_sha256": "00e7ff01b33e80c6a3da8cd898eea1c15ef2fdf4a9f4f3968e05c653eb3d313a",
+      "post_sha256": "67fa35adc8517e1f0d7fd460ecdbc056f57055b4a9097f91a906f1be6574f3e4",
+      "mode": 420
+    },
+    "chrome/android/java/res/values/raws_home_search_strings.xml": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "a0a286fc91d540761281278bfb02df84a7b27dd5eaeb847bbd3bf75edc7d8b58",
+      "post_sha256": "d1ea2a0433233672a17e7560f01c04dce43400720b3fb88898c51b6964dde1de",
+      "mode": 420
+    },
+    "chrome/android/java/res/values/raws_lens_strings.xml": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": "f60972d69faca946ce1064ee20a6f169eecf5877f5fd6cc31655245cc532cf73",
+      "post_sha256": "e36b626b7448569d50e2f00c7e0dc66bbec5edbce906243592b82c8b0daef9ae",
+      "mode": 436
+    },
+    "chrome/android/java/res/values/raws_main_settings_strings.xml": {
+      "lanes": [
+        "blur"
+      ],
+      "pre_sha256": "acc88dcc951e702f65509facf4106d3da49b9429c48b4c44c87c74b12f6887f7",
+      "post_sha256": "237fc75233e21a057f957c6a32645576ea3e6f13b50fe4bb8095076ab5553e4c",
+      "mode": 436
+    },
+    "chrome/android/java/res/values/raws_welcome_palette.xml": {
+      "lanes": [
+        "guide"
+      ],
+      "pre_sha256": "904e3dc5d4860b9226e71f9c390ba457a1657021274d1a866d42d07166368179",
+      "post_sha256": "52dd635675a9ac6d8fdc834559485c719bc571ee23eb29d7f79d8426187bbb77",
+      "mode": 436
+    },
+    "chrome/android/java/res/xml/appearance_preferences.xml": {
+      "lanes": [
+        "blur"
+      ],
+      "pre_sha256": "13d03e03575f024a37c0c3349a0277e3265c46b4dfad2a434221d54dede9c1f7",
+      "post_sha256": "7fced5cb9d54100c529eb7138f085beb95b7480b68c0d3337b98866a23417c47",
+      "mode": 420
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+      "lanes": [
+        "chevron",
+        "guide"
+      ],
+      "pre_sha256": "a71d98a9e789166ddacf3bcad6c190de44838454e3fc910659aecdd3800bfd2c",
+      "post_sha256": "0a296700ae3b53f146496ae00058dea5b7654c8275601f5591e47dedee8e5498",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "pre_sha256": "41cab7dcd5afb7aad789868f162fc7cf96c6e0f42b82b888103150f2c466f963",
+      "post_sha256": "603702c67fb0fad58adbe236c87e70595d1545133e230300e5b2c8dee1070ed7",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java": {
+      "lanes": [
+        "blur"
+      ],
+      "pre_sha256": "cd128367f50dc5381bc4e87ad28e3ead4889ad3c6defea1f7b39fe5962adc70a",
+      "post_sha256": "c1278d6c36440cd39a5057f171ca88e9e535d7d4159cf9d0da75c96eecfb8fb8",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java": {
+      "lanes": [
+        "blur"
+      ],
+      "pre_sha256": "86254d729327dfd9ca29a67c47a615836efa69d619155aba0cae21c381f925e1",
+      "post_sha256": "f5d55026ed35360c30b8237e85bce6166cebb7114719ce14b7ea6d0e51a366b5",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java": {
+      "lanes": [
+        "guide"
+      ],
+      "pre_sha256": "dae469375bf29bab03117135953a8615d00b1d2a4440d7801b2794cd6732faf7",
+      "post_sha256": "a96e4062ced6c842fca0afcc32dfdde7a9ba5346a236409838c5cbb9529126a2",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
+      "lanes": [
+        "blur"
+      ],
+      "pre_sha256": "3aaaa210abbb7f5a8fed69133e6c969afa167b0357bf9b94f66b02fc9630e7c4",
+      "post_sha256": "32907f1110b3edd170509afeb69a94a215209cc81fd8f599247e4a185e40c825",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "0300cdfdcd0ecdff054d2e65c33525aa3cd5ebb5dcfb1f08467dae139a968f40",
+      "post_sha256": "aa988cfbca54cbf2ac97cbe825f166cf9428d712651d1697ae15c385aff05bea",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "f9d27bf3b5fd4e229a16696d81059457a4eb32097efc6b65511dd3704fee2ef1",
+      "post_sha256": "423de0dbd050b5c9f50dd168f494dbd064b8807e407243ab379199b013e87358",
+      "mode": 420
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": "2d182ffdef8d3da44b2009956d98bc1542f539450f8d4ad9b065a73a62eee485",
+      "post_sha256": "b804df330d9c561ff06eb58359b537973c5ca26fedfd33e0c30d7a9d9c2be62b",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": "e48ab9eba1d57f7a3b21f23fd71db8194f63930e37229ac6973b231b31a40e70",
+      "post_sha256": "985e22e2f9ea13bbd4a0f6cbdaa1da4f7354c2e5c4e557ae0281d38f1b2b6c31",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "0f60f857747fec9e66ffc586ca355aa7a5aff6e931421db2ec7a019ac72d58d8",
+      "post_sha256": "dd5d32eb182fcd992e7d36183ae820326a6458848ee4c09281bd549a01748e44",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "dc8cfc4c25195d2fdcec8c46416adc40defa3e9fba2ef773dd7cdfa55c31f05a",
+      "post_sha256": "856abc8ae99dc80709a0d282503e28aefceb1270dacbe67854135524e239e261",
+      "mode": 436
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java": {
+      "lanes": [
+        "home"
+      ],
+      "pre_sha256": "7164ecffbb4e4e42f6ff5f1fc84abbfd1a7a38a033d875ac167f444cbda61d7b",
+      "post_sha256": "7c32816833cb7d72e8e0f81e32e1cf1adb308d25df7ca4412ffb0c5853706541",
+      "mode": 436
+    },
+    "chrome/browser/BUILD.gn": {
+      "lanes": [
+        "green_owner_dormant",
+        "green_public_header_ownership"
+      ],
+      "pre_sha256": "603211fa84668875bb0fc62a97019c42184693b7e4a038cff971aa42a31dc5a8",
+      "post_sha256": "0b8321d7cc0d124349444df6a71a890dfda645ae9fa32e45cce2f89cde6b0cda",
+      "mode": 420
+    },
+    "chrome/browser/chrome_browser_main_android.cc": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": "3e73265026c7a0f45bbfeb69ab6110b0cc0765166e63a117b68330d7557548ac",
+      "post_sha256": "e962504325bbbadfb22c0079e1d1f217257612efeadb2da9b35977532bc7f1e2",
+      "mode": 436
+    },
+    "chrome/browser/chrome_content_browser_client.cc": {
+      "lanes": [
+        "green_qa_appearance",
+        "green_native_convergence"
+      ],
+      "pre_sha256": "bb194fdf5f2868cd96ebab893f6c24de876a0e58eaf318d365beec570a192420",
+      "post_sha256": "99de2bc2be1f30525d4c295876805ff4026694c18372437255a470e4e57719d1",
+      "mode": 384
+    },
+    "chrome/browser/chrome_content_browser_client.h": {
+      "lanes": [
+        "green_qa_appearance",
+        "green_native_convergence"
+      ],
+      "pre_sha256": "039b3515627f4325a4c30f240a21548489a1b676a455205ed5d8336e530865d2",
+      "post_sha256": "ca9c831b50a35e6621129e6f62a818500e29242d3444a5f3913c1763459a8414",
+      "mode": 384
+    },
+    "chrome/browser/extensions/BUILD.gn": {
+      "lanes": [
+        "green_public_header_ownership"
+      ],
+      "pre_sha256": "be0dc7e1f8c58ab75a0543d3fe66a1313c5ce2f509db9bcefc67d92ee864c42d",
+      "post_sha256": "84a3d1a553ad1b2cfb4d7f5709dfdb4e4eed6745e4d8a8f44ccc146587a78632",
+      "mode": 436
+    },
+    "chrome/browser/extensions/chrome_extensions_browser_client.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "395c64016fdb26002de76a15a8086acac8441fecb7f7d2d6a9aa2b83675ba734",
+      "post_sha256": "23f4a6c02be6cfd9ff1220994bc6240da47eb4b7b28e47e82440e75084016ee5",
+      "mode": 420
+    },
+    "chrome/browser/extensions/chrome_extensions_browser_client.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "8b75c089d3f14e101103389e88783347814f8cc6a3a4fb449a4ad30e14334bba",
+      "post_sha256": "86a56a0dff135ed3b52d5f06aa357bffb1f2680ea77fcae4a0049d15f7dd1dc3",
+      "mode": 420
+    },
+    "chrome/browser/history/BUILD.gn": {
+      "lanes": [
+        "green_public_header_ownership"
+      ],
+      "pre_sha256": "8139a58f14df28d4177c1f16cdeeff149927334560f163713e4517df0afb82c1",
+      "post_sha256": "e1ffee305946f9801fdbdbe323aa73c8e1f93b5d6d60ea64bc7d6a47f330e96f",
+      "mode": 420
+    },
+    "chrome/browser/history/history_tab_helper.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "c4fe449473536bc7803793b51fc84f685daba9593ad1289c27fb5d97f6ab7960",
+      "post_sha256": "f39fcd47f4b5ef78d569be4b7cee354b8954abea42f1709a1d25b9448fc533e8",
+      "mode": 436
+    },
+    "chrome/browser/raws/raw_element_picker_browser.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "5041224f36b2235d61931131939db3425fab4dc638d7039a074e4ddd2d46966d",
+      "post_sha256": "0e5efef53409fc7d3b8707d90728981e20e3eeabf07e8078ec28dded02210055",
+      "mode": 436
+    },
+    "chrome/browser/raws/raws_color_session.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "f7554467c26a6ac0f7e3c455c98fa4f14bc92acf01be03e394aad94b76e66f53",
+      "post_sha256": "5e8281b9bf586078ccffd40063856a108856bb783749304e9801c108da47f3af",
+      "mode": 436
+    },
+    "chrome/browser/raws/raws_green_cookie_readback.h": {
+      "lanes": [
+        "green_cookie_readback_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "3daaf77ce03d563c8844f8fde5289de314ccca08848906ed610ea1c7484983b8",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_document_cache_veto.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "539dfe1c3ac9bcc29bf0b6ba915e2e214d858b92babb915cb884dacb43e587ee",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_capability_evidence.h": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "608d4368bab03ead7fb905f0f1aa22c40a6488c3eed3ab06b97ba8b635bd6b96",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_existing_evidence.h": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "9c1365b8fa00e467a70034d666872e406d687f0152c13b0659dc5b94bdcd02dd",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_lease.h": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "356d295e12132724d59b97c20e699d012c83a0160967339fd672b3c2afb8d733",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_owned_controls.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "5a46bb2115847f8c7f84c505ee85358f01d12320e976b8f9cc89fcd7cfdca94c",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_policy_readback.cc": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "cd44e707c19cacf78336fbfea74b231d8243e9d8d9d9d9cd957b43f8915820a8",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_policy_readback.h": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "f9025d0f54c56a656fc5b0a1aba266897e103f12f641c5ce9e0ef62e86d9188d",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_request_snapshot.cc": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "14957897413afc703f12e8cd50ff16c75b95d1a00ca55ed105e2de49386f5aff",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_request_snapshot.h": {
+      "lanes": [
+        "green_owner_dormant"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "950869724e70ad224f29f771b3c600911aa8be091e7dcbede07e5962a4615813",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_tab_helper.cc": {
+      "lanes": [
+        "green_owner_dormant",
+        "green_native_convergence"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "8d73ddc31217fd441060a698973b5884eda9e9134150060b027448ad7515e59a",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_green_mode_tab_helper.h": {
+      "lanes": [
+        "green_owner_dormant",
+        "green_native_convergence"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "2241f277683c63249f60f4d6b6211734940a0dcc2584ad04586292e860f95223",
+      "mode": 420
+    },
+    "chrome/browser/raws/raws_site_ads_policy.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "b3766461c068be66d16537644aef89e40a955c8af00f0785f8b5271b9beb3769",
+      "post_sha256": "31ad14cd64295a93ee87e85a73c6919d3fe76d1adea333fa63ed024c063f93cc",
+      "mode": 420
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "pre_sha256": "cb9e94eca8be4d22596ba977acee86c0d952d88bdc7a6a8d90757e4b7d61d93d",
+      "post_sha256": "685343c714c9480e02920948643b828dca8577697f4d9dec68b99afd03e94457",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml": {
+      "lanes": [
+        "surfaces"
+      ],
+      "pre_sha256": "66887ad375e386130609e36e732f31c2e3f07049bee557900455dd4d5e94503e",
+      "post_sha256": "b10a42fa669ece2a1320104f9e2fcaf0a2c480d15cedee82e9061aeda3fd2ad8",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java": {
+      "lanes": [
+        "surfaces"
+      ],
+      "pre_sha256": "0ff0d788e612ac76dfe999c94828dc7407b1dacc6226e55e5e721653ce316520",
+      "post_sha256": "73f7ddea82f33760ec158f8a6aa3d9feb8fda4cf87d725fecf81f82694b3c944",
+      "mode": 420
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "pre_sha256": "5556514268eaca142bfbfbf4ce22ea03b93b576fd848117d85e9e78e3be4dcd7",
+      "post_sha256": "3f4f6f1e8313bb125d93a7b19115d3d5e6f440db33d66cd3323abc82dbc5b543",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java": {
+      "lanes": [
+        "address"
+      ],
+      "pre_sha256": "95c1988f19bc14cfee867c1e1bcf053eca71f2987569f6b5847dc862627dbbc7",
+      "post_sha256": "4f96bb598b201936b53e5629ce1fa2c208bb5820c10e0643eb50382947653859",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java": {
+      "lanes": [
+        "address"
+      ],
+      "pre_sha256": "6da791450057f550df9f008a53ce091e888a3cbbdb194a4054b088ffda206469",
+      "post_sha256": "b191ac5af9c24ff71d3d0b7addaaebb5ac73ab3e00555a4e9d97fc992b6cf192",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml": {
+      "lanes": [
+        "chevron"
+      ],
+      "pre_sha256": "08c8dbca8ffb3cb19215692fff35c8f569ae3b34743da54c1a6e50d746684b6c",
+      "post_sha256": "77f66a0e539461eabbf923f87d2a10ee25d0aac863682e0802650cfc4ff08510",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java": {
+      "lanes": [
+        "graphite"
+      ],
+      "pre_sha256": "614da10a09c9ca4d2bb6a0fecb4184578699c9c7feedab86924e68a1a0c8d6ac",
+      "post_sha256": "5b2efde35dfb3de3c30c20ddd0fe411a611e47fff4fd6bdc020236e009004092",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java": {
+      "lanes": [
+        "graphite"
+      ],
+      "pre_sha256": "241105aeb808a7dc6bde48ebe79f39328e9dc6803b722872a956ef3c6a094249",
+      "post_sha256": "6322c13809579e5be675e9c8e1b1fb84d8a4285ed08b064349e21a1ce18f2e83",
+      "mode": 436
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java": {
+      "lanes": [
+        "address"
+      ],
+      "pre_sha256": "1e739cc640332fe481b8cfffdf9b8ab5260643586eb3fde34f36ad9eca8fed36",
+      "post_sha256": "6c58a681107c5122a266c17fc24aae2de23206c8f2910b21df2214667ccb8ff3",
+      "mode": 436
+    },
+    "chrome/common/BUILD.gn": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "91b0b819f9ce9b15b475ed793909cdb14c9c8e47954ce825058574800330ecf6",
+      "post_sha256": "9e2e878831df5d949099535b8fec745b6f99561efc1320853033ffe8d3c9f72a",
+      "mode": 420
+    },
+    "chrome/common/raws_green_mode_transport.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "a0185cbe9f39ea47eff24525c078e26af16ce31cf730dfc560e698d8c8a2cb45",
+      "mode": 420
+    },
+    "chrome/renderer/chrome_render_frame_observer.cc": {
+      "lanes": [
+        "webstore_semantic_partial"
+      ],
+      "pre_sha256": "2412154ccd0dfbc8d7d59ca6274d84b29422d7c155cdc6189ddeb77e8a908d62",
+      "post_sha256": "fe02466ba9c8e67a68978d3df55c4c36436893a40f359615612a20cc3aeedb6a",
+      "mode": 384
+    },
+    "chrome/renderer/extensions/chrome_extensions_renderer_client.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "ed79f961d5feac6a5f91e42ed91877b4937149476f22ddd3a12ff0668a095880",
+      "post_sha256": "c495acc96387d76ac8aff63772e338db547e968921b90c30a730be8d676269e0",
+      "mode": 420
+    },
+    "chrome/renderer/extensions/chrome_extensions_renderer_client.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "ea8edb374376c0becf47196faaea245f1f26aa3f5d280970766cb31c47e63606",
+      "post_sha256": "3a7b00eaee5f425b4918af6e88117d3ddb01af1b25a0118930365cf48bc8723b",
+      "mode": 420
+    },
+    "chrome/renderer/raws_color_renderer.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "35d77390750f46eb828f60ec29765093b067d50ff38a298836b65edc1161a1f3",
+      "post_sha256": "2171ee293d7ab7bf4b68caeca68a00705e74f83df1ae1453deb45fcc9457719d",
+      "mode": 436
+    },
+    "components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java": {
+      "lanes": [
+        "surfaces"
+      ],
+      "pre_sha256": "1c2a410a40fb727350b76748f839235794e8d4a346170d115d54719e22e01246",
+      "post_sha256": "af88f2d97d741336583e0bb4ab37ab96c27c51617c1d00a7c43ee16b184d1bd5",
+      "mode": 436
+    },
+    "components/browser_ui/styles/android/BUILD.gn": {
+      "lanes": [
+        "graphite"
+      ],
+      "pre_sha256": "074297fb33ccd2372d79a0d421cf9a917bcbdecdedf3128f333a9ff46de6481a",
+      "post_sha256": "d9d2cd4aa7a21f7aeb9f9d94b226052bd2c4a4890784671dbbf93a0fcbbe68ab",
+      "mode": 436
+    },
+    "components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_thumb.xml": {
+      "lanes": [
+        "graphite"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "d699b137eb05cb71e7b43cc1d9b13934ca0eb0fc6d14a25c9c27193ad716692a",
+      "mode": 420
+    },
+    "components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_track.xml": {
+      "lanes": [
+        "graphite"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "4ce194b942815db0a59528fac6d9f9b5170cef69e9ce20401f11bb398ffce06f",
+      "mode": 420
+    },
+    "components/history/core/browser/history_service.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "92ffa22a429ca1264c128edd313eaf9c75ce90457c39bacb4abbf491104d3b52",
+      "post_sha256": "6390837bd94c019af01ca61ea0bb4e410cf4f2562000504e34bb870f679e674d",
+      "mode": 436
+    },
+    "components/history/core/browser/history_types.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "1fce356e101c47c4e49abf28ef5957f6b58097282c650f7136c41e5ed7cf38f1",
+      "post_sha256": "788ddde2680f5812598b96a5b17950be78df22f5e0bec902964dc98e0c14b2a4",
+      "mode": 436
+    },
+    "content/browser/back_forward_cache/back_forward_cache_impl.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "01f03f0e95c98555c0f1c2f8ffa79a03ccbab30d1470c03de20cc5d9388284a7",
+      "post_sha256": "59b9be9f1f28e172595ebe3290bd979c97a3de931b2d74bf67a801d0b3e28f63",
+      "mode": 436
+    },
+    "content/browser/loader/url_loader_factory_utils.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "88a0d56b49f69a289b861135fe86216680e122bd9b92b3267e345df7a683a69d",
+      "post_sha256": "91da491ee218d794a1cf297f80be73b1b27029bac37917751dfc680c38297d80",
+      "mode": 420
+    },
+    "content/browser/loader/url_loader_factory_utils.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "f3e8eb939970ba9119c667ad96a2ae635d269fa423683c16a4468d4d0cc4c72c",
+      "post_sha256": "b13805987795ece8aa5d500e5953d247ec3ccadd5bd4f8e164ce7c968e9413c2",
+      "mode": 420
+    },
+    "content/browser/renderer_host/navigation_controller_impl.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "32b4cd5dd8ca3452713334e43618f730377ea231693b19a7792e83bd14e6ca56",
+      "post_sha256": "e82401f1ae72876a17d08524464998f6c9ed498d8076aee56f7b0f3ee333ae58",
+      "mode": 420
+    },
+    "content/browser/renderer_host/navigation_entry_impl.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "8a53586a853e5e0f6f8544a7221d02de32355d62bffc5aa4d0ca4a2adb7997f0",
+      "post_sha256": "bfcafcc11a2cc1ddea5e6048cb9d951c3c5769eb9d3e96c42f01b3b483cd4781",
+      "mode": 420
+    },
+    "content/browser/renderer_host/navigation_request.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "036b25dabc2fd26577c570892eb712f04757df8dd2e38e57fa8b12719462f8d4",
+      "post_sha256": "dd2898e38203f54dfa56a03d01be33f5d441a2e1aa97f452bbd3fce52833069b",
+      "mode": 384
+    },
+    "content/browser/renderer_host/render_frame_host_impl.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "9e663dcef0cc27608b9732878160277c95c77147936ee13ae3a9dde76a59405f",
+      "post_sha256": "13aefbc58b60e63274a3fd7f35de4bacb2ea8858ff8f286587d5105c16979c71",
+      "mode": 436
+    },
+    "content/browser/worker_host/dedicated_worker_host.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "7f0fd21b68a77f2d8877611c69978d39063ae5a20ada53a39422a00445f8a740",
+      "post_sha256": "0173235fd2c0ba76d8f8e87d14b4e9eec830b80189d3d8dae3ecaed7c01defbb",
+      "mode": 420
+    },
+    "content/browser/worker_host/dedicated_worker_host.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "fa6b0b46d50f30aecbb93dab4e61b99d6a5382fc91f059e5d4b3ec92e31e3ecc",
+      "post_sha256": "c68de5ffd808e67f1a8f88de07e7a057ff8a27b8422e3a215f594e9282a2a2d9",
+      "mode": 420
+    },
+    "content/public/browser/BUILD.gn": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "d657518409cf48f6945717130c00343052b1b90760530dbfa9638339babcabfd",
+      "post_sha256": "5903464b79e00c90a784f22bbeb1f59577733f999255cdbf150695d6eafc1571",
+      "mode": 420
+    },
+    "content/public/browser/content_browser_client.cc": {
+      "lanes": [
+        "green_qa_appearance",
+        "green_native_convergence"
+      ],
+      "pre_sha256": "9c87580b5c0fdf010fab06d06d9577931da7305adfbbad2b78ec27f630e65d31",
+      "post_sha256": "2b78e48c5f0c07ca8a25a37c71e4b9f410e423610d4c330bc48c5f106a832dc7",
+      "mode": 384
+    },
+    "content/public/browser/content_browser_client.h": {
+      "lanes": [
+        "green_qa_appearance",
+        "green_native_convergence"
+      ],
+      "pre_sha256": "9cac64ed64f3363adc23db38c1563343557e84430c320f974a958e74b509cf38",
+      "post_sha256": "7f898240f422c0aea6a7ed36b4ab1c8c7e35c9a4ba58c107226826ba7731d3c2",
+      "mode": 384
+    },
+    "content/public/browser/raws_dedicated_worker_request_owner.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "b3c4a040323594542d51581cb0a5f694d04a8fba15b6b08725083f1e4ad5b6ec",
+      "mode": 420
+    },
+    "content/renderer/render_frame_impl.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "825fd4018190333b8585bcebdfaac7ace638d3e2d569f6b7ed2fe67a4a53073f",
+      "post_sha256": "9c583f555170efed7c860e50a80274ce06c1db4c457eb478d6250518322f795f",
+      "mode": 420
+    },
+    "extensions/browser/BUILD.gn": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "389e3ad5070847ae7b66b51f13e14309a9a81aff8f07277b9875507d124aebdf",
+      "post_sha256": "c6e097ce6e3582770d453ffb1e0b46021ce03532381c34b52b15bd5ed8f0d2b4",
+      "mode": 436
+    },
+    "extensions/browser/api/web_request/extension_web_request_event_router.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "da00c9a762cd146762b27b72ebf95cf9b9b0c13a5eb2995449ed63932687af18",
+      "post_sha256": "088f2c4679357174079f0803a503db9270bc203e951aa0f05793be5e0d36bfd2",
+      "mode": 436
+    },
+    "extensions/browser/api/web_request/web_request_api.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "7fb6f3f8a82ee2b2ab0d61c234934088ddf021559ed279d54313670f6a9305c7",
+      "post_sha256": "4be6b7068ec4f7fb295342cfe724dd70a1759e6edda321c9af174d860c72b2f3",
+      "mode": 420
+    },
+    "extensions/browser/api/web_request/web_request_api.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "8dfe242ce26e52b4b706986ab500f15e39e5bf15583a51ed753a806970b96e64",
+      "post_sha256": "a366d5adf6af192006e8ae40ed6d74521f081b94eb684249b1600055acabe56a",
+      "mode": 420
+    },
+    "extensions/browser/api/web_request/web_request_info.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "9ebc12680a7d79163d552560555892cfebba648caa09c17c6dcd0d5848ebeec8",
+      "post_sha256": "a9fdbf911abab78d92f4eca5574f02e08331df4861112b05d7e07f4d2205d758",
+      "mode": 420
+    },
+    "extensions/browser/api/web_request/web_request_info.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "8f275ec7ab71aa56b4a98555e13ecd8b6433660b465b4528cbe0c30c84394957",
+      "post_sha256": "a24bbeb8f4bf77dfdd4728a28e3df8149da30c85aa38908129f3c34e18567a9c",
+      "mode": 420
+    },
+    "extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "caa017b921aa0accb5a6d1cecc24001c7594cb2677258b6a2b54e71f2416ad2a",
+      "post_sha256": "0a803ffd576f6a25b14885bc588e3e0a4bc602b22746bf39350aea9b8897fa8b",
+      "mode": 420
+    },
+    "extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "23336beed82d6a677ed45e2c88da93c415972b1a5ec9077ab80a6680b427ecbd",
+      "post_sha256": "97b41253e545e97b620c93f7893a1c1a3ccdcbe0fa9732a8afc4fb7023826382",
+      "mode": 420
+    },
+    "extensions/browser/extension_navigation_ui_data.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "4fd592b0925a3da739d5b86c790a4481cf8a95002f05bbd905a10be5326319dd",
+      "post_sha256": "4162dad33c2bcaf4399dc5b7df5f143a76b9c197d77b800b6ed482a74132ed72",
+      "mode": 420
+    },
+    "extensions/browser/extension_navigation_ui_data.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "7dbfe07baaf500043f49e58e5cbcf159f17bbb626cd3ba02124a870bbe7a0a21",
+      "post_sha256": "1d54801bf0b7db905bba99a769e96b6f93e85df642c6b7dd2d3d6b6dce36a049",
+      "mode": 420
+    },
+    "extensions/browser/extensions_browser_client.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "ebc1e9f767fb65cd112c78e9531572ab78b07d7cade2c8aa04cd10bc7e3741f8",
+      "post_sha256": "8ab0b96d0b24e784230db5e4bd700ec45f17669fd6c4f5718a65b90af14f5f1d",
+      "mode": 420
+    },
+    "extensions/browser/raws_green_navigation_proof.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "a16f5b818301bc34810e0dea8f09c49d9de012d815283fb0a146ff06374ac022",
+      "mode": 420
+    },
+    "extensions/renderer/extension_injection_host.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "692252215f1f49fe8c91875e632bdc7b2874c5703b4a0750bfe5f28702ad53eb",
+      "post_sha256": "bdc514d7e0d7d6b401f1e205a147ab1a0b833fab61ceadc5eb10b8ee3848fd6d",
+      "mode": 420
+    },
+    "extensions/renderer/extensions_renderer_client.h": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "fb81cee95597258506f4240aff492b17e0164938183aae644188d53585448be4",
+      "post_sha256": "f578d153ac9db5d1fda5b12417373e47367605a88a6b5ceb0a6cc1c4a48f95d7",
+      "mode": 420
+    },
+    "third_party/blink/public/mojom/navigation/navigation_params.mojom": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "1adcbdde591e208c105e4ef467b641ab9dc3b610c9469da63cf2d66c4bcb1133",
+      "post_sha256": "4a28e8c3c2edcd32f320743fc94d4cd75b3a7c49ba706a8ad9f9944e4d7951dd",
+      "mode": 420
+    },
+    "third_party/blink/public/web/web_document_loader.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "d57cdd78ae2fb7138d17e3a577d70c7952949f89b87abf2b1700d0c13f5f3d6a",
+      "post_sha256": "54e4d4117f9866a97f24a8d284d60858b3854d589bf979ed6d012f0b5813bfc7",
+      "mode": 420
+    },
+    "third_party/blink/public/web/web_navigation_params.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "55c29213e68f249a09c2329f39d501084bc247d121a2d6a4c2144edb2c1b1d61",
+      "post_sha256": "c1e3e374dde111f6627a8d598dfdb22a386998ee8d1efb79a076e38c4d9d61bf",
+      "mode": 420
+    },
+    "third_party/blink/renderer/core/BUILD.gn": {
+      "lanes": [
+        "green_blink_gn_roster"
+      ],
+      "pre_sha256": "d049e974bc544353a50c2d7b8aabe55e2f21fbb3ab676dc07ba0ce64c470c94a",
+      "post_sha256": "c4a118c0c9b22bddd2a829c3f6cd576ac452e2c8e2eeaa30e33f66e72c0086e4",
+      "mode": 420
+    },
+    "third_party/blink/renderer/core/css/style_engine.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "d757fa7f14f6fbcc96cf0164888c92d6d218f6efb7d34a09d096c8e37f37df3b",
+      "post_sha256": "9e68070cbd91354db152406ba5c652de1d3dbd3322a763aad9cb84b265a7316e",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/dom/sandium_element_colors.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "811fa3a52963d1bd6ad064c44d95cfb4ba1c1fcd8c0cacab8a0398a945d40f4e",
+      "post_sha256": "4cadbcdb95fd9b18a62348a4b8dda0f2d1743b3a99392f593d822517e2c940be",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/dom/sandium_green_document_mode.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": null,
+      "post_sha256": "f31fbf854a5f69700557331fe5297b08f3fd820dce89af99d5a38a87c811bfcf",
+      "mode": 420
+    },
+    "third_party/blink/renderer/core/loader/document_loader.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "3ed23de4577337043cf74e6b1257eb78b7de4bac71bd99e5be2c9b7a1315309c",
+      "post_sha256": "df1a64bab68e0f300ead42cbe326c3f0eb1777f486f62b4a8af00c02c9e113ff",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/loader/document_loader.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "5265b7ba1d3ee02a1f7c221113f56039f6c9e4a9f10705bde6059b7a28e5311b",
+      "post_sha256": "1b0b63a2dee832a2854225b425a983433e47b8a23b8a2a07f4a1304e84e5cfac",
+      "mode": 420
+    },
+    "third_party/blink/renderer/core/loader/frame_loader.cc": {
+      "lanes": [
+        "green_native_convergence"
+      ],
+      "pre_sha256": "caf61778dcf90c44be1dcc713e5a04a1ac918298e03bbf3af8e39875d6cbcf12",
+      "post_sha256": "91a1d9e595fa81d962d35a3200f94f4bd6bdcc6f6fd99c1e4bbc22a5c345279a",
+      "mode": 420
+    },
+    "third_party/blink/renderer/core/paint/box_painter_base.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "75a82cabf731ef0d0acd6e9ff1c3316c494ec6cd976baa140287532c35e42789",
+      "post_sha256": "34843dca6ebfd3d2315dbec6311af5cc9d6025f42bd2d546fda1aa5c339b3966",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/paint/pre_paint_tree_walk.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "a741554ace219d05c7398ae2abd331c6add5858b9fdb8e5e5e0c172dc8d6cd60",
+      "post_sha256": "95c585ac265e7b1d174e3b74eda6a9b2e9bd02b3515031814054a26f1523c40e",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/paint/sandium_brand_contrast.h": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "76a179fedf341b3531c6f8932cb9f193c2dd8ab4e63001c6336822eed997cf79",
+      "post_sha256": "573594905699a56c2f871aa0b8201a42015338fb2a69f22b2d26488488df8a29",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/paint/text_painter.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "786ca000e59665249f7766ed8bfe766c508562c3db18de7703fee94eddc2bc39",
+      "post_sha256": "1d7bf05ed99f7687d630feb36d3ee84bbdcade438b8e1f20ebc979e215663088",
+      "mode": 436
+    },
+    "third_party/blink/renderer/core/paint/view_painter.cc": {
+      "lanes": [
+        "green_qa_appearance"
+      ],
+      "pre_sha256": "76ad3461014974ffd692b85e8b8a3bd16443ac3904117fb36eb0d3604c7a49ff",
+      "post_sha256": "3be519aa278cef69c7fdf7c13145692c505625ecaef81cac0b9422c81b241b82",
+      "mode": 436
+    }
+  }
+}
