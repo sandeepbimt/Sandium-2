@@ -1,0 +1,314 @@
+diff --git a/chrome/browser/raws/raw_element_rules.h b/chrome/browser/raws/raw_element_rules.h
+--- a/chrome/browser/raws/raw_element_rules.h
++++ b/chrome/browser/raws/raw_element_rules.h
+@@ -63,42 +63,17 @@
+   return list;
+ }
+ 
+-// The existing picker emits a unique target ID or structural selector. An
+-// ancestor selector or a novel arbitrary ID is never generalized. Convert
+-// only exact known semantic IDs to a small typed qualifier; no site or raw
+-// selector leaves the existing origin store. Destination admission still
+-// requires the full SPC article, occlusion, evidence and functional checks.
+-inline int SpcMasterQualifier(std::string_view selector) {
+-  if (selector.empty() || selector[0] != '#' || selector.size() > 50)
+-    return 0;
+-  std::string canonical;
+-  for (char c : selector.substr(1)) {
+-    if (c >= 'A' && c <= 'Z') {
+-      if (!canonical.empty() && canonical.back() != '-') canonical += '-';
+-      canonical += static_cast<char>(c + ('a' - 'A'));
+-    } else if (c == '_') {
+-      canonical += '-';
+-    } else if ((c >= 'a' && c <= 'z') || c == '-') {
+-      canonical += c;
+-    } else {
+-      return 0;
+-    }
+-  }
+-  const auto found = std::ranges::find(kSpcMasterNames, canonical);
+-  return found == kSpcMasterNames.end()
+-             ? 0 : 2 << (found - kSpcMasterNames.begin());
+-}
+-
+-inline void LearnSpcMaster(Profile& profile,
+-                           const std::vector<std::string>& selectors) {
++// Only explicitly confirmed, current picker semantic observations may learn.
++// Raw selector spelling and restored backup selectors are never evidence.
++inline void LearnSpcMaster(Profile& profile, int semantic_mask) {
++  if (semantic_mask <= 0 || (semantic_mask & ~kSpcMasterMask)) return;
+   if (profile.IsOffTheRecord() || profile.ShutdownStarted()) return;
+   auto* prefs = profile.GetPrefs();
+   const auto* pref = prefs->FindPreference(kSpcMasterPref);
+   const auto* local = prefs->FindPreference(kRawSElementRulesPref);
+   if (!pref || !pref->IsUserModifiable() || !local || !local->IsUserModifiable()) return;
+   const int before = ReadSpcMaster(profile);
+-  int after = before;
+-  for (const auto& selector : selectors) after |= SpcMasterQualifier(selector);
++  const int after = before | semantic_mask;
+   if (after != before) {
+     prefs->SetInteger(kSpcMasterPref, after);
+     prefs->CommitPendingWrite();
+@@ -242,18 +217,38 @@
+ // explicitly confirmed in browser-owned UI.
+ inline constexpr size_t kMaxElementPickerBatchCount = 12;
+ 
+-inline std::optional<std::vector<std::string>> ParseElementPickerBatch(
++struct ElementPickerBatch {
++  std::vector<std::string> selectors;
++  std::vector<int> semantic_types;
++};
++
++inline std::optional<ElementPickerBatch> ParseElementPickerBatch(
+     std::string_view wire) {
+-  std::vector<std::string> batch;
++  ElementPickerBatch batch;
+   while (!wire.empty()) {
+     const size_t end = wire.find('\n');
+-    const auto selector = wire.substr(0, end);
+-    if (batch.size() >= kMaxElementPickerBatchCount ||
++    auto selector = wire.substr(0, end);
++    // Existing renderer cap is 4096 bytes per encoded row. An optional
++    // prefix !1:.. !8:.. denotes one finite observation, not arbitrary CSS.
++    if (selector.size() > 4096) return std::nullopt;
++    int semantic_type = 0;
++    if (selector.starts_with('!')) {
++      if (selector.size() < 4 || selector[2] != ':' ||
++          selector[1] < '1' || selector[1] > '8') return std::nullopt;
++      semantic_type = selector[1] - '0';
++      selector.remove_prefix(3);
++      // The actual picker never emits a typed arbitrary class or root/body
++      // target. Legacy site-only selectors remain accepted as before.
++      if (!(selector.starts_with('#') || selector.starts_with(":root > ")) ||
++          selector == ":root > body:nth-child(2)") return std::nullopt;
++    }
++    if (batch.selectors.size() >= kMaxElementPickerBatchCount ||
+         !IsSafePickedSelector(selector) ||
+-        std::ranges::find(batch, selector) != batch.end()) {
++        std::ranges::find(batch.selectors, selector) != batch.selectors.end()) {
+       return std::nullopt;
+     }
+-    batch.emplace_back(selector);
++    batch.selectors.emplace_back(selector);
++    batch.semantic_types.push_back(semantic_type);
+     if (end == std::string_view::npos) break;
+     wire.remove_prefix(end + 1);
+     if (wire.empty()) return std::nullopt;
+@@ -261,11 +256,28 @@
+   return batch;
+ }
+ 
++// Revalidation can strip stale semantic evidence without losing an otherwise
++// valid user-confirmed site block. It may never add/swap a type after Watch.
++inline std::optional<int> AuthorizedPickerSemanticMask(
++    const ElementPickerBatch& authorized, const ElementPickerBatch& fresh) {
++  if (authorized.selectors != fresh.selectors || fresh.selectors.empty() ||
++      authorized.semantic_types.size() != fresh.selectors.size() ||
++      fresh.semantic_types.size() != fresh.selectors.size()) return std::nullopt;
++  int mask = 0;
++  for (size_t i = 0; i < fresh.selectors.size(); ++i) {
++    const int a = authorized.semantic_types[i], f = fresh.semantic_types[i];
++    if (a < 0 || a > 8 || f < 0 || f > 8 || (f && f != a)) return std::nullopt;
++    if (f) mask |= 1 << f;
++  }
++  return mask;
++}
++
+ inline bool AddElementRules(Profile& profile, const url::Origin& origin,
+-                            const std::vector<std::string>& selectors) {
++                            const std::vector<std::string>& selectors,
++                            int semantic_mask = 0) {
+   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
+-  if (selectors.empty() || selectors.size() > kMaxElementPickerBatchCount)
+-    return false;
++  if (selectors.empty() || selectors.size() > kMaxElementPickerBatchCount ||
++      semantic_mask < 0 || (semantic_mask & ~kSpcMasterMask)) return false;
+   auto key = ElementRulesOriginKey(origin);
+   if (!key) return false;
+   const auto* origins = internal::Origins(profile);
+@@ -293,7 +305,7 @@
+   for (const auto& selector : selectors) {
+     if (std::ranges::find(actual, selector) == actual.end()) return false;
+   }
+-  LearnSpcMaster(profile, selectors);
++  LearnSpcMaster(profile, semantic_mask);
+   return true;
+ }
+ 
+diff --git a/chrome/browser/raws/raw_element_picker_browser.h b/chrome/browser/raws/raw_element_picker_browser.h
+--- a/chrome/browser/raws/raw_element_picker_browser.h
++++ b/chrome/browser/raws/raw_element_picker_browser.h
+@@ -189,7 +189,7 @@
+     }
+     revision_ = revision;
+     candidate_ = selector.substr(3);
+-    std::move(watch_).Run(std::to_string(batch->size()) + selector[0] + selector[1]);
++    std::move(watch_).Run(std::to_string(batch->selectors.size()) + selector[0] + selector[1]);
+   }
+ 
+   void OnCommit(const std::string& selector) {
+@@ -203,7 +203,10 @@
+       return;
+     }
+     const auto batch = ParseElementPickerBatch(selector);
+-    if (selector != authorized || !batch || batch->empty()) {
++    const auto approved = ParseElementPickerBatch(authorized);
++    const auto semantic_mask = batch && approved
++        ? AuthorizedPickerSemanticMask(*approved, *batch) : std::nullopt;
++    if (!batch || !semantic_mask) {
+       // A repick or DOM change can invalidate the displayed match. Nothing is
+       // persisted; the pending Watch can publish the new visible picker state.
+       std::move(completed).Run(false);
+@@ -213,7 +216,8 @@
+     Cancel();  // Consume the one-shot document session before persisting.
+     const bool changed =
+         profile && !profile->ShutdownStarted() &&
+-        AddElementRules(*profile, frame->GetLastCommittedOrigin(), *batch) &&
++        AddElementRules(*profile, frame->GetLastCommittedOrigin(),
++                        batch->selectors, *semantic_mask) &&
+         ApplyCurrentElementRules(frame, true);
+     std::move(completed).Run(changed);
+   }
+diff --git a/chrome/renderer/raws_element_picker_donor.h b/chrome/renderer/raws_element_picker_donor.h
+--- a/chrome/renderer/raws_element_picker_donor.h
++++ b/chrome/renderer/raws_element_picker_donor.h
+@@ -48,7 +48,111 @@
+   let picked = [], undoStack = [], initialTap = null, waitForChange = null;
+   let done = false, preview = false, redraw = 0, watchdog, revision = 1;
+   let previewEffects = [];
+-  const selection = () => picked.map(item => item.selector).join('\n');
++  // A typed observation is bound to each exact selected node. The optional
++  // three-byte prefix fits the existing IPC size budget; oversized selectors
++  // remain site-only. No label, URL, class, or DOM record crosses the bridge.
++  // A finite semantic observation, never a selector generator or exported DOM record.
++  // 1 newsletter, 2 app, 3 share, 4 feedback, 5 news, 6 promo, 7 mini video, 8 ad.
++  function semanticMasterType(e) {
++    if (!(e instanceof Element) || !e.isConnected || e.getRootNode() !== document ||
++        e === document.body || e === document.documentElement || e.shadowRoot ||
++        e.matches('[hidden],[inert],[disabled],[aria-current],[aria-expanded="true"],[aria-haspopup],[aria-controls],[aria-pressed],[contenteditable],[tabindex]') ||
++        e.closest('form,fieldset,input,textarea,select,dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"],[contenteditable],[inert]')) return 0;
++    const norm = x => String(x || '').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
++    const identity = n => String((n.id||'')+' '+(n.getAttribute('class')||'')+' '+(n.getAttribute('aria-label')||'')).slice(0,300)
++        .replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[^a-zA-Z0-9]+/g,' ').toLowerCase();
++    const veto = /(?:^| )(?:paywall|pay wall|login|log in|signin|sign in|account|checkout|payment|captcha|turnstile|auth|authentication|consent|cookie preferences|age gate|verification|settings|order entry|trade order|cart|basket|access gate|password|security)(?: |$)/;
++    const vetoCopy = /(?:sign\s*in\s*to|log\s*in\s*to|continue\s+reading|unlock\s+(?:this|the|full)|subscribe\s+to\s+(?:read|continue|access)|members?\s+only|subscribers?\s+only|payment\s+required|age\s+verification|accept\s+(?:all\s+)?cookies|confirm\s+(?:order|purchase|payment)|place\s+(?:an?\s+)?order)/i;
++    let dock=false;
++    for(let a=e,i=0;a&&a!==document.body&&i<5;a=a.parentElement,++i) {
++      if(veto.test(identity(a)) || a.matches('[aria-busy="true"],[data-loading],[data-state="loading"],[aria-expanded="true"]')) return 0;
++      const s=getComputedStyle(a);
++      if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)return 0;
++      if(i<4&&(s.position==='fixed'||s.position==='sticky'))dock=true;
++    }
++    const box=e.getBoundingClientRect();
++    if(!(box.width>=8&&box.height>=8&&box.right>0&&box.left<innerWidth&&box.bottom>0&&box.top<innerHeight)||
++       box.width>innerWidth+4||box.height>Math.min(240,innerHeight*.48)||e.childElementCount>8)return 0;
++    let text='',n,count=0,links=[],controls=[],videos=[],protectedChild=false,pending=false;
++    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
++    const inspectNode=x=>{
++      if(x.nodeType===Node.TEXT_NODE){
++        const v=x.nodeValue||'';if(text.length+v.length>220)return false;text+=' '+v;return true;
++      }
++      if(x.matches('form,input,textarea,select,fieldset,dialog,nav,[role="navigation"],iframe,object,embed,canvas,audio,[inert],[contenteditable],[aria-haspopup],[aria-controls],[aria-current],[aria-expanded="true"],[tabindex],[role="dialog"],[role="menuitem"]'))protectedChild=true;
++      if(x.matches('[aria-busy="true"],[data-loading],[data-src],[data-lazy-src],[data-placeholder],[loading="lazy"],.loading,.skeleton,.placeholder'))pending=true;
++      if(x.matches('a[href]'))links.push(x);
++      if(x.matches('a[href],button,[role="button"]'))controls.push(x);
++      if(x.matches('video'))videos.push(x);
++      return !veto.test(identity(x));
++    };
++    if(!inspectNode(e))return 0;
++    while((n=walk.nextNode()))if(++count>64||!inspectNode(n))return 0;
++    if(protectedChild||pending||vetoCopy.test(text)||controls.length>5||videos.length>1)return 0;
++    const label=x=>{
++      const a=x.getAttribute('aria-label')||'', t=x.getAttribute('title')||'';
++      if(a.length>100||t.length>100)return '';
++      let r='',k=0,v;const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);
++      while((v=w.nextNode())){if(++k>12||r.length+(v.nodeValue||'').length>100)return '';r+=v.nodeValue||'';}
++      // Visible text takes precedence; icon-only control may use its authored label.
++      return norm(r||a||t);
++    };
++    const url=x=>{try{const a=x.getAttribute('href')||'';if(!a||a.length>512)return null;return new URL(a,document.baseURI);}catch{return null;}};
++    const appLabel=x=>/^(?:get (?:the |our )?apps?|install (?:the |our )?app|download (?:the |our )?app|open (?:the |our )?app|(?:read|watch|open) (?:in|on) (?:the |our )?app|इंस्टॉल ऐप|ऐप इंस्टॉल करें|ऐप में पढ़ें|ऐप डाउनलोड करें|ऐप खोलें)$/i.test(label(x));
++    const appRoute=x=>{const u=url(x);return !!u&&(
++      u.protocol==='market:'||u.protocol==='intent:'||
++      u.protocol==='https:'&&((u.hostname==='play.google.com'&&u.pathname==='/store/apps/details')||
++        (u.hostname==='apps.apple.com'&&u.pathname.includes('/app/'))||
++        /(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname)||
++        /(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|web-to-app-banner)(?:\/|$)/i.test(u.pathname)));};
++    const dismiss=x=>x.matches('button,[role="button"]')&&/^(?:close|dismiss|not now|no thanks|skip|×|x)$/.test(label(x));
++    const copy=norm(text), id=identity(e);
++    const app=links.filter(x=>appLabel(x)&&appRoute(x));
++    if(!videos.length&&app.length===1&&controls.every(x=>x===app[0]||dismiss(x))&&
++       ((e===app[0]&&controls.length===1&&box.width<=Math.min(230,innerWidth*.8)&&box.height<=90)||
++        (dock&&controls.length<=2&&app[0]!==e&&copy.length<=120&&controls.some(dismiss))))return 2;
++    if(!dock)return 0;
++    const shareRoute=x=>{
++      const u=url(x);if(!u||u.protocol!=='https:')return '';
++      const h=u.hostname.replace(/^www\./,'');
++      if(h==='facebook.com'&&/^\/sharer(?:\.php|\/)/.test(u.pathname))return 'facebook';
++      if((h==='twitter.com'||h==='x.com')&&/^\/intent\/(?:tweet|post)\/?$/.test(u.pathname))return 'x';
++      if(h==='api.whatsapp.com'&&u.pathname==='/send'&&u.searchParams.has('text'))return 'whatsapp';
++      if(h==='wa.me'&&u.searchParams.has('text')&&(u.pathname==='/'||u.pathname===''))return 'whatsapp';
++      if(h==='t.me'&&u.pathname==='/share/url')return 'telegram';
++      if(h==='linkedin.com'&&u.pathname==='/sharing/share-offsite/')return 'linkedin';
++      return '';
++    };
++    const shares=links.map(shareRoute);
++    if(!videos.length&&links.length>=2&&links.length<=4&&shares.every(Boolean)&&new Set(shares).size>=2&&
++       controls.every(x=>links.includes(x)||dismiss(x))&&copy.length<=100&&
++       (/(?:share|social)/.test(id+' '+copy)||links.every(x=>!!label(x)&&/(?:share|facebook|whatsapp|twitter|telegram|linkedin|\bx\b)/.test(label(x)))))return 3;
++    if(!videos.length&&controls.length<=2&&controls.some(dismiss)&&
++       /(?:subscribe|sign up|join|get)\s+(?:for\s+|our\s+|the\s+)?(?:\w+\s+){0,2}newsletter/i.test(copy)&&
++       (/(?:newsletter|promotion|promo|overlay|banner)/.test(id)||controls.some(x=>!dismiss(x)&&/newsletter/.test(label(x)))))return 1;
++    if(!videos.length&&controls.length===1&&/^(?:feedback|give feedback|send feedback|share feedback)$/.test(label(controls[0]))&&
++       /(?:feedback|widget|launcher|dock|floating)/.test(id)&&copy.length<=100)return 4;
++    if(!videos.length&&controls.length<=2&&/(?:^| )(?:breaking news|news ticker|headline ticker|news strip)(?: |$)/.test(id)&&
++       /(?:breaking news|news alert|just in|latest news|ब्रेकिंग न्यूज़|ताज़ा खबर)/i.test(copy)&&copy.length<=160)return 5;
++    if(!videos.length&&controls.length===1&&links.length===1&&
++       /(?:special offer|limited (?:time )?offer|get offer|check offer|promotional offer|sponsored offer)/i.test(copy+' '+label(links[0]))&&
++       /(?:promo|offer|marketing|sponsored)/.test(id)&&
++       (()=>{const u=url(links[0]);return !!u&&u.protocol==='https:'&&/(?:^|\/)(?:offers?|promotions?)(?:\/|$)/i.test(u.pathname);})())return 6;
++    if(videos.length===1&&controls.length===0&&
++       /(?:mini player|mini video|video dock|floating video|pip video|miniplayer)/.test(id)){
++      const v=videos[0];if(v.autoplay&&v.muted&&v.defaultMuted&&!v.controls&&!v.paused&&!v.seeking&&!v.ended&&document.activeElement!==v)return 7;
++    }
++    if(!videos.length&&!controls.length&&!copy&&
++       /(?:^| )(?:ad slot|ad reservation|ad placeholder|ad container|ad wrapper|advertisement|adsbygoogle)(?: |$)/.test(id)&&
++       !e.querySelector('img,svg,picture,video,audio,iframe,object,embed,canvas,[data-src],[data-lazy-src]'))return 8;
++    return 0;
++  }
++  const selection = (recheck = false) => picked.map(item => {
++    const type = item.semanticType && (!recheck || semanticMasterType(item.node) === item.semanticType)
++      ? item.semanticType : 0;
++    return type && item.selector.length <= maxSelectorBytes - 3
++      ? '!' + type + ':' + item.selector : item.selector;
++  }).join('\n');
+   const state = () => [revision, (preview ? '1' : '0') +
+       (undoStack.length ? '1\n' : '0\n') + selection()];
+   const stopEvent = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+@@ -87,7 +191,7 @@
+     if (!node || node === root || node === document.body || node === cover) return null;
+     const selector = selectorOf(node);
+     const matches = previewMatches(node, selector);
+-    return matches ? {node, selector, matches} : null;
++    return matches ? {node, selector, matches, semanticType: semanticMasterType(node)} : null;
+   };
+   const clearPreview = () => {
+     for (const effect of previewEffects) effect.cancel();
+@@ -156,7 +260,16 @@
+     if (after !== revision || waitForChange) return 0;
+     return new Promise(resolve => { waitForChange = resolve; });
+   };
+-  const read = () => refresh() ? selection() : '';
++  const read = () => {
++    if (!refresh()) return '';
++    // Preview is a reversible opacity animation. Remove it synchronously
++    // while rechecking the same exact nodes, then restore before painting.
++    const wasPreview = preview;
++    if (wasPreview) clearPreview();
++    const wire = selection(true);  // May only downgrade earlier evidence.
++    if (wasPreview) setPreview(true);
++    return wire;
++  };
+   const edit = undo => {
+     if (!refresh() || (!undo && !picked.length)) return;
+     if (undo) {

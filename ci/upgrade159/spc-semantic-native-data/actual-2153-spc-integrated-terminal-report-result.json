@@ -1,0 +1,693 @@
+{
+  "browser": "151.0.7922.34",
+  "checks": [
+    {
+      "h": 70,
+      "name": "390x800/visible/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase",
+        "read3",
+        "read4"
+      ],
+      "y": 241.875
+    },
+    {
+      "h": 70,
+      "name": "390x800/visible/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase",
+        "read3",
+        "read4"
+      ],
+      "y": 241.875
+    },
+    {
+      "name": "390x800/visible/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 0,
+      "scroll_before": 0
+    },
+    {
+      "name": "390x800/visible/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 0,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/visible/candidate/safe-veto",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 64.9140625,
+        "y": 96.875
+      },
+      "name": "390x800/visible/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 91.9609375,
+        "y": 456.875
+      },
+      "name": "390x800/visible/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "h": 70,
+      "name": "390x800/below/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase"
+      ],
+      "y": 1587.875
+    },
+    {
+      "h": 70,
+      "name": "390x800/below/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase"
+      ],
+      "y": 1587.875
+    },
+    {
+      "name": "390x800/below/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 0,
+      "scroll_before": 0
+    },
+    {
+      "name": "390x800/below/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 0,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "390x800/below/candidate/both-below",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/candidate/protected",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/candidate/hydration",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 64.9140625,
+        "y": 96.875
+      },
+      "name": "390x800/below/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 91.9609375,
+        "y": 370.875
+      },
+      "name": "390x800/below/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/candidate/improvement-over-2140",
+      "pass": true
+    },
+    {
+      "h": 280,
+      "name": "390x800/above-default/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -632.125
+    },
+    {
+      "h": 280,
+      "name": "390x800/above-default/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -632.125
+    },
+    {
+      "name": "390x800/above-default/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 466,
+      "scroll_before": 746
+    },
+    {
+      "name": "390x800/above-default/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 1,
+        "scrollY": 466,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "collapsed": true,
+      "name": "390x800/above-default/candidate/above-default-conditional",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-default/candidate/above-mutation-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-default/candidate/restore-no-forced-scroll",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-default/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 64.9140625,
+        "y": 96.875
+      },
+      "name": "390x800/above-default/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 91.9609375,
+        "y": 399.875
+      },
+      "name": "390x800/above-default/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-default/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "h": 280,
+      "name": "390x800/above-optout/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -632.125
+    },
+    {
+      "h": 280,
+      "name": "390x800/above-optout/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -632.125
+    },
+    {
+      "name": "390x800/above-optout/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 746,
+      "scroll_before": 746
+    },
+    {
+      "name": "390x800/above-optout/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 746,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/above-optout/candidate/safe-veto",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-optout/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 64.9140625,
+        "y": 96.875
+      },
+      "name": "390x800/above-optout/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 91.9609375,
+        "y": 399.875
+      },
+      "name": "390x800/above-optout/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "390x800/above-optout/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "h": 70,
+      "name": "900x900/visible/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase",
+        "read3",
+        "read4"
+      ],
+      "y": 193.875
+    },
+    {
+      "h": 70,
+      "name": "900x900/visible/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase",
+        "read3",
+        "read4"
+      ],
+      "y": 193.875
+    },
+    {
+      "name": "900x900/visible/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 0,
+      "scroll_before": 0
+    },
+    {
+      "name": "900x900/visible/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 0,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/visible/candidate/safe-veto",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 90.4140625,
+        "y": 96.875
+      },
+      "name": "900x900/visible/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 117.4609375,
+        "y": 360.875
+      },
+      "name": "900x900/visible/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "h": 70,
+      "name": "900x900/below/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase"
+      ],
+      "y": 1491.875
+    },
+    {
+      "h": 70,
+      "name": "900x900/below/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "title",
+        "realButton",
+        "read1",
+        "read2",
+        "purchase"
+      ],
+      "y": 1491.875
+    },
+    {
+      "name": "900x900/below/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 0,
+      "scroll_before": 0
+    },
+    {
+      "name": "900x900/below/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 0,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "900x900/below/candidate/both-below",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/candidate/protected",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/candidate/hydration",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 90.4140625,
+        "y": 96.875
+      },
+      "name": "900x900/below/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 117.4609375,
+        "y": 274.875
+      },
+      "name": "900x900/below/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/candidate/improvement-over-2140",
+      "pass": true
+    },
+    {
+      "h": 280,
+      "name": "900x900/above-default/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -488.125
+    },
+    {
+      "h": 280,
+      "name": "900x900/above-default/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -488.125
+    },
+    {
+      "name": "900x900/above-default/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 322,
+      "scroll_before": 602
+    },
+    {
+      "name": "900x900/above-default/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 1,
+        "scrollY": 322,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "collapsed": true,
+      "name": "900x900/above-default/candidate/above-default-conditional",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-default/candidate/above-mutation-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-default/candidate/restore-no-forced-scroll",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-default/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 90.4140625,
+        "y": 96.875
+      },
+      "name": "900x900/above-default/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 117.4609375,
+        "y": 682.875
+      },
+      "name": "900x900/above-default/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-default/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "h": 280,
+      "name": "900x900/above-optout/legacy/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -488.125
+    },
+    {
+      "h": 280,
+      "name": "900x900/above-optout/candidate/geometry-precondition",
+      "pass": true,
+      "visible": [
+        "read4",
+        "purchase",
+        "read5",
+        "read6",
+        "read7",
+        "read8"
+      ],
+      "y": -488.125
+    },
+    {
+      "name": "900x900/above-optout/candidate/reading-anchor",
+      "pass": true,
+      "scroll_after": 602,
+      "scroll_before": 602
+    },
+    {
+      "name": "900x900/above-optout/candidate/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "forced": [],
+        "naturalScroll": 0,
+        "scrollY": 602,
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/above-optout/candidate/safe-veto",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-optout/candidate/restore-no-reentry",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 90.4140625,
+        "y": 96.875
+      },
+      "name": "900x900/above-optout/physical-realButton",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "x": 117.4609375,
+        "y": 682.875
+      },
+      "name": "900x900/above-optout/physical-purchase",
+      "pass": true
+    },
+    {
+      "name": "900x900/above-optout/candidate/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "no-public-request",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "external_requests": 0,
+  "pass": true,
+  "schema": "spc-integrated-terminal-owned-v1",
+  "scope": "controlled localhost only; no native/APK/real-site claims",
+  "sha": {
+    "candidate": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+    "css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+    "legacy": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1"
+  }
+}

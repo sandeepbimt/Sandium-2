@@ -1,0 +1,13 @@
+{
+  "head": "2aabd103253939fd3395284a689a6d87095dedfc",
+  "inputs": {
+    "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+    "picker-extracted.js": "b3c355184e903a9658620224f46875940f5e4bb9795fb9d7f6246ff3a550640e",
+    "post-master-renderer-js.js": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+    "prior-master-engine.js": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794",
+    "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+    "run_picker.py": "d26d3dbc6d84c1a419ea864af6cae160f1c46dcef41e3cb4bc4cd137925d8b6e"
+  },
+  "parent": "335e1017027a6ec32aab3e1d8b6fdaba2c88d4c3",
+  "scope": "owned local diagnostic only"
+}
