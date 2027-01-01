@@ -58,13 +58,67 @@ def fixed_payload_gate(baseline,apk,native_sha,dex_hashes,profile_sha,b):
  b.need({n:h for n,h in z.items() if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n)}==dex_hashes,'actual combined signed DEX roster/hash drift')
  return sorted(n for n in set(a)|set(z) if a.get(n)!=z.get(n))
 
-def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report,number,head,env,b,f,gen,dex,new_obj,native_sha,unstripped_sha,verify,seal_ok,source_rows,original_unsigned,metric_materialization,remote_command,run_logged,audit,action_graph,prior_verifier,current_art,verify_checkpoint_before_stock,verify_checkpoint_after_stock,worker_deadline):
+
+# The #2162 transport FAILED; independently verified full current native build
+# proof is retained. Reproducing the exact native binary is admission, never
+# claiming this incremental worker itself replayed all 39,720 actions.
+PRIOR_2162_PROOF='a5309324b7ae015d4a6b5beef68844e1f712d9b40c61a95855e5c55a95de38fe'
+PRIOR_2162_INDEX='d8f6ec04bdc325f6e7463a13a97aa88b8f7b362f11b686dbcc10a51cb9f1b46f'
+NATIVE_2162='030f71518c8b0e6388221313e74f2333f775543801afa6091ee54e67f8f1b33e'
+UNSTRIPPED_2162='608ad32965f288271afaa4183e37641b589fd310edcdf0d5a453858c0e8dd998'
+ROOT_2162='4d14c682de43786eb1ee6a0873b7cc142477ef41c0dda92bdcfc193a16ce280f/354'
+SOURCE_2162='f7155829a03cdc366d46ded06e8f10e9e3d953fb9308835c533b5e9bfd51134a'
+MANDATORY_2162='360b2be406de535c50fb72a6bd33e74760e585ba2e66cccc32d086b545e4f164'
+def verify_prior_2162(data,report,out,b,native_sha,unstripped_sha):
+ generic=data/'generic-current';p=generic/'actual-2162-native-proof.json';q=generic/'prior-2162-independent-native-index.json'
+ b.need(b.sha(p)==PRIOR_2162_PROOF and b.sha(q)==PRIOR_2162_INDEX,'exact independent #2162 native proof/index changed')
+ prior=b.js(p);idx=b.js(q);raw=idx['raw'];root=raw['actual_native_root']
+ b.need(idx['actual_ci_success_verified'] is False and idx['native_compile_all_gates_verified'] is True and idx['transport_verified'] is False and idx['proof']==prior and idx['artifacts']['native-checkpoint-proof.json']['sha256']==PRIOR_2162_PROOF,'prior #2162 native proof is not exact independently verified compile-only receipt')
+ b.need(prior['checkout']=='b8847a86d4d6fe8c2e1cc24035c2b04e606e7b70' and prior['native_job_number']==6274 and prior['native_job_uuid']=='3f937fd7-d91c-4778-9f74-a09148a06ac3' and prior['native_full_link_verified'] is True and prior['abi_safe_link_verified'] is True and prior['fresh_canonical_only_args'] is True and prior['actual_reachable_output_count']==39720 and raw['witnessed_count']==39720 and raw['local_count']==172 and raw['remote_count']==39548 and raw['required_count']==39720 and not prior['apk_produced'] and not prior['signing_attempted'] and not prior['dex_export_attempted'],'prior #2162 independently verified canonical native closure differs')
+ b.need(prior['native_link_sha256']==native_sha==NATIVE_2162==b.sha(out/'libchrome.so') and prior['unstripped_sha256']==unstripped_sha==UNSTRIPPED_2162==b.sha(out/'lib.unstripped/libchrome.so') and prior['source_inventory_sha256']==SOURCE_2162==b.sha(report/'actual-source-postimages.json') and prior['native_object_postimages_sha256']==MANDATORY_2162==b.sha(report/'native-object-postimages.json'),'current native/source/mandatory bytes not exact previous full fresh result')
+ roots=b.js(report/'incremental-root-actions.json');current=roots['native']
+ keys=('digest','action','rule','gn_target','cmdhash','outputs')
+ b.need(root['digest']==ROOT_2162 and all(current[k]==root[k] for k in keys) and (current.get('is_remote') is True or current.get('cached') is True) and set(roots)=={'native','r8'},'actual current remote native link root differs from exact prior fresh root')
+ b.need(prior['combined_source_admission_sha256']==b.sha(report/'combined-source-admission.json') and prior['direct_action_graph_sha256']==b.sha(report/'direct-action-graph.json') and prior['dex_graph_sha256']==b.sha(report/'dex-graph.json') and prior['generated_output_inventory_sha256']==b.sha(report/'generated-after.json') and prior['local_output_bytes_sha256']==b.sha(report/'incremental-local-output-bytes.json') and prior['args_sha256']==b.sha(out/'args.gn'),'actual same-source graph/gen/local/args differs from fully verified #2162')
+ return prior
+def verify_targeted(data,report,out,b):
+ generic=data/'generic-current';helper=runpy.run_path(str(generic/'diagnostic_scope.py'));five=helper['scope'](generic/'representative-five.json','five');full=helper['scope'](generic/'targeted-scope.json','all')
+ b.need(len(five)==5 and len(full)==719 and set(five)<=set(full) and all(five[n]==full[n] for n in five),'exact sample/719 current action scope mismatch')
+ def actual(name,rows):
+  p=report/name;rec=b.js(p);raw=rec['raw_metric_sha256']
+  b.need(isinstance(raw,dict) and raw and all(Path(n).name==n and re.fullmatch(r'[A-Za-z0-9_.-]+\.jsonl',n) and (report/n).is_file() and not (report/n).is_symlink() and b.sha(report/n)==h for n,h in raw.items()),'actual bounded targeted metric receipt hash/roster')
+  rerun=helper['verify_actual']([report/n for n in sorted(raw)],rows,out=out)
+  keys=('schema','actual_requested_count','actual_witness_count','wrong_current_action_digest_or_identity','duplicate','missing','build_failures','all_sample_actions_exact','raw_metric_sha256','outputs','full_abi_or_native_link_admitted','signing_attempted')
+  b.need(all(rec[k]==rerun[k] for k in keys) and rec['all_sample_actions_exact'] is True and rec['actual_witness_count']==len(rows) and not rec['full_abi_or_native_link_admitted'] and not rec['signing_attempted'],'actual targeted current action proof failed independent re-reduction')
+  return rec
+ x=actual('targeted-five-current-native-actions.json',five);y=actual('targeted-full-current-native-actions.json',full)
+ b.need(all(y['outputs'][n]==x['outputs'][n] for n in five),'five sample evidence differs from full targeted union')
+ return {'actual_targeted_scope_count':719,'actual_five_sample_count':5,'all_current_action_digests_and_file_bytes_verified':True,'targeted_five_receipt_sha256':b.sha(report/'targeted-five-current-native-actions.json'),'targeted_full_receipt_sha256':b.sha(report/'targeted-full-current-native-actions.json'),'full_fresh_graph_replayed_here':False}
+def verify_stock_targeted_metrics(metrics,data,report,b):
+ generic=data/'generic-current';helper=runpy.run_path(str(generic/'diagnostic_scope.py'));rows=helper['scope'](generic/'targeted-scope.json','all')
+ roots=b.js(report/'incremental-root-actions.json');rootout=set(roots['native']['outputs']);r8out=set(roots['r8']['outputs']);tracked=set(rows);materialized=0
+ for p in metrics:
+  b.need(p.is_file() and 0<p.stat().st_size<=512*1024**2,'stock raw action metrics missing')
+  with p.open() as f:
+   for l in f:
+    row=json.loads(l) if l.strip() else {};outputs=row.get('outputs')
+    if not isinstance(outputs,list) or row.get('no_exec') is True:continue
+    for n in set(outputs)&tracked:
+     w=rows[n];b.need(outputs==w['outputs'] and row.get('digest')==w['expected_digest'] and all(row.get(k)==w[k] for k in ('action','rule','cmdhash')) and (row.get('is_remote') is True or row.get('cached') is True) and row.get('is_local') is not True,'stock action rematerialized tracked object with stale digest')
+     materialized+=1
+    for root,group in ((roots['native'],rootout),(roots['r8'],r8out)):
+     if group&set(outputs):
+      b.need(set(outputs)==group and len(outputs)==len(group) and all(row.get(k)==root[k] for k in ('digest','action','rule','cmdhash','gn_target','outputs')) and (row.get('is_remote') is True or row.get('cached') is True) and row.get('is_local') is not True,'stock action root drifted from verified exact current root')
+ return {'stock_tracked_object_materializations':materialized,'all_stock_tracked_or_root_action_materializations_exact':True,'raw_metric_sha256':{p.name:b.sha(p) for p in metrics}}
+
+def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report,number,head,env,b,f,gen,dex,new_obj,native_sha,unstripped_sha,verify,seal_ok,source_rows,original_unsigned,metric_materialization,remote_command,run_logged,audit,action_graph,prior_verifier,current_art,worker_deadline,verify_pre_stock_native):
  data=here/'spc-settings-signed-data';prev=b.js(data/'admitted-master-unsigned-proof.json');dexrec=b.js(current_art/'dex-receipt.json');prof=b.js(current_art/'profgen-final.json')
  semantic=data/'semantic-current';native=runpy.run_path(str(semantic/'admit_genuine_native.py'))['gate'](semantic)
  replay=b.js(original_unsigned)
- b.need(replay['schema']=='sandium-m159-spc-checkpoint-stock-reproduction-v1' and replay['checkout']==head and replay['fresh_full_graph_replayed_here'] is False and replay['actual_same_workflow_native_link_and_current_r8_verified'] is True and replay['prior_semantic_native_checkpoint']==native['checkout'] and replay['prior_semantic_native_proof_sha256']==b.sha(semantic/native['native_lane_proof_filename']) and replay['actual_reachable_output_count']==39720 and replay['zero_action_reuse_verified'] is True and replay['native_checkpoint_proof_sha256']==b.sha(report/'native-checkpoint-proof.json') and replay['checkpoint_receipt_sha256']==b.sha(report/'checkpoint-receipt.json') and replay['checkpoint_restore_receipt_sha256']==b.sha(report/'workspace-restore-receipt.json') and replay['r8_no_native_actions_sha256']==b.sha(report/'r8-no-native-actions.json'),'current exact same-workflow native checkpoint and R8 proof incomplete')
- closure=b.js(report/'abi-closure.json')
- b.need(closure['proof_kind']=='fresh_canonical_output_full_production_graph_materialization' and closure['abi_safe_link_verified'] is True and closure['actual_reachable_count']==39697 and closure['generated_output_count']==23 and closure['witnessed_count']==39720 and all(closure[k] is True for k in ('all_required_outputs_materialized','zero_action_reuse_verified','actual_link_action_verified','original_sealed_unchanged')) and not closure['hold_reasons'] and replay['current_fresh_abi_proof_sha256']==b.sha(report/'abi-closure.json') and replay['fresh_materialization_sha256']==b.sha(report/'full-fresh-materialization.json'),'current fresh canonical actual closure incomplete')
+ b.need(replay['schema']=='sandium-m159-spc-targeted-stock-reproduction-v1' and replay['checkout']==head and replay['fresh_full_graph_replayed_here'] is False and replay['actual_targeted_scope_reproduced'] is True and replay['prior_2162_native_proof_sha256']==PRIOR_2162_PROOF and replay['prior_2162_independent_index_sha256']==PRIOR_2162_INDEX and replay['zero_action_reuse_verified'] is True,'current exact targeted stock/native proof incomplete')
+ prior2162=verify_prior_2162(data,report,out,b,native_sha,unstripped_sha)
+ targeted=verify_targeted(data,report,out,b)
+ b.need(replay['targeted_five_receipt_sha256']==targeted['targeted_five_receipt_sha256'] and replay['targeted_full_receipt_sha256']==targeted['targeted_full_receipt_sha256'],'actual targeted proof receipts differ')
  b.need(replay['combined_source_admission_sha256']==b.sha(report/'combined-source-admission.json') and b.js(report/'combined-source-admission.json')['actual_source_inventory_sha256']==b.sha(report/'actual-source-postimages.json'),'current combined source admission drift')
  b.need(replay['source_inventory_sha256']==b.sha(report/'actual-source-postimages.json') and replay['native_link_sha256']==native_sha and replay['unstripped_sha256']==unstripped_sha and replay['dex_export_receipt_sha256']==b.sha(report/'dex-export-receipt.json'),'current master actual output bindings differ')
  b.need(b.js(report/'incremental-local-output-bytes.json')==b.js(semantic/'native-actual-raw-reduction.json')['local_output_bytes'],'actual fresh native local output bytes differ')
@@ -103,7 +157,12 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  b.need(all(b.safe(out,t).is_file() and b.safe(out,t).stat().st_size>0 for t in owners['targets']),'actual original owning compiled object missing')
  b.write(report/'native-owner-graph.json',owners)
  out_apk=out/'apks/ChromePublic.apk';b.need(not out_apk.exists(),'unexpected preexisting candidate APK')
- verify_checkpoint_before_stock()
+ b.need(time.monotonic()<worker_deadline-7*60,'HOLD: inadequate stock packaging/final verification reserve')
+ offline=verify_pre_stock_native()
+ b.need(offline['zero_action_reuse_verified'] is True and offline['sealed_outputs_unchanged'] is True and b.js(report/'pre-stock-offline-native-reuse.json')==offline,'stock pre-sign actual native zero-action proof missing')
+ b.need(b.sha(out/'libchrome.so')==NATIVE_2162 and b.sha(out/'lib.unstripped/libchrome.so')==UNSTRIPPED_2162 and verify_targeted(data,report,out,b)==targeted,'pre-stock actual targeted/native bytes drift')
+ b.write(report/'pre-stock-targeted-native-verification.json',dict(targeted,verified_native_sha256=native_sha,verified_unstripped_sha256=unstripped_sha,zero_action_receipt_sha256=b.sha(report/'pre-stock-offline-native-reuse.json')))
+
  # build same canonical output: native and DEX actions should already have been
  # reproduced; About/profile changes now feed original stock APK action only.
  audits=[]
@@ -120,7 +179,10 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  b.need(ownerfn(src,out,src.parent/'depot_tools',b.safe(root,vf['prior_gates_path']))==owners,'original feature graph drift during final stock signing target')
 
  b.write(report/'signed-remote-audits.json',audits)
- verify_checkpoint_after_stock(sorted(report.glob('signed-metrics-*.jsonl')))
+ after=verify_targeted(data,report,out,b);b.need(after==targeted,'actual targeted current file/digest proof changed during stock')
+ stock=verify_stock_targeted_metrics(sorted(report.glob('signed-metrics-*.jsonl')),data,report,b)
+ b.write(report/'post-stock-targeted-native-verification.json',dict(after,verified_native_sha256=b.sha(out/'libchrome.so'),verified_unstripped_sha256=b.sha(out/'lib.unstripped/libchrome.so'),stock_raw_actions=stock))
+
  b.need(b.sha(out/'libchrome.so')==native_sha and b.sha(out/'lib.unstripped/libchrome.so')==unstripped_sha and all(b.sha(b.safe(out,t))==h for t,h in new_obj.items()),'signed packaging changed verified native outputs')
  # Exact candidate DEX jar/map and generated outputs still reproduced after
  # dynamic About/ART, not just final APK DEX matched.
@@ -174,7 +236,7 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  b.need(actual_profile['profile_sha256']==prof['profile_sha256'] and actual_profile['independent_regeneration_byte_equal'] is True,'actual signed profile independent proof mismatch')
  verify_inventory(src,rows,b)
  b.need(b.sha(baseline)==prev['restore_apk_sha256'],'original sealed APK changed')
- receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'prior_2150_about_only_resource_delta_sha256':b.sha(report/'prior-2150-about-only-resource-delta.json'),'prior_2140_exact_apk_delta_sha256':b.sha(report/'prior-2140-exact-apk-delta.json'),'prior_semantic_native_pipeline':native['pipeline'],'native_semantic_proof_sha256':b.sha(semantic/native['native_lane_proof_filename']),'native_actual_index_sha256':b.sha(semantic/'native-actual-index.json'),'current_fresh_abi_pipeline':int(number),'native_checkpoint_job_number':replay['native_checkpoint_job_number'],'native_checkpoint_job_uuid':replay['native_checkpoint_job_uuid'],'native_checkpoint_proof_sha256':b.sha(report/'native-checkpoint-proof.json'),'checkpoint_receipt_sha256':b.sha(report/'checkpoint-receipt.json'),'checkpoint_restore_receipt_sha256':b.sha(report/'workspace-restore-receipt.json'),'pre_stock_native_checkpoint_verification_sha256':b.sha(report/'pre-stock-native-checkpoint-verification.json'),'post_stock_native_checkpoint_verification_sha256':b.sha(report/'post-stock-native-checkpoint-verification.json'),'r8_no_native_actions_sha256':b.sha(report/'r8-no-native-actions.json'),'current_fresh_abi_proof_sha256':b.sha(report/'abi-closure.json'),'current_fresh_materialization_sha256':b.sha(report/'full-fresh-materialization.json'),'combined_source_admission_sha256':b.sha(report/'combined-source-admission.json'),'prior_2150_exact_apk_delta_sha256':b.sha(report/'prior-2150-exact-apk-delta.json'),'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
+ receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'prior_2150_about_only_resource_delta_sha256':b.sha(report/'prior-2150-about-only-resource-delta.json'),'prior_2140_exact_apk_delta_sha256':b.sha(report/'prior-2140-exact-apk-delta.json'),'prior_semantic_native_pipeline':native['pipeline'],'native_semantic_proof_sha256':b.sha(semantic/native['native_lane_proof_filename']),'native_actual_index_sha256':b.sha(semantic/'native-actual-index.json'),'independent_full_abi_pipeline':2162,'prior_2162_native_proof_sha256':PRIOR_2162_PROOF,'prior_2162_independent_index_sha256':PRIOR_2162_INDEX,'prior_2162_full_abi_closure_sha256':prior2162['abi_closure_sha256'],'prior_2162_full_materialization_sha256':prior2162['fresh_materialization_sha256'],'targeted_five_receipt_sha256':targeted['targeted_five_receipt_sha256'],'targeted_full_receipt_sha256':targeted['targeted_full_receipt_sha256'],'pre_stock_targeted_native_verification_sha256':b.sha(report/'pre-stock-targeted-native-verification.json'),'post_stock_targeted_native_verification_sha256':b.sha(report/'post-stock-targeted-native-verification.json'),'combined_source_admission_sha256':b.sha(report/'combined-source-admission.json'),'prior_2150_exact_apk_delta_sha256':b.sha(report/'prior-2150-exact-apk-delta.json'),'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
  with tempfile.TemporaryDirectory(prefix='verified-combined-',dir=report.parent) as temp:
   stage=Path(temp)/'verified';stage.mkdir();dest=stage/('Sandium-'+str(number)+'.apk');shutil.copyfile(out_apk,dest);b.need(b.sha(dest)==receipt['apk_sha256'],'candidate artifact copy drift')
   b.write(stage/'candidate-receipt.json',receipt);b.need(not (report/'verified').exists(),'candidate already exists')
