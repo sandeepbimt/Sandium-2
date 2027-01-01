@@ -4,7 +4,7 @@ Uses exact already-proven stock slice codec and native full-tree verifier. Not p
 from pathlib import Path
 import hashlib,json,re,shutil,subprocess,sys,time,runpy
 GIB=1024**3; CAP=12*GIB; RESERVE=240; MIN_FREE_AFTER_ARCHIVE=2*GIB; PRIOR_ACTUAL_NATIVE_ARCHIVE_BYTES=5610663655
-NATIVE_HELPER_SHA='8a9e76275583a33614329c9ed3eb4dc59f5fe3327ff35ff0e4b6e88633c20fd9'
+NATIVE_HELPER_SHA='283988dfa34ce5e4caa4f8884423097d440a9e61e23a1e37d72c2e3d1aa6d853'
 NATIVE_SUBSET='cb551756dadd1c7ad78d6f03a59425a1a924b9905e6ee16fe87b45c0c7ada98a'
 BASE={'actual-source-postimages.json','dex-graph.json','direct-action-graph.json','native-checkpoint-proof.json','checkpoint-receipt.json','native-checkpoint-before-r8.json','native-checkpoint-after-r8.json','r8-no-native-actions.json','remote-audits.json','source-mtime-proof.json','java-slice-status.json','standard-transport-log-admission.json','checkpoint-literal-path-preflight.json'}
 PRE_DONE={'pre-about-capture-receipt.json','pre-about-java-resource-proof.json','pre-about-target-closure.json','pre-about-raw.json'}

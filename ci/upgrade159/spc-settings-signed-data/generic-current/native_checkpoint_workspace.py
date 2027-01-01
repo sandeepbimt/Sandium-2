@@ -2,7 +2,7 @@
 The workspace is private to this workflow; do not publish the output archive as an artifact.
 """
 from pathlib import Path,PurePosixPath
-import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip,runpy,sys,tempfile
+import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip,runpy,sys,tempfile,re
 GIB=1024**3
 MAX_RAW=32*GIB
 MAX_ARCHIVE=12*GIB
@@ -21,6 +21,25 @@ def write(p,obj):
 # filename bytes. All parents/link metadata/required graph names stay strict.
 # PAX + stock Linux Path/data_filter retain these names as data, not commands.
 SPECIAL_NAME_CHARS=('\n','\r','\\')
+# Exact observed Chromium d5259508... WebP optional cache names: producer
+# stringifies cwebp version bytes, preserving the literal backslash-n/colon.
+# No other colon-containing or increased-count literal filename is admitted.
+GENERAL_LITERAL_MAX=128
+WEBP_LITERAL_MAX=16384
+WEBP_LITERAL_FILE_MAX=32*1024**2
+WEBP_LITERAL_TOTAL_MAX=1024**3
+WEBP_PREPARE_SHA='203fa7dbaad40b1506372fd3872bd6cebbe63987b03c2cc09225c4c01ecee656'
+WEBP_RULES_SHA='99d1d50f994ebfab3b863971956a5a83122d7cafaa937b4e6493d6fa8598645f'
+WEBP_RAW_NAME=re.compile(r"obj/android-webp-cache/[0-9a-f]{40}-b'1\.6\.0\\nlibsharpyuv: 0\.4\.2'--m6-q100-lossless")
+def known_webp_name(n):return isinstance(n,str) and WEBP_RAW_NAME.fullmatch(n) is not None
+def webp_producer_proof(root):
+ src=Path(root).resolve().parent.parent;prepare=src/'build/android/gyp/prepare_resources.py';rules=src/'build/config/android/internal_rules.gni'
+ for p,h in ((prepare,WEBP_PREPARE_SHA),(rules,WEBP_RULES_SHA)):
+  need(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(src) and sha(p)==h,'actual exact Chromium WebP cache producer source differs')
+ need(b"'{}-{}-{}'.format(sha1_hash, cwebp_version, ''.join(quality_args))" in prepare.read_bytes() and b"quality_args = ['-m', '6', '-q', '100', '-lossless']" in prepare.read_bytes() and b'--webp-cache-dir=obj/android-webp-cache' in rules.read_bytes(),'actual exact WebP cache producer grammar/GN path not observed')
+ return {'prepare_resources_sha256':WEBP_PREPARE_SHA,'internal_rules_actual_modified_sha256':WEBP_RULES_SHA,'exact_cache_path':'obj/android-webp-cache','exact_generated_name_grammar_verified':True,'only_literal_cache_bytes_retained':True}
+def webp_metadata_ok(n,mode,size):return not known_webp_name(n) or mode==0o600 and 0<size<=WEBP_LITERAL_FILE_MAX
+
 def special_name(n):return any(c in n for c in SPECIAL_NAME_CHARS)
 def literal_aliases(n):
  p=PurePosixPath(n);leaf=p.name
@@ -29,7 +48,7 @@ def literal_aliases(n):
  out=set()
  for slash in (True,False):
   alt=leaf.replace('\\','/' if slash else '').replace('\n','/' if slash else '').replace('\r','/' if slash else '')
-  if not alt or any(x in ('','.','..') for x in alt.split('/')) or ':' in alt:return None
+  if not alt or any(x in ('','.','..') for x in alt.split('/')) or (':' in alt and not known_webp_name(n)):return None
   out.add(str(p.parent/alt))
  return out-{n}
 def literal_name_ok(n):
@@ -51,37 +70,44 @@ def literal_alias_check(names,literals):
    seen[q]=n
 
 def checkpoint_literal_path_preflight(out,required,report):
- root=Path(out).resolve();report=Path(report);required=set(required);names=set();observed=[];literals=[];bad=[]
+ root=Path(out).resolve();report=Path(report);required=set(required);names=set();observed=[];literals=[];bad=[];general=0;webp=0;webp_bytes=0;scan_complete=True
  need(root.is_dir() and not Path(out).is_symlink() and all(not special_name(n) for n in required),'special filename in exact native graph or unsafe output root')
  for cur,dirs,files in os.walk(root,topdown=True,followlinks=False):
-  p=Path(cur)
+  p=Path(cur);dirs.sort();files.sort()
   for name in dirs+files:
    q=p/name;n=q.relative_to(root).as_posix();names.add(n)
+   if len(names)>MAX_ENTRIES:scan_complete=False;break
    if not special_name(n):continue
-   st=q.lstat();is_file=stat.S_ISREG(st.st_mode);mode=stat.S_IMODE(st.st_mode);kind='file' if is_file else ('directory' if stat.S_ISDIR(st.st_mode) else ('symlink' if stat.S_ISLNK(st.st_mode) else 'other'))
-   okay=is_file and st.st_nlink==1 and mode<=0o777 and '\x00' not in n and literal_name_ok(n) and n not in required
-   # Only escaped names/metadata in receipt, never raw output or command data.
-   observed.append({'escaped_relative_path':ascii(n),'raw_path_sha256':hashlib.sha256(os.fsencode(n)).hexdigest(),'escaped_parent':ascii(str(PurePosixPath(n).parent)),'path_class':['backslash']*('\\' in n)+['newline']*('\n' in n)+['carriage_return']*('\r' in n),'type':kind,'nlink':st.st_nlink,'mode':mode,'bytes':st.st_size,'independently_required_native_output':n in required,'literal_posix_regular_admitted':okay})
+   st=q.lstat();is_file=stat.S_ISREG(st.st_mode);mode=stat.S_IMODE(st.st_mode);kind='file' if is_file else ('directory' if stat.S_ISDIR(st.st_mode) else ('symlink' if stat.S_ISLNK(st.st_mode) else 'other'));known=known_webp_name(n)
+   if known:webp+=1;webp_bytes+=st.st_size
+   else:general+=1
+   okay=is_file and st.st_nlink==1 and mode<=0o777 and '\x00' not in n and literal_name_ok(n) and n not in required and webp_metadata_ok(n,mode,st.st_size)
+   observed.append({'escaped_relative_path':ascii(n),'raw_path_sha256':hashlib.sha256(os.fsencode(n)).hexdigest(),'escaped_parent':ascii(str(PurePosixPath(n).parent)),'path_class':['backslash']*('\\' in n)+['newline']*('\n' in n)+['carriage_return']*('\r' in n),'type':kind,'nlink':st.st_nlink,'mode':mode,'bytes':st.st_size,'independently_required_native_output':n in required,'literal_posix_regular_admitted':okay,'exact_observed_webp_cache_name':known})
    if okay:literals.append(n)
    else:bad.append(n)
-   if len(observed)>128:bad.append(n);break
-  if len(observed)>128:break
- alias_ok=True
+   if general>GENERAL_LITERAL_MAX or webp>WEBP_LITERAL_MAX or webp_bytes>WEBP_LITERAL_TOTAL_MAX:scan_complete=False;break
+  if not scan_complete:break
+ alias_ok=scan_complete
  try:literal_alias_check(names,literals)
  except ValueError:alias_ok=False
- record={'schema':'sandium-checkpoint-literal-posix-path-preflight-v1','actual_observed_special_name_count':len(observed),'actual_observed_special_names':observed,'all_actual_special_names_single_link_regular_leaf_files':not bad,'canonical_raw_path_alias_check_verified':alias_ok,'exact_required_native_names_unchanged':True,'raw_names_never_used_in_graph_or_shell':True,'no_path_removed_or_renamed':True,'checkpoint_literal_path_admitted':not bad and alias_ok and len(observed)<=128}
+ producer=None;producer_error=None
+ if webp:
+  try:producer=webp_producer_proof(root)
+  except (ValueError,OSError) as e:producer_error=type(e).__name__
+ record={'schema':'sandium-checkpoint-literal-posix-path-preflight-v2','actual_observed_special_name_count':len(observed),'actual_observed_special_names':observed,'actual_full_filename_scan_completed':scan_complete,'actual_general_literal_name_count':general,'actual_exact_webp_cache_literal_name_count':webp,'actual_exact_webp_cache_literal_bytes':webp_bytes,'actual_webp_producer_proof':producer,'actual_webp_producer_error':producer_error,'all_actual_special_names_single_link_regular_leaf_files':not bad and scan_complete,'canonical_raw_path_alias_check_verified':alias_ok,'exact_required_native_names_unchanged':True,'raw_names_never_used_in_graph_or_shell':True,'no_path_removed_or_renamed':True,'checkpoint_literal_path_admitted':not bad and alias_ok and scan_complete and producer_error is None}
  write(report/'checkpoint-literal-path-preflight.json',record)
- print('CHECKPOINT_LITERAL_POSIX_PATH_PREFLIGHT count='+str(len(observed))+' admitted='+str(record['checkpoint_literal_path_admitted']),flush=True)
+ print('CHECKPOINT_LITERAL_POSIX_PATH_PREFLIGHT count='+str(len(observed))+' exact_webp='+str(webp)+' general='+str(general)+' admitted='+str(record['checkpoint_literal_path_admitted']),flush=True)
  need(record['checkpoint_literal_path_admitted'],'HOLD: unsupported actual literal checkpoint filename; scoped escaped receipt retained')
  return record
 def literal_receipt_check(man,record,required):
- need(record['schema']=='sandium-checkpoint-literal-posix-path-preflight-v1' and record['checkpoint_literal_path_admitted'] is True and record['all_actual_special_names_single_link_regular_leaf_files'] is True and record['canonical_raw_path_alias_check_verified'] is True and record['no_path_removed_or_renamed'] is True,'missing admitted literal path preflight')
- rows={hashlib.sha256(os.fsencode(n)).hexdigest():(n,v) for n,v in man['entries'].items() if special_name(n)};seen={x['raw_path_sha256']:x for x in record['actual_observed_special_names']}
- need(len(seen)==len(record['actual_observed_special_names'])==record['actual_observed_special_name_count']==len(rows)<=128 and set(seen)==set(rows),'actual literal filename inventory/preflight differs')
+ need(record['schema']=='sandium-checkpoint-literal-posix-path-preflight-v2' and record['checkpoint_literal_path_admitted'] is True and record['actual_full_filename_scan_completed'] is True and record['all_actual_special_names_single_link_regular_leaf_files'] is True and record['canonical_raw_path_alias_check_verified'] is True and record['no_path_removed_or_renamed'] is True,'missing admitted literal path preflight')
+ rows={hashlib.sha256(os.fsencode(n)).hexdigest():(n,v) for n,v in man['entries'].items() if special_name(n)};seen={x['raw_path_sha256']:x for x in record['actual_observed_special_names']};webp={h for h,(n,v) in rows.items() if known_webp_name(n)};general=len(rows)-len(webp);webp_bytes=sum(rows[h][1]['bytes'] for h in webp)
+ need(len(seen)==len(record['actual_observed_special_names'])==record['actual_observed_special_name_count']==len(rows) and set(seen)==set(rows) and general==record['actual_general_literal_name_count']<=GENERAL_LITERAL_MAX and len(webp)==record['actual_exact_webp_cache_literal_name_count']<=WEBP_LITERAL_MAX and webp_bytes==record['actual_exact_webp_cache_literal_bytes']<=WEBP_LITERAL_TOTAL_MAX,'actual literal filename inventory/preflight differs')
+ expected_producer={'prepare_resources_sha256':WEBP_PREPARE_SHA,'internal_rules_actual_modified_sha256':WEBP_RULES_SHA,'exact_cache_path':'obj/android-webp-cache','exact_generated_name_grammar_verified':True,'only_literal_cache_bytes_retained':True} if webp else None
+ need(record['actual_webp_producer_proof']==expected_producer and record['actual_webp_producer_error'] is None,'actual WebP producer proof missing or changed')
  for h,(n,v) in rows.items():
-  x=seen[h];need(v['type']=='file' and n not in required and x['escaped_relative_path']==ascii(n) and x['escaped_parent']==ascii(str(PurePosixPath(n).parent)) and x['literal_posix_regular_admitted'] is True and x['nlink']==1 and x['bytes']==v['bytes'] and x['mode']==v['mode'],'actual literal filename preflight metadata changed')
+  x=seen[h];need(v['type']=='file' and n not in required and x['escaped_relative_path']==ascii(n) and x['escaped_parent']==ascii(str(PurePosixPath(n).parent)) and x['literal_posix_regular_admitted'] is True and x['exact_observed_webp_cache_name']==(h in webp) and x['nlink']==1 and x['bytes']==v['bytes'] and x['mode']==v['mode'] and webp_metadata_ok(n,v['mode'],v['bytes']),'actual literal filename preflight metadata changed')
  literal_alias_check(man['entries'],[n for n,v in rows.values()]);return True
-
 def safe_rel(n,literal_regular=False):
  need(isinstance(n,str) and n and '\x00' not in n,'unsafe checkpoint path')
  need(not special_name(n) or (literal_regular and literal_name_ok(n)),'unsafe checkpoint literal path')
@@ -99,6 +125,7 @@ def entry(root,src,p,deadline):
  need(time.monotonic()<deadline,'HOLD: checkpoint inventory exhausted reserved preparation time')
  n='.' if p==root else p.relative_to(root).as_posix();st=p.lstat();safe_rel(n,literal_regular=stat.S_ISREG(st.st_mode) and st.st_nlink==1);mode=stat.S_IMODE(st.st_mode)
  need(mode<=0o777,'unexpected special mode '+ascii(n));v={'mode':mode,'mtime_ns':st.st_mtime_ns}
+ need(webp_metadata_ok(n,mode,st.st_size),'unsafe exact WebP cache regular file metadata')
  if stat.S_ISDIR(st.st_mode):v['type']='directory'
  elif stat.S_ISREG(st.st_mode):v.update(type='file',bytes=st.st_size,sha256=sha(p));after=p.lstat();need((after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)==(st.st_ino,st.st_size,st.st_mtime_ns,st.st_mode),'checkpoint changed during hash '+ascii(n))
  elif stat.S_ISLNK(st.st_mode):
@@ -130,6 +157,7 @@ def payload_manifest_ok(man,root,src):
   if n!='.':
    parent=str(q.parent);need(parent in rows and rows[parent]['type']=='directory','checkpoint path parent not actual directory '+ascii(n))
   if v['type']=='file':
+   need(webp_metadata_ok(n,v['mode'],v['bytes']),'unsafe manifest exact WebP cache metadata')
    need(type(v['bytes']) is int and v['bytes']>=0 and isinstance(v['sha256'],str) and len(v['sha256'])==64 and all(c in '0123456789abcdef' for c in v['sha256']),'checkpoint file metadata '+ascii(n));total+=v['bytes']
   elif v['type']=='symlink':
    need(isinstance(v['target'],str) and v['target'] and '\x00' not in v['target'] and not special_name(v['target']),'unsafe manifest symlink target');t=Path(v['target']);lexical=Path(os.path.abspath(str(t if t.is_absolute() else (root/n).parent/t)));need(lexical.is_relative_to(src),'checkpoint symlink target escapes source '+n)

@@ -224,7 +224,11 @@ def public_report(root,mode,pipeline):
  pub.mkdir();allowed={'java-slice-status.json','java-stage-state.json','current-r8-capture-receipt.json','dex-export-status.json','java-cumulative-checkpoint-receipt.json','r8-no-native-actions.json','native-checkpoint-before-r8.json','native-checkpoint-after-r8.json','post-java-offline-native-reuse.json','workspace-restore-receipt.json','java-validation-success.json','java-validation-rejected.json','profile-roundtrip.json','r8-zero-action-before-stock-setup.json','r8-retained-byte-before-stock-setup.json','r8-retained-byte-pre-stock.json','r8-retained-byte-post-stock.json','pre-sign-independent-profile-roundtrip.json','about-r8-capture-receipt.json','about-r8-validation-receipt.json','pre-about-capture-receipt.json','pre-about-target-closure.json','pre-about-raw.json','about-source-admission.json','pre-post-about-resource-zip.json','raw-capture-receipt.json','capture-rejected.json','checkpoint-literal-path-preflight.json'}
  for n in sorted(allowed):
   p=report/n
-  if p.is_file() and not p.is_symlink():need(p.stat().st_size<4*1024**2,'public receipt size bound');shutil.copyfile(p,pub/n)
+  if p.is_file() and not p.is_symlink():
+   # The exact literal path diagnostic may contain the bounded observed WebP
+   # roster. Other public receipt bounds and exposure policy remain unchanged.
+   cap=16*1024**2 if n=='checkpoint-literal-path-preflight.json' else 4*1024**2
+   need(p.stat().st_size<cap,'public receipt size bound');shutil.copyfile(p,pub/n)
  write(pub/'public-report-scope.json',{'schema':'sandium-compact-public-diagnostic-v1','only_reviewed_receipt_hash_metadata':True,'no_unadmitted_binary_or_map':True,'stock_verified_apk':False})
 
 
