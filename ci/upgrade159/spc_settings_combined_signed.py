@@ -21,9 +21,10 @@ FAILED_2161='a70b3bb51ee8fa899cd36f5c9bbc8b554c4b619f'
 FAILED_2162='b8847a86d4d6fe8c2e1cc24035c2b04e606e7b70'
 FAILED_2163='3d7f9fe946afd25a65fc75c0230668b24ba7b94d'
 FAILED_2166='a0a983e43871a8233c92667ac9958dc57c313b37'
-SIGNED_PARENT='a2f55da07a711f42e4983f73600c002465a7308b'
+FAILED_2167='a2f55da07a711f42e4983f73600c002465a7308b'
+SIGNED_PARENT='8cbf35ffd97fff3db56761aefa25a8e34594efb8'
 PARENT_STOCK_CONFIG='2353da90e4761ee9ac422dffd0a29e838baac008'
-SPLIT_CONFIG='8a5896b3f1a55e0b0f5a6569a17fef03a405fe35'
+SPLIT_CONFIG='41bd4429935f55b890bf93c43fa7888382a59a4e'
 PARENT='e1c2b43429064de25971eddc5a79a5fb9d57862e'
 BASE_2136='f153ad94a23cfe34ac17c76621428d3380f74abc'
 BASE_2135='626fd9bb562c6c56fae3fc3cc7a80d3a5712df48'
@@ -35,10 +36,10 @@ BASE_2126='ded03d19f18ff73f953c19ba66addf409ead5c7f'
 BASE_2123='6965607ffb444d6f4f88259550a0405f43c4715b'
 OLD_HYBRID_NATIVE_CHECKOUT='de2b2696289dc250562231e6690c1fe53d31f851'
 OLD_NATIVE_CHECKOUT='0c1d5beeba5c858c91840a9255d5cf861ebc5ef0'
-PARENT_TREE='a10095c8594300f394b49b688fc096dba97739e5'
+PARENT_TREE='d3e446288f3193fd0f861631a5f1e64363e21a8a'
 CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
 PRIOR_SIGNED_CONFIG='50ce7f80532b2f0319d2505cb82cd228eb772930'
-DELTA=set(['M\t.circleci/config.yml', 'M\tci/upgrade159/spc-settings-signed-data/generic-current/native_checkpoint_workspace.py', 'M\tci/upgrade159/spc-settings-signed-data/master_signed_stage.py', 'M\tci/upgrade159/spc_settings_combined_signed.py'])
+DELTA=set(['A\tci/upgrade159/spc-settings-signed-data/generic-current/capture_current_r8.py', 'A\tci/upgrade159/spc-settings-signed-data/generic-current/cumulative_java_checkpoint.py', 'A\tci/upgrade159/spc-settings-signed-data/generic-current/java_retention_worker.py', 'A\tci/upgrade159/spc-settings-signed-data/generic-current/pre_about_stage.py', 'A\tci/upgrade159/spc-settings-signed-data/generic-current/validate_current_java.py', 'M\t.circleci/config.yml', 'M\tci/upgrade159/spc-settings-signed-data/master_signed_stage.py', 'M\tci/upgrade159/spc_settings_combined_signed.py'])
 PATCH=HERE/'sat2b-byline-native.patch'
 DIAG=HERE/'sat2b-byline-native-proof.json'
 PATCH_SHA='af087ea7228ba5bb26d7835086299a644223c8f44fcbe66dcfd8a31919c331e2'
@@ -105,11 +106,11 @@ BASELINE_NATIVE_SHA='1115fd9da7a1a6f181b47c4cb3ed1954b0340e76251bca39316f997f257
 
 def gate():
     b.need(isinstance(DIAG_SHA,str) and re.fullmatch(r'[a-f0-9]{64}',DIAG_SHA),'HOLD: actual #2063 native receipt not reviewed and pinned')
-    b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB') in ('m159-spc-fresh-native-checkpoint','m159-spc-settings-combined-signed'),'wrong isolated test lane')
+    b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and os.environ.get('CIRCLE_JOB') in ('m159-spc-fresh-native-checkpoint','m159-spc-java-retain-slice-1','m159-spc-java-retain-slice-2','m159-spc-java-validate','m159-spc-settings-combined-signed'),'wrong isolated test lane')
     b.need(not any(k.startswith('RAWS_') and any(x in k for x in ('KEYSTORE','KEY_PASSWORD','SIGNING')) for k in os.environ),'release signing credentials prohibited')
     head=b.git(ROOT,'rev-parse','HEAD')
-    b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,SIGNED_PARENT] and b.git(ROOT,'rev-parse',SIGNED_PARENT+'^{tree}')==PARENT_TREE and b.git(ROOT,'rev-list','--parents','-n','1',SIGNED_PARENT).split()==[SIGNED_PARENT,FAILED_2166] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2166).split()==[FAILED_2166,FAILED_2163] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2163).split()==[FAILED_2163,FAILED_2162] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2162).split()==[FAILED_2162,FAILED_2161] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2161).split()==[FAILED_2161,FAILED_INCREMENTAL] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_INCREMENTAL).split()==[FAILED_INCREMENTAL,FRESH_SEMANTIC] and b.git(ROOT,'rev-list','--parents','-n','1',FRESH_SEMANTIC).split()==[FRESH_SEMANTIC,PRIOR_2150] and b.git(ROOT,'rev-list','--parents','-n','1',PRIOR_2150).split()==[PRIOR_2150,PRIOR_2140] and b.git(ROOT,'rev-list','--parents','-n','1',PRIOR_2140).split()==[PRIOR_2140,FRESH_MASTER] and b.git(ROOT,'rev-list','--parents','-n','1',FRESH_MASTER).split()==[FRESH_MASTER,'33f39cde2532f9de2476e2c67f3373e6c24b7ed0'] and b.git(ROOT,'rev-list','--parents','-n','1','33f39cde2532f9de2476e2c67f3373e6c24b7ed0').split()==['33f39cde2532f9de2476e2c67f3373e6c24b7ed0',PARENT],'wrong reviewed direct parent')
-    b.need(b.git(ROOT,'rev-parse',BASE_2130+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',BASE_2132+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==SPLIT_CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',SIGNED_PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
+    b.need(head==os.environ['CIRCLE_SHA1'] and b.git(ROOT,'rev-list','--parents','-n','1',head).split()==[head,SIGNED_PARENT] and b.git(ROOT,'rev-parse',SIGNED_PARENT+'^{tree}')==PARENT_TREE and b.git(ROOT,'rev-list','--parents','-n','1',SIGNED_PARENT).split()==[SIGNED_PARENT,FAILED_2167] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2167).split()==[FAILED_2167,FAILED_2166] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2166).split()==[FAILED_2166,FAILED_2163] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2163).split()==[FAILED_2163,FAILED_2162] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2162).split()==[FAILED_2162,FAILED_2161] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_2161).split()==[FAILED_2161,FAILED_INCREMENTAL] and b.git(ROOT,'rev-list','--parents','-n','1',FAILED_INCREMENTAL).split()==[FAILED_INCREMENTAL,FRESH_SEMANTIC] and b.git(ROOT,'rev-list','--parents','-n','1',FRESH_SEMANTIC).split()==[FRESH_SEMANTIC,PRIOR_2150] and b.git(ROOT,'rev-list','--parents','-n','1',PRIOR_2150).split()==[PRIOR_2150,PRIOR_2140] and b.git(ROOT,'rev-list','--parents','-n','1',PRIOR_2140).split()==[PRIOR_2140,FRESH_MASTER] and b.git(ROOT,'rev-list','--parents','-n','1',FRESH_MASTER).split()==[FRESH_MASTER,'33f39cde2532f9de2476e2c67f3373e6c24b7ed0'] and b.git(ROOT,'rev-list','--parents','-n','1','33f39cde2532f9de2476e2c67f3373e6c24b7ed0').split()==['33f39cde2532f9de2476e2c67f3373e6c24b7ed0',PARENT],'wrong reviewed direct parent')
+    b.need(b.git(ROOT,'rev-parse',BASE_2130+':.circleci/config.yml')=='7ece339ad63cc06d18d42e7befbc2824b4a8d0a4' and b.git(ROOT,'rev-parse',BASE_2132+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',PARENT+':.circleci/config.yml')==PRIOR_SIGNED_CONFIG and b.git(ROOT,'rev-parse',SIGNED_PARENT+':.circleci/config.yml')=='8a5896b3f1a55e0b0f5a6569a17fef03a405fe35' and b.git(ROOT,'rev-parse',head+':.circleci/config.yml')==SPLIT_CONFIG and set(b.git(ROOT,'diff','--no-renames','--name-status',SIGNED_PARENT,head).splitlines())==DELTA,'wrong reviewed successor delta/config')
     pins={'ci/upgrade159/reconstructed_readback.py':'57204e5d623f6bba449d23b1e5a2e6a8801d2ffbc973f028296cd2069c228bbf',
           'ci/upgrade159/reconstruct_full_backup.py':'cef619f11adebe681ca21f22f1600869fb20242b2362ae947829e9637ddfe970',
           'ci/upgrade159/full_workspace_backup.py':rr.HELPER_SHA,
@@ -207,7 +208,7 @@ def gate():
     for field,name in {'source_inventory_sha256':'admitted-master-source-postimages.json','direct_action_graph_sha256':'admitted-master-action-graph.json','dex_graph_sha256':'admitted-master-dex-graph.json','native_reachable_sha256':'admitted-master-native-reachable.json','generated_output_inventory_sha256':'admitted-master-generated.json','shared_jni_outputs_sha256':'admitted-master-shared-jni.json'}.items():b.need(n[field]==d_lane[field]==b.sha(dd/name),'actual shared split artifact binding drift '+field)
     b.need(fresh['current_root_action_receipt_sha256']==b.sha(dd/'admitted-master-root-action-union.json') and b.js(dd/'admitted-master-root-action-union.json')=={**b.js(dd/'admitted-master-native-root-actions.json'),**b.js(dd/'admitted-master-dex-root-actions.json')},'derived split root-action union mismatch')
     b.need(n['current_root_action_receipt_sha256']==b.sha(dd/'admitted-master-native-root-actions.json') and d_lane['current_root_action_receipt_sha256']==b.sha(dd/'admitted-master-dex-root-actions.json') and fresh['dex_export_receipt_sha256']==d_lane['dex_export_receipt_sha256']==b.sha(dd/'admitted-master-dex-receipt.json') and d_lane['java_resource_proof_sha256']==b.sha(dd/'admitted-master-java-resource.json'),'actual distinct lane outputs differ')
-    b.need(b.git(ROOT,'rev-parse',PRIOR_2140+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',PRIOR_2140+':ci/upgrade159/spc_settings_combined_signed.py')=='158d69ec10198c75eb76193ebb540c5553e4599b' and b.git(ROOT,'rev-parse',PRIOR_2150+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',PRIOR_2150+':ci/upgrade159/spc_settings_combined_signed.py')=='4b8c6d156e5c32c72b4fcf4a8ab191a99ee2d1ac' and b.git(ROOT,'rev-parse',FRESH_SEMANTIC+':.circleci/config.yml')=='71a5ec95ff92bf713a083601c7150fd632a81306' and b.git(ROOT,'rev-parse',FAILED_INCREMENTAL+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',FAILED_INCREMENTAL+':ci/upgrade159/spc_settings_combined_signed.py')=='97654ad097fd7b23f27298319d89d1fe5310a2cf' and b.git(ROOT,'rev-parse',FAILED_2161+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',FAILED_2161+':ci/upgrade159/spc_settings_combined_signed.py')=='866027dcec1a472a76658498f9fac931f1273b48' and b.git(ROOT,'rev-parse',SIGNED_PARENT+':.circleci/config.yml')==PARENT_STOCK_CONFIG and b.git(ROOT,'rev-parse',SIGNED_PARENT+':ci/upgrade159/spc_settings_combined_signed.py')=='d25393bce7ab72c26f671a77298410665476c4b4','wrong exact #2140 original signed parent')
+    b.need(b.git(ROOT,'rev-parse',PRIOR_2140+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',PRIOR_2140+':ci/upgrade159/spc_settings_combined_signed.py')=='158d69ec10198c75eb76193ebb540c5553e4599b' and b.git(ROOT,'rev-parse',PRIOR_2150+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',PRIOR_2150+':ci/upgrade159/spc_settings_combined_signed.py')=='4b8c6d156e5c32c72b4fcf4a8ab191a99ee2d1ac' and b.git(ROOT,'rev-parse',FRESH_SEMANTIC+':.circleci/config.yml')=='71a5ec95ff92bf713a083601c7150fd632a81306' and b.git(ROOT,'rev-parse',FAILED_INCREMENTAL+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',FAILED_INCREMENTAL+':ci/upgrade159/spc_settings_combined_signed.py')=='97654ad097fd7b23f27298319d89d1fe5310a2cf' and b.git(ROOT,'rev-parse',FAILED_2161+':.circleci/config.yml')==CONFIG and b.git(ROOT,'rev-parse',FAILED_2161+':ci/upgrade159/spc_settings_combined_signed.py')=='866027dcec1a472a76658498f9fac931f1273b48' and b.git(ROOT,'rev-parse',FAILED_2167+':.circleci/config.yml')==PARENT_STOCK_CONFIG and b.git(ROOT,'rev-parse',FAILED_2167+':ci/upgrade159/spc_settings_combined_signed.py')=='d25393bce7ab72c26f671a77298410665476c4b4' and b.git(ROOT,'rev-parse',SIGNED_PARENT+':ci/upgrade159/spc_settings_combined_signed.py')=='7d956fe663a40809ee4128e76f14ed58c8ccf698','wrong exact #2140 original signed parent')
     rr2140=b.js(dd/'post-master-renderer-review.json');ii=b.js(dd/'post-master-renderer-input.json')
     b.need(rr2140['host_review_passed'] is True and rr2140['candidate_js_sha256']==ii['new_js_sha256']==b.sha(dd/'post-master-renderer-js.js'),'HOLD: actual integrated source/host gate not independently admitted')
     b.need(rr2140['controlled_host_only'] is True and rr2140['actual_ci_success_verified'] is True and rr2140['pipeline']==2149 and rr2140['job_uuid']=='921d04fa-de11-4887-be40-ed3666598b6e' and rr2140['checkout']=='70591486a0a08eb20b32a51cc740b7a052fb1943','wrong exact integrated actual CI proof identity')
@@ -229,6 +230,7 @@ SIGNED_PINS={'ConservativeDexAudit.java': '38945eed6dd3dc6094bb287aa881348a5c99a
 REMOTE_PIN='935073af8fba037d454cc5579a2a4d00f5c612478972299259d724277ca8f7c8'
 SOURCE_COMPAT_PIN='6e638131fdccf5317e031d15cf007399a66338a1c396df97640e4c83d4cbdd30'
 EXPORTER_PIN='fcda12d06295db5a25d73df7a715a214ccbd0e443860f9575d1b20c7b1b6fb2c'
+SIGNED_PINS.update({'generic-current/capture_current_r8.py': 'b3c8bcaf93bbbf8daafb52529655130bc7567412b612cfe5959ea4601f197402', 'generic-current/cumulative_java_checkpoint.py': 'b8f6d79f0fc12975bfbff744982e1bb09a8b4893291cfb77cd556b67cbfc576c', 'generic-current/validate_current_java.py': '84db2e6cfe28812421d830adb7fd8b5a734d7b256e79d236c31e7c253449feac', 'generic-current/java_retention_worker.py': 'd170f427c02cb1fd79fcdbbd23d3c87947b6fe29f09188e9026805a47c3dd902', 'generic-current/pre_about_stage.py': '245b6d3be5b25ee313b9fd279a577a5092c5dfff2c086400f3a8082aa2c35a25', 'master_signed_stage.py': 'ccebbb12e11a0ff0a6b64bf786a846c3224c2a00a2b7bf2ca86f53e2b12089b1'})
 PROFGEN_PIN='a7816817e7099c516dfe6830f8fb16112c08664d3fa7970151c40cae4d46592f'
 RESOLVER_PIN='567828ce7ec713c0c3bb37574e67e33657a54840266835094284511dde751d06'
 BACKEND_SOURCE_SHA='51f1fb45513ae50f988109b255256efe61bfe2cd8810a202a6ad0a5709a19238'
@@ -952,19 +954,22 @@ def admitted_inventory_order(actual,prior):
     ordered=[current[r[0]] for r in prior]
     return ordered
 
-def run(head,a,d,r,number,native_only):
+def run(head,a,d,r,number,native_only,java_mode=None):
     start_file=ROOT/'.spc-current-job-start';b.need(start_file.is_file() and not start_file.is_symlink(),'missing actual job timing boundary')
     elapsed=time.time()-int(start_file.read_text().strip());b.need(0<=elapsed<58*60,'invalid/exhausted actual job time budget')
-    worker_deadline=time.monotonic()+58*60-elapsed;sign_reserve=(14 if native_only else 9)*60
-    workspace=ROOT/'spc-native-checkpoint-workspace';identity={'checkout':head,'pipeline':str(number),'workflow':os.environ['CIRCLE_WORKFLOW_ID']}
+    worker_deadline=time.monotonic()+58*60-elapsed;sign_reserve=(14 if native_only else (9 if java_mode=='package' else 19))*60
+    workspace=ROOT/'spc-native-checkpoint-workspace';worker=runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/java_retention_worker.py'));selected=None;identity={'checkout':head,'pipeline':str(number),'workflow':os.environ['CIRCLE_WORKFLOW_ID']}
     b.need(re.fullmatch(r'[0-9a-f-]{36}',identity['workflow']) and bool(re.fullmatch(r'[0-9a-f-]{36}',os.environ['CIRCLE_WORKFLOW_JOB_ID'])) and re.fullmatch(r'[1-9][0-9]*',os.environ['CIRCLE_BUILD_NUM']),'missing actual CI workflow/job identity')
+    early_workspace=None;early_discard=None
+    if java_mode in ('slice2','package'):
+        early_src=rr.WORK/'src';early_out=early_src/'out'/b.OUTPUT;early=runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/native_checkpoint_workspace.py'));early_workspace=early['check_workspace'](workspace,early_out,early_src,identity);selected=worker['select_checkpoint'](ROOT,HERE,identity,early_src,early_out,java_mode);early_discard=worker['discard_verified_old_local_archive'](ROOT,early_workspace[0],selected)
     rr.restore(r);src,proof,_,base=rr.verified_folder(r);out=src/'out'/b.OUTPUT
     apk_before=apk_inventory(out);args=b.sha(out/'args.gn')
     b.need(apk_before['apks/ChromePublic.apk']['sha256']==rr.APK_SHA and args==base['args_sha256'],'wrong original APK or GN args')
     baseline_lib=b.sha(b.safe(out,TARGET));original_unstripped=b.sha(b.safe(out,UNSTRIPPED)) if b.safe(out,UNSTRIPPED).is_file() else None
     b.need(b.sha(b.safe(out,d['target']))==d['old_object_sha256'],'wrong original SAT native object')
     baseline_capture=rr.WORK/'spc-original-resource-capture'
-    if not native_only:
+    if java_mode=='package':
         resource=runpy.run_path(str(HERE/'spc-settings-signed-data/linked_resource_gate.py'))
         baseline_capture.mkdir(exist_ok=False)
         resource['capture_resources'](src,out,rr.WORK/'depot_tools/gn',os.environ.copy(),out/'apks/ChromePublic.apk',baseline_capture,b)
@@ -1057,7 +1062,12 @@ def run(head,a,d,r,number,native_only):
         out.mkdir();(out/'args.gn').write_bytes(arg_bytes);(out/'args.gn').chmod(arg_mode)
         b.need(list(out.iterdir())==[out/'args.gn'] and b.sha(out/'args.gn')==args,'fresh canonical output not only args')
     else:
-        workspace_receipt,workspace_manifest,workspace_restore_metrics=checkpoint['restore'](workspace,out,src,ROOT,identity,worker_deadline-sign_reserve-600)
+        if java_mode=='slice1':
+            workspace_receipt,workspace_manifest,workspace_restore_metrics=checkpoint['restore'](workspace,out,src,ROOT,identity,worker_deadline-sign_reserve-180)
+        else:
+            b.need(early_workspace is not None and selected is not None and early_discard is not None,'missing exact verified early archive admission');workspace_receipt,workspace_manifest,_=early_workspace;discarded_local=early_discard
+            q=worker['restore_selected'](selected,ROOT,HERE,src,out,worker_deadline-sign_reserve-180)
+            workspace_restore_metrics={**q,'discarded_verified_earlier_local_archive':discarded_local}
         b.need(b.sha(out/'args.gn')==args,'current native checkpoint exact args drift')
     def seal_ok():
         return apk_inventory(sealed_out)==apk_before and fresh_apk_empty(out) and b.sha(sealed_out/TARGET)==baseline_lib and b.sha(sealed_out/'args.gn')==args
@@ -1069,17 +1079,23 @@ def run(head,a,d,r,number,native_only):
     for fn in ('combined-source-admission.json','combined-source-postimages.json'):shutil.move(str(gtemp/fn),REPORT/fn)
     gtemp.rmdir()
     if not native_only:
-        for pth in baseline_capture.iterdir():
-            b.need(pth.is_file() and not pth.is_symlink(),'invalid baseline resource evidence')
-            shutil.move(str(pth),REPORT/pth.name)
-        baseline_capture.rmdir()
-        b.write(REPORT/'workspace-restore-receipt.json',{'actual_same_workflow_native_checkpoint_restored':True,'archive_sha256':workspace_receipt['archive_sha256'],'archive_bytes':workspace_receipt['archive_bytes'],'output_tree_manifest_sha256':workspace_receipt['output_tree_manifest_sha256'],'checkpoint_receipt_sha256':b.sha(workspace/'checkpoint-receipt.json'),'all_archive_files_hashed_and_exact_modes_links_restored':True,'original_restored_out_sealed_not_merged':True,'actual_restore_metrics':workspace_restore_metrics,'actual_job_elapsed_before_restore_receipt_seconds':round(time.time()-int(start_file.read_text().strip()),3)})
+        if java_mode=='package':
+            for pth in baseline_capture.iterdir():
+                b.need(pth.is_file() and not pth.is_symlink(),'invalid baseline resource evidence')
+                shutil.move(str(pth),REPORT/pth.name)
+            baseline_capture.rmdir()
+        b.write(REPORT/'workspace-restore-receipt.json',{'actual_same_workflow_native_checkpoint_restored':True,'archive_sha256':workspace_receipt['archive_sha256'],'archive_bytes':workspace_receipt['archive_bytes'],'output_tree_manifest_sha256':workspace_receipt['output_tree_manifest_sha256'],'checkpoint_receipt_sha256':b.sha(workspace/'checkpoint-receipt.json'),'all_archive_files_hashed_and_exact_modes_links_restored':True,'original_restored_out_sealed_not_merged':True,'actual_restore_metrics':workspace_restore_metrics,'actual_selected_cumulative_archive_sha256':selected['receipt']['archive_sha256'] if selected else None,'actual_selected_cumulative_manifest_sha256':selected['receipt']['output_tree_manifest_sha256'] if selected else None,'actual_selected_cumulative_receipt_sha256':b.sha(selected['workspace']/'checkpoint-receipt.json') if selected else None,'actual_job_elapsed_before_restore_receipt_seconds':round(time.time()-int(start_file.read_text().strip()),3)})
     else:
         b.write(REPORT/'fresh-output-proof.json',{'canonical_out':str(out),'sealed_original_out':str(sealed_out),'only_args_initial':True,'args_sha256':args,'sealed_apk':apk_before,'sealed_native_sha256':baseline_lib,'no_restored_local_output_state_reused':True})
     b.write(REPORT/'prior-2136-source-postimages.json',prior_ordered_inventory)
     b.write(REPORT/'prior-2137-source-postimages.json',prior7inventory)
     b.need(b.sha(REPORT/'prior-2137-source-postimages.json')==b.sha(dd/'prior-2137-actual-source-postimages.json'),'prior #2137 exact raw source serialization differs')
     b.write(REPORT/'actual-source-postimages.json',inventory)
+    restore_inventory=inventory
+    if java_mode=='package':
+        stage=runpy.run_path(str(dd/'master_signed_stage.py'));restore_inventory,about=worker['stage_about'](src,inventory,dd/'prior-2140-current-art',a,ROOT,number,b,stage,REPORT,identity)
+        b.need(b.sha(REPORT/'final-actual-source-postimages.json')==b.sha(selected['workspace']/'proof/final-actual-source-postimages.json') and b.sha(REPORT/'about-source-admission.json')==b.sha(selected['workspace']/'proof/about-source-admission.json'),'replayed final About sources differ from retained actual final R8 source')
+        verify=lambda:worker['verify_inventory'](src,restore_inventory,b)
     prior2162=b.js(generic/'actual-2162-native-proof.json');prioridx=b.js(generic/'prior-2162-independent-native-index.json')
     b.need(prioridx['proof']==prior2162 and prioridx['native_compile_all_gates_verified'] is True and prioridx['transport_verified'] is False and prioridx['raw']['witnessed_count']==39720 and prioridx['raw']['local_count']==172 and prioridx['raw']['remote_count']==39548 and prior2162['checkout']==FAILED_2162 and prior2162['abi_safe_link_verified'] is True and prior2162['native_full_link_verified'] is True and prior2162['source_inventory_sha256']==b.sha(REPORT/'actual-source-postimages.json') and prior2162['combined_source_admission_sha256']==b.sha(REPORT/'combined-source-admission.json') and prior2162['args_sha256']==args,'exact actual prior #2162 full native proof/source drift')
 
@@ -1102,8 +1118,8 @@ def run(head,a,d,r,number,native_only):
     gn=rr.WORK/'depot_tools/gn'
     if native_only:run_logged([str(gn),'gen',str(out)],REPORT/'gn-gen.log',phase='spc-gn-regenerate',cwd=src,env=env,check=True)
     else:
-        mtime_result=checkpoint['source_mtime_restore'](src,inventory,b.js(workspace/'proof/source-mtime-proof.json'));b.write(REPORT/'source-mtime-restore.json',mtime_result)
-        b.write(REPORT/'restored-gn-state-proof.json',{'actual_current_native_checkpoint_gn_ninja_tree_verified':True,'gn_regenerated_before_r8':False,'source_mtime_normalized_after_pinned_remote_configure':True,'source_mtime_proof_sha256':b.sha(workspace/'proof/source-mtime-proof.json'),'actual_graph_and_zero_action_checks_required':True})
+        mtime_result=checkpoint['source_mtime_restore'](src,restore_inventory,b.js((selected['workspace'] if selected else workspace)/'proof/source-mtime-proof.json'));b.write(REPORT/'source-mtime-restore.json',mtime_result)
+        b.write(REPORT/'restored-gn-state-proof.json',{'actual_current_native_checkpoint_gn_ninja_tree_verified':True,'gn_regenerated_before_r8':False,'source_mtime_normalized_after_pinned_remote_configure':True,'source_mtime_proof_sha256':b.sha((selected['workspace'] if selected else workspace)/'proof/source-mtime-proof.json'),'actual_graph_and_zero_action_checks_required':True})
     b.need(b.sha(out/'args.gn')==args,'GN modified exact arguments')
     order=b.safe(ROOT,'ci/upgrade159/stage_public_arm64_orderfile_m159.py')
     run_logged([sys.executable,str(order),str(src),'--verify-gn',str(gn),'--out',str(out)],REPORT/'orderfile-gn.log',phase='spc-orderfile-link',cwd=src,env=env,check=True)
@@ -1173,41 +1189,23 @@ def run(head,a,d,r,number,native_only):
         zero=zero_action_reuse(src,out,native_sha,new_obj,apk_before,args,sealed_out,log_name='pre-r8-offline-native-dryrun.log')
         b.need(zero['zero_action_reuse_verified'] is True,'HOLD: restored current canonical native checkpoint not actually zero-action')
         b.write(REPORT/'pre-r8-offline-native-reuse.json',zero)
-        b.need(all(not b.safe(out,n.removeprefix('//out/'+out.name+'/')).exists() for n in dex['outputs']),'checkpoint already contains R8 outputs')
-        # Only current R8 graph. Native checkpoint outputs must remain unmaterialized and exact.
-        audit_rows=[];metrics=[];exits=[]
-        for i in (1,2,3):
-            mp=REPORT/('metrics-slice-'+str(i)+'.jsonl');lp=REPORT/('compile-slice-'+str(i)+'.log')
-            budget=min(2400,int(worker_deadline-time.monotonic()-sign_reserve));print('CURRENT_R8_ONLY_BUDGET seconds='+str(budget),flush=True)
-            b.need(budget>=600,'HOLD: insufficient current R8-only and stock signing time reserve')
-            result=run_logged(remote_command(out,str(mp),dex['compile_target'],budget,m159_extended=True),lp,phase='spc-checkpoint-current-r8-only-'+str(i),cwd=src,env=env)
-            if result.returncode==124:
-                summaries=re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining',lp.read_text())
-                b.need(i<3 and summaries and summaries[-1][0]=='0' and int(summaries[-1][1])>0,'not a clean bounded R8-only continuation')
-            else:result.check_returncode()
-            audit_rows.append(audit(mp,require_fresh=False));metrics.append(mp);exits.append(result.returncode)
-            reject_native_materialization([mp],required);verify();b.need(seal_ok() and b.sha(out/'args.gn')==args,'current R8 changed original sealed APK/args')
-            if result.returncode==0:break
-        b.need(exits[-1]==0,'current exact R8-only graph incomplete');b.write(REPORT/'remote-audits.json',audit_rows)
-        no_native=reject_native_materialization(metrics,required);b.write(REPORT/'r8-no-native-actions.json',no_native)
-        r8_actions=reviewed_exact_r8_only(metrics,dex,semantic);b.write(REPORT/'r8-lane-root-actions.json',r8_actions)
-        actions={**b.js(upstream/'native-lane-root-actions.json'),**r8_actions};b.write(REPORT/'incremental-root-actions.json',actions)
-        b.write(REPORT/'root-action-provenance.json',{'native_action_upstream_same_workflow':True,'native_job_number':cp['native_job_number'],'native_root_receipt_sha256':b.sha(upstream/'native-lane-root-actions.json'),'r8_action_current_job':True,'r8_job_number':int(os.environ['CIRCLE_BUILD_NUM']),'r8_root_receipt_sha256':b.sha(REPORT/'r8-lane-root-actions.json'),'downstream_native_materializations':0})
-        ui=java_resource_proof(src,out,gen);b.write(REPORT/'java-resource-proof.json',ui)
-        b.need(ui==b.js(dd/'admitted-master-java-resource.json') and exporter.resolve_graph(src,out,rr.WORK/'depot_tools')==dex,'actual current Java/R8 graph drift')
-        dexproof=export_final_dex(src,out,dex,exporter,env,head,b.sha(REPORT/'actual-source-postimages.json'),rr.APK_SHA);b.write(REPORT/'dex-export-receipt.json',dexproof)
-        pdex=b.js(dd/'admitted-master-dex-receipt.json')
-        b.need({k:v for k,v in dexproof.items() if k not in ('checkout','actual_source_postimages_sha256')}=={k:v for k,v in pdex.items() if k not in ('checkout','actual_source_postimages_sha256')} and dexproof['actual_source_postimages_sha256']==b.sha(REPORT/'actual-source-postimages.json'),'actual current R8/DEX/tool exact prior identity differs')
-        runpy.run_path(str(semantic/'verify_prior_and_hosts.py'))['check_current_dex'](semantic,REPORT)
+        if java_mode in ('slice1','slice2'):
+            try:worker['java_slice'](globals(),java_mode,selected,src,out,REPORT,ROOT,HERE,rr,b,env,identity,cp,dex,semantic,required,initial,workspace_manifest,checkpoint,verify,seal_ok,native_sha,new_obj,apk_before,args,sealed_out,inventory,gen,owners,direct_sources,generated_cc,reach,input_sha,v,proof,worker_deadline,sign_reserve,run_logged,remote_command,audit,exporter)
+            except Exception as exc:worker['preserve_failed_capture'](ROOT,REPORT,1 if java_mode=='slice1' else 2,exc)
+            return
+        b.need(java_mode=='package' and selected is not None,'stock packaging requires current cumulative validator')
+        package=worker['package_current'](globals(),selected,ROOT,HERE,REPORT,src,out,dex,required,identity,worker_deadline)
+        r8_actions=package['r8_actions'];actions={**b.js(upstream/'native-lane-root-actions.json'),**r8_actions};b.write(REPORT/'incremental-root-actions.json',actions)
+        dexproof=b.js(REPORT/'dex-export-receipt.json')
         after_gen=generated_roster(src,out,gen);b.write(REPORT/'generated-after.json',after_gen)
-        b.need(after_gen==b.js(upstream/'generated-after.json')==b.js(dd/'admitted-master-generated.json') and action_graph(src,out,env,REPORT/'graph-after')==gen,'current R8 changed native/generated graph')
+        b.need(after_gen==b.js(upstream/'generated-after.json')==b.js(dd/'admitted-master-generated.json') and action_graph(src,out,env,REPORT/'graph-after')==gen,'current cumulative generated graph drift')
         reach_after,input_after=native_reachable(src,out)
-        b.need(reach_after==reach and input_after==input_sha and direct_owners(src,out,direct_sources+sorted(generated_cc),TARGET)==owners and v['base64_graph_proof'](src,out)==b.js(proof/'base64-native-owner-graph.json'),'post-R8 native/base64 graph drift')
-        post_r8=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(post_r8==initial,'current R8 changed native checkpoint bytes')
+        b.need(reach_after==reach and input_after==input_sha and direct_owners(src,out,direct_sources+sorted(generated_cc),TARGET)==owners and v['base64_graph_proof'](src,out)==b.js(proof/'base64-native-owner-graph.json'),'current cumulative native/base64 graph drift')
+        post_r8=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(post_r8==initial,'current cumulative native subset differs')
         b.write(REPORT/'native-checkpoint-after-r8.json',post_r8)
         zero=zero_action_reuse(src,out,native_sha,new_obj,apk_before,args,sealed_out);b.write(REPORT/'offline-native-reuse.json',zero)
-        b.need(zero['zero_action_reuse_verified'] is True and seal_ok() and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha,'post-R8 native checkpoint or original seal drift')
-        b.write(REPORT/'master-incremental-reproduction.json',{'schema':'sandium-m159-spc-checkpoint-stock-reproduction-v1','prior_2162_native_proof_sha256':b.sha(generic/'actual-2162-native-proof.json'),'prior_2162_independent_index_sha256':b.sha(generic/'prior-2162-independent-native-index.json'),'exact_prior_complete_native_bytes_reproduced':True,'checkout':head,'parent':SIGNED_PARENT,'pipeline':number,'fresh_full_graph_replayed_here':False,'actual_same_workflow_native_link_and_current_r8_verified':True,'prior_semantic_native_checkpoint':native_proof['checkout'],'prior_semantic_native_proof_sha256':b.sha(semantic/native_proof['native_lane_proof_filename']),'native_actual_index_sha256':b.sha(semantic/'native-actual-index.json'),'current_fresh_abi_proof_sha256':b.sha(REPORT/'abi-closure.json'),'fresh_materialization_sha256':b.sha(REPORT/'full-fresh-materialization.json'),'combined_source_admission_sha256':b.sha(REPORT/'combined-source-admission.json'),'native_checkpoint_proof_sha256':b.sha(REPORT/'native-checkpoint-proof.json'),'checkpoint_receipt_sha256':b.sha(REPORT/'checkpoint-receipt.json'),'checkpoint_restore_receipt_sha256':b.sha(REPORT/'workspace-restore-receipt.json'),'native_checkpoint_job_number':cp['native_job_number'],'native_checkpoint_job_uuid':cp['native_job_uuid'],'actual_reachable_output_count':39720,'zero_action_reuse_verified':True,'current_root_action_receipt_sha256':b.sha(REPORT/'incremental-root-actions.json'),'actual_local_output_bytes_sha256':b.sha(REPORT/'incremental-local-output-bytes.json'),'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'native_link_sha256':native_sha,'unstripped_sha256':unstripped_sha,'dex_export_receipt_sha256':b.sha(REPORT/'dex-export-receipt.json'),'dex_sha256':dexproof['dex_sha256'],'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False,'r8_no_native_actions_sha256':b.sha(REPORT/'r8-no-native-actions.json')})
+        b.need(zero['zero_action_reuse_verified'] is True and seal_ok() and b.sha(lib)==native_sha and b.sha(unstripped)==unstripped_sha,'current cumulative native/seal drift')
+        b.write(REPORT/'master-incremental-reproduction.json',{'schema':'sandium-m159-spc-checkpoint-stock-reproduction-v1','prior_2162_native_proof_sha256':b.sha(generic/'actual-2162-native-proof.json'),'prior_2162_independent_index_sha256':b.sha(generic/'prior-2162-independent-native-index.json'),'exact_prior_complete_native_bytes_reproduced':True,'checkout':head,'parent':SIGNED_PARENT,'pipeline':number,'fresh_full_graph_replayed_here':False,'actual_same_workflow_native_link_and_current_r8_verified':True,'prior_semantic_native_checkpoint':native_proof['checkout'],'prior_semantic_native_proof_sha256':b.sha(semantic/native_proof['native_lane_proof_filename']),'native_actual_index_sha256':b.sha(semantic/'native-actual-index.json'),'current_fresh_abi_proof_sha256':b.sha(REPORT/'abi-closure.json'),'fresh_materialization_sha256':b.sha(REPORT/'full-fresh-materialization.json'),'combined_source_admission_sha256':b.sha(REPORT/'combined-source-admission.json'),'native_checkpoint_proof_sha256':b.sha(REPORT/'native-checkpoint-proof.json'),'checkpoint_receipt_sha256':b.sha(REPORT/'checkpoint-receipt.json'),'checkpoint_restore_receipt_sha256':b.sha(REPORT/'workspace-restore-receipt.json'),'native_checkpoint_job_number':cp['native_job_number'],'native_checkpoint_job_uuid':cp['native_job_uuid'],'actual_reachable_output_count':39720,'zero_action_reuse_verified':True,'current_root_action_receipt_sha256':b.sha(REPORT/'incremental-root-actions.json'),'actual_local_output_bytes_sha256':b.sha(REPORT/'incremental-local-output-bytes.json'),'source_inventory_sha256':b.sha(REPORT/'actual-source-postimages.json'),'native_link_sha256':native_sha,'unstripped_sha256':unstripped_sha,'dex_export_receipt_sha256':b.sha(REPORT/'dex-export-receipt.json'),'dex_sha256':dexproof['dex_sha256'],'original_apk_unchanged':True,'apk_produced':False,'signing_attempted':False,'runtime_verified':False,'r8_no_native_actions_sha256':b.sha(REPORT/'r8-no-native-actions.json'),'java_validation_receipt_sha256':b.sha(REPORT/'java-validation-success.json'),'cumulative_java_checkpoint_receipt_sha256':b.sha(REPORT/'java-cumulative-checkpoint-receipt.json')})
         remaining=int(worker_deadline-time.monotonic());b.write(REPORT/'fresh-stock-budget-checkpoint.json',{'remaining_seconds_before_stock':remaining,'stock_reserve_seconds':sign_reserve,'actual_same_workflow_native_and_current_r8_verified':True,'stock_signing_admissible_by_deadline':remaining>=sign_reserve,'signing_attempted':False})
         b.need(remaining>=sign_reserve,'HOLD: verified current native checkpoint/R8 but insufficient stock time')
         current_art=HERE/'spc-settings-current-art';b.need(not current_art.exists(),'stale current ART data')
@@ -1218,12 +1216,12 @@ def run(head,a,d,r,number,native_only):
         for n in sorted(art_names):
             p=b.safe(current_art,n);dest=art_export/n;shutil.copyfile(p,dest);b.need(b.sha(p)==b.sha(dest),'current ART export copy drift')
         def verify_checkpoint_before_stock():
-            proof_now=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(proof_now==initial,'pre-stock exact current native checkpoint bytes drift')
+            worker['verify_package_r8'](package,src,out,REPORT,b,pre=True);proof_now=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(proof_now==initial,'pre-stock exact current native checkpoint bytes drift')
             q=zero_action_reuse(src,out,native_sha,new_obj,apk_before,args,sealed_out,log_name='pre-stock-offline-native-dryrun.log')
             b.need(q['zero_action_reuse_verified'] is True and int(worker_deadline-time.monotonic())>=7*60,'HOLD: pre-stock native not zero-action or insufficient deadline reserve')
             b.write(REPORT/'pre-stock-native-checkpoint-verification.json',{'native_subset':proof_now,'zero_action':q,'actual_remaining_seconds':int(worker_deadline-time.monotonic())})
         def verify_checkpoint_after_stock(metrics_paths):
-            not_native=reject_native_materialization(metrics_paths,required);proof_now=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(proof_now==initial,'actual stock packaging changed verified native checkpoint bytes')
+            worker['verify_package_r8'](package,src,out,REPORT,b,pre=False,metrics=metrics_paths);not_native=reject_native_materialization(metrics_paths,required);proof_now=checkpoint['verify_native_subset'](out,workspace_manifest,required);b.need(proof_now==initial,'actual stock packaging changed verified native checkpoint bytes')
             b.write(REPORT/'post-stock-native-checkpoint-verification.json',{'native_subset':proof_now,'stock_no_native_actions':not_native})
         signed=runpy.run_path(str(dd/'master_signed_stage.py'))
         signed['signed_finish'](src=src,out=out,sealed_out=sealed_out,proof=proof,inventory=inventory,original=a,here=HERE,root=ROOT,report=REPORT,number=number,head=head,env=env,b=b,f=f,gen=gen,dex=dex,new_obj=new_obj,native_sha=native_sha,unstripped_sha=unstripped_sha,verify=verify,seal_ok=seal_ok,source_rows=rows,original_unsigned=REPORT/'master-incremental-reproduction.json',current_art=current_art,metric_materialization=metric_materialization,remote_command=remote_command,run_logged=run_logged,audit=audit,action_graph=action_graph,prior_verifier=b.safe(ROOT,a['final_verifier']['path']),verify_checkpoint_before_stock=verify_checkpoint_before_stock,verify_checkpoint_after_stock=verify_checkpoint_after_stock,worker_deadline=worker_deadline)
@@ -1325,9 +1323,17 @@ def run(head,a,d,r,number,native_only):
 
 
 if __name__=='__main__':
+    if len(sys.argv)==2 and sys.argv[1] in ('public-report-java','public-report-package'):
+        b.need(os.environ.get('CIRCLE_BRANCH')==BRANCH and os.environ.get('CIRCLE_PROJECT_REPONAME')=='Sandium-2' and ((sys.argv[1]=='public-report-package' and os.environ.get('CIRCLE_JOB')=='m159-spc-settings-combined-signed') or (sys.argv[1]=='public-report-java' and os.environ.get('CIRCLE_JOB') in ('m159-spc-java-retain-slice-1','m159-spc-java-retain-slice-2','m159-spc-java-validate'))),'wrong public diagnostic scope')
+        runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/java_retention_worker.py'))['public_report'](ROOT,sys.argv[1].removeprefix('public-report-'),os.environ['M159_PIPELINE']);raise SystemExit(0)
     h,a,d,r,num=gate()
     if sys.argv[1:]==['preflight']:
         for p in (rr.WORK,ROOT/b.SHARDS,ROOT/b.MANIFEST,ROOT/b.RECEIPT):b.need(not p.exists() and not p.is_symlink(),'fresh worker required')
     elif sys.argv[1:]==['native-checkpoint'] and os.environ['CIRCLE_JOB']=='m159-spc-fresh-native-checkpoint':run(h,a,d,r,num,True)
-    elif sys.argv[1:]==['compile'] and os.environ['CIRCLE_JOB']=='m159-spc-settings-combined-signed':run(h,a,d,r,num,False)
+    elif sys.argv[1:]==['java-slice-1'] and os.environ['CIRCLE_JOB']=='m159-spc-java-retain-slice-1':run(h,a,d,r,num,False,'slice1')
+    elif sys.argv[1:]==['java-slice-2'] and os.environ['CIRCLE_JOB']=='m159-spc-java-retain-slice-2':run(h,a,d,r,num,False,'slice2')
+    elif sys.argv[1:]==['final-about-r8'] and os.environ['CIRCLE_JOB']=='m159-spc-java-retain-slice-2':runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/java_retention_worker.py'))['run_final_about_guarded'](globals(),ROOT,HERE,rr,b,h,num,a)
+    elif sys.argv[1:] in (['java-archive-1'],['java-archive-2']) and os.environ['CIRCLE_JOB']=='m159-spc-java-retain-slice-'+sys.argv[1][-1]:runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/java_retention_worker.py'))['archive_step'](ROOT,HERE,rr,b,h,num,int(sys.argv[1][-1]))
+    elif sys.argv[1:]==['validate-java'] and os.environ['CIRCLE_JOB']=='m159-spc-java-validate':runpy.run_path(str(HERE/'spc-settings-signed-data/generic-current/java_retention_worker.py'))['validator_step'](ROOT,HERE,rr,b,h,num,r)
+    elif sys.argv[1:]==['compile'] and os.environ['CIRCLE_JOB']=='m159-spc-settings-combined-signed':run(h,a,d,r,num,False,'package')
     else:raise SystemExit('exact checkpoint producer or stock signed consumer only')
