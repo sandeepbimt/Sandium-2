@@ -23,47 +23,15 @@ jobs:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
           name: Exact current diagnostic native-full
-          command: timeout --kill-after=30s 54m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py native-full
+          command: timeout --kill-after=30s 56m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py native-full
           no_output_timeout: 20m
       - store_artifacts:
           path: artifacts/green-dormant-gn-diagnostic
           destination: sandium-green-current-full-native-diagnostic
-  m159-green-dormant-java-resources:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
-    steps:
-      - checkout
-      - run:
-          name: Verify exact current diagnostic admission
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py preflight
-      - run:
-          name: Prepare verified restore tools
-          command: |
-            if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
-      - restore_cache:
-          name: Restore immutable verified M159 workspace
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
-      - run:
-          name: Exact current diagnostic java-resources
-          command: timeout --kill-after=30s 54m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py java-resources
-          no_output_timeout: 20m
-      - store_artifacts:
-          path: artifacts/green-dormant-gn-diagnostic
-          destination: sandium-green-current-java-resource-diagnostic
 workflows:
-  green-dormant-parallel-native-java-diagnostics:
+  green-dormant-native-deadline-diagnostic:
     jobs:
       - m159-green-dormant-full-native-link:
           filters:
             branches:
-              only: experiment/sandium-green-gn-graph-jan2
-      - m159-green-dormant-java-resources:
-          filters:
-            branches:
-              only: experiment/sandium-green-gn-graph-jan2
+              only: experiment/sandium-green-native-deadline-jan2
