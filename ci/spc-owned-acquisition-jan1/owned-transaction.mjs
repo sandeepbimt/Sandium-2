@@ -68,12 +68,46 @@ export function createOwnedAcquisitionTransaction(doc=document){
   for(const n of ['pointerdown','focusin'])doc.addEventListener(n,interaction,true);
   const guard=new MutationObserver(()=>{if(!contextSafe())for(const e of applied.keys())restore(e);});
   for(const e of [doc.documentElement,doc.body])if(e)guard.observe(e,{attributes:true,attributeFilter:['class','style','inert','aria-hidden']});
+  // An in-flow collapse can legitimately move another below-viewport owner.
+  // Never bypass its stability check: requalify only the original eligible
+  // nodes, each against a new independent 250ms pair and exact link identity.
+  function ownerIdentity(owner,meta){
+    const links=owner.matches('a[href]')?[owner]:Array.from(owner.querySelectorAll('a[href]'));
+    if(!meta||!Array.isArray(meta.actions)||links.length!==meta.actions.length||!links.length||links.length>4)return null;
+    const actions=[];
+    for(let i=0;i<links.length;i++){const a=meta.actions[i],node=links[i];if(!a.identityConfirmed||a.purpose!==meta.purpose||!a.destination||!node.href)return null;actions.push({node,href:node.href,purpose:a.purpose,destination:a.destination});}
+    return {purpose:meta.purpose,actions};
+  }
+  function sameIdentity(a,b){return !!a&&!!b&&a.purpose===b.purpose&&a.actions.length===b.actions.length&&a.actions.every((v,i)=>{const w=b.actions[i];return v.node===w.node&&v.href===w.href&&v.purpose===w.purpose&&v.destination===w.destination;});}
+  function eligibleSnapshot(){
+    const candidates=new Map();discoverOwners(doc,{onEligible:(e,m)=>{const id=ownerIdentity(e,m);if(id)candidates.set(e,{m,id,r:box(e)});}});return candidates;
+  }
   async function scan(){
-    if(!contextSafe())return {committed:0,trace:trace.slice()};
-    const first=new Map();discoverOwners(doc,{onEligible:(e,m)=>first.set(e,{m,r:box(e)})});await new Promise(r=>setTimeout(r,250));
-    const second=new Map();discoverOwners(doc,{onEligible:(e,m)=>second.set(e,m)});let committed=0;
-    for(const [e,v] of first){if(committed>=8)break;const m=second.get(e);if(m&&m.purpose===v.m.purpose&&same(v.r,box(e))&&apply(e,m))committed++;}
-    return {committed,trace:trace.slice()};
+    if(!contextSafe())return {committed:0,attempts:0,trace:trace.slice()};
+    const start=performance.now(),initial=eligibleSnapshot();let committed=0,attempts=0,priorInFlowCommit=false;
+    for(const [e,original] of initial){
+      if(committed>=8||attempts>=8||performance.now()-start+250>2000){trace.push('requalification-budget-stop');break;}
+      ++attempts;
+      if(!contextSafe()||!e.isConnected||applied.has(e)||touched.has(e)){trace.push('initial-owner-no-longer-applicable');continue;}
+      // Every remaining initially eligible owner gets a fresh first snapshot;
+      // no previously unqualified or newly discovered owner can enter this scan.
+      const fresh=eligibleSnapshot().get(e);
+      if(!fresh||!sameIdentity(original.id,fresh.id)){trace.push('fresh-owner-identity-or-eligibility-veto');continue;}
+      if(!same(original.r,fresh.r)){
+        if(!priorInFlowCommit){trace.push('stale-initial-geometry-veto');continue;}
+        trace.push('stale-geometry-fresh-requalification');
+      }
+      if(performance.now()-start+250>2000){trace.push('requalification-budget-stop');break;}
+      await new Promise(r=>setTimeout(r,250));
+      if(!contextSafe()||performance.now()-start>2000){trace.push('requalification-context-or-budget-stop');break;}
+      const second=eligibleSnapshot().get(e);
+      if(!second||!sameIdentity(original.id,second.id)||!sameIdentity(fresh.id,second.id)){trace.push('fresh-pair-identity-or-eligibility-veto');continue;}
+      if(!same(fresh.r,second.r)||!same(second.r,box(e))){trace.push('fresh-pair-geometry-veto');continue;}
+      if(performance.now()-start>2000){trace.push('requalification-budget-stop');break;}
+      const inFlow=!['fixed','sticky'].includes(getComputedStyle(e).position);
+      if(apply(e,second.m)){committed++;if(inFlow)priorInFlowCommit=true;}
+    }
+    return {committed,attempts,trace:trace.slice()};
   }
   return {scan,stop(){stopped=true;guard.disconnect();for(const n of ['pointerdown','focusin'])doc.removeEventListener(n,interaction,true);for(const e of applied.keys())restore(e);return trace.slice();}};
 }
