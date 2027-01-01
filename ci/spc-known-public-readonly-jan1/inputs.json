@@ -1,0 +1,9 @@
+{
+  "README.md": "9b6e29ce12c5de1b73e4c11d1b96710a495bde40321cc30f03ba6e31fc6ef3fc",
+  "discovery.mjs": "045c5db1327c5adf3d71cbdbbdb62d804e4f1e60761b3a01ada9bcd590353d16",
+  "known-urls.json": "5e527ef569853f469718b3d6de04dcb58bc81f98c778ef2bdfaeb869f9fc07b5",
+  "qualification.mjs": "97da391657735c392edc42600b21f7f6552640775f20472ebac1c71c13a62e20",
+  "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+  "run_known.py": "9018d14b5ba6cf48cbde5d9d19a3046ddc34c506dad8af63b8362b335099ee89",
+  "terminal.js": "930769e667921807528134715601d1ce7123aa9d49aeac2b636d3dd7d73c31ef"
+}
