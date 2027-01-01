@@ -2014,7 +2014,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsPr
 +                ? RawsProtectionCopyJni.get().greenModeDocumentToken(contents) : "";
 +    }
 +
-+    static @Nullable RawsGlobalShieldSheet.GreenSnapshot readGreenMode(
++    static RawsGlobalShieldSheet.@Nullable GreenSnapshot readGreenMode(
 +            WebContents contents, String document) {
 +        ThreadUtils.assertOnUiThread();
 +        if (!LibraryLoader.getInstance().isInitialized() || document.isEmpty()) return null;
@@ -2022,7 +2022,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsPr
 +                RawsProtectionCopyJni.get().getGreenModeSnapshot(contents, document), document);
 +    }
 +
-+    static @Nullable RawsGlobalShieldSheet.GreenSnapshot decodeGreenModeSnapshot(
++    static RawsGlobalShieldSheet.@Nullable GreenSnapshot decodeGreenModeSnapshot(
 +            long[] wire, String document) {
 +        // Version, explicit state, supported/applied/unavailable masks, requested, epoch.
 +        if (wire.length != 7 || wire[0] != 1 || wire[1] < 0 || wire[1] > 6

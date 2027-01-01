@@ -1,5 +1,5 @@
 {
-  "state": "HELD_2174_ACTUAL_COMPILER_CORRECTIONS_DORMANT_NO_CURRENT_NATIVE_SUCCESS_NO_APK",
+  "state": "HELD_2178_JAVA_TYPE_USE_FIX_DORMANT_NO_FULL_APK",
   "base_commit": "5663871d66b436f869e34e049d4fe12a8f67ccc9",
   "lanes": {
     "home": "5b045cf7052590a35b0ebe98e01c5b44a5638373f849051813419d3b600d8635",
@@ -19,13 +19,14 @@
     "gn_exact_header_fix": "5a756245a5c4d4002370b76b5b1b4925248c2dbe0b5f56057e13c3844500dead",
     "native_style": "6b3a7314c11aca9f69e0b15c68b5442504b4dd1a1ab7891361a56d262558b7fe",
     "qa_declarations": "29cef7220cd3d76bdd70db6153c86be7af649759225b3b765014243b1437f5a7",
-    "browser_style": "9d53ccaba0b950a6762d3ac1b0cde89f5d260ce71578b418b3963aab47bf5a2d"
+    "browser_style": "9d53ccaba0b950a6762d3ac1b0cde89f5d260ce71578b418b3963aab47bf5a2d",
+    "java_nullable_2178": "29ce3afcf09407ed230c96a4b6411eb9e73f90e28367f109cbf920e37298194b"
   },
   "paths": 122,
   "shared_path": "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java",
   "two_order_merge_equal": true,
   "full_exact_forward_reverse": true,
-  "combined_patch_sha256": "ffce466737715413b4d1359ee987a924ac16248dc7a79de168dc357fe10ec90a",
+  "combined_patch_sha256": "fc07c126dcd3e250963fa74a8d5ebc04afe240227eaed9c4e2626d1249cca566",
   "merged_host_assertions": 132857,
   "Android_compiled": false,
   "runtime_verified": false,
@@ -297,10 +298,11 @@
     },
     "chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java": {
       "lanes": [
-        "green_owner_dormant"
+        "green_owner_dormant",
+        "java_nullable_2178"
       ],
       "pre_sha256": "e48ab9eba1d57f7a3b21f23fd71db8194f63930e37229ac6973b231b31a40e70",
-      "post_sha256": "985e22e2f9ea13bbd4a0f6cbdaa1da4f7354c2e5c4e557ae0281d38f1b2b6c31",
+      "post_sha256": "0f2efd83b57d676cb2480276ec5109af3ee89f98ad339b9b2dfe86a9c396e774",
       "mode": 436
     },
     "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
