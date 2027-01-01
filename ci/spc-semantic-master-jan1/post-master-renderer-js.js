@@ -2116,7 +2116,12 @@ return createOwnedAcquisitionTransaction;})();
             seen.add(a);++checked;
             const type=semanticMasterType(a);
             if(type&&(master&(1<<type))) {
-              learnedSemanticEvidence.set(a,type);add(a);
+              learnedSemanticEvidence.set(a,type);
+              // An earlier ordinary lane may have probed this exact node
+              // before verified semantic evidence existed. Re-admit only
+              // that unqueued typed owner; never duplicate a queued action.
+              if(added.has(a)&&!candidates.includes(a))added.delete(a);
+              add(a);
             }
           }
         }
