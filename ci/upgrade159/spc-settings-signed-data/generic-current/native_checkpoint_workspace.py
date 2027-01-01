@@ -9,7 +9,7 @@ MAX_ARCHIVE=12*GIB
 MAX_MANIFEST=128*1024**2
 MAX_ENTRIES=600000
 UPLOAD_RESERVE=4*60
-BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json','standard-transport-log-admission.json'}
+BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json','standard-transport-log-admission.json','checkpoint-literal-path-preflight.json'}
 def need(ok,msg):
  if not ok:raise ValueError(msg)
 def sha(p):
@@ -17,13 +17,79 @@ def sha(p):
 def js(p):return json.loads(Path(p).read_bytes())
 def write(p,obj):
  p=Path(p);need(not p.exists() and not p.is_symlink(),'stale checkpoint output '+str(p));p.write_text(json.dumps(obj,sort_keys=True,indent=2)+'\n')
-def safe_rel(n):
- need(isinstance(n,str) and n and not any(c in n for c in ('\x00','\n','\r','\\')),'unsafe checkpoint path')
+# Only ordinary regular single-link files may use literal POSIX separator-like
+# filename bytes. All parents/link metadata/required graph names stay strict.
+# PAX + stock Linux Path/data_filter retain these names as data, not commands.
+SPECIAL_NAME_CHARS=('\n','\r','\\')
+def special_name(n):return any(c in n for c in SPECIAL_NAME_CHARS)
+def literal_aliases(n):
+ p=PurePosixPath(n);leaf=p.name
+ # Reject portable traversal, absolute-drive spelling, hidden separator or
+ # ambiguity with another actual output path; never normalize for extraction.
+ out=set()
+ for slash in (True,False):
+  alt=leaf.replace('\\','/' if slash else '').replace('\n','/' if slash else '').replace('\r','/' if slash else '')
+  if not alt or any(x in ('','.','..') for x in alt.split('/')) or ':' in alt:return None
+  out.add(str(p.parent/alt))
+ return out-{n}
+def literal_name_ok(n):
+ if not (os.name=='posix' and sys.platform.startswith('linux') and os.sep=='/' and os.altsep is None) or '\x00' in n:return False
  p=PurePosixPath(n)
- need(not p.is_absolute() and '..' not in p.parts and (n=='.' or str(p)==n),'unsafe checkpoint relative path '+n)
+ if p.is_absolute() or '..' in p.parts or str(p)!=n or len(p.parts)<2 or special_name(str(p.parent)) or not special_name(p.name):return False
+ try:raw=os.fsencode(n);n.encode('utf-8','strict')
+ except UnicodeError:return False
+ if not (0<len(raw)<=4096 and os.fsdecode(raw)==n and all(ord(c)>=32 or c in ('\n','\r') for c in n) and '\x7f' not in n):return False
+ return literal_aliases(n) is not None
+
+def literal_alias_check(names,literals):
+ names=set(names);seen={}
+ for n in literals:
+  aliases=literal_aliases(n)
+  need(aliases is not None,'unsupported portable literal path spelling')
+  for q in aliases:
+   need(q not in names and q not in seen,'ambiguous literal checkpoint path alias')
+   seen[q]=n
+
+def checkpoint_literal_path_preflight(out,required,report):
+ root=Path(out).resolve();report=Path(report);required=set(required);names=set();observed=[];literals=[];bad=[]
+ need(root.is_dir() and not Path(out).is_symlink() and all(not special_name(n) for n in required),'special filename in exact native graph or unsafe output root')
+ for cur,dirs,files in os.walk(root,topdown=True,followlinks=False):
+  p=Path(cur)
+  for name in dirs+files:
+   q=p/name;n=q.relative_to(root).as_posix();names.add(n)
+   if not special_name(n):continue
+   st=q.lstat();is_file=stat.S_ISREG(st.st_mode);mode=stat.S_IMODE(st.st_mode);kind='file' if is_file else ('directory' if stat.S_ISDIR(st.st_mode) else ('symlink' if stat.S_ISLNK(st.st_mode) else 'other'))
+   okay=is_file and st.st_nlink==1 and mode<=0o777 and '\x00' not in n and literal_name_ok(n) and n not in required
+   # Only escaped names/metadata in receipt, never raw output or command data.
+   observed.append({'escaped_relative_path':ascii(n),'raw_path_sha256':hashlib.sha256(os.fsencode(n)).hexdigest(),'escaped_parent':ascii(str(PurePosixPath(n).parent)),'path_class':['backslash']*('\\' in n)+['newline']*('\n' in n)+['carriage_return']*('\r' in n),'type':kind,'nlink':st.st_nlink,'mode':mode,'bytes':st.st_size,'independently_required_native_output':n in required,'literal_posix_regular_admitted':okay})
+   if okay:literals.append(n)
+   else:bad.append(n)
+   if len(observed)>128:bad.append(n);break
+  if len(observed)>128:break
+ alias_ok=True
+ try:literal_alias_check(names,literals)
+ except ValueError:alias_ok=False
+ record={'schema':'sandium-checkpoint-literal-posix-path-preflight-v1','actual_observed_special_name_count':len(observed),'actual_observed_special_names':observed,'all_actual_special_names_single_link_regular_leaf_files':not bad,'canonical_raw_path_alias_check_verified':alias_ok,'exact_required_native_names_unchanged':True,'raw_names_never_used_in_graph_or_shell':True,'no_path_removed_or_renamed':True,'checkpoint_literal_path_admitted':not bad and alias_ok and len(observed)<=128}
+ write(report/'checkpoint-literal-path-preflight.json',record)
+ print('CHECKPOINT_LITERAL_POSIX_PATH_PREFLIGHT count='+str(len(observed))+' admitted='+str(record['checkpoint_literal_path_admitted']),flush=True)
+ need(record['checkpoint_literal_path_admitted'],'HOLD: unsupported actual literal checkpoint filename; scoped escaped receipt retained')
+ return record
+def literal_receipt_check(man,record,required):
+ need(record['schema']=='sandium-checkpoint-literal-posix-path-preflight-v1' and record['checkpoint_literal_path_admitted'] is True and record['all_actual_special_names_single_link_regular_leaf_files'] is True and record['canonical_raw_path_alias_check_verified'] is True and record['no_path_removed_or_renamed'] is True,'missing admitted literal path preflight')
+ rows={hashlib.sha256(os.fsencode(n)).hexdigest():(n,v) for n,v in man['entries'].items() if special_name(n)};seen={x['raw_path_sha256']:x for x in record['actual_observed_special_names']}
+ need(len(seen)==len(record['actual_observed_special_names'])==record['actual_observed_special_name_count']==len(rows)<=128 and set(seen)==set(rows),'actual literal filename inventory/preflight differs')
+ for h,(n,v) in rows.items():
+  x=seen[h];need(v['type']=='file' and n not in required and x['escaped_relative_path']==ascii(n) and x['escaped_parent']==ascii(str(PurePosixPath(n).parent)) and x['literal_posix_regular_admitted'] is True and x['nlink']==1 and x['bytes']==v['bytes'] and x['mode']==v['mode'],'actual literal filename preflight metadata changed')
+ literal_alias_check(man['entries'],[n for n,v in rows.values()]);return True
+
+def safe_rel(n,literal_regular=False):
+ need(isinstance(n,str) and n and '\x00' not in n,'unsafe checkpoint path')
+ need(not special_name(n) or (literal_regular and literal_name_ok(n)),'unsafe checkpoint literal path')
+ p=PurePosixPath(n)
+ need(not p.is_absolute() and '..' not in p.parts and (n=='.' or str(p)==n),'unsafe checkpoint relative path '+ascii(n))
  return p
 def contained_link(root,src,p,target):
- need(target and '\x00' not in target and '\n' not in target and '\r' not in target,'unsafe symlink target')
+ need(target and '\x00' not in target and not special_name(target),'unsafe symlink target')
  q=Path(target)
  lexical=Path(os.path.abspath(str(q if q.is_absolute() else p.parent/q)))
  need(lexical.is_relative_to(src),'symlink target escapes exact authenticated source root '+str(p))
@@ -31,13 +97,13 @@ def contained_link(root,src,p,target):
  need((p.parent/q if not q.is_absolute() else q).resolve().is_relative_to(src),'resolved symlink escapes exact authenticated source root '+str(p))
 def entry(root,src,p,deadline):
  need(time.monotonic()<deadline,'HOLD: checkpoint inventory exhausted reserved preparation time')
- n='.' if p==root else p.relative_to(root).as_posix();safe_rel(n);st=p.lstat();mode=stat.S_IMODE(st.st_mode)
- need(mode<=0o777,'unexpected special mode '+n);v={'mode':mode,'mtime_ns':st.st_mtime_ns}
+ n='.' if p==root else p.relative_to(root).as_posix();st=p.lstat();safe_rel(n,literal_regular=stat.S_ISREG(st.st_mode) and st.st_nlink==1);mode=stat.S_IMODE(st.st_mode)
+ need(mode<=0o777,'unexpected special mode '+ascii(n));v={'mode':mode,'mtime_ns':st.st_mtime_ns}
  if stat.S_ISDIR(st.st_mode):v['type']='directory'
- elif stat.S_ISREG(st.st_mode):v.update(type='file',bytes=st.st_size,sha256=sha(p));after=p.lstat();need((after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)==(st.st_ino,st.st_size,st.st_mtime_ns,st.st_mode),'checkpoint changed during hash '+n)
+ elif stat.S_ISREG(st.st_mode):v.update(type='file',bytes=st.st_size,sha256=sha(p));after=p.lstat();need((after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)==(st.st_ino,st.st_size,st.st_mtime_ns,st.st_mode),'checkpoint changed during hash '+ascii(n))
  elif stat.S_ISLNK(st.st_mode):
   t=os.readlink(p);contained_link(root,src,p,t);v.update(type='symlink',target=t)
- else:raise ValueError('unsupported checkpoint node '+n)
+ else:raise ValueError('unsupported checkpoint node '+ascii(n))
  return n,v
 def inventory(out,src,deadline,ignored=()):
  root=Path(out).resolve();src=Path(src).resolve();need(root.is_relative_to(src) and not Path(out).is_symlink() and root.is_dir(),'unsafe exact canonical output root')
@@ -53,20 +119,22 @@ def inventory(out,src,deadline,ignored=()):
    q=p/name;n,v=entry(root,src,q,deadline);need(n not in result,'checkpoint duplicate path');result[n]=v
    if v['type']=='file':total+=v['bytes']
   need(len(result)<=MAX_ENTRIES and total<=MAX_RAW,'HOLD: canonical output tree exceeds bounded checkpoint size')
+ literal_alias_check(result,[n for n in result if special_name(n)])
  return {'schema':'sandium-current-native-output-tree-v1','source_root':str(src),'canonical_out':str(root),'entry_count':len(result),'regular_bytes':total,'entries':result}
 def payload_manifest_ok(man,root,src):
  need(man['schema']=='sandium-current-native-output-tree-v1' and man['source_root']==str(src) and man['canonical_out']==str(root) and 1<=man['entry_count']==len(man['entries'])<=MAX_ENTRIES,'checkpoint output manifest identity/count')
  rows=man['entries'];need(rows.get('.',{}).get('type')=='directory','checkpoint missing root')
  total=0
  for n,v in rows.items():
-  q=safe_rel(n);need(type(v['mode']) is int and 0<=v['mode']<=0o777 and type(v['mtime_ns']) is int and v['mtime_ns']>=0,'checkpoint metadata '+n)
+  q=safe_rel(n,literal_regular=v['type']=='file');need(type(v['mode']) is int and 0<=v['mode']<=0o777 and type(v['mtime_ns']) is int and v['mtime_ns']>=0,'checkpoint metadata '+ascii(n))
   if n!='.':
-   parent=str(q.parent);need(parent in rows and rows[parent]['type']=='directory','checkpoint path parent not actual directory '+n)
+   parent=str(q.parent);need(parent in rows and rows[parent]['type']=='directory','checkpoint path parent not actual directory '+ascii(n))
   if v['type']=='file':
-   need(type(v['bytes']) is int and v['bytes']>=0 and isinstance(v['sha256'],str) and len(v['sha256'])==64 and all(c in '0123456789abcdef' for c in v['sha256']),'checkpoint file metadata '+n);total+=v['bytes']
+   need(type(v['bytes']) is int and v['bytes']>=0 and isinstance(v['sha256'],str) and len(v['sha256'])==64 and all(c in '0123456789abcdef' for c in v['sha256']),'checkpoint file metadata '+ascii(n));total+=v['bytes']
   elif v['type']=='symlink':
-   t=Path(v['target']);lexical=Path(os.path.abspath(str(t if t.is_absolute() else (root/n).parent/t)));need(lexical.is_relative_to(src),'checkpoint symlink target escapes source '+n)
-  else:need(v['type']=='directory','unknown checkpoint type '+n)
+   need(isinstance(v['target'],str) and v['target'] and '\x00' not in v['target'] and not special_name(v['target']),'unsafe manifest symlink target');t=Path(v['target']);lexical=Path(os.path.abspath(str(t if t.is_absolute() else (root/n).parent/t)));need(lexical.is_relative_to(src),'checkpoint symlink target escapes source '+n)
+  else:need(v['type']=='directory','unknown checkpoint type '+ascii(n))
+ literal_alias_check(rows,[n for n in rows if special_name(n)])
  need(total==man['regular_bytes']<=MAX_RAW,'checkpoint uncompressed bytes bound')
 def proof_roster(report):
  report=Path(report);metrics={p.name for p in report.glob('metrics-slice-*.jsonl') if p.is_file() and not p.is_symlink()}
@@ -132,8 +200,8 @@ def create(out,src,report,workspace,root,deadline,identity,required,backup,ninja
  workspace.mkdir();proof=workspace/'proof';proof.mkdir()
  prep_deadline=deadline-UPLOAD_RESERVE;need(time.monotonic()<prep_deadline,'HOLD: no checkpoint upload reserve')
  disk=free_worker_restore_shards_if_needed(root);tp,codec=stock_codec(root)
- links,aliases=diagnostic_admission(out,source,backup,codec,ninja,report,required,prep_deadline);t=time.monotonic()
- man=inventory(out,source,prep_deadline,aliases);mf=workspace/'output-tree-manifest.json';write(mf,man);need(mf.stat().st_size<=MAX_MANIFEST,'HOLD: output-tree manifest exceeds bound')
+ literal=checkpoint_literal_path_preflight(out,required,report);links,aliases=diagnostic_admission(out,source,backup,codec,ninja,report,required,prep_deadline);t=time.monotonic()
+ man=inventory(out,source,prep_deadline,aliases);literal_receipt_check(man,literal,required);mf=workspace/'output-tree-manifest.json';write(mf,man);need(mf.stat().st_size<=MAX_MANIFEST,'HOLD: output-tree manifest exceeds bound')
  need(len(required)==len(set(required)) and set(required)<=set(man['entries']) and all(man['entries'][n]['type']=='file' for n in required),'exact required native checkpoint file roster')
  subset={n:man['entries'][n] for n in sorted(required)};subset_raw=(json.dumps(subset,sort_keys=True,indent=2)+'\n').encode();subset_payload=hashlib.sha256(json.dumps({n:v['sha256'] for n,v in subset.items()},sort_keys=True,separators=(',',':')).encode()).hexdigest()
  (report/'checkpoint-native-subset.json.gz').write_bytes(gzip.compress(subset_raw,mtime=0))
@@ -177,6 +245,7 @@ def check_workspace(workspace,out,src,identity):
  for n,v in rec['proof_files'].items():
   q=proof/n;need(q.is_file() and not q.is_symlink() and q.stat().st_size==v['bytes'] and sha(q)==v['sha256'],'workspace proof artifact drift '+n)
  need(rec['native_checkpoint_proof_sha256']==rec['proof_files']['native-checkpoint-proof.json']['sha256'],'native checkpoint proof receipt mismatch')
+ current_reach=js(proof/'native-production-reachable.json');current_gen=js(proof/'direct-action-graph.json');required=set(current_reach['objects'])|{n.removeprefix('//out/SandiumM159Full/') for n in current_gen['generated']+current_gen['native_output']};need(len(required)==rec['required_native_subset_count'],'actual graph-bound native subset count');literal_receipt_check(man,js(proof/'checkpoint-literal-path-preflight.json'),required)
  diag=js(proof/'standard-transport-log-admission.json')
  need(diag['stock_codec_sha256']==TRANSPORT_SHA and diag['no_build_state_removed'] is True and diag['no_diagnostic_contents_transferred'] is True and not (set(diag['stock_exact_tmp_aliases'])|set(diag['original_stock_regular_diagnostics_isolated']))&set(man['entries']),'stock diagnostic exclusion proof drift')
  return rec,man,sr

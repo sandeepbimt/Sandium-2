@@ -4,9 +4,9 @@ Uses exact already-proven stock slice codec and native full-tree verifier. Not p
 from pathlib import Path
 import hashlib,json,re,shutil,subprocess,sys,time,runpy
 GIB=1024**3; CAP=12*GIB; RESERVE=240; MIN_FREE_AFTER_ARCHIVE=2*GIB; PRIOR_ACTUAL_NATIVE_ARCHIVE_BYTES=5610663655
-NATIVE_HELPER_SHA='cc8048986fe7c28b5c938619d7cca7b70a1ffd9e6b2610ec1f1ce9cb15a7dc40'
+NATIVE_HELPER_SHA='8a9e76275583a33614329c9ed3eb4dc59f5fe3327ff35ff0e4b6e88633c20fd9'
 NATIVE_SUBSET='cb551756dadd1c7ad78d6f03a59425a1a924b9905e6ee16fe87b45c0c7ada98a'
-BASE={'actual-source-postimages.json','dex-graph.json','direct-action-graph.json','native-checkpoint-proof.json','checkpoint-receipt.json','native-checkpoint-before-r8.json','native-checkpoint-after-r8.json','r8-no-native-actions.json','remote-audits.json','source-mtime-proof.json','java-slice-status.json','standard-transport-log-admission.json'}
+BASE={'actual-source-postimages.json','dex-graph.json','direct-action-graph.json','native-checkpoint-proof.json','checkpoint-receipt.json','native-checkpoint-before-r8.json','native-checkpoint-after-r8.json','r8-no-native-actions.json','remote-audits.json','source-mtime-proof.json','java-slice-status.json','standard-transport-log-admission.json','checkpoint-literal-path-preflight.json'}
 PRE_DONE={'pre-about-capture-receipt.json','pre-about-java-resource-proof.json','pre-about-target-closure.json','pre-about-raw.json'}
 ABOUT_STAGED={'final-actual-source-postimages.json','about-source-admission.json','pre-about-capture-receipt.json','pre-about-java-resource-proof.json','pre-about-target-closure.json','pre-about-raw.json'}
 COMPLETE={'current-r8-capture-receipt.json','r8-lane-root-actions.json','dex-export-status.json'}
@@ -71,8 +71,8 @@ def save_cumulative(*,out,src,report,workspace,root,deadline,identity,required_n
  need(j(report/'r8-no-native-actions.json')=={'actual_downstream_native_materializations':0,'required_native_checkpoint_outputs':39724},'current Java raw native exclusion incomplete')
  workspace.mkdir();(workspace/'proof').mkdir();prep=deadline-RESERVE;need(time.monotonic()<prep,'HOLD: missing cumulative upload reserve')
  disk=prepare_archive_disk(root,stock);tp,codec=stock['stock_codec'](root)
- links,aliases=stock['diagnostic_admission'](out,source,backup,codec,ninja,report,required_native,prep)
- start=time.monotonic();man=stock['inventory'](out,source,prep,aliases);stock['payload_manifest_ok'](man,out,source);m=workspace/'output-tree-manifest.json';write(m,man);need(m.stat().st_size<=stock['MAX_MANIFEST'],'HOLD: cumulative manifest bound')
+ literal=stock['checkpoint_literal_path_preflight'](out,required_native,report);links,aliases=stock['diagnostic_admission'](out,source,backup,codec,ninja,report,required_native,prep)
+ start=time.monotonic();man=stock['inventory'](out,source,prep,aliases);stock['literal_receipt_check'](man,literal,required_native);stock['payload_manifest_ok'](man,out,source);m=workspace/'output-tree-manifest.json';write(m,man);need(m.stat().st_size<=stock['MAX_MANIFEST'],'HOLD: cumulative manifest bound')
  need(required_native<=set(man['entries']) and all(man['entries'][n]['type']=='file' for n in required_native),'current cumulative native subset incomplete')
  subset={n:man['entries'][n]['sha256'] for n in required_native};payload=hashlib.sha256(json.dumps(subset,sort_keys=True,separators=(',',':')).encode()).hexdigest();need(payload==native_subset,'current cumulative native subset changed during inventory')
  if phase=='complete_unadmitted':
@@ -102,7 +102,7 @@ def check_cumulative(workspace,out,src,identity,required_native,stock_helper_pat
  r=j(workspace/'checkpoint-receipt.json');need(r['schema']=='sandium-current-native-java-cumulative-checkpoint-v1' and all(r[k]==v for k,v in identity.items()) and r['phase'] in ('pre_about_partial','pre_about_complete','final_about_partial','complete_unadmitted') and r['current_compiler_complete']==(r['phase']=='complete_unadmitted') and r['output_equivalence_verified'] is False and r['signing_attempted'] is False and r['actual_upload_reserve_seconds']>=RESERVE and r['stock_transport_codec_sha256']==stock['TRANSPORT_SHA'],'wrong actual current cumulative receipt');hard_cap=verify_archive_disk_receipt(r)
  tr=workspace/'transport';ar=tr/'output.tar.zst';srp=tr/'receipt.json';mf=workspace/'output-tree-manifest.json';need(tr.is_dir() and not tr.is_symlink() and set(x.name for x in tr.iterdir())=={'receipt.json','output.tar.zst'} and all(x.is_file() and not x.is_symlink() for x in (ar,srp,mf,workspace/'checkpoint-receipt.json')) and 0<ar.stat().st_size==r['archive_bytes']<=hard_cap and mf.stat().st_size<=stock['MAX_MANIFEST'] and sha(ar)==r['archive_sha256'] and sha(srp)==r['stock_transport_receipt_sha256'] and sha(mf)==r['output_tree_manifest_sha256'],'cumulative archive/receipt hash drift')
  sr=j(srp);need(sr['status']=='slice_expired' and all(sr[k]==v for k,v in identity.items()) and sr['sha256']==r['archive_sha256'] and sr['bytes']==r['archive_bytes'],'stock cumulative actual receipt identity');m=j(mf);stock['payload_manifest_ok'](m,out,source);need(r['entry_count']==m['entry_count'] and r['archive_uncompressed_regular_bytes']==m['regular_bytes'],'actual cumulative manifest drift')
- required_native=set(required_native);need(len(required_native)==39724 and required_native<=set(m['entries']) and all(m['entries'][n]['type']=='file' for n in required_native),'actual cumulative native output roster')
+ required_native=set(required_native);need(len(required_native)==39724 and required_native<=set(m['entries']) and all(m['entries'][n]['type']=='file' for n in required_native),'actual cumulative native output roster');stock['literal_receipt_check'](m,j(workspace/'proof/checkpoint-literal-path-preflight.json'),required_native)
  payload=hashlib.sha256(json.dumps({n:m['entries'][n]['sha256'] for n in required_native},sort_keys=True,separators=(',',':')).encode()).hexdigest();need(payload==r['native_subset_payload_sha256']==j(workspace/'proof/checkpoint-receipt.json')['required_native_subset_payload_sha256'],'actual cumulative native subset drift')
  proof=workspace/'proof';need(proof.is_dir() and not proof.is_symlink() and set(x.name for x in proof.iterdir())==set(r['proof_files'])==proof_names(proof,r['phase']),'actual cumulative proof roster')
  for n,v in r['proof_files'].items():
