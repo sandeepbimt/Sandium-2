@@ -55,17 +55,17 @@ def physical(p,label,n,counter):
 def terminal(br,w,h,case):
  label=f'{w}x{h}/{case}';html=CASES[case];ctx,p=open_page(br,w,h,html);ph=phase(p)
  ids=p.evaluate("[...document.querySelectorAll('main [id]')].map(e=>e.id)");reads=[n for n in ids if n=='title' or n.startswith('read') or n in ['realButton','purchase','mixedControl']]
- if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'center'})");settle(p)
+ if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'start',inline:'nearest'})");settle(p)
  before=snap(p,ids);visible=in_view_snapshot(p,reads);y0=p.evaluate('scrollY');top=before['clear1']['y'];bottom=top+before['clear1']['h']
  shape=before['clear1']['h']>=48 and bool(visible) and (bottom<0 if case=='above-transaction' else (top>=h+20 and before['late']['y']>=h+20 if case=='below-positive' else top<h and bottom>0 and visible.get('read2',{}).get('visible') is True and before['read2']['y']>=bottom))
  check(label+'/owned-geometry-precondition',shape,slot_top=top,slot_bottom=bottom,visible_ids=list(visible),phase=ph)
  ctx.close();baseline={}
  for mask in (0,0x1fe):
   ctx,p=open_page(br,w,h,html);phase(p)
-  if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'center'})");settle(p)
+  if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'start',inline:'nearest'})");settle(p)
   p.add_style_tag(content=CSS);p.evaluate(JS+f'("{NONCE}",{mask})');p.wait_for_timeout(1800);baseline[str(mask)]=snap(p,ids);ctx.close()
  ctx,p=open_page(br,w,h,html);ph2=phase(p)
- if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'center'})");settle(p)
+ if case=='above-transaction':p.locator('#read4').evaluate("e=>e.scrollIntoView({block:'start',inline:'nearest'})");settle(p)
  own_before=snap(p,ids);own_vis=in_view_snapshot(p,reads);y0=p.evaluate('scrollY');p.evaluate("""()=>{window.__fixtureScrollCalls=[];for(const n of ['scroll','scrollTo','scrollBy']){const old=window[n];window[n]=function(...args){__fixtureScrollCalls.push(n);return old.apply(this,args)}}const old=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...args){__fixtureScrollCalls.push('scrollIntoView');return old.apply(this,args)}}""")
  p.add_script_tag(content=TERM);p.evaluate('window.prototype=createOwnedTerminalPrototype()');out=p.evaluate('prototype.scan()');settle(p);after=snap(p,ids);y1=p.evaluate('scrollY');calls=p.evaluate('__fixtureScrollCalls.slice()')
  check(label+'/candidate/visible-anchor-and-hit',stable(own_vis,after),deltas={k:{v:round(after[k][v]-r[v],3) for v in ['x','y','w','h']} for k,r in own_vis.items()},scroll_before=y0,scroll_after=y1)
