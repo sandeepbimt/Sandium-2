@@ -1,64 +1,88 @@
 version: 2.1
 jobs:
-  spc-dense-footer-owned:
-    parameters:
-      mask:
-        type: integer
+  spc-integrated-owned-geometry-only:
     docker:
       - image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
     resource_class: small
     working_directory: ~/project
-    parallelism: 4
     steps:
       - checkout
       - run:
-          name: Exact owned dense fixture source preflight
-          command: python3 ci/spc-footer-dense-jan1/preflight.py --mask << parameters.mask >>
+          name: Exact isolated full-script test inputs
+          command: python3 ci/spc-final-prior-proof-jan1/preflight.py --lane prior160
           no_output_timeout: 1m
       - run:
-          name: Install exact pinned browser client only
+          name: Install exact pinned browser client package only
           command: |
-            set +e
-            set -u -o pipefail
-            out="spc-dense-footer-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
-            mkdir -p "$out"
-            (set -euo pipefail
+            set -euo pipefail
             python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-            python3 -m virtualenv /tmp/spc-dense-venv
-            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-dense-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-footer-dense-jan1/requirements.txt
-            )
-            status=$?
-            printf '{"install_exit":%s}\n' "$status" > "$out/install-exit.json"
-            exit "$status"
+            python3 -m virtualenv /tmp/spc-integrated-venv
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-integrated-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-integrated-geometry-jan1/requirements.txt
           no_output_timeout: 3m
       - run:
-          name: Actual independent dense footer and protections
+          name: Complete full-script owned terminal and acquisition browser proofs
           command: |
             set +e
             set -u -o pipefail
-            out="spc-dense-footer-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
-            timeout 650s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-dense-venv/bin/python ci/spc-footer-dense-jan1/run_dense_footer.py --cases ci/spc-footer-dense-jan1/footer-cases-v3.json --base-js ci/spc-footer-dense-jan1/base.js --candidate-js ci/spc-footer-dense-jan1/candidate.js --candidate-sha256 5c802db6b373a3a684c92ea10063179d9a45d6ccacbf658a9d1fcf0ce6c2e65e --css ci/spc-footer-dense-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
-            status=$?
-            printf '{"exit":%s,"mask":%s,"shard":%s,"shards":%s}\n' "$status" "<< parameters.mask >>" "$CIRCLE_NODE_INDEX" "$CIRCLE_NODE_TOTAL" > "$out/test-exit.json"
-            exit "$status"
-          no_output_timeout: 12m
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_terminal.py
+            terminal_status=$?
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_acquisition.py
+            acquisition_status=$?
+            printf '{"terminal_exit":%s,"acquisition_exit":%s}\n' "$terminal_status" "$acquisition_status" > spc-integrated-preflight-report/test-exits.json
+            test "$terminal_status" -eq 0 && test "$acquisition_status" -eq 0
+          no_output_timeout: 4m
       - store_artifacts:
-          path: spc-dense-footer-report
-          destination: spc-dense-footer-report
+          path: spc-integrated-preflight-report
+          destination: spc-integrated-preflight-report
+      - store_artifacts:
+          path: spc-integrated-terminal-report
+          destination: spc-integrated-terminal-report
+      - store_artifacts:
+          path: spc-owned-acquisition-report
+          destination: spc-owned-acquisition-report
+  spc-owned-semantic-master-picker-only:
+    docker:
+      - image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
+    resource_class: small
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Exact isolated semantic picker fixture inputs
+          command: python3 ci/spc-final-prior-proof-jan1/preflight.py --lane semantic10
+          no_output_timeout: 1m
+      - run:
+          name: Install exact pinned Playwright client only
+          command: |
+            set -euo pipefail
+            python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+            python3 -m virtualenv /tmp/spc-picker-venv
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-picker-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-semantic-master-jan1/requirements.txt
+          no_output_timeout: 3m
+      - run:
+          name: Owned local actual picker and destination fixture only
+          command: |
+            set +e
+            set -u -o pipefail
+            mkdir -p spc-semantic-master-report
+            timeout 120s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright SPC_TEST_REPORT="$PWD/spc-semantic-master-report" /tmp/spc-picker-venv/bin/python ci/spc-semantic-master-jan1/run_picker.py
+            status=$?
+            printf '{"semantic_exit":%s}\n' "$status" > spc-semantic-master-report/test-exit.json
+            exit "$status"
+          no_output_timeout: 3m
+      - store_artifacts:
+          path: spc-semantic-master-report
+          destination: spc-semantic-master-owned-diagnostic
 workflows:
-  dense-footer-owned-only:
+  final-stable-prior-170-owned-only:
     jobs:
-      - spc-dense-footer-owned:
-          name: spc-dense-mask-zero
-          mask: 0
+      - spc-integrated-owned-geometry-only:
           filters:
             branches:
               only: experiment/sandium-spc-independent-generic-src-jan1
             tags:
               ignore: /.*/
-      - spc-dense-footer-owned:
-          name: spc-dense-mask-full
-          mask: 510
+      - spc-owned-semantic-master-picker-only:
           filters:
             branches:
               only: experiment/sandium-spc-independent-generic-src-jan1

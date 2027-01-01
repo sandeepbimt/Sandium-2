@@ -149,6 +149,58 @@
     const c=ctaCopy(e);
     return !!c && c!=='subscribe' && !/^go pro|^upgrade to pro/.test(c);
   }
+  // An exact app-looking CTA is not an unsolicited promotion on a genuine
+  // installation/help/settings surface. Evaluate the actual link path and
+  // bounded functional context independently of the app-copy classifier.
+  function appFunctionalHeading(copy) {
+    const t=normalized(copy);
+    return /(?:^| )(?:app|apps|application|applications)(?: |$)/.test(t)&&
+      /(?:^| )(?:support|help|settings|configuration|troubleshooting|troubleshoot|installation instructions|install instructions|installation guide|install guide|setup guide|setup instructions|download instructions|download guide|user manual|how to install|how to download|how to configure)(?: |$)/.test(t) ||
+      /(?:ऐप सहायता|ऐप सेटिंग्स|ऐप कैसे इंस्टॉल करें|ऐप इंस्टॉल करने के निर्देश)/.test(String(copy||''));
+  }
+  function appFunctionalURL(a) {
+    if(!a?.matches('a[href]'))return false;
+    if(a.hasAttribute('download'))return true;
+    try{
+      const u=new URL(a.href,document.baseURI);let p=u.pathname;
+      try{p=decodeURIComponent(p);}catch{return true;}
+      const id=normalized(p);
+      return /(?:^| )(?:support|help|faq|docs|documentation|manual|troubleshoot|settings|account|billing|payment|checkout|profile|privacy|password|verify|verification|auth|login|signin|register|registration|download manager|manage subscriptions?)(?: |$)/.test(id)||
+        [...u.searchParams.keys()].some(k=>/^(?:auth|token|login|payment|checkout|verify|access_token)$/i.test(k));
+    }catch{return true;}
+  }
+  function appFunctionalPage(context) {
+    // Only bounded primary headings, not arbitrary body words. A technology
+    // article mentioning an app in ordinary reading copy does not veto.
+    const h=context?.querySelector('h1');
+    if(h&&appFunctionalHeading((h.textContent||'').slice(0,180)))return true;
+    const hs=document.getElementsByTagName('h1');
+    for(let i=0;i<Math.min(hs.length,6);++i){
+      const n=hs.item(i);if(!n||n.closest('header,nav,footer,form,dialog,[hidden],[inert],[aria-hidden="true"]'))continue;
+      if(appFunctionalHeading((n.textContent||'').slice(0,180))&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility==='visible')return true;
+    }
+    return false;
+  }
+  function appFunctionalSurface(e,context) {
+    if(appFunctionalPage(context))return true;
+    if(!e||appFunctionalURL(e))return !!e;
+    const links=e.querySelectorAll('a[href]');if(links.length>8)return true;
+    if(Array.from(links).some(appFunctionalURL))return true;
+    for(let a=e,i=0;a&&a!==document.body&&a!==context&&i<6;a=a.parentElement,++i){
+      const id=identity(a);
+      if(appFunctionalHeading(id)||/(?:^| )(?:app account|app help|app support|app settings|app configuration|app installation instructions|app download instructions)(?: |$)/.test(id))return true;
+      const h=a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
+      if(h&&appFunctionalHeading((h.textContent||'').slice(0,180)))return true;
+    }
+    return false;
+  }
+  function appOfferCandidate(k,e) {
+    if(['appBadge','storePair','navImageApp','appBanner','appStoryPromo'].includes(k)||k==='cta'&&appCopy(e))return true;
+    if(!['promotion','badge','imagePromo','productPromo','paid','card','offerBanner'].includes(k))return false;
+    if(learnedSemanticEvidence?.get(e)===2)return true;
+    const t=normalized((boundedText(e,180)||'')+' '+identity(e));
+    return /(?:^| )(?:get|install|download|open|read in|watch on) (?:our |the )?(?:[a-z0-9]+ ){0,3}apps?(?: |$)|(?:^| )(?:app install|app download|app promotion|app support)(?: |$)/.test(t);
+  }
   function externalAppDestination(e) {
     if(!e.matches('a[href]'))return false;
     try {
@@ -1196,6 +1248,7 @@
     // Exact unsolicited, isolated promotional CTA only, in an article context.
     // Do not collapse toolbar/menu/tab destinations, reading links, forms,
     // access gates, pricing/checkouts, or a user-opened control.
+    if(appCopy(e)&&appFunctionalSurface(e,article))return false;
     const nav=e.closest('nav,[role="navigation"]');
     const navApp=!!nav && isolatedNavAppCTA(e,nav,article);
     if (nav && !navApp) return false;
@@ -1283,9 +1336,33 @@
     for(const c of controls){if(c===e||c.contains(e)||e.contains(c))continue;const q=c.getBoundingClientRect(),s=getComputedStyle(c);if(q.width>=14&&q.height>=12&&s.visibility==='visible'&&s.display!=='none')++distinct;}
     return distinct>=2;
   }
-  function collapseCompactGraphicCTA(e,article,early) {
-    if(!safeCompactGraphicCTA(e,article))return;
-    if(early&&!paintAlready()){mark(e,'a','cta');return;}
+  function strictOfficialHeaderAppCTA(e,article) {
+    if(!article||!e.matches('a[href]')||!appCopy(e))return false;
+    const header=e.closest('header,[role="banner"]');if(!header||article.contains(e))return false;
+    const r=e.getBoundingClientRect(),hr=header.getBoundingClientRect(),style=getComputedStyle(e);
+    if(!['absolute','fixed'].includes(style.position)||r.width<16||r.width>160||r.height<15||r.height>80||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||hr.height<15||hr.height>190)return false;
+    try{
+      const u=new URL(e.href,document.baseURI);
+      if(u.protocol!=='https:'||u.username||u.password||
+        !(u.hostname==='play.google.com'&&u.pathname==='/store/apps/details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||'')||
+          u.hostname==='apps.apple.com'&&/(?:^|\/)app\/[^/]+\/id[0-9]+\/?$/.test(u.pathname)))return false;
+    }catch{return false;}
+    const controls=header.querySelectorAll('a[href],button,[role="button"]');if(controls.length>32)return false;
+    let utilities=0;
+    for(const c of controls){
+      if(c===e||e.contains(c)||c.contains(e)||c.matches('[disabled],[aria-disabled="true"],[hidden]'))continue;
+      const label=normalized((boundedText(c,48)||c.getAttribute('aria-label')||'').slice(0,48));
+      const q=c.getBoundingClientRect(),st=getComputedStyle(c);
+      if(!/^(?:home|menu|search|sections|navigation|news|about|back|sign in|log in)$/.test(label)||q.width<14||q.height<12||q.left<0||q.right>innerWidth||q.top<0||q.bottom>innerHeight||st.visibility!=='visible'||st.display==='none')continue;
+      const hit=document.elementFromPoint((q.left+q.right)/2,(q.top+q.bottom)/2);
+      if(hit&&c.contains(hit))++utilities;
+    }
+    return utilities>=2&&!appFunctionalSurface(e,article)&&safeCTA(e,article)&&publicReadingWitness(article);
+  }
+  function collapseCompactGraphicCTA(e,article,early,strict=false) {
+    // strict is a synchronous successful strictOfficialHeaderAppCTA from process.
+    if(!strict&&!safeCompactGraphicCTA(e,article))return;
+    if(!strict&&early&&!paintAlready()){mark(e,'a','cta');return;}
     const header=explicitHeader(e),hr=header.getBoundingClientRect(),y=scrollY,rows=[];
     for(const c of header.querySelectorAll('a[href],button,[role="button"]')){
       if(c===e||e.contains(c)||c.contains(e))continue;
@@ -1302,7 +1379,7 @@
       reads.every(row=>['top','left','width','height'].every(k=>Math.abs(row.rect[k]-row.e.getBoundingClientRect()[k])<1.1));
     for(const row of rows){
       const r=row.c.getBoundingClientRect(),s=getComputedStyle(row.c);
-      if(!row.c.isConnected||['top','width','height'].some(k=>Math.abs(r[k]-row.r[k])>1.1)||s.visibility!=='visible'||s.display==='none'||r.left<Math.min(0,row.r.left)-1||r.right>Math.max(innerWidth,row.r.right)+1)stable=false;
+      if(!row.c.isConnected||(strict?['top','left','width','height']:['top','width','height']).some(k=>Math.abs(r[k]-row.r[k])>1.1)||s.visibility!=='visible'||s.display==='none'||r.left<Math.min(0,row.r.left)-1||r.right>Math.max(innerWidth,row.r.right)+1)stable=false;
       if(row.hit){const hit=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));if(!hit||!row.c.contains(hit))stable=false;}
     }
     if(!stable){restore(e);visited.delete(e);mark(e,'l','cta');}
@@ -1658,6 +1735,7 @@
       if(document.readyState!=='complete'||document.hidden||userClick||!within()||hasAccessGuard()||geometryAcquisitionStopped)return;
       geometryAcquisition??=geometryCreateAcquisition();
       await geometryAcquisition.scan();
+      if(within()&&!userClick&&!geometryAcquisitionStopped)await geometryExtensionScan();
     }finally{geometryQuietUntil=performance.now()+150;geometryAcquisitionRunning=false;}
   }
   function geometryCreateAcquisition(){
@@ -1665,8 +1743,8 @@
       const {qualifyOwner,Reason}=(()=>{
 /* Stage-only ownership classifier. It never changes a document. */
 const Reason=Object.freeze({ALLOW:'eligible-owner',NO_RENDER:'no-rendered-owner',NO_PURPOSE:'no-independent-purpose',UNTRUSTED:'insufficient-destination-proof',MIXED:'mixed-purpose-owner',PROTECTED:'protected-context-or-control',PRIMARY:'primary-or-ambiguous-header-action',PENDING:'pending-owner',TOUCHED:'active-user-interaction',POSITION:'needs-geometry-witness'});
-const actions=new Set(['app-install','app-read','app-watch','publisher-channel','publisher-source','newsletter','membership-offer']);
-const destByPurpose=Object.freeze({'app-install':['official-store','verified-app-distribution'],'app-read':['official-store','verified-app-distribution'],'app-watch':['official-store','verified-app-distribution'],'publisher-channel':['verified-publisher-channel'],'publisher-source':['verified-publisher-source'],'newsletter':['explicit-newsletter-route'],'membership-offer':['explicit-publisher-marketing-route']});
+const actions=new Set(['app-install','app-read','app-watch','publisher-channel','publisher-source','newsletter','membership-offer','publisher-follow-group','commercial-offer']);
+const destByPurpose=Object.freeze({'app-install':['official-store','verified-app-distribution'],'app-read':['official-store','verified-app-distribution'],'app-watch':['official-store','verified-app-distribution'],'publisher-channel':['verified-publisher-channel'],'publisher-source':['verified-publisher-source'],'newsletter':['explicit-newsletter-route'],'membership-offer':['explicit-publisher-marketing-route'],'publisher-follow-group':['verified-publisher-channel','verified-publisher-source'],'commercial-offer':['explicit-sponsored-marketing-route']});
 function qualifyOwner(x){
   const fail=reason=>({eligible:false,reason});
   if(!x||!x.visible||!x.ownerRendered||!x.ownerRect||x.ownerRect.width<1||x.ownerRect.height<1)return fail(Reason.NO_RENDER);
@@ -1677,6 +1755,7 @@ function qualifyOwner(x){
   if(x.headerOrNav&&(!x.explicitSeparateCampaign||!x.independentUtilityControls||!x.genuinePublicContent))return fail(Reason.PRIMARY);
   if(!Array.isArray(x.actions)||x.actions.length<1||x.actions.length>4||x.actions.some(a=>a.purpose!==x.purpose))return fail(Reason.MIXED);
   if(x.actions.some(a=>!destByPurpose[x.purpose].includes(a.destination)||!a.identityConfirmed))return fail(Reason.UNTRUSTED);
+  if(x.purpose==='publisher-follow-group'&&(x.actions.length<2||new Set(x.actions.map(a=>a.destination)).size<2))return fail(Reason.MIXED);
   if(x.position==='fixed'||x.position==='sticky'){
     if(!x.actualReadingObstruction||!x.hitRestorationCanBeMeasured)return fail(Reason.POSITION);
   }else if(!x.genuinePublicContent||!x.readingAnchorCanBeMeasured||!x.completeOwnerFlow){return fail(Reason.POSITION);}
@@ -1684,24 +1763,150 @@ function qualifyOwner(x){
 }
 
 return {qualifyOwner,Reason};})();
-      const discoverOwners=(()=>{
+      const {discoverOwners,rect,exactPurpose,ownerDescription,headerEvidence,functionalOwnerContext}=(()=>{
 /* Read-only diagnostic. No element marking, hiding, navigation or click. */
 const protectedSelector='form,input,button,textarea,select,[contenteditable],video,audio,iframe,object,embed,[aria-live],[role="dialog"],[role="menu"],[aria-current],[aria-expanded="true"],[aria-controls]';
 const pendingSelector='[aria-busy="true"],[data-loading],[data-placeholder],[data-skeleton],[data-src],[data-lazy-src]';
 const governingPage='[data-paywall],dialog[open],[aria-modal="true"],[role="alertdialog"],.paywall,.access-gate';
-const words=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const words=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 function text(e,limit=240){let s='',i=0,n;const w=e.ownerDocument.createTreeWalker(e,NodeFilter.SHOW_TEXT);while((n=w.nextNode())&&++i<=24){if(n.parentElement?.matches('script,style'))continue;s+=' '+n.nodeValue;if(s.length>limit)return null;}return n?null:words(s);}
-function rect(e){const r=e.getBoundingClientRect();if(r.width>0&&r.height>0)return r;if(getComputedStyle(e).display!=='contents')return r;const a=[...e.getClientRects()];if(a.length)return r;const z=e.ownerDocument.createRange();z.selectNodeContents(e);const v=[...z.getClientRects()].slice(0,12).filter(x=>x.width>0&&x.height>0);if(!v.length)return r;const left=Math.min(...v.map(x=>x.left)),top=Math.min(...v.map(x=>x.top)),right=Math.max(...v.map(x=>x.right)),bottom=Math.max(...v.map(x=>x.bottom));return {left,top,right,bottom,width:right-left,height:bottom-top};}
-function rendered(e){const r=rect(e),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.display!=='none'&&s.visibility==='visible'&&Number(s.opacity)!==0;}
-function destination(a){try{const u=new URL(a.href),h=u.hostname,p=u.pathname.toLowerCase();if((h==='apps.apple.com'&&p.includes('/app/'))||(h==='play.google.com'&&p==='/store/apps/details'))return 'official-store';if(/^(?:www\.)?whatsapp\.com$/.test(h)&&p.startsWith('/channel/'))return 'verified-publisher-channel';if((h==='google.com'||h==='www.google.com')&&p.startsWith('/preferences/source'))return 'verified-publisher-source';if(h==='news.google.com'&&p.includes('/publications/'))return 'verified-publisher-source';if(u.origin===location.origin&&p.includes('/newsletter')&&p.includes('subscribe'))return 'explicit-newsletter-route';return 'other';}catch{return 'other';}}
-function purpose(copy){if(copy===null)return 'unknown';if(/\b(?:follow|join)\b.*\bwhats\s?app\b.*\bchannel\b/.test(copy))return 'publisher-channel';if(/\b(?:preferred source|favorite source|follow us on google news|add us on google news)\b/.test(copy))return 'publisher-source';if(/\b(?:subscribe|sign up for)\b.*\bnewsletter\b/.test(copy))return 'newsletter';if(/\b(?:get|download|install) (?:the |our )?(?:\w+ ){0,4}apps?\b/.test(copy)||/(?:ऐप डाउनलोड करें|ऐप इंस्टॉल करें)/.test(copy))return 'app-install';if(/\b(?:read|open|watch) (?:in|on) (?:the |our )?app\b/.test(copy))return /^watch\b/.test(copy)?'app-watch':'app-read';return 'unknown';}
-function lowestOwner(a){let n=a;for(let i=0;i<4&&n.parentElement;i++){let p=n.parentElement;if(!p.matches('p,div,section,aside,span,strong,em'))break;if(p.querySelectorAll('a[href]').length!==1||p.querySelector(protectedSelector))break;const c=text(p);if(c===null)break;
-    if(p.matches('span,strong,em')){if([...p.childNodes].some(x=>x!==n&&((x.nodeType===3&&x.nodeValue.trim())||x.nodeType===1)))break;n=p;continue;}
-    if(purpose(c)==='unknown')break;if(!rendered(p))break;return p;
-  }return n;}
+// Bounded Range geometry for display:contents is shared by discovery and
+// the reversible transaction. An ambiguous or excessive fragmented box is
+// never replaced with a guessed parent rectangle.
+function rect(e){
+  const r=e.getBoundingClientRect();if(r.width>0&&r.height>0)return r;
+  if(getComputedStyle(e).display!=='contents'||e.getClientRects().length)return r;
+  const z=e.ownerDocument.createRange();z.selectNodeContents(e);const list=z.getClientRects();
+  if(!list.length||list.length>12)return r;
+  const v=Array.from(list).filter(x=>x.width>0&&x.height>0);if(!v.length)return r;
+  const left=Math.min(...v.map(x=>x.left)),top=Math.min(...v.map(x=>x.top)),right=Math.max(...v.map(x=>x.right)),bottom=Math.max(...v.map(x=>x.bottom));
+  return {x:left,y:top,left,top,right,bottom,width:right-left,height:bottom-top};
+}
+function rendered(e){const r=rect(e),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.display!=='none'&&s.visibility==='visible'&&Number(s.opacity)!==0&&!e.closest('[hidden],[inert],[aria-hidden="true"]');}
+const functionalPurpose=/(?:^| )(?:account|billing|settings|payment|checkout|cart|basket|password|verify|registration|login|sign in|privacy|auth|authentication|captcha|consent|security|preferences management|subscription management|manage subscription|download manager|support center|help center|app settings|order entry)(?: |$)/;
+const accessPurpose=/(?:paywall|access gate|continue reading|unlock (?:this|the|full)|subscribe to (?:read|continue|access)|members only|subscribers only|payment required|click to verify|age verification|accept cookies)/;
+function optionalLabel(e){
+ const c=text(e,110);if(c===null)return null;
+ if(c)return c;
+ const name=e.getAttribute('aria-label')||'',title=e.getAttribute('title')||'';
+ if(name.length>100||title.length>100)return null;
+ return words(name||title);
+}
+function exactPurpose(copy){
+ if(!copy||copy.length>110||functionalPurpose.test(copy)||accessPurpose.test(copy))return 'unknown';
+ if(/^(?:follow|join) (?:us |our )?(?:on )?whatsapp channel$/.test(copy))return 'publisher-channel';
+ if(/^(?:(?:add us|follow us) on google news|(?:add us as (?:a |your )?)?(?:preferred|favorite) source)$/.test(copy))return 'publisher-source';
+ if(/^(?:subscribe|sign up) (?:to|for) (?:our |the )?newsletter$/.test(copy))return 'newsletter';
+ if(/^(?:get|download|install) (?:our |the )?(?:[\p{L}\p{N}]+ ){0,3}apps?$/u.test(copy)||/^(?:ऐप डाउनलोड करें|ऐप इंस्टॉल करें|इंस्टॉल ऐप)$/.test(copy))return 'app-install';
+ if(/^watch (?:in|on) (?:our |the )?app$/.test(copy))return 'app-watch';
+ if(/^(?:(?:read|open) (?:in|on) (?:our |the )?apps?|open (?:our |the )?app)$/.test(copy)||/^(?:ऐप में पढ़ें|ऐप खोलें)$/.test(copy))return 'app-read';
+ if(/^(?:sponsored offer|sponsored promotion|advertisement offer)(?: (?:get offer|check offer|view offer|see offer|learn more))?$/.test(copy))return 'commercial-offer';
+ return 'unknown';
+}
+function destination(a){
+ try{
+  const original=a.getAttribute('href')||'';if(!original||original.length>512||a.hasAttribute('download'))return 'other';
+  const u=new URL(original,a.ownerDocument.baseURI),h=u.hostname,p=u.pathname.toLowerCase(),pathWords=words(p);
+  if([...u.searchParams.keys()].some(k=>/^(?:auth|token|login|payment|checkout|verify|return_url|redirect_uri|access_token)$/i.test(k)))return 'other';
+  if(functionalPurpose.test(pathWords)||accessPurpose.test(pathWords)||/(?:^|\/)(?:support|help|documentation|docs|product|pricing|plans|subscribe|purchase|orders?)(?:\/|$)/.test(p)) {
+    // Newsletter is the sole explicit subscription-copy route; real access
+    // and payment/subscription management remain excluded elsewhere.
+    if(/^https?:$/.test(u.protocol)&&u.origin===location.origin&&/^\/newsletter\/subscribe\/?$/.test(p)&&!u.username&&!u.password)return 'explicit-newsletter-route';
+    return 'other';
+  }
+  if(u.protocol==='market:'&&h==='details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||''))return 'verified-app-distribution';
+  if(u.protocol==='intent:'&&/#Intent;(?:[^;]{1,160};){0,12}package=[a-z0-9_]+(?:\.[a-z0-9_]+)+;[^#]*end$/i.test(original)&&!/(?:S\.browser_fallback_url|action=android\.intent\.action\.(?!VIEW))/i.test(original))return 'verified-app-distribution';
+  if(u.protocol!=='https:'||u.username||u.password)return 'other';
+  if((h==='apps.apple.com'&&/(?:^|\/)app\/[^/]+/.test(p))||(h==='play.google.com'&&p==='/store/apps/details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||'')))return 'official-store';
+  if(/(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(h)&&p.length>1&&!/(?:^|\/)(?:redirect|login|auth)(?:\/|$)/.test(p))return 'verified-app-distribution';
+  if(u.origin===location.origin&&/(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|web-to-app-banner)\/?$/.test(p))return 'verified-app-distribution';
+  if(/^(?:www\.)?whatsapp\.com$/.test(h)&&/^\/channel\/[a-z0-9_-]+\/?$/i.test(p))return 'verified-publisher-channel';
+  if(/^(?:www\.)?google\.com$/.test(h)&&/^\/preferences\/source\/?$/.test(p))return 'verified-publisher-source';
+  if(h==='news.google.com'&&/^\/publications\/[^/]+\/?$/.test(p))return 'verified-publisher-source';
+  if(u.origin===location.origin&&/^\/newsletter\/subscribe\/?$/.test(p))return 'explicit-newsletter-route';
+  if(u.origin!==location.origin&&/(?:^|\/)(?:offers?|promotions?)\/?$/.test(p)&&!u.searchParams.has('checkout')&&!u.searchParams.has('payment'))return 'explicit-sponsored-marketing-route';
+  return 'other';
+ }catch{return 'other';}
+}
+function purposeMatchesDestination(p,d){return ({
+ 'app-install':['official-store','verified-app-distribution'],'app-read':['official-store','verified-app-distribution'],'app-watch':['official-store','verified-app-distribution'],
+ 'publisher-channel':['verified-publisher-channel'],'publisher-source':['verified-publisher-source'],'newsletter':['explicit-newsletter-route'],'commercial-offer':['explicit-sponsored-marketing-route']
+ })[p]?.includes(d)===true;}
+function ownerDescription(owner){
+ let textCopy=optionalLabel(owner);const links=owner.matches('a[href]')?[owner]:Array.from(owner.querySelectorAll('a[href]'));
+ if(!links.length||links.length>4||textCopy===null)return null;
+ if(links.length===1){
+  const a=links[0],d=destination(a),leaf=optionalLabel(a);if(leaf===null)return null;
+  // Icon-only action inside a contentless isolated owner: only exact leaf
+  // accessible name, and no other authored nondecorative children.
+  if(!textCopy&&owner!==a&&leaf&&Array.from(owner.children).every(c=>c===a||c.contains(a)||c.matches('img,svg,i,span')&&!c.querySelector('a,button,input')&&!optionalLabel(c)))textCopy=leaf;
+  const p=exactPurpose(textCopy);
+  if(!purposeMatchesDestination(p,d))return null;
+  // An icon-only leaf must corroborate its owner or a bounded exact action
+  // label. A genuinely different visible caption is not a removable owner.
+  if(leaf&&exactPurpose(leaf)!==p&&!(p==='commercial-offer'&&/^(?:get|check|view|see) offer$|^learn more$/.test(leaf)))return null;
+  if(p==='commercial-offer'&&owner===a&&!/^sponsored (?:offer|promotion)$|^advertisement offer$/.test(textCopy))return null;
+  return {purpose:p,actions:[{purpose:p,destination:d,identityConfirmed:true}]};
+ }
+ // A whole group is eligible only when every independent child is a
+ // recognized publisher acquisition action. Mixed share/print/navigation
+ // groups are not collapsed; a separately owned child may qualify instead.
+ const rows=links.map(a=>({copy:optionalLabel(a),p:exactPurpose(optionalLabel(a)),d:destination(a)}));
+ if(rows.some(x=>!['publisher-source','publisher-channel'].includes(x.p)||!purposeMatchesDestination(x.p,x.d))||new Set(rows.map(x=>x.d)).size<2)return null;
+ if(textCopy!==words(rows.map(x=>x.copy).join(' ')))return null;
+ return {purpose:'publisher-follow-group',actions:rows.map(x=>({purpose:'publisher-follow-group',destination:x.d,identityConfirmed:true}))};
+}
+function boundedOwner(e){
+ if(!e||e.shadowRoot||e.childElementCount>8)return false;
+ let count=0,n;const w=e.ownerDocument.createTreeWalker(e,NodeFilter.SHOW_ELEMENT);
+ while((n=w.nextNode()))if(++count>48||n.shadowRoot||n.matches('[download],[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[tabindex]')||functionalPurpose.test(words((n.id||'')+' '+(n.getAttribute('class')||''))))return false;
+ return !e.matches('[download],[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[tabindex]')&&!functionalPurpose.test(words((e.id||'')+' '+(e.getAttribute('class')||'')));
+}
+function lowestOwner(a){
+ let n=a,smallest=null;
+ for(let i=0;i<4&&n.parentElement;i++){
+  const p=n.parentElement;
+  if(!p.matches('p,div,section,aside,span,strong,em')||!boundedOwner(p)||p.querySelector(protectedSelector))break;
+  if(p.matches('span,strong,em')&&[...p.childNodes].some(x=>x!==n&&((x.nodeType===3&&x.nodeValue.trim())||x.nodeType===1)))break;
+  const q=ownerDescription(p);if(!q||!rendered(p))break;
+  if(q.purpose==='publisher-follow-group')return p;
+  if(!p.matches('span,strong,em')&&!smallest)smallest=p;
+  n=p;
+ }
+ return smallest||n;
+}
+function functionalOwnerContext(owner){
+ for(let a=owner,j=0;a&&a!==document.body&&j<6;a=a.parentElement,++j){
+  if(functionalPurpose.test(words((a.id||'')+' '+(a.getAttribute('class')||'')+' '+(a.getAttribute('aria-label')||''))))return true;
+  const h=a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
+  if(h&&(functionalPurpose.test(optionalLabel(h)||'')||accessPurpose.test(optionalLabel(h)||'')))return true;
+ }return false;
+}
+function headerEvidence(owner,desc){
+ const header=owner.closest('header,[role="banner"]');if(!header||!desc||!['app-install','app-read','app-watch'].includes(desc.purpose)||desc.actions.length!==1||owner===header)return false;
+ const r=rect(owner),hr=rect(header);if(r.width<8||r.width>230||r.height<8||r.height>90||r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight||hr.height<15||hr.height>190||hr.bottom<0||hr.top>160)return false;
+ const controls=header.querySelectorAll('a[href],button,[role="button"]');if(controls.length>32)return false;
+ let distinct=0;
+ for(const c of controls){if(c===owner||c.contains(owner)||owner.contains(c)||!rendered(c))continue;
+  const t=optionalLabel(c);if(!t||exactPurpose(t)!=='unknown')continue;
+  if(/^(?:home|menu|search|sections|navigation|news|about|back|sign in|log in)$/.test(t)||c.matches('[aria-haspopup],[aria-controls]')&&/^(?:menu|search|sections)$/.test(t))++distinct;
+ }
+ return distinct>=2;
+}
+function independentLeaf(owner,a,desc,fixed,hit){
+ if(owner!==a||!desc)return false;
+ if(fixed&&hit)return true;
+ if(headerEvidence(owner,desc))return true;
+ // A leaf in a control-only group is not a reading link. Do not promote its
+ // containing group unless all children independently meet purpose+route.
+ if(!['publisher-channel','publisher-source'].includes(desc.purpose))return false;
+ const p=owner.parentElement;if(!p||!p.matches('div,aside,section')||p.closest('p,li,nav,header,footer,[role="navigation"]')||p.querySelector(protectedSelector))return false;
+ const links=Array.from(p.querySelectorAll('a[href]'));if(links.length<2||links.length>5||!links.includes(owner))return false;
+ return optionalLabel(p)===words(links.map(x=>optionalLabel(x)||'').join(' '))&&links.every(x=>!!optionalLabel(x));
+}
 function readingContext(doc){
  const blocked='header,nav,footer,form,dialog,[role="dialog"],[role="navigation"],[hidden],[inert],[aria-hidden="true"]';
- const functional=/(?:account settings|manage subscription|checkout|payment details|billing settings|profile settings|your account|sign in|access gate)/i;
+ const functional=/(?:account settings|manage subscription|checkout|payment details|billing settings|profile settings|your account|sign in|access gate|^(?:get|install|download|open) (?:our |the |this )?app\b|^(?:app support|app download|app installation|app help|software download|product details|pricing|plans)\b|\bfor (?:android|ios|iphone|ipad|windows|mac|macos)\b)/i;
  function witness(root,h){
   if(!root||root===doc.body||root===doc.documentElement||root.shadowRoot||root.closest(blocked)||!root.contains(h)||functional.test((h.textContent||'').slice(0,160))||functional.test([root.id,root.className].join(' ')))return false;
   if(!rendered(root)||getComputedStyle(root).filter!=='none')return false;
@@ -1718,20 +1923,33 @@ function readingContext(doc){
 }
 function discoverOwners(doc=document,{maxCandidates=24,maxLinks=96,maxMs=30,onEligible=null}={}){const start=performance.now(),expired=()=>performance.now()-start>maxMs;const context=readingContext(doc);
  const gate=Array.from(doc.querySelectorAll(governingPage)).slice(0,24).some(rendered);const seen=new Set(),records=[];let scanned=0;
- const hints=doc.querySelectorAll('a[href*="apps.apple.com" i],a[href*="play.google.com/store/apps/details" i],a[href*="whatsapp.com/channel" i],a[href*="google.com/preferences/source" i],a[href*="news.google.com/publications" i],a[href*="newsletter" i][href*="subscribe" i]');
- for(const a of hints){if(expired()||++scanned>maxLinks||records.length>=maxCandidates)break;if(!rendered(a)||destination(a)==='other')continue;const owner=['fixed','sticky'].includes(getComputedStyle(a).position)?a:lowestOwner(a);if(seen.has(owner))continue;seen.add(owner);const c=text(owner),p=purpose(c),b=rect(owner),style=getComputedStyle(owner);let r={left:b.left,top:b.top,width:b.width,height:b.height};const links=owner.matches('a[href]')?[owner]:Array.from(owner.querySelectorAll('a[href]'));const header=!!owner.closest('header,nav,[role="navigation"],[role="banner"]');const fixed=['fixed','sticky'].includes(style.position);let hit=false;
- if(fixed&&b.top<innerHeight&&b.bottom>0){const x=Math.max(0,Math.min(innerWidth-1,b.left+b.width/2)),y=Math.max(0,Math.min(innerHeight-1,b.top+b.height/2));const stack=doc.elementsFromPoint(x,y);hit=stack[0]&&owner.contains(stack[0])&&stack.some(e=>!owner.contains(e)&&e.closest('p,article,main'));}
- const x={visible:rendered(owner),ownerRendered:rendered(owner),ownerRect:r,independentOptionalOwner:(!owner.matches('a[href],span,strong,em')||owner===a&&fixed&&!!hit)&&p!=='unknown',explicitOptionalCopy:p!=='unknown',purpose:p,actions:links.slice(0,5).map(l=>({purpose:p,destination:destination(l),identityConfirmed:destination(l)!=='other'})),primaryService:!context,actualAccessContext:gate,hasRealForm:!!owner.querySelector('form,input,textarea,select'),hasActualMedia:!!owner.querySelector('video,audio,iframe,object,embed'),hasGenuineControl:!!owner.querySelector(protectedSelector),hasGenuineReadingChild:!!owner.querySelector('p,h1,h2,ul,ol,table,article,nav'),pendingResource:!!owner.querySelector(pendingSelector)||owner.matches(pendingSelector),focusWithin:owner.contains(doc.activeElement)&&doc.activeElement!==doc.body,headerOrNav:header,explicitSeparateCampaign:false,independentUtilityControls:false,genuinePublicContent:context,position:style.position,actualReadingObstruction:!!hit,hitRestorationCanBeMeasured:!!hit,readingAnchorCanBeMeasured:context,completeOwnerFlow:!fixed};
- const outcome=qualifyOwner(x);if(outcome.eligible&&typeof onEligible==='function')onEligible(owner,x);records.push({source:'visible-action',ownerTag:owner.tagName,rect:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v)])),purpose:p,destinations:x.actions.map(a=>a.destination),actionCount:links.length,position:style.position,protectedContext:gate,genuinePublicContent:context,eligible:outcome.eligible,reason:outcome.reason});
+ const hints=doc.querySelectorAll('a[href*="apps.apple.com" i],a[href*="play.google.com/store/apps/details" i],a[href^="market:" i],a[href^="intent:" i],a[href*="sng.link" i],a[href*="page.link" i],a[href*="app.link" i],a[href*="onelink.me" i],a[href*="/get-app" i],a[href*="/install-app" i],a[href*="/open-app" i],a[href*="/download-app" i],a[href*="/app-install" i],a[href*="/app-download" i],a[href*="/mobile-app" i],a[href*="/app-promo" i],a[href*="/watch-on-app" i],a[href*="/web-to-app-banner" i],a[href*="whatsapp.com/channel" i],a[href*="google.com/preferences/source" i],a[href*="news.google.com/publications" i],a[href*="newsletter" i][href*="subscribe" i],a[href*="/offer" i],a[href*="/promotion" i]');
+ for(const a of hints){
+  if(expired()||++scanned>maxLinks||records.length>=maxCandidates)break;
+  if(!rendered(a)||destination(a)==='other'||!boundedOwner(a))continue;
+  const owner=['fixed','sticky'].includes(getComputedStyle(a).position)?a:lowestOwner(a);
+  if(seen.has(owner)||!boundedOwner(owner))continue;seen.add(owner);
+  const desc=ownerDescription(owner);if(!desc)continue;
+  const p=desc.purpose,b=rect(owner),style=getComputedStyle(owner),r={left:b.left,top:b.top,width:b.width,height:b.height};
+  if(['app-install','app-read','app-watch'].includes(p)&&appFunctionalSurface(owner,null))continue;
+  const links=owner.matches('a[href]')?[owner]:Array.from(owner.querySelectorAll('a[href]'));
+  const header=!!owner.closest('header,nav,[role="navigation"],[role="banner"]'),headerOK=header&&headerEvidence(owner,desc),fixed=['fixed','sticky'].includes(style.position);
+  let hit=false;
+  if(fixed&&b.top<innerHeight&&b.bottom>0){const x=Math.max(0,Math.min(innerWidth-1,b.left+b.width/2)),y=Math.max(0,Math.min(innerHeight-1,b.top+b.height/2));const stack=doc.elementsFromPoint(x,y);hit=stack[0]&&owner.contains(stack[0])&&stack.some(e=>!owner.contains(e)&&e.closest('p,article,main'));}
+  const independent=(!owner.matches('a[href],span,strong,em')||independentLeaf(owner,a,desc,fixed,hit));
+  const blockedAncestor=owner.closest('form,dialog,[role="dialog"],footer,[aria-modal="true"],[contenteditable],[inert],[aria-current],[aria-controls],[aria-expanded],[tabindex]');
+  const x={visible:rendered(owner),ownerRendered:rendered(owner),ownerRect:r,independentOptionalOwner:independent,explicitOptionalCopy:true,purpose:p,actions:desc.actions,primaryService:!context,actualAccessContext:gate||!!blockedAncestor||functionalOwnerContext(owner),hasRealForm:!!owner.querySelector('form,input,textarea,select'),hasActualMedia:!!owner.querySelector('video,audio,iframe,object,embed'),hasGenuineControl:!!owner.querySelector(protectedSelector),hasGenuineReadingChild:!!owner.querySelector('p,h1,h2,ul,ol,table,article,nav'),pendingResource:!!owner.querySelector(pendingSelector)||owner.matches(pendingSelector),focusWithin:owner.contains(doc.activeElement)&&doc.activeElement!==doc.body,headerOrNav:header,explicitSeparateCampaign:headerOK,independentUtilityControls:headerOK,genuinePublicContent:context,position:style.position,actualReadingObstruction:!!hit,hitRestorationCanBeMeasured:!!hit,readingAnchorCanBeMeasured:context,completeOwnerFlow:!fixed};
+  const outcome=qualifyOwner(x);if(outcome.eligible&&typeof onEligible==='function')onEligible(owner,x);
+  records.push({source:'visible-action',ownerTag:owner.tagName,rect:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v)])),purpose:p,destinations:x.actions.map(a=>a.destination),actionCount:links.length,position:style.position,protectedContext:gate,genuinePublicContent:context,eligible:outcome.eligible,reason:outcome.reason});
  }return {schema:'spc-owned-diagnostic-v1',hintCount:hints.length,scanned,elapsedMs:Math.round(performance.now()-start),budgetStopped:expired()||scanned>maxLinks,records};}
 
-return discoverOwners;})();
+return {discoverOwners,rect,exactPurpose,ownerDescription,headerEvidence,functionalOwnerContext};})();
       const createOwnedAcquisitionTransaction=(()=>{
 /* Owned document geometry proof. No network, navigation, click, or element removal.
  * A qualified optional campaign must still independently pass exact-content and
  * whole-page reading/control geometry gates. No integration in Sandium yet. */
-const visible=e=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility==='visible'&&s.display!=='none'&&!e.closest('[hidden],[inert],[aria-hidden="true"]');};
-const box=e=>e.getBoundingClientRect();
+const visible=e=>{let r=rect(e),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility==='visible'&&s.display!=='none'&&!e.closest('[hidden],[inert],[aria-hidden="true"]');};
+const box=e=>rect(e);
 const text=e=>(e.textContent||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 // Deliberately complete short-copy matches rather than any keyword in a
 // reading paragraph; no membership/payment/login or access language allowed.
@@ -1772,8 +1990,11 @@ function createOwnedAcquisitionTransaction(doc=document){
     return out;
   }
   function valid(owner,meta){
-    if(!contextSafe()||userClick||!within()||geometryOuterTouched(owner)||geometryOtherOverlap(owner)||marked.size+reservations.size+geometryHidden.size+applied.size>=12||!owner.isConnected||!visible(owner)||!meta||applied.has(owner)||touched.has(owner)||owner.contains(doc.activeElement)||owner.shadowRoot||owner.matches(protectedSelector)||owner.closest('header,nav,footer,[role="banner"],[role="navigation"],'+protectedSelector)||owner.querySelector(protectedSelector))return false;
-    const phrase=text(owner);return phrase.length<=96&&!access.test(phrase)&&exactCopy[meta.purpose]?.test(phrase);
+    if(!contextSafe()||userClick||!within()||geometryOuterTouched(owner)||geometryOtherOverlap(owner)||marked.size+reservations.size+geometryHidden.size+applied.size>=12||!owner.isConnected||!visible(owner)||!meta||applied.has(owner)||touched.has(owner)||owner.contains(doc.activeElement)||owner.shadowRoot||owner.matches(protectedSelector)||owner.closest('footer,'+protectedSelector)||owner.querySelector(protectedSelector))return false;
+    const fresh=ownerDescription(owner);
+    if(functionalOwnerContext(owner)||['app-install','app-read','app-watch'].includes(meta.purpose)&&appFunctionalSurface(owner,null)||!fresh||fresh.purpose!==meta.purpose||fresh.actions.length!==meta.actions.length||fresh.actions.some((a,i)=>a.destination!==meta.actions[i].destination||!a.identityConfirmed))return false;
+    if(owner.closest('header,nav,[role="banner"],[role="navigation"]')&&(!meta.explicitSeparateCampaign||!meta.independentUtilityControls||!headerEvidence(owner,fresh)))return false;
+    return !access.test(text(owner));
   }
   async function apply(owner,meta){
     if(!valid(owner,meta))return fail('owner-recheck-veto');
@@ -1781,7 +2002,7 @@ function createOwnedAcquisitionTransaction(doc=document){
     if(!before||!before.length)return fail('witness-budget-or-none');
     // Never disturb visible in-flow reading. A fixed owner can only uncover
     // genuine reading and never remove/access a functional control.
-    if(!fixed&&inView(r)&&before.some(w=>owner.compareDocumentPosition(w.e)&Node.DOCUMENT_POSITION_FOLLOWING))return fail('visible-reading-veto');
+    if(!fixed&&inView(r)&&!meta.explicitSeparateCampaign&&before.some(w=>owner.compareDocumentPosition(w.e)&Node.DOCUMENT_POSITION_FOLLOWING))return fail('visible-reading-veto');
     const saved={value:owner.style.getPropertyValue('display'),priority:owner.style.getPropertyPriority('display'),hadStyle:owner.hasAttribute('style')};
     applied.set(owner,saved);owner.style.setProperty('display','none','important');
     let gained=false;const measure=()=>{gained=false;return before.every(w=>{
@@ -1850,6 +2071,19 @@ return createOwnedAcquisitionTransaction;})();
   function geometryRestore(e){
     const old=geometryHidden.get(e);if(!old)return;geometryQuietRestore();
     geometryHidden.delete(e);old.watch?.disconnect();
+    if(old.kind==='defloat'){
+      // Restore an untouched authored style byte-for-byte. If the page
+      // changed styling meanwhile, restore only still-owned property values.
+      if(e.getAttribute('style')===old.appliedStyle) {
+        if(old.authoredStyle===null)e.removeAttribute('style');else e.setAttribute('style',old.authoredStyle);
+      } else {
+        for(const row of old.properties)if(e.style.getPropertyValue(row.name)===row.set&&e.style.getPropertyPriority(row.name)==='important'){
+          if(row.value)e.style.setProperty(row.name,row.value,row.priority);else e.style.removeProperty(row.name);
+        }
+        if(old.authoredStyle===null&&!e.getAttribute('style'))e.removeAttribute('style');
+      }
+      return;
+    }
     if(e.style.getPropertyValue('display')==='none'&&e.style.getPropertyPriority('display')==='important'){
       if(old.display)e.style.setProperty('display',old.display,old.priority);else e.style.removeProperty('display');
       if(!old.hadStyle&&!e.getAttribute('style'))e.removeAttribute('style');
@@ -1940,6 +2174,237 @@ return createOwnedAcquisitionTransaction;})();
     }finally{geometryQuietUntil=performance.now()+150;geometryRunning=false;}
   }
 
+  // Small proof-driven extensions. No site names, personal selectors,
+  // extra observer, forced scrolling, navigation or synthetic clicks.
+  // Reuse the existing geometry map/guard/caps and scheduled late scan.
+  let geometryExtensionRounds=0;
+  const extensionPending='[hidden],[inert],[aria-hidden="true"],[data-src],[data-lazy-src],[data-href],[data-loading],[aria-busy="true"],[data-placeholder],[data-skeleton],[data-ad-status="filled"],[data-ad-status="loading"],[loading="lazy"],.skeleton,.loading,.placeholder';
+  const extensionUnsafe='form,input,textarea,select,fieldset,dialog,nav,header,footer,menu,details,summary,[role="navigation"],[role="menu"],[role="dialog"],[role="alertdialog"],[role="alert"],[role="status"],[aria-live],[aria-modal="true"],[contenteditable],[popover],video,audio,iframe,object,embed,canvas,[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[tabindex],[download]';
+  const extensionAdIdentity=e=>/(?:^| )(?:ad slot|ad wrapper|ad container|ad reservation|ad strip|advertisement)(?: |$)/.test(identity(e))||e.hasAttribute('data-ad-slot');
+  function extensionBox(e){
+    const r=e.getBoundingClientRect(),st=getComputedStyle(e);
+    return r.width>0&&r.height>0&&st.display!=='none'&&st.visibility==='visible'&&Number(st.opacity)>0.1&&!e.closest('[hidden],[inert],[aria-hidden="true"]')?r:null;
+  }
+  function extensionCommon(e,article){
+    if(!article||!e?.matches('div,section,aside')||!safeNode(e)||e.contains(article)||geometryOtherOverlap(e)||
+       e.matches(extensionUnsafe+','+extensionPending)||e.closest(extensionUnsafe+','+extensionPending)||
+       e.querySelector(extensionUnsafe+','+extensionPending)||e.childElementCount>8)return false;
+    let n,count=0;const w=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT);
+    while((n=w.nextNode()))if(++count>48||n.shadowRoot||accessIdentity.test(identity(n)))return false;
+    for(let a=e,i=0;a&&a!==article&&a!==document.body&&i<6;a=a.parentElement,++i)if(accessIdentity.test(identity(a)))return false;
+    return true;
+  }
+  function extensionSimpleChildren(e,allowed){
+    for(const n of e.childNodes){
+      if(n.nodeType===Node.TEXT_NODE){if((n.nodeValue||'').trim())return false;}
+      else if(n.nodeType===Node.ELEMENT_NODE){if(!allowed.includes(n))return false;}
+      else if(n.nodeType!==Node.COMMENT_NODE)return false;
+    }
+    return true;
+  }
+  function extensionVerifiedAppLink(a){
+    if(!a?.matches('a[href]')||!appCopy(a)||appFunctionalURL(a)||a.childElementCount>2||!Array.from(a.children).every(n=>n.matches('span,svg,img'))||a.querySelector('a,button,input,select,textarea,script,[role="button"]'))return false;
+    try{
+      const u=new URL(a.href,document.baseURI);if(u.protocol!=='https:'||u.username||u.password)return false;
+      if(u.hostname==='play.google.com'&&u.pathname==='/store/apps/details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||''))return true;
+      if(u.hostname==='apps.apple.com'&&/(?:^|\/)app\/[^/]+\/id[0-9]+\/?$/.test(u.pathname))return true;
+      if(/(?:^|\.)(?:sng\.link|page\.link|app\.link|onelink\.me)$/.test(u.hostname)&&u.pathname.length>1)return true;
+      return u.origin===location.origin&&/(?:^|\/)(?:install-app|get-app|open-app|download-app|app-install|app-download|mobile-app|app-promo|watch-on-app|web-to-app-banner)\/?$/i.test(u.pathname);
+    }catch{return false;}
+  }
+  function extensionAppClose(e,article){
+    if(!extensionCommon(e,article)||appFunctionalSurface(e,article)||!publicReadingWitness(article))return null;
+    const r=extensionBox(e),st=getComputedStyle(e);if(!r||st.position!=='fixed'||r.width>innerWidth||r.height>120||r.height<24)return null;
+    const children=Array.from(e.children),links=e.querySelectorAll('a[href]'),bs=e.querySelectorAll('button,[role="button"]');
+    if(links.length!==1||bs.length!==1||links[0].parentElement!==e||bs[0].parentElement!==e||children.length<2||children.length>3||!extensionVerifiedAppLink(links[0]))return null;
+    const a=links[0],b=bs[0];
+    if(!b.matches('button')||b.matches('[form],[type="submit"],[type="reset"],[disabled],[aria-disabled="true"]')||b.form||b.childElementCount>1||!Array.from(b.children).every(n=>n.matches('svg,span'))||b.querySelector('a,button,input,textarea,select,script,[role="button"]'))return null;
+    const aria=normalized(b.getAttribute('aria-label')||''),copy=(boundedText(b,24)||'').trim();
+    if(!/^(?:close|dismiss|not now|no thanks)$/.test(aria)&&!/^(?:close|dismiss|not now|no thanks|×|x)$/i.test(copy))return null;
+    if(aria&&!/^(?:close|dismiss|not now|no thanks)$/.test(aria)||copy&&!/^(?:close|dismiss|not now|no thanks|×|x)$/i.test(copy))return null;
+    const extra=children.filter(x=>x!==a&&x!==b);
+    if(extra.length&&(!extra[0].matches('span,strong,div')||extra[0].childElementCount||!/^(?:get|install|download) (?:our |the )?apps?$/.test(normalized(boundedText(extra[0],60)||''))))return null;
+    if(!extensionSimpleChildren(e,children)||!extensionBox(a)||!extensionBox(b))return null;
+    return {type:'app-close',owner:e,nodes:[a,b,...extra],texts:[a.href,copy,aria,...extra.map(x=>boundedText(x,60))]};
+  }
+  function extensionSponsoredRoute(a){
+    if(!a?.matches('a[href][rel~="sponsored" i]')||a.hasAttribute('download'))return false;
+    try{
+      const u=new URL(a.href,document.baseURI),p=decodeURIComponent(u.pathname);
+      if(u.protocol!=='https:'||u.origin===location.origin||u.username||u.password||u.href.length>512||
+         !/(?:^|\/)(?:offers?|promotions?)(?:\/[a-z0-9_-]{1,60})?\/?$/i.test(p)||
+         /(?:^| )(?:account|payment|checkout|cart|pricing|purchase|subscribe|membership|login|auth|order|billing|apply|quote|support|help|settings)(?: |$)/.test(normalized(p))||
+         [...u.searchParams.keys()].some(k=>/^(?:auth|token|login|payment|checkout|verify|access_token|order|cart|price)$/i.test(k)))return false;
+      return true;
+    }catch{return false;}
+  }
+  function extensionBelowOwner(e,article,maxHeight){
+    const r=extensionBox(e),st=getComputedStyle(e);
+    if(!r||!article.contains(e)||r.top<innerHeight||r.width<70||r.height<15||r.height>maxHeight||!['static','relative'].includes(st.position))return null;
+    const next=terminalNeighbour(e,article,'nextElementSibling');
+    return next&&genuineParagraph(next)?next:null;
+  }
+  function extensionSponsor(e,article){
+    if(!extensionCommon(e,article)||!publicReadingWitness(article)||e.querySelector('h1,h2,h3,p,article,main,ul,ol,table,button,[role="button"],img,svg'))return null;
+    const primary=normalized(article.querySelector('h1')?.textContent||'');
+    if(/^(?:your account|account settings|billing|checkout|payment|pricing|plans and pricing|compare plans|choose a plan|purchase|order|apply for|get a quote|loan calculator)(?: |$)/.test(primary))return null;
+    for(let p=e.parentElement,i=0;p&&p!==article&&p!==document.body&&i<5;p=p.parentElement,++i)if(/(?:^| )(?:account|billing|settings|payment|checkout|purchase|pricing|order|cart|login|support|help)(?: |$)/.test(identity(p)))return null;
+    const next=extensionBelowOwner(e,article,220);if(!next||e.childElementCount!==2)return null;
+    const children=Array.from(e.children),links=e.querySelectorAll('a[href]');if(links.length!==1||links[0].parentElement!==e||!extensionSponsoredRoute(links[0]))return null;
+    const a=links[0],label=children.find(x=>x!==a);
+    if(!label?.matches('span,div,strong')||label.childElementCount||a.childElementCount||!extensionSimpleChildren(e,children))return null;
+    const disclosure=(boundedText(label,110)||'').trim(),copy=normalized(boundedText(a,60)||'');
+    if(!/^(?:sponsored (?:offer|promotion)|advertisement)(?:: [\p{L}\p{N} ,'-]{1,70})?$/iu.test(disclosure)||
+       !/^(?:view|see|check|get) (?:the |special |sponsored )?offer$|^learn more$/.test(copy))return null;
+    const all=disclosure+' '+copy;
+    if(/[₹$€£%]|\d/.test(all)||accessText.test(all)||/(?:^| )(?:checkout|payment|buy|purchase|order|subscribe|apply|sign in|login|quote|calculator|account|price|pricing|investment advice|compare your)(?: |$)/.test(normalized(all)))return null;
+    return {type:'sponsor',owner:e,nodes:[label,a,next],texts:[disclosure,a.href,copy],next};
+  }
+  function extensionExactGpt(e){
+    return !!e&&/^(?:div[-_]gpt[-_]ad[-_]|gpt[-_]ad[-_])/i.test(e.id||'')&&explicitTerminalAdLeaf(e);
+  }
+  function extensionTerminal(e,article){
+    if(!extensionCommon(e,article)||!extensionAdIdentity(e)||geometryPainted(e)||!publicReadingWitness(article))return null;
+    const children=Array.from(e.children),leaves=children.filter(extensionExactGpt);if(leaves.length!==1||!extensionSimpleChildren(e,children))return null;
+    const leaf=leaves[0],r=extensionBox(e),st=getComputedStyle(e);if(!r||r.width<100||r.height<48)return null;
+    if(st.position==='fixed'){
+      if(children.length!==1||r.height>Math.min(112,innerHeight*.18)||r.width<innerWidth*.45||r.bottom<innerHeight-Math.min(112,innerHeight*.18))return null;
+      return {type:'fixed-terminal',owner:e,nodes:[leaf],texts:[leaf.id]};
+    }
+    const next=extensionBelowOwner(e,article,320);if(!next||r.height<50||children.length<2||children.length>3)return null;
+    const labels=children.filter(n=>n!==leaf&&n.matches('span,div,small')),scripts=children.filter(n=>n!==leaf&&n.matches('script[type="application/json"]'));
+    if(labels.length!==1||scripts.length!==children.length-2)return null;
+    const label=labels[0],text=normalized(boundedText(label,48)||'');
+    if(label.childElementCount||!['advertisement','ad'].includes(text)||geometryPainted(label))return null;
+    for(const script of scripts){
+      if(script.hasAttribute('src')||script.hasAttribute('href')||getComputedStyle(script).display!=='none'||(script.textContent||'').length>128)return null;
+      try{const v=JSON.parse(script.textContent||'');if(!v||typeof v!=='object'||Object.keys(v).length)return null;}catch{return null;}
+    }
+    return {type:'label-terminal',owner:e,nodes:[leaf,label,...scripts,next],texts:[leaf.id,text,...scripts.map(x=>x.textContent)],next};
+  }
+  function extensionRecirc(e,article){
+    if(!extensionCommon(e,article)||article.contains(e)||!(article.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)||!publicReadingWitness(article)||
+       !/(?:^| )(?:recommended stories|recommended articles|related stories|related articles|recirculation)(?: |$)/.test(identity(e))||
+       e.querySelector('button,[role="button"],h1,h2,h3,p,img,svg,table'))return null;
+    const r=extensionBox(e),st=getComputedStyle(e);if(!r||st.position!=='fixed'||r.width<innerWidth*.45||r.height<32||r.height>Math.min(160,innerHeight*.35)||r.bottom<innerHeight-24)return null;
+    const a=Array.from(e.querySelectorAll('a[href]'));if(a.length<3||a.length>6||a.some(x=>x.parentElement!==e)||!extensionSimpleChildren(e,a))return null;
+    const seen=new Set(),texts=[];
+    for(const n of a){
+      if(n.childElementCount||n.matches('[disabled],[aria-disabled="true"]')||!extensionBox(n)||getComputedStyle(n).pointerEvents==='none')return null;
+      const t=(boundedText(n,100)||'').trim();
+      if(t.length<3||accessText.test(t)||/^(?:home|menu|search|news|sports|business|politics|weather|login|sign in|subscribe|settings|payment|account|share|print|next|previous)$/i.test(t))return null;
+      try{
+        const u=new URL(n.href,document.baseURI),current=new URL(location.href);
+        if(!/^https?:$/.test(u.protocol)||u.origin!==location.origin||u.pathname===current.pathname||!/(?:^|\/)(?:article|articles|story|stories|news)\/[^/]+/i.test(u.pathname)||seen.has(u.href))return null;
+        seen.add(u.href);texts.push(n.href,t);
+      }catch{return null;}
+    }
+    return {type:'recirc',owner:e,nodes:a,texts};
+  }
+  function extensionQualify(e,article,type){
+    if(document.hidden||document.fullscreenElement||document.pictureInPictureElement||!within()||hasAccessGuard()||userClick||geometryAcquisitionStopped||geometryOtherOverlap(e))return null;
+    const q=type==='app-close'?extensionAppClose(e,article):type==='sponsor'?extensionSponsor(e,article):type==='recirc'?extensionRecirc(e,article):extensionTerminal(e,article);
+    if(!q||q.type!==type)return null;
+    const r=e.getBoundingClientRect();q.box={x:r.x,y:r.y,width:r.width,height:r.height};return q;
+  }
+  function extensionSame(a,b){
+    return !!a&&!!b&&a.owner===b.owner&&a.type===b.type&&a.nodes.length===b.nodes.length&&a.nodes.every((n,i)=>n===b.nodes[i])&&
+      a.texts.length===b.texts.length&&a.texts.every((t,i)=>t===b.texts[i])&&['x','y','width','height'].every(k=>Math.abs(a.box[k]-b.box[k])<=1);
+  }
+  function extensionOverlapPoint(e,article){
+    const r=e.getBoundingClientRect();
+    for(const row of readingRects(article)){
+      const q=row.rect,l=Math.max(0,r.left,q.left),rr=Math.min(innerWidth,r.right,q.right),t=Math.max(0,r.top,q.top),b=Math.min(innerHeight,r.bottom,q.bottom);
+      if(rr-l<24||b-t<12)continue;
+      const x=(l+rr)/2,y=(t+b)/2,stack=document.elementsFromPoint(x,y),cover=stack.findIndex(n=>e.contains(n)),reading=stack.findIndex(n=>row.e.contains(n));
+      if(cover===0&&reading>cover)return {e:row.e,x,y};
+    }
+    return null;
+  }
+  function extensionStableFixed(rows,point,y){
+    if(Math.abs(scrollY-y)>1||!point.e.isConnected||!point.e.contains(document.elementFromPoint(point.x,point.y)))return false;
+    return rows.every(w=>{
+      if(!w.e.isConnected)return false;const b=geometryRect(w.e),hit=geometryHit(w.e,b);
+      return ['x','y','width','height'].every(k=>Math.abs(b[k]-w[k])<=1)&&(!w.hit||hit)&&
+        (w.hit===hit||w.e.matches('p,h1,h2,h3,li,table'));
+    });
+  }
+  function extensionDefloatCommit(e){
+    if(marked.size+reservations.size+geometryHidden.size+geometryAcquisitionSize()>=12||geometryAcquisitionOverlap(e)||geometryOtherOverlap(e))return false;
+    const old={kind:'defloat',authoredStyle:e.getAttribute('style'),properties:[],watch:null};
+    for(const [name,set] of [['position','static'],['top','auto'],['right','auto'],['bottom','auto'],['left','auto'],['transform','none']]){
+      old.properties.push({name,set,value:e.style.getPropertyValue(name),priority:e.style.getPropertyPriority(name)});
+    }
+    for(const row of old.properties)e.style.setProperty(row.name,row.set,'important');
+    old.appliedStyle=e.getAttribute('style');geometryHidden.set(e,old);
+    old.watch=new MutationObserver(()=>geometryRestore(e));old.watch.observe(e,{subtree:true,childList:true,attributes:true,characterData:true});
+    return true;
+  }
+  function extensionRecircRetained(q){
+    if(getComputedStyle(q.owner).position!=='static'||getComputedStyle(q.owner).display==='none')return false;
+    const r=q.owner.getBoundingClientRect();
+    return q.nodes.every((n,i)=>{
+      const b=extensionBox(n),st=getComputedStyle(n);
+      if(!n.isConnected||!q.owner.contains(n)||n.href!==q.texts[i*2]||(boundedText(n,100)||'').trim()!==q.texts[i*2+1]||!b||
+        st.pointerEvents==='none'||b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2)return false;
+      // A link now below viewport remains rendered in normal flow; never
+      // force scroll. If reachable in current viewport it must be hit.
+      return b.bottom<=0||b.top>=innerHeight||b.right<=0||b.left>=innerWidth||geometryHit(n,b);
+    });
+  }
+  async function extensionApply(q,article){
+    const e=q.owner,b=geometryRect(e),rows=geometryWitness(e),y=scrollY;
+    if(!rows?.length||!extentEligible())return false;
+    const fixed=['app-close','fixed-terminal','recirc'].includes(q.type),defloat=q.type==='recirc';
+    let point=null,prevNext=null,limit=0;
+    if(fixed){
+      const reads=readingRects(article);
+      if(!floatGeometry(e,q.type==='app-close'?'promotion':'emptyad',reads,getComputedStyle(e)))return false;
+      point=extensionOverlapPoint(e,article);if(!point)return false;
+    } else {
+      if(!q.next||b.top<innerHeight)return false;
+      prevNext=q.next.getBoundingClientRect();const st=getComputedStyle(e);
+      const margins=Math.max(0,parseFloat(st.marginTop)||0)+Math.max(0,parseFloat(st.marginBottom)||0);
+      if(margins>64)return false;limit=b.height+margins+16;
+    }
+    if(defloat?!extensionDefloatCommit(e):!geometryCommit(e))return false;
+    const valid=()=>{
+      if(!geometryHidden.has(e)||!extentEligible())return false;
+      if(fixed)return extensionStableFixed(rows,point,y)&&(defloat?extensionRecircRetained(q):geometryRect(e).height===0);
+      const n=q.next.getBoundingClientRect(),delta=prevNext.top+y-n.top-scrollY;
+      return geometryRect(e).height===0&&Math.abs(scrollY-y)<=1&&delta>0.5&&delta<=limit&&['left','width','height'].every(k=>Math.abs(n[k]-prevNext[k])<=1)&&geometryStable(rows);
+    };
+    if(!valid()){geometryRestore(e);return false;}
+    await geometryFrame();
+    if(!valid()){geometryRestore(e);return false;}
+    return true;
+  }
+  function extentEligible(){
+    return within()&&!geometryRestoreFrames&&!userClick&&!document.hidden&&!document.fullscreenElement&&!document.pictureInPictureElement&&!hasAccessGuard()&&!geometryAcquisitionStopped;
+  }
+  async function geometryExtensionScan(){
+    if(++geometryExtensionRounds>2||document.readyState!=='complete'||!extentEligible()||marked.size+reservations.size+geometryHidden.size+geometryAcquisitionSize()>=12)return;
+    const article=articleRoot();if(!article)return;
+    const begin=performance.now(),initial=[],seen=new Set();let examined=0;
+    const hint='a[rel~="sponsored" i][href],a[href*="play.google.com/store/apps/details" i],a[href*="apps.apple.com/" i],a[href*="onelink.me" i],a[href*="app.link" i],a[href*="page.link" i],a[href*="sng.link" i],a[href*="/get-app" i],a[href*="/install-app" i],a[href*="/open-app" i],a[href*="/download-app" i],a[href*="/app-install" i],a[href*="/app-download" i],a[href*="/mobile-app" i],[id^="div-gpt-ad-" i],[id^="gpt-ad-" i],aside[class*="recommend" i],section[class*="recommend" i],div[class*="recommend" i],aside[class*="related" i],section[class*="related" i],div[class*="related" i],aside[class*="recirculation" i],section[class*="recirculation" i],div[class*="recirculation" i]';
+    for(const n of document.querySelectorAll(hint)){
+      if(++examined>64||initial.length>=4||performance.now()-begin>12)break;
+      let owner=n,type='recirc';
+      if(n.matches('a[href]')){owner=n.parentElement;type=n.matches('[rel~="sponsored" i]')?'sponsor':'app-close';}
+      else if(extensionExactGpt(n)){owner=n.parentElement;type=getComputedStyle(owner).position==='fixed'?'fixed-terminal':'label-terminal';}
+      if(!owner||seen.has(owner))continue;seen.add(owner);
+      const q=extensionQualify(owner,article,type);if(q)initial.push(q);
+    }
+    const deadline=Math.min(startTime+6000,performance.now()+1250);
+    for(const old of initial){
+      if(!extentEligible()||performance.now()+250>deadline||marked.size+reservations.size+geometryHidden.size+geometryAcquisitionSize()>=12)break;
+      const fresh=extensionQualify(old.owner,article,old.type);if(!extensionSame(old,fresh))continue;
+      await new Promise(r=>setTimeout(r,250));
+      const second=extensionQualify(old.owner,article,old.type);if(!extensionSame(fresh,second)||performance.now()>deadline)continue;
+      await extensionApply(second,article);
+    }
+  }
+
   function process(inputs, allowCards) {
     if (document.hidden || !within() || marked.size >= 12 || hasAccessGuard()) return;
     const article = articleRoot();
@@ -1971,8 +2436,11 @@ return createOwnedAcquisitionTransaction;})();
       const k = kind(e);
       if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
       try {
+        if(appOfferCandidate(k,e)&&appFunctionalSurface(e,context))continue;
+        if(k==='cta'&&article&&appCopy(e)&&e.parentElement?.childElementCount>=2&&e.parentElement.childElementCount<=3&&getComputedStyle(e.parentElement).position==='fixed'&&extensionAppClose(e.parentElement,article))continue;
         if (k === 'cta') {
-          if(compactGraphicCopy(e)) {if(article)collapseCompactGraphicCTA(e,article,allowCards);}
+          if(article&&strictOfficialHeaderAppCTA(e,article))collapseCompactGraphicCTA(e,article,allowCards,true);
+          else if(compactGraphicCopy(e)) {if(article)collapseCompactGraphicCTA(e,article,allowCards);}
           else if (safeCTA(e, context)) mark(e, allowCards && !paintAlready() ? 'a' : 'l', k);
           else if(article&&appCopy(e)) {
             if(!reads)reads=readingRects(article).concat(readingControlRects(article));
