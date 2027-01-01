@@ -2,14 +2,14 @@
 The workspace is private to this workflow; do not publish the output archive as an artifact.
 """
 from pathlib import Path,PurePosixPath
-import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip
+import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip,re,tempfile
 GIB=1024**3
 MAX_RAW=32*GIB
 MAX_ARCHIVE=12*GIB
 MAX_MANIFEST=128*1024**2
 MAX_ENTRIES=600000
 UPLOAD_RESERVE=4*60
-BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json'}
+BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json','checkpoint-log-symlink-proof.json','same-source-native-reproduction.json'}
 def need(ok,msg):
  if not ok:raise ValueError(msg)
 def sha(p):
@@ -29,6 +29,49 @@ def contained_link(root,src,p,target):
  need(lexical.is_relative_to(src),'symlink target escapes exact authenticated source root '+str(p))
  # At producer and completed consumer verify actual resolved chain too.
  need((p.parent/q if not q.is_absolute() else q).resolve().is_relative_to(src),'resolved symlink escapes exact authenticated source root '+str(p))
+
+# Siso -log_dir is a temporary diagnostic directory, not a build dependency.
+# Validate the real target while it exists; unlink a confirmed root log alias only.
+LOG_ALIASES={'siso.INFO','siso.WARNING','siso.ERROR','siso.FATAL'}
+def ephemeral_log_cleanup(out,src,logs,ninja,roots,deadline):
+ out=Path(out).resolve();src=Path(src).resolve();logs=Path(logs).resolve()
+ need(out.is_relative_to(src) and logs.is_dir() and not logs.is_relative_to(src) and logs.name.startswith('sdm-shadow-native-offline-reuse-'),'wrong private Siso dry-run logdir')
+ need(set(roots)=={'libchrome.so','obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar','apks/ChromePublic.apk'},'exact graph root roster')
+ # Enumerate ALL symlinks before any unlink; unknown external targets hard fail.
+ links=[];aliases={}
+ for cur,dirs,files in os.walk(out,topdown=True,followlinks=False):
+  need(time.monotonic()<deadline,'HOLD: symlink check timed out')
+  for n in dirs+files:
+   p=Path(cur)/n
+   if not p.is_symlink():continue
+   rel=p.relative_to(out).as_posix();t=os.readlink(p);links.append(rel)
+   q=Path(t);target=Path(os.path.abspath(str(q if q.is_absolute() else p.parent/q)))
+   if target.is_relative_to(src) and target.resolve().is_relative_to(src):continue
+   need(rel in LOG_ALIASES and target.parent==logs and target.resolve()==target and target.is_file() and not target.is_symlink(),'unknown external output symlink '+rel)
+   severity=n.split('.')[1]
+   need(re.fullmatch(r'siso\.[A-Za-z0-9_.-]+\.log\.'+severity+r'\.[0-9]{8}-[0-9]{6}\.[0-9]+',target.name),'unrecognized actual Siso logging basename '+rel)
+   aliases[rel]={'target_basename':target.name,'link_target_sha256':hashlib.sha256(t.encode()).hexdigest(),'file_type':'ordinary_file_in_exact_private_dryrun_logdir','link_inode':p.lstat().st_ino,'target':t}
+ # Check direct output roster and exact actual reachable root inputs; do not log graph contents.
+ graph={}
+ forbidden=set(aliases)|{v['target_basename'] for v in aliases.values()}
+ for args in [['targets','all']]+[['inputs',r] for r in sorted(roots)]+[['deps']]:
+  with tempfile.TemporaryFile() as f:
+   subprocess.run([str(ninja),'-C',str(out),'-t',*args],cwd=src,stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=max(1,min(180,int(deadline-time.monotonic()))))
+   need(0<=f.tell()<=512*1024**2 and (f.tell()>0 or args==['deps']),'actual graph roster size')
+   f.seek(0);dig=hashlib.sha256();count=0
+   for b in f:
+    dig.update(b);count+=1
+    row=b.decode('utf-8',errors='strict')
+    need(not any(n in row for n in forbidden),'ephemeral log is a recorded graph input/output/dependency')
+   graph[' '.join(args)]={'sha256':dig.hexdigest(),'rows':count}
+ for rel,v in aliases.items():
+  p=out/rel
+  need(p.is_symlink() and p.lstat().st_ino==v['link_inode'] and os.readlink(p)==v['target'],'dry-run log link changed before cleanup')
+  p.unlink()
+  del v['target'];del v['link_inode']
+  need(not p.exists() and not p.is_symlink(),'dry-run log alias removal failed')
+ return {'schema':'sandium-siso-transient-log-alias-proof-v1','all_symlinks_inspected_count':len(links),'removed_aliases':aliases,'graph_non_input_output_dependency_proofs':graph,'no_external_log_contents_copied':True,'no_build_dependency_state_removed':True}
+
 def entry(root,src,p,deadline):
  need(time.monotonic()<deadline,'HOLD: checkpoint inventory exhausted reserved preparation time')
  n='.' if p==root else p.relative_to(root).as_posix();safe_rel(n);st=p.lstat();mode=stat.S_IMODE(st.st_mode)
@@ -127,6 +170,11 @@ def check_workspace(workspace,out,src,identity):
  for n,v in rec['proof_files'].items():
   p=proof/n;need(p.is_file() and not p.is_symlink() and p.stat().st_size==v['bytes'] and sha(p)==v['sha256'],'workspace proof artifact drift '+n)
  need(rec['native_checkpoint_proof_sha256']==rec['proof_files']['native-checkpoint-proof.json']['sha256'],'native checkpoint proof receipt mismatch')
+ log=js(proof/'checkpoint-log-symlink-proof.json')
+ need(log['schema']=='sandium-siso-transient-log-alias-proof-v1' and log['no_external_log_contents_copied'] is True and log['no_build_dependency_state_removed'] is True and set(log['removed_aliases'])<=LOG_ALIASES and log['all_symlinks_inspected_count']>=len(log['removed_aliases']) and set(log['graph_non_input_output_dependency_proofs'])=={'targets all','deps','inputs libchrome.so','inputs obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar','inputs apks/ChromePublic.apk'},'actual diagnostic-only log alias proof scope')
+ native=js(proof/'native-checkpoint-proof.json');same=js(proof/'same-source-native-reproduction.json')
+ need(same['prior_2162_proof_sha256']=='a5309324b7ae015d4a6b5beef68844e1f712d9b40c61a95855e5c55a95de38fe' and same['current_native_link_sha256']==native['native_link_sha256']=='030f71518c8b0e6388221313e74f2333f775543801afa6091ee54e67f8f1b33e' and same['current_unstripped_sha256']==native['unstripped_sha256']=='608ad32965f288271afaa4183e37641b589fd310edcdf0d5a453858c0e8dd998' and same['native_bytes_and_all_mandatory_objects_equal'] is True and same['prior_transport_not_admitted'] is True,'actual same-source native reproduction proof')
+
  return rec,man
 def parent_dirs(root,rows,n):
  q=PurePosixPath(n)
