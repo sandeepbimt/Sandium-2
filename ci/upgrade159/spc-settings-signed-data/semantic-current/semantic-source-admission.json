@@ -1,0 +1,20 @@
+{
+  "schema": "sandium-spc-semantic-source-admission-v2",
+  "base_source_inventory_sha256": "67e280fdccf665e9825fa226b7755b7ed5d6c0acdcd9a016a8029a564722611f",
+  "actual_source_inventory_sha256": "ac6d7297314f05b4cc68bbd0ed933c1bdce953e6dc4ea86f1cd198c710572e96",
+  "actual_paths": 2572,
+  "changed_paths": [
+    "chrome/browser/raws/raw_element_picker_browser.h",
+    "chrome/browser/raws/raw_element_rules.h",
+    "chrome/renderer/chrome_render_frame_observer.cc",
+    "chrome/renderer/raws_element_picker_donor.h"
+  ],
+  "renderer_full_pre_sha256": "aabbaf1ccb770ec1dcbe94daa2ed629980cddb027b2e24f3087f26bf86f58fcb",
+  "renderer_full_post_sha256": "11bdd2cdffe3d0036cbb23495cb98e8ffb2e7387a6f2c888792398299fd6d1d3",
+  "renderer_mode": 384,
+  "raw_js_sha256": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+  "css_unchanged_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "exact_inverse_verified": true,
+  "all_other_admitted_source_identities_unchanged": true,
+  "actual_runtime_verified": false
+}

@@ -1,0 +1,17 @@
+{
+  "chrome/browser/raws/raw_element_rules.h": {
+    "pre_sha256": "f46ee1aa73123d28aa3c4cd86d9705017c11b28adef836cd3239556ed8e7fe3a",
+    "post_sha256": "cd67ffe9fd08f5da18a8827340b3f2c7a74e3de4881f35bc25a8a5e3a63a795b",
+    "mode": 436
+  },
+  "chrome/browser/raws/raw_element_picker_browser.h": {
+    "pre_sha256": "61024cc7cc9c639a3a84899bf0dc7078f7b1b54ffe8d0d663c874d2f773b0869",
+    "post_sha256": "5041224f36b2235d61931131939db3425fab4dc638d7039a074e4ddd2d46966d",
+    "mode": 436
+  },
+  "chrome/renderer/raws_element_picker_donor.h": {
+    "pre_sha256": "3edd35e8735585ad46594dfeb85b0d23c50b3bbb2dd581d11b49e5fd40ba2e24",
+    "post_sha256": "ffaf2d370654e951f49b1a9e28f1acb97fb78810ae211257670ac79557fa91c8",
+    "mode": 436
+  }
+}

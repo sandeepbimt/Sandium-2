@@ -1,0 +1,18 @@
+{
+  "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers.srcjar": {
+    "bytes": 584110,
+    "sha256": "1fe65bda465350fd129a5977d2ab1a586e82019b9eefada1aef6c68738600461"
+  },
+  "//out/SandiumM159Full/gen/chrome/android/chrome_jni_headers_placeholder.srcjar": {
+    "bytes": 190597,
+    "sha256": "cf456f0a294ccd76b7dac0735aa6455cc38bbffa0fab0dfe47eb2b43d412d93e"
+  },
+  "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawSAdRuleBackupSettings_jni.h": {
+    "bytes": 17688,
+    "sha256": "06759b4ed0c0971176e4f574829e99df5b8ecbfbe12908a3b32eff8b92b4409d"
+  },
+  "//out/SandiumM159Full/gen/jni_headers/chrome/android/chrome_jni_headers/RawsProtectionCopy_jni.h": {
+    "bytes": 106226,
+    "sha256": "d3e341d70398ea919b7027151720a580ced0fd4819faf6a19cac80e254f40b0e"
+  }
+}

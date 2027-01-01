@@ -1,0 +1,25 @@
+{
+  "branch": "experiment/sandium-spc-integrated-geometry-jan1",
+  "delta": [
+    "M\tci/spc-integrated-geometry-jan1/composition-proof.json",
+    "M\tci/spc-integrated-geometry-jan1/inputs.json",
+    "M\tci/spc-integrated-geometry-jan1/master_engine_combined_candidate.js",
+    "M\tci/spc-integrated-geometry-jan1/preflight.py"
+  ],
+  "head": "ea0a7e9bb85ab5ce8f54ce86d0fdc394a2c2cd81",
+  "inputs": {
+    "README.md": "453b7162bc88f1d5d717c2c18b1c65022775a5cf7244f38b7d7d28592adae9a8",
+    "composition-proof.json": "328b060e496235830498026c245a6a1fcf890be197c3ca984673ab59e5f7b641",
+    "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+    "master_engine.js": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
+    "master_engine_combined_candidate.js": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+    "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+    "run_integrated_combined_acquisition.py": "1e5d9fcc9eb1eedef1eb42cc00904369f2e524a2db894a2b324faf215b3cace9",
+    "run_integrated_combined_terminal.py": "cfd64b2071e1953cb1c838e5fdf99d2ccad3501e312806b0c416a916c7ceef08"
+  },
+  "native_or_apk_build": false,
+  "parent": "70591486a0a08eb20b32a51cc740b7a052fb1943",
+  "public_site_test": false,
+  "schema": "sandium-integrated-owned-geometry-preflight-v1",
+  "signing": false
+}

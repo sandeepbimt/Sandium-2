@@ -1,0 +1,162 @@
+{
+  "actual_ci_success_verified": true,
+  "actual_downloaded_artifacts": {
+    "abi-closure.json": {
+      "bytes": 432,
+      "sha256": "4b943d29ad198293dee34c68f6c9429f1c4b2b72d07ee26aa093903488e4f1f7",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/abi-closure.json"
+    },
+    "actual-native-owner-edges.json": {
+      "bytes": 6078,
+      "sha256": "1f6b3571244b53f9a584be4b9d4f50adf4d07afe4ee65ae72deb335649a45107",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/actual-native-owner-edges.json"
+    },
+    "actual-source-postimages.json": {
+      "bytes": 459976,
+      "sha256": "ac6d7297314f05b4cc68bbd0ed933c1bdce953e6dc4ea86f1cd198c710572e96",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/actual-source-postimages.json"
+    },
+    "dex-graph.json": {
+      "bytes": 1195,
+      "sha256": "027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/dex-graph.json"
+    },
+    "direct-action-graph.json": {
+      "bytes": 7022,
+      "sha256": "a6e9f7386e82042d97e005b69f816d0433b6dfe014449591af10fa30b49a736c",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/direct-action-graph.json"
+    },
+    "fresh-native-absent-before.json": {
+      "bytes": 169,
+      "sha256": "1d0f77fa491186b42587a34eed8121505c944d6657218b8c22a6595fca1725dd",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/fresh-native-absent-before.json"
+    },
+    "fresh-output-proof.json": {
+      "bytes": 703,
+      "sha256": "bda9910105909bdadb19fe5cc6187ee28e4a336e3533e820fc23f6d35ca1b3c7",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/fresh-output-proof.json"
+    },
+    "full-fresh-materialization.json": {
+      "bytes": 12529153,
+      "sha256": "f294194a957d2cd6c9f52133d038e387b845831f301f76eca0878369aa65e967",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/full-fresh-materialization.json"
+    },
+    "full-fresh-output-completeness.json": {
+      "bytes": 64,
+      "sha256": "681f9f1f403e55778957c2d230256f701a9c6c60c919e9515e859b2c94ad9d84",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/full-fresh-output-completeness.json"
+    },
+    "generated-after.json": {
+      "bytes": 4883,
+      "sha256": "13181c2f5cc8e9081441a4472fda6171e439b808b4ceae2fe1db1515eb26585c",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/generated-after.json"
+    },
+    "incremental-local-output-bytes.json": {
+      "bytes": 32069,
+      "sha256": "c37aee25c571417da3350b3af8609f4f38e404f9b4bec636ec32408f1affb8b2",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/incremental-local-output-bytes.json"
+    },
+    "master-root-actions.json": {
+      "bytes": 517,
+      "sha256": "306b09c598dc6da5b97f8f179801413fb3224d6128c2f6502666e8f61bd37dd9",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/master-root-actions.json"
+    },
+    "metrics-slice-1.jsonl": {
+      "bytes": 118068155,
+      "sha256": "bc2ebad45d57e4a09c4b711822bdf0501ced27de968ebce9fcdfb4f37666189b",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/metrics-slice-1.jsonl"
+    },
+    "native-object-postimages.json": {
+      "bytes": 2063,
+      "sha256": "91e807dcbff56ac81479c3fc2cb2da7aac9c4f8300935993335c550d4e6e1f96",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/native-object-postimages.json"
+    },
+    "native-production-reachable.json": {
+      "bytes": 2926934,
+      "sha256": "dd216c99ea52bc0ff1ee5721a0191b7df429c8e4a0c9f57629ca08fa1e143833",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/native-production-reachable.json"
+    },
+    "offline-native-dryrun.log": {
+      "bytes": 797,
+      "sha256": "30718f815674d6fd4399678022e8c8369f99afcaf2a34d07c9bea8846329f6c8",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/offline-native-dryrun.log"
+    },
+    "offline-native-reuse.json": {
+      "bytes": 252,
+      "sha256": "dade0b24529d03d51e527e10353cb2d1d69c52acf06936d780f2bfcfbad34fde",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/offline-native-reuse.json"
+    },
+    "remote-audits.json": {
+      "bytes": 106,
+      "sha256": "5c3041f8dbfe545603fc865ce60575ead72fe589024500eadec782895b1d7ba3",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/remote-audits.json"
+    },
+    "reviewed-local-action-owners.json": {
+      "bytes": 72051,
+      "sha256": "740267a6f6813fbd58d03d7ffa5be7bf53753ef0fdabec1ee9a39c3b927c6734",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/reviewed-local-action-owners.json"
+    },
+    "semantic-actual-mandatory-delta.json": {
+      "bytes": 1225,
+      "sha256": "0691258d9167df21360be274f632855d07ec822d95efb812eeccaa3808c4b3c5",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/semantic-actual-mandatory-delta.json"
+    },
+    "semantic-source-admission.json": {
+      "bytes": 1053,
+      "sha256": "66c8ffe1ffef64bc4a42e297880a2abf26ff3e391c24e3422a136d17695c6ad5",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/semantic-source-admission.json"
+    },
+    "shared-jni-outputs.json": {
+      "bytes": 804,
+      "sha256": "67684357e10f99099987f81d415292cc1204f56f77c359e9bbb206da823f4a4a",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/shared-jni-outputs.json"
+    },
+    "spc-semantic-native-only-proof.json": {
+      "bytes": 2785,
+      "sha256": "53117bf39265f12a19d63998a4fc9b608b2cf58bca82fab14bf750a2c991ded4",
+      "url": "https://output.circle-artifacts.com/output/job/9f60716a-3504-4780-91be-db2c9450a2bf/artifacts/0/sandium-spc-semantic-master-fresh-native/spc-semantic-native-only-proof.json"
+    }
+  },
+  "actual_full_raw_metrics_reduction_verified": true,
+  "actual_native_link_verified": true,
+  "args_sha256": "a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640",
+  "checkout": "7fd6b7d4bd7090e9ce66cdcf61f4f6c747a254a9",
+  "config_blob": "71a5ec95ff92bf713a083601c7150fd632a81306",
+  "job_number": 6261,
+  "job_uuid": "9f60716a-3504-4780-91be-db2c9450a2bf",
+  "native_lane_proof_filename": "spc-semantic-native-only-proof.json",
+  "native_link_sha256": "5097140c77d14ba6757ce9722c8d77f31ab8584b9e77f3d24181b8b9a0822e80",
+  "no_r8_or_apk_or_signing_verified": true,
+  "parent": "c929bfa7bb221351c384b624c48f87b0c9637b42",
+  "pipeline": 2154,
+  "pipeline_id": "81dc0851-d209-4b3e-9611-523fbbec4b6e",
+  "raw_metrics_sha256": {
+    "metrics-slice-1.jsonl": "bc2ebad45d57e4a09c4b711822bdf0501ced27de968ebce9fcdfb4f37666189b"
+  },
+  "raw_witness_sha256": "f294194a957d2cd6c9f52133d038e387b845831f301f76eca0878369aa65e967",
+  "runtime_verified": false,
+  "schema": "sandium-semantic-native-actual-verified-index-v1",
+  "staged_sha256": {
+    "abi-closure.json": "4b943d29ad198293dee34c68f6c9429f1c4b2b72d07ee26aa093903488e4f1f7",
+    "actual-native-owner-edges.json": "1f6b3571244b53f9a584be4b9d4f50adf4d07afe4ee65ae72deb335649a45107",
+    "actual-source-postimages.json": "ac6d7297314f05b4cc68bbd0ed933c1bdce953e6dc4ea86f1cd198c710572e96",
+    "dex-graph.json": "027793f19beb64706fb573ac94a2f8a6de1a2d7c88c838b4a062c980ae73ba39",
+    "direct-action-graph.json": "a6e9f7386e82042d97e005b69f816d0433b6dfe014449591af10fa30b49a736c",
+    "generated-after.json": "13181c2f5cc8e9081441a4472fda6171e439b808b4ceae2fe1db1515eb26585c",
+    "incremental-local-output-bytes.json": "c37aee25c571417da3350b3af8609f4f38e404f9b4bec636ec32408f1affb8b2",
+    "master-root-actions.json": "306b09c598dc6da5b97f8f179801413fb3224d6128c2f6502666e8f61bd37dd9",
+    "native-actual-raw-reduction.json": "88862d854c73999629764c3fb2e2b6ab40d036a6b8fdfd136a51bb0cbc75991b",
+    "native-object-postimages.json": "91e807dcbff56ac81479c3fc2cb2da7aac9c4f8300935993335c550d4e6e1f96",
+    "native-production-reachable.json": "dd216c99ea52bc0ff1ee5721a0191b7df429c8e4a0c9f57629ca08fa1e143833",
+    "offline-native-reuse.json": "dade0b24529d03d51e527e10353cb2d1d69c52acf06936d780f2bfcfbad34fde",
+    "remote-audits.json": "5c3041f8dbfe545603fc865ce60575ead72fe589024500eadec782895b1d7ba3",
+    "reviewed-local-action-owners.json": "740267a6f6813fbd58d03d7ffa5be7bf53753ef0fdabec1ee9a39c3b927c6734",
+    "semantic-actual-mandatory-delta.json": "0691258d9167df21360be274f632855d07ec822d95efb812eeccaa3808c4b3c5",
+    "semantic-source-admission.json": "66c8ffe1ffef64bc4a42e297880a2abf26ff3e391c24e3422a136d17695c6ad5",
+    "shared-jni-outputs.json": "67684357e10f99099987f81d415292cc1204f56f77c359e9bbb206da823f4a4a",
+    "spc-semantic-native-only-proof.json": "53117bf39265f12a19d63998a4fc9b608b2cf58bca82fab14bf750a2c991ded4"
+  },
+  "tree": "5da66934fb21ebf936f6f9968d4e6f1c3edf951a",
+  "unstripped_sha256": "f3fa2acab80860ac30ff41648567349aa70454bcbd3ed991069a8126d8e5c8e0",
+  "workflow": "caced45c-c93f-4d3a-aaeb-40ce9cf37a4a"
+}

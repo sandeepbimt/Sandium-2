@@ -1,0 +1,28 @@
+{
+  "changed": [
+    "obj/chrome/browser/core/chrome_browser_main_android.o",
+    "obj/chrome/browser/core/chrome_content_browser_client.o",
+    "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+  ],
+  "direct_known": {
+    "obj/chrome/browser/core/chrome_browser_main_android.o": {
+      "actual_sha256": "725258c1086549638b96eec17e3f96866028828cb7eaa78a8e043b5ed93b3cff",
+      "changed": true,
+      "note": "actual object changed",
+      "prior_sha256": "153b6303375ebfc5cefe9574bcde97cff7fda92cc7efb72675e8144482f6450b"
+    },
+    "obj/chrome/browser/core/chrome_content_browser_client.o": {
+      "actual_sha256": "1b2bde84fad3d6e5ca9978f368114b2e66517ac6294d6243654b80c1b5d7fa51",
+      "changed": true,
+      "note": "actual object changed",
+      "prior_sha256": "bcf789efa495ea6fde1d85b6fcb53460666328e47df61036562e4b633c9cc2dd"
+    },
+    "obj/chrome/renderer/renderer/chrome_render_frame_observer.o": {
+      "actual_sha256": "24691c788e7d359ea97effc2e2039b397baef2bb6336bdd3ea6262c54c6f3449",
+      "changed": true,
+      "note": "actual object changed",
+      "prior_sha256": "cbc55cfed7ed8a146c1c5631dcdc41e9c732aae2ef9b7cf80fa40ca0276d1c49"
+    }
+  },
+  "scope_all_reachable_materialized": true
+}

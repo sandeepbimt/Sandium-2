@@ -60,12 +60,15 @@ def fixed_payload_gate(baseline,apk,native_sha,dex_hashes,profile_sha,b):
 
 def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report,number,head,env,b,f,gen,dex,new_obj,native_sha,unstripped_sha,verify,seal_ok,source_rows,original_unsigned,metric_materialization,remote_command,run_logged,audit,action_graph,prior_verifier,current_art):
  data=here/'spc-settings-signed-data';prev=b.js(data/'admitted-master-unsigned-proof.json');dexrec=b.js(current_art/'dex-receipt.json');prof=b.js(current_art/'profgen-final.json')
+ semantic=data/'semantic-current';native=runpy.run_path(str(semantic/'admit_genuine_native.py'))['gate'](semantic)
  replay=b.js(original_unsigned)
- b.need(replay['schema']=='sandium-m159-spc-master-incremental-v1' and replay['checkout']==head and replay['fresh_full_graph_replayed_here'] is False and replay['actual_incremental_stock_link_and_r8_materialized'] is True and replay['independent_fresh_abi_proof_checkout']==prev['checkout'] and replay['independent_fresh_abi_proof_sha256']==prev['abi_closure_sha256'] and replay['actual_reachable_output_count']==39720 and replay['zero_action_reuse_verified'] is True,'current master incremental proof incomplete')
+ b.need(replay['schema']=='sandium-m159-spc-master-incremental-v1' and replay['checkout']==head and replay['fresh_full_graph_replayed_here'] is False and replay['actual_incremental_stock_link_and_r8_materialized'] is True and replay['independent_fresh_abi_proof_checkout']==native['checkout'] and replay['independent_fresh_abi_proof_sha256']==b.sha(semantic/'abi-closure.json') and replay['independent_fresh_unsigned_proof_sha256']==b.sha(semantic/native['native_lane_proof_filename']) and replay['native_link_sha256']==native['native_link_sha256'] and replay['unstripped_sha256']==native['unstripped_sha256'] and replay['actual_reachable_output_count']==39720 and replay['zero_action_reuse_verified'] is True,'current master incremental proof incomplete')
  b.need(replay['source_inventory_sha256']==b.sha(report/'actual-source-postimages.json') and replay['native_link_sha256']==native_sha and replay['unstripped_sha256']==unstripped_sha and replay['dex_export_receipt_sha256']==b.sha(report/'dex-export-receipt.json'),'current master actual output bindings differ')
+ b.need(b.js(report/'incremental-local-output-bytes.json')==b.js(semantic/'native-actual-raw-reduction.json')['local_output_bytes'],'actual fresh native local output bytes differ')
  b.need(replay['current_root_action_receipt_sha256']==b.sha(report/'incremental-root-actions.json') and replay['actual_local_output_bytes_sha256']==b.sha(report/'incremental-local-output-bytes.json') and b.js(report/'incremental-local-output-bytes.json')==b.js(data/'admitted-master-local-bytes.json'),'current master local/root production evidence drift')
  b.need(b.js(report/'generated-after.json')==b.js(data/'admitted-master-generated.json') and b.js(report/'direct-action-graph.json')==b.js(data/'admitted-master-action-graph.json'),'actual master generated graph differs')
  b.need(prof['checkout']==prev['checkout'] and prof['candidate_export_receipt_sha256']==b.sha(current_art/'dex-receipt.json')==prev['dex_export_receipt_sha256'] and prof['candidate_final_proof_sha256']==b.sha(data/'admitted-master-unsigned-proof.json') and prof['candidate_dex_sha256']==dexrec['dex_archive_sha256'] and prof['candidate_dex_inner_sha256']==dexrec['dex_sha256'] and prof['equivalence_report_sha256']==b.sha(current_art/'equivalence-report.json') and prof['roundtrip_sha256']==b.sha(current_art/'profile-roundtrip.json') and prof['profgen_roundtrip_verified'] is True and prof['roundtrip_coverage']==1.0 and prof['flags_lost']==0 and prof['profile_sha256']==b.sha(current_art/'baseline.prof'),'actual master ART provenance mismatch')
+ runpy.run_path(str(semantic/'verify_prior_and_hosts.py'))['check_current_dex'](semantic,report)
  b.need(seal_ok(),'sealed baseline changed before signed stage')
  verify();rows,changes=stage_art_about(src,inventory,current_art,original,root,number,b);verify_inventory(src,rows,b)
  b.write(report/'final-actual-source-postimages.json',rows);copy_original_projection(proof,report,rows,b)
@@ -131,14 +134,14 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  resource_result['changed_entries']=fixed_payload_gate(baseline,out_apk,native_sha,dexrec['dex_sha256'],prof['profile_sha256'],b)
  b.write(report/'resource-delta.json',resource_result)
  import urllib.request
- with tempfile.TemporaryDirectory(prefix='sandium-2140-named-resource-') as tmp:
+ with tempfile.TemporaryDirectory(prefix='sandium-2150-named-resource-') as tmp:
   prior_named=Path(tmp)/'prior-named.apk'
-  url='https://output.circle-artifacts.com/output/job/71c4559a-94f0-44db-8e91-03e581e513bc/artifacts/0/sandium-spc-settings-combined-signed/candidate-resources-named.apk'
+  url='https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/candidate-resources-named.apk'
   size=36948107;digest=hashlib.sha256();count=0
   with urllib.request.urlopen(url,timeout=90) as remote,prior_named.open('xb') as file:
    while raw:=remote.read(1024*1024):
     count+=len(raw);b.need(count<=size,'prior named resource archive exceeded exact size');digest.update(raw);file.write(raw)
-  b.need(count==size and digest.hexdigest()=='55996d2897f906550cf0556d4378c841a5bd7b4ed900acca47cafee39d2a72b6','wrong actual prior #2140 named resource archive')
+  b.need(count==size and digest.hexdigest()=='f620467f7b1ba19b1063cdf98b245113552755082cf9629d7d23f3af93ce6b2d','wrong actual prior #2150 named resource archive')
   verifier=runpy.run_path(str(data/'verify_resource_delta.py'))
   aapt=src/'third_party/android_sdk/public/build-tools/37.0.0/aapt2'
   prior_allowed=set()
@@ -146,7 +149,7 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
   b.need(prior_result['candidate_resources']==prior_result['baseline_resources'],'native-only named resource identity count differs')
   old_named=zip_payload(prior_named);new_named=zip_payload(report/'candidate-resources-named.apk')
   b.need(set(old_named)==set(new_named) and {n for n in old_named if old_named[n]!=new_named[n]}=={'res/xml/about_chrome_preferences.xml'},'native-only named resource delta not exact About only')
-  b.write(report/'prior-2140-about-only-resource-delta.json',prior_result)
+  b.write(report/'prior-2150-about-only-resource-delta.json',prior_result)
  f.ART=report;f.independent_apk_gate(out_apk,a,env)
  compat=runpy.run_path(str(data/'master_compatibility_projection.py'))
  final=compat['run_original'](prior_verifier,src,out,out_apk,admission,report/'apk-receipt.json',source_rows,here/'spc-lens-native-ui.patch',original['final_verifier']['sha256'],data/'master.patch',b.js(data/'master-source-hashes.json'))
@@ -159,11 +162,13 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  prior_payload={n:v['sha256'] for n,v in old_inv['entries'].items()};new_payload=zip_payload(out_apk)
  b.need(set(prior_payload)==set(new_payload) and {n for n in prior_payload if prior_payload[n]!=new_payload[n]}=={'lib/arm64-v8a/libchrome.so','res/ScI.xml'},'native-only actual final APK entry scope not exactly native/About')
  b.write(report/'prior-2140-exact-apk-delta.json',{'prior_apk_sha256':old_inv['apk_sha256'],'candidate_apk_sha256':b.sha(out_apk),'all_entry_count':len(new_payload),'changed_entries':['lib/arm64-v8a/libchrome.so','res/ScI.xml'],'all_other_payloads_identical':True,'original_signer_and_all_17_gates_verified':True})
+ extra=runpy.run_path(str(semantic/'verify_prior_and_hosts.py'))['check_apk_payload'](semantic,out_apk);extra['original_signer_and_all_17_gates_verified']=True
+ b.write(report/'prior-2150-exact-apk-delta.json',extra)
  actual_profile=b.js(report/'art-profile-final-verified.json')
  b.need(actual_profile['profile_sha256']==prof['profile_sha256'] and actual_profile['independent_regeneration_byte_equal'] is True,'actual signed profile independent proof mismatch')
  verify_inventory(src,rows,b)
  b.need(b.sha(baseline)==prev['restore_apk_sha256'],'original sealed APK changed')
- receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'prior_2140_about_only_resource_delta_sha256':b.sha(report/'prior-2140-about-only-resource-delta.json'),'prior_2140_exact_apk_delta_sha256':b.sha(report/'prior-2140-exact-apk-delta.json'),'independent_fresh_abi_pipeline':2139,'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
+ receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'prior_2150_about_only_resource_delta_sha256':b.sha(report/'prior-2150-about-only-resource-delta.json'),'prior_2140_exact_apk_delta_sha256':b.sha(report/'prior-2140-exact-apk-delta.json'),'independent_fresh_abi_pipeline':native['pipeline'],'native_semantic_proof_sha256':b.sha(semantic/native['native_lane_proof_filename']),'native_actual_index_sha256':b.sha(semantic/'native-actual-index.json'),'prior_2150_exact_apk_delta_sha256':b.sha(report/'prior-2150-exact-apk-delta.json'),'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
  with tempfile.TemporaryDirectory(prefix='verified-combined-',dir=report.parent) as temp:
   stage=Path(temp)/'verified';stage.mkdir();dest=stage/('Sandium-'+str(number)+'.apk');shutil.copyfile(out_apk,dest);b.need(b.sha(dest)==receipt['apk_sha256'],'candidate artifact copy drift')
   b.write(stage/'candidate-receipt.json',receipt);b.need(not (report/'verified').exists(),'candidate already exists')
