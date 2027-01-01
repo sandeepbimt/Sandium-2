@@ -1,11 +1,15 @@
 {
   "README.md": "cec56b262310ebcf399c93394257cd44a671331e06942918560f171c9ee251d7",
-  "candidate.js": "65c82f8de2591e7fbcea5a7f66f3b7cce296a789a5eb245f336fd048bed8ecc0",
+  "candidate.js": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "extension-base.js": "65c82f8de2591e7fbcea5a7f66f3b7cce296a789a5eb245f336fd048bed8ecc0",
+  "extension-cases.json": "b55e144ae8e9355eaf2633620325dc510c9630f2cc68398512c9598a0ed6f5eb",
+  "extension-source-freeze.json": "9cc0d1d8e3a23997bfeac14ce2050004f25835e9f53ebd254db7f9cdb72bb889",
   "fallback-contract.md": "f780328832f2c58ee3398cc939c4321588eeb07dff273e49337f0152fa9f92ef",
   "frozen-cases.json": "56f8f4335e0f2f79025c0c923bc40c82665c2b3674469cc8dd9fafbd83af29a1",
   "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
   "old.js": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
   "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+  "run_extension.py": "f4604cafeace2671cc70f7764da6c20465054ab970d8e22db8bab7e761acc0e8",
   "run_frozen.py": "800ffd31d5e9eb8890ce397c0cd61aecd6e3b0583bc9fa503806041061d406b7",
   "source-freeze.json": "6fa9dfa67e446dbe1fa119571957c82340fe0efdf6dd47c63670f97adcac2048"
 }
