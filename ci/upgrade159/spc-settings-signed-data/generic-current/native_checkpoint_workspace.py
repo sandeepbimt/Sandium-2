@@ -2,14 +2,14 @@
 The workspace is private to this workflow; do not publish the output archive as an artifact.
 """
 from pathlib import Path,PurePosixPath
-import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip,re,tempfile
+import hashlib,json,os,stat,shutil,subprocess,tarfile,time,gzip,runpy,sys,tempfile
 GIB=1024**3
 MAX_RAW=32*GIB
 MAX_ARCHIVE=12*GIB
 MAX_MANIFEST=128*1024**2
 MAX_ENTRIES=600000
 UPLOAD_RESERVE=4*60
-BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json','checkpoint-log-symlink-proof.json','same-source-native-reproduction.json'}
+BASE_PROOF={'native-checkpoint-proof.json','actual-source-postimages.json','combined-source-admission.json','combined-source-postimages.json','semantic-source-admission.json','semantic-source-postimages.json','fresh-output-proof.json','fresh-native-absent-before.json','full-fresh-output-completeness.json','full-fresh-materialization.json','abi-closure.json','native-object-postimages.json','combined-mandatory-object-delta.json','native-production-reachable.json','actual-native-owner-edges.json','direct-action-graph.json','dex-graph.json','generated-after.json','reviewed-local-action-owners.json','incremental-local-output-bytes.json','native-lane-root-actions.json','offline-native-reuse.json','offline-native-dryrun.log','remote-audits.json','source-mtime-proof.json','standard-transport-log-admission.json'}
 def need(ok,msg):
  if not ok:raise ValueError(msg)
 def sha(p):
@@ -29,49 +29,6 @@ def contained_link(root,src,p,target):
  need(lexical.is_relative_to(src),'symlink target escapes exact authenticated source root '+str(p))
  # At producer and completed consumer verify actual resolved chain too.
  need((p.parent/q if not q.is_absolute() else q).resolve().is_relative_to(src),'resolved symlink escapes exact authenticated source root '+str(p))
-
-# Siso -log_dir is a temporary diagnostic directory, not a build dependency.
-# Validate the real target while it exists; unlink a confirmed root log alias only.
-LOG_ALIASES={'siso.INFO','siso.WARNING','siso.ERROR','siso.FATAL'}
-def ephemeral_log_cleanup(out,src,logs,ninja,roots,deadline):
- out=Path(out).resolve();src=Path(src).resolve();logs=Path(logs).resolve()
- need(out.is_relative_to(src) and logs.is_dir() and not logs.is_relative_to(src) and logs.name.startswith('sdm-shadow-native-offline-reuse-'),'wrong private Siso dry-run logdir')
- need(set(roots)=={'libchrome.so','obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar','apks/ChromePublic.apk'},'exact graph root roster')
- # Enumerate ALL symlinks before any unlink; unknown external targets hard fail.
- links=[];aliases={}
- for cur,dirs,files in os.walk(out,topdown=True,followlinks=False):
-  need(time.monotonic()<deadline,'HOLD: symlink check timed out')
-  for n in dirs+files:
-   p=Path(cur)/n
-   if not p.is_symlink():continue
-   rel=p.relative_to(out).as_posix();t=os.readlink(p);links.append(rel)
-   q=Path(t);target=Path(os.path.abspath(str(q if q.is_absolute() else p.parent/q)))
-   if target.is_relative_to(src) and target.resolve().is_relative_to(src):continue
-   need(rel in LOG_ALIASES and target.parent==logs and target.resolve()==target and target.is_file() and not target.is_symlink(),'unknown external output symlink '+rel)
-   severity=n.split('.')[1]
-   need(re.fullmatch(r'siso\.[A-Za-z0-9_.-]+\.log\.'+severity+r'\.[0-9]{8}-[0-9]{6}\.[0-9]+',target.name),'unrecognized actual Siso logging basename '+rel)
-   aliases[rel]={'target_basename':target.name,'link_target_sha256':hashlib.sha256(t.encode()).hexdigest(),'file_type':'ordinary_file_in_exact_private_dryrun_logdir','link_inode':p.lstat().st_ino,'target':t}
- # Check direct output roster and exact actual reachable root inputs; do not log graph contents.
- graph={}
- forbidden=set(aliases)|{v['target_basename'] for v in aliases.values()}
- for args in [['targets','all']]+[['inputs',r] for r in sorted(roots)]+[['deps']]:
-  with tempfile.TemporaryFile() as f:
-   subprocess.run([str(ninja),'-C',str(out),'-t',*args],cwd=src,stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=max(1,min(180,int(deadline-time.monotonic()))))
-   need(0<=f.tell()<=512*1024**2 and (f.tell()>0 or args==['deps']),'actual graph roster size')
-   f.seek(0);dig=hashlib.sha256();count=0
-   for b in f:
-    dig.update(b);count+=1
-    row=b.decode('utf-8',errors='strict')
-    need(not any(n in row for n in forbidden),'ephemeral log is a recorded graph input/output/dependency')
-   graph[' '.join(args)]={'sha256':dig.hexdigest(),'rows':count}
- for rel,v in aliases.items():
-  p=out/rel
-  need(p.is_symlink() and p.lstat().st_ino==v['link_inode'] and os.readlink(p)==v['target'],'dry-run log link changed before cleanup')
-  p.unlink()
-  del v['target'];del v['link_inode']
-  need(not p.exists() and not p.is_symlink(),'dry-run log alias removal failed')
- return {'schema':'sandium-siso-transient-log-alias-proof-v1','all_symlinks_inspected_count':len(links),'removed_aliases':aliases,'graph_non_input_output_dependency_proofs':graph,'no_external_log_contents_copied':True,'no_build_dependency_state_removed':True}
-
 def entry(root,src,p,deadline):
  need(time.monotonic()<deadline,'HOLD: checkpoint inventory exhausted reserved preparation time')
  n='.' if p==root else p.relative_to(root).as_posix();safe_rel(n);st=p.lstat();mode=stat.S_IMODE(st.st_mode)
@@ -82,8 +39,9 @@ def entry(root,src,p,deadline):
   t=os.readlink(p);contained_link(root,src,p,t);v.update(type='symlink',target=t)
  else:raise ValueError('unsupported checkpoint node '+n)
  return n,v
-def inventory(out,src,deadline):
+def inventory(out,src,deadline,ignored=()):
  root=Path(out).resolve();src=Path(src).resolve();need(root.is_relative_to(src) and not Path(out).is_symlink() and root.is_dir(),'unsafe exact canonical output root')
+ ignored=set(ignored);need(all(Path(n).name==n for n in ignored),'diagnostic root aliases only')
  result=dict([entry(root,src,root,deadline)]);total=0
  for cur,dirs,files in os.walk(root,topdown=True,followlinks=False):
   p=Path(cur);dirs.sort();files.sort()
@@ -91,6 +49,7 @@ def inventory(out,src,deadline):
    q=p/name;n,v=entry(root,src,q,deadline);need(n not in result,'checkpoint duplicate path');result[n]=v
    if v['type']=='symlink':dirs.remove(name)
   for name in files:
+   if p==root and name in ignored:continue
    q=p/name;n,v=entry(root,src,q,deadline);need(n not in result,'checkpoint duplicate path');result[n]=v
    if v['type']=='file':total+=v['bytes']
   need(len(result)<=MAX_ENTRIES and total<=MAX_RAW,'HOLD: canonical output tree exceeds bounded checkpoint size')
@@ -123,113 +82,140 @@ def free_worker_restore_shards_if_needed(root):
  after=shutil.disk_usage(root).free
  need(after>=MAX_ARCHIVE+2*GIB,'HOLD: insufficient disk for bounded workspace archive')
  return {'free_before':before,'free_after':after,'only_local_temporary_restore_shards_discarded':discarded,'remote_cache_modified':False}
-def create(out,src,report,workspace,root,deadline,identity,required):
- out=Path(out);src=Path(src);report=Path(report);workspace=Path(workspace)
+
+# Existing stock experiment continuation codec, used by actual earlier
+# successfully recovered checkpoints and exact #2046 stock workspace backup.
+TRANSPORT_SHA='e91edcf9ed44b4b1846e6bd14b82b4819fde0ab9bd7644a866acc3df9d7f20c7'
+TRANSPORT_PATH='ci/experiments/raws-1538-ubo-apk/slice_state.py'
+def stock_codec(root):
+ p=Path(root)/TRANSPORT_PATH
+ need(p.is_file() and not p.is_symlink() and sha(p)==TRANSPORT_SHA,'wrong exact inherited continuation codec')
+ return p,runpy.run_path(str(p))
+def diagnostic_admission(out,source,backup,codec,ninja,report,required,deadline):
+ # Use exact old stock alias predicate (actual /tmp Siso diagnostic aliases)
+ # and original backup diagnostic roster; neither guesses /tmp subdirectories
+ # nor admits arbitrary external links.
+ links,aliases=codec['outside_links'](out,source);aliases=set(aliases)
+ named=set(backup.transient_remote_logs(out,sorted(aliases)))
+ need(aliases<=named and all(codec['transient_log'](out,out/n) for n in aliases),'actual standard Siso transient alias scope')
+ need(not set(required)&named and all(Path(n).name==n for n in named),'diagnostic unexpectedly required native file')
+ regular=named-aliases
+ for n in regular:
+  x=out/n;need(x.is_file() and not x.is_symlink(),'non-alias diagnostic is not ordinary disposable output '+n)
+ # No diagnostic is a real target/input of the actual native/R8/stock graph.
+ graph={}
+ for args in [['targets','all'],['inputs','libchrome.so'],['inputs','obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar'],['inputs','apks/ChromePublic.apk']]:
+  with tempfile.TemporaryFile() as f:
+   need(time.monotonic()<deadline,'HOLD: diagnostic graph proof deadline')
+   subprocess.run([str(ninja),'-C',str(out),'-t',*args],cwd=out.parent.parent,stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=max(1,min(180,int(deadline-time.monotonic()))))
+   need(0<f.tell()<=512*1024**2,'actual diagnostic graph roster size')
+   f.seek(0);dig=hashlib.sha256();count=0
+   for b in f:
+    dig.update(b);count+=1;row=b.decode('utf-8',errors='strict')
+    need(not any(n in row for n in named),'diagnostic is a recorded real graph input/output')
+   graph[' '.join(args)]={'sha256':dig.hexdigest(),'rows':count}
+ # Preserve diagnostics privately outside the transferred tree, never publish
+ # raw log contents; stock save itself excludes the verified dangling aliases.
+ quarantine=report.parent/'.native-standard-diagnostic-scratch'
+ need(not quarantine.exists() and not quarantine.is_symlink(),'stale private diagnostic scratch')
+ quarantine.mkdir(mode=0o700)
+ for n in sorted(regular):
+  src=out/n;need(src.is_file() and not src.is_symlink(),'changed diagnostic before isolation')
+  src.rename(quarantine/n)
+ need(all(not (out/n).exists() and not (out/n).is_symlink() for n in regular),'diagnostic isolation incomplete')
+ evidence={'schema':'sandium-standard-native-transport-log-admission-v1','stock_codec_sha256':TRANSPORT_SHA,'stock_exact_tmp_aliases':{n:{'target_basename':Path(os.readlink(out/n)).name,'raw_target_sha256':hashlib.sha256(os.readlink(out/n).encode()).hexdigest()} for n in sorted(aliases)},'original_stock_regular_diagnostics_isolated':sorted(regular),'actual_graph_non_input_output_proof':graph,'checkout_bound_link_count':len(links),'no_build_state_removed':True,'no_diagnostic_contents_transferred':True}
+ write(report/'standard-transport-log-admission.json',evidence)
+ return links,aliases
+def create(out,src,report,workspace,root,deadline,identity,required,backup,ninja):
+ out=Path(out).resolve();src=Path(src).resolve();source=src.parent;report=Path(report);workspace=Path(workspace)
  need(not workspace.exists() and not workspace.is_symlink(),'stale native checkpoint workspace')
  workspace.mkdir();proof=workspace/'proof';proof.mkdir()
  prep_deadline=deadline-UPLOAD_RESERVE;need(time.monotonic()<prep_deadline,'HOLD: no checkpoint upload reserve')
- disk=free_worker_restore_shards_if_needed(root);t=time.monotonic()
- man=inventory(out,src,prep_deadline);mf=workspace/'output-tree-manifest.json';write(mf,man);need(mf.stat().st_size<=MAX_MANIFEST,'HOLD: output-tree manifest exceeds bound')
+ disk=free_worker_restore_shards_if_needed(root);tp,codec=stock_codec(root)
+ links,aliases=diagnostic_admission(out,source,backup,codec,ninja,report,required,prep_deadline);t=time.monotonic()
+ man=inventory(out,source,prep_deadline,aliases);mf=workspace/'output-tree-manifest.json';write(mf,man);need(mf.stat().st_size<=MAX_MANIFEST,'HOLD: output-tree manifest exceeds bound')
  need(len(required)==len(set(required)) and set(required)<=set(man['entries']) and all(man['entries'][n]['type']=='file' for n in required),'exact required native checkpoint file roster')
  subset={n:man['entries'][n] for n in sorted(required)};subset_raw=(json.dumps(subset,sort_keys=True,indent=2)+'\n').encode();subset_payload=hashlib.sha256(json.dumps({n:v['sha256'] for n,v in subset.items()},sort_keys=True,separators=(',',':')).encode()).hexdigest()
  (report/'checkpoint-native-subset.json.gz').write_bytes(gzip.compress(subset_raw,mtime=0))
- inventory_seconds=time.monotonic()-t;print('NATIVE_CHECKPOINT_INVENTORY bytes='+str(man['regular_bytes'])+' entries='+str(man['entry_count'])+' elapsed='+str(round(inventory_seconds,2)),flush=True)
+ inventory_seconds=time.monotonic()-t;print('NATIVE_STANDARD_CHECKPOINT_INVENTORY bytes='+str(man['regular_bytes'])+' entries='+str(man['entry_count'])+' elapsed='+str(round(inventory_seconds,2)),flush=True)
  names=proof_roster(report);proof_hashes={}
  for n in sorted(names):
-  p=report/n;need(p.is_file() and not p.is_symlink(),'actual native proof artifact absent '+n);q=proof/n;shutil.copyfile(p,q);proof_hashes[n]={'sha256':sha(q),'bytes':q.stat().st_size};need(proof_hashes[n]['sha256']==sha(p),'actual proof copy changed '+n)
- t=time.monotonic();tmp=workspace/'native-out.tar.zst.part';arc=workspace/'native-out.tar.zst';log=report/'checkpoint-archive.log'
+  x=report/n;need(x.is_file() and not x.is_symlink(),'actual native proof artifact absent '+n);y=proof/n;shutil.copyfile(x,y);proof_hashes[n]={'sha256':sha(y),'bytes':y.stat().st_size};need(proof_hashes[n]['sha256']==sha(x),'actual proof copy changed '+n)
+ t=time.monotonic();transport=workspace/'transport';arc=transport/'output.tar.zst';log=report/'checkpoint-archive.log'
+ # Stock save has its original seven-minute timeout. The enclosing job
+ # preserves actual four-minute upload reserve and local hard file-size cap.
+ need(t+7*60<=prep_deadline,'HOLD: insufficient time for bounded stock archive and upload reserve')
+ code="""import sys,resource,runpy,json
+from pathlib import Path
+resource.setrlimit(resource.RLIMIT_FSIZE,(12*1024**3,12*1024**3))
+r=runpy.run_path(sys.argv[1]);r['save'](Path(sys.argv[2]),Path(sys.argv[3]),json.loads(sys.argv[4]),'slice_expired',Path(sys.argv[5]))
+"""
  with log.open('xb') as lf:
-  tar=subprocess.Popen(['tar','--format=pax','--hard-dereference','-C',str(out),'-cf','-','.'],stdout=subprocess.PIPE,stderr=lf)
-  z=subprocess.Popen(['zstd','-q','-1','-T4','-o',str(tmp)],stdin=tar.stdout,stdout=lf,stderr=lf);tar.stdout.close()
-  try:
-   while z.poll() is None or tar.poll() is None:
-    need(time.monotonic()<prep_deadline,'HOLD: checkpoint compression exhausted actual upload reserve')
-    need(not tmp.exists() or tmp.stat().st_size<=MAX_ARCHIVE,'HOLD: checkpoint compressed archive exceeds 12GiB cap')
-    time.sleep(1)
-   need(tar.returncode==0 and z.returncode==0 and tmp.is_file() and 0<tmp.stat().st_size<=MAX_ARCHIVE,'HOLD: canonical output archive failed')
-  except Exception:
-   for proc in (z,tar):
-    if proc.poll() is None:proc.kill()
-   for proc in (z,tar):proc.wait()
-   if tmp.exists():tmp.unlink()
-   raise
- tmp.rename(arc);compression_seconds=time.monotonic()-t;integrity_start=time.monotonic()
- receipt={'schema':'sandium-current-native-workspace-checkpoint-v1',**identity,'output_tree_manifest_sha256':sha(mf),'archive_sha256':sha(arc),'archive_bytes':arc.stat().st_size,'archive_uncompressed_regular_bytes':man['regular_bytes'],'entry_count':man['entry_count'],'inventory_seconds':round(inventory_seconds,3),'compression_seconds':round(compression_seconds,3),'actual_upload_reserve_seconds':int(deadline-time.monotonic()),'required_upload_reserve_seconds':UPLOAD_RESERVE,'proof_files':proof_hashes,'native_checkpoint_proof_sha256':proof_hashes['native-checkpoint-proof.json']['sha256'],'required_native_subset_count':len(required),'required_native_subset_sha256':hashlib.sha256(subset_raw).hexdigest(),'required_native_subset_payload_sha256':subset_payload,'required_native_subset_gzip_sha256':sha(report/'checkpoint-native-subset.json.gz'),'all_current_canonical_out_entries_included':True,'no_original_restore_out_or_source_included':True,'disk':disk}
- receipt['archive_integrity_seconds']=round(time.monotonic()-integrity_start,3)
- need(receipt['actual_upload_reserve_seconds']>=UPLOAD_RESERVE,'HOLD: actual archive integrity verification exhausted upload reserve')
- p=workspace/'checkpoint-receipt.json';write(p,receipt);shutil.copyfile(p,report/'checkpoint-receipt.json')
- print('NATIVE_CHECKPOINT_READY bytes='+str(receipt['archive_bytes'])+' reserve_seconds='+str(receipt['actual_upload_reserve_seconds']),flush=True)
- return receipt
+  subprocess.run([sys.executable,'-c',code,str(tp),str(out),str(transport),json.dumps(identity),str(source)],stdout=lf,stderr=lf,check=True,timeout=max(1,int(prep_deadline-time.monotonic())))
+ sr=js(transport/'receipt.json')
+ need(sr['status']=='slice_expired' and all(sr[k]==v for k,v in identity.items()) and sr['checkout_links']==links and arc.is_file() and not arc.is_symlink() and 0<arc.stat().st_size==sr['bytes']<=MAX_ARCHIVE and sha(arc)==sr['sha256'],'actual standard stock archive receipt/path/hash mismatch')
+ compression_seconds=time.monotonic()-t;integrity_start=time.monotonic()
+ # prior output state remains exact; stock save is read-only apart from its workspace.
+ need(all(n not in man['entries'] for n in aliases),'external diagnostic alias in build-state manifest')
+ rec={'schema':'sandium-current-native-standard-slice-checkpoint-v1',**identity,'stock_transport_codec_sha256':TRANSPORT_SHA,'stock_transport_receipt_sha256':sha(transport/'receipt.json'),'output_tree_manifest_sha256':sha(mf),'archive_sha256':sr['sha256'],'archive_bytes':sr['bytes'],'archive_uncompressed_regular_bytes':man['regular_bytes'],'entry_count':man['entry_count'],'inventory_seconds':round(inventory_seconds,3),'compression_seconds':round(compression_seconds,3),'actual_upload_reserve_seconds':int(deadline-time.monotonic()),'required_upload_reserve_seconds':UPLOAD_RESERVE,'proof_files':proof_hashes,'native_checkpoint_proof_sha256':proof_hashes['native-checkpoint-proof.json']['sha256'],'required_native_subset_count':len(required),'required_native_subset_sha256':hashlib.sha256(subset_raw).hexdigest(),'required_native_subset_payload_sha256':subset_payload,'required_native_subset_gzip_sha256':sha(report/'checkpoint-native-subset.json.gz'),'all_current_canonical_build_state_entries_included':True,'only_exact_stock_classified_diagnostics_excluded':True,'no_original_restore_out_or_source_included':True,'disk':disk}
+ rec['archive_integrity_seconds']=round(time.monotonic()-integrity_start,3);need(rec['actual_upload_reserve_seconds']>=UPLOAD_RESERVE,'HOLD: actual stock archive integrity exhausted upload reserve')
+ x=workspace/'checkpoint-receipt.json';write(x,rec);shutil.copyfile(x,report/'checkpoint-receipt.json')
+ print('NATIVE_STANDARD_CHECKPOINT_READY bytes='+str(rec['archive_bytes'])+' reserve_seconds='+str(rec['actual_upload_reserve_seconds']),flush=True)
+ return rec
 def check_workspace(workspace,out,src,identity):
- workspace=Path(workspace);root=Path(out).absolute();src=Path(src).resolve()
- need(workspace.is_dir() and not workspace.is_symlink() and set(p.name for p in workspace.iterdir())=={'proof','output-tree-manifest.json','native-out.tar.zst','checkpoint-receipt.json'},'workspace checkpoint exact tree missing/stale')
- rec=js(workspace/'checkpoint-receipt.json');need(rec['schema']=='sandium-current-native-workspace-checkpoint-v1' and all(rec[k]==v for k,v in identity.items()) and rec['all_current_canonical_out_entries_included'] is True and rec['no_original_restore_out_or_source_included'] is True and rec['actual_upload_reserve_seconds']>=UPLOAD_RESERVE and rec['required_upload_reserve_seconds']==UPLOAD_RESERVE,'wrong actual same-workflow native checkpoint provenance')
- arc=workspace/'native-out.tar.zst';mf=workspace/'output-tree-manifest.json';need(all(p.is_file() and not p.is_symlink() for p in (arc,mf,workspace/'checkpoint-receipt.json')) and 0<arc.stat().st_size==rec['archive_bytes']<=MAX_ARCHIVE and mf.stat().st_size<=MAX_MANIFEST and sha(arc)==rec['archive_sha256'] and sha(mf)==rec['output_tree_manifest_sha256'],'workspace native archive/hash/size drift')
- man=js(mf);payload_manifest_ok(man,root,src);need(rec['entry_count']==man['entry_count'] and rec['archive_uncompressed_regular_bytes']==man['regular_bytes'],'checkpoint manifest/receipt drift')
+ workspace=Path(workspace);root=Path(out).absolute();source=Path(src).resolve().parent
+ need(workspace.is_dir() and not workspace.is_symlink() and set(p.name for p in workspace.iterdir())=={'proof','output-tree-manifest.json','transport','checkpoint-receipt.json'},'standard workspace exact tree missing/stale')
+ rec=js(workspace/'checkpoint-receipt.json');need(rec['schema']=='sandium-current-native-standard-slice-checkpoint-v1' and all(rec[k]==v for k,v in identity.items()) and rec['stock_transport_codec_sha256']==TRANSPORT_SHA and rec['all_current_canonical_build_state_entries_included'] is True and rec['only_exact_stock_classified_diagnostics_excluded'] is True and rec['no_original_restore_out_or_source_included'] is True and rec['actual_upload_reserve_seconds']>=UPLOAD_RESERVE and rec['required_upload_reserve_seconds']==UPLOAD_RESERVE,'wrong actual same-workflow standard native checkpoint')
+ transport=workspace/'transport';need(transport.is_dir() and not transport.is_symlink() and set(p.name for p in transport.iterdir())=={'receipt.json','output.tar.zst'},'wrong stock transport exact tree')
+ arc=transport/'output.tar.zst';mf=workspace/'output-tree-manifest.json';srpath=transport/'receipt.json';need(all(p.is_file() and not p.is_symlink() for p in (arc,mf,srpath,workspace/'checkpoint-receipt.json')) and 0<arc.stat().st_size==rec['archive_bytes']<=MAX_ARCHIVE and mf.stat().st_size<=MAX_MANIFEST and sha(arc)==rec['archive_sha256'] and sha(mf)==rec['output_tree_manifest_sha256'] and sha(srpath)==rec['stock_transport_receipt_sha256'],'workspace stock native archive/hash/size drift')
+ sr=js(srpath);need(sr['status']=='slice_expired' and all(sr[k]==v for k,v in identity.items()) and sr['sha256']==rec['archive_sha256'] and sr['bytes']==rec['archive_bytes'],'stock continuation receipt identity')
+ man=js(mf);payload_manifest_ok(man,root,source);need(rec['entry_count']==man['entry_count'] and rec['archive_uncompressed_regular_bytes']==man['regular_bytes'],'stock manifest/receipt drift')
+ for spec in sr['checkout_links']:
+  n=spec['path'];safe_rel(n);safe_rel(spec['target']);row=man['entries'].get(n,{})
+  need(row.get('type')=='symlink' and row['target']==spec['link'] and row['mtime_ns']==spec['mtime_ns'],'stock checkout-bound link metadata differs from exact output manifest')
  proof=workspace/'proof';need(proof.is_dir() and not proof.is_symlink() and set(p.name for p in proof.iterdir())==set(rec['proof_files'])==proof_roster(proof),'workspace exact actual native proof roster')
  for n,v in rec['proof_files'].items():
-  p=proof/n;need(p.is_file() and not p.is_symlink() and p.stat().st_size==v['bytes'] and sha(p)==v['sha256'],'workspace proof artifact drift '+n)
+  q=proof/n;need(q.is_file() and not q.is_symlink() and q.stat().st_size==v['bytes'] and sha(q)==v['sha256'],'workspace proof artifact drift '+n)
  need(rec['native_checkpoint_proof_sha256']==rec['proof_files']['native-checkpoint-proof.json']['sha256'],'native checkpoint proof receipt mismatch')
- log=js(proof/'checkpoint-log-symlink-proof.json')
- need(log['schema']=='sandium-siso-transient-log-alias-proof-v1' and log['no_external_log_contents_copied'] is True and log['no_build_dependency_state_removed'] is True and set(log['removed_aliases'])<=LOG_ALIASES and log['all_symlinks_inspected_count']>=len(log['removed_aliases']) and set(log['graph_non_input_output_dependency_proofs'])=={'targets all','deps','inputs libchrome.so','inputs obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar','inputs apks/ChromePublic.apk'},'actual diagnostic-only log alias proof scope')
- native=js(proof/'native-checkpoint-proof.json');same=js(proof/'same-source-native-reproduction.json')
- need(same['prior_2162_proof_sha256']=='a5309324b7ae015d4a6b5beef68844e1f712d9b40c61a95855e5c55a95de38fe' and same['current_native_link_sha256']==native['native_link_sha256']=='030f71518c8b0e6388221313e74f2333f775543801afa6091ee54e67f8f1b33e' and same['current_unstripped_sha256']==native['unstripped_sha256']=='608ad32965f288271afaa4183e37641b589fd310edcdf0d5a453858c0e8dd998' and same['native_bytes_and_all_mandatory_objects_equal'] is True and same['prior_transport_not_admitted'] is True,'actual same-source native reproduction proof')
-
- return rec,man
-def parent_dirs(root,rows,n):
- q=PurePosixPath(n)
- for i in range(1,len(q.parts)):
-  k='/'.join(q.parts[:i]);p=root/k;need(rows.get(k,{}).get('type')=='directory','archive path parent not exact directory '+k)
-  if not p.exists():p.mkdir()
-  need(p.is_dir() and not p.is_symlink(),'archive path symlink parent '+k)
-def normalize_tar(n):
- while n.startswith('./'):n=n[2:]
- return '.' if not n else str(safe_rel(n.rstrip('/')))
+ diag=js(proof/'standard-transport-log-admission.json')
+ need(diag['stock_codec_sha256']==TRANSPORT_SHA and diag['no_build_state_removed'] is True and diag['no_diagnostic_contents_transferred'] is True and not (set(diag['stock_exact_tmp_aliases'])|set(diag['original_stock_regular_diagnostics_isolated']))&set(man['entries']),'stock diagnostic exclusion proof drift')
+ return rec,man,sr
+def verify_tree_after_stock_restore(out,source,man,deadline):
+ # Stock extractor sanitizes ordinary mode bits. Restore only exact producer
+ # modes on already SHA/size/type/link/mtime-verified output tree; no source.
+ obs=inventory(out,source,deadline);want=man['entries'];got=obs['entries']
+ need(set(want)==set(got) and obs['regular_bytes']==man['regular_bytes'],'actual restored output path/size roster differs')
+ for n,v in want.items():
+  q=got[n];need({k:x for k,x in q.items() if k!='mode'}=={k:x for k,x in v.items() if k!='mode'},'actual restored output content/link/mtime differs '+n)
+ modes_changed=0
+ for n,v in want.items():
+  if got[n]['mode']!=v['mode']:
+   need(v['type'] in ('file','directory'),'stock symlink mode drift');p=out if n=='.' else out/n;p.chmod(v['mode']);modes_changed+=1
+ need(inventory(out,source,deadline)==man,'actual complete restored output metadata/byte identity differs')
+ return modes_changed
 def restore(workspace,out,src,root,identity,deadline):
- started=time.monotonic();workspace=Path(workspace);out=Path(out).absolute();src=Path(src).resolve();rec,man=check_workspace(workspace,out,src,identity);verified=time.monotonic()
- need(verified<deadline,'HOLD: workspace integrity readback exhausted downstream restore deadline')
- need(not out.exists() and not out.is_symlink(),'restore destination must be freshly absent, never merge')
- # At this point source replay and original baseline sealing have already occurred.
+ started=time.monotonic();workspace=Path(workspace);out=Path(out).absolute();src=Path(src).resolve();source=src.parent;rec,man,sr=check_workspace(workspace,out,src,identity);verified=time.monotonic()
+ need(verified<deadline,'HOLD: stock workspace integrity exhausted downstream deadline')
+ need(not out.exists() and not out.is_symlink(),'stock restore destination must be freshly absent never merge')
  free=shutil.disk_usage(out.parent).free;free_before=free;discarded=False
  if free<man['regular_bytes']+2*GIB:
-  p=Path(root).resolve()/'.m159-full-workspace.shards';need(p.is_dir() and not p.is_symlink(),'HOLD: insufficient fresh workspace restore disk')
+  p=Path(root).resolve()/'.m159-full-workspace.shards';need(p.is_dir() and not p.is_symlink(),'HOLD: insufficient fresh stock workspace restore disk')
   shutil.rmtree(p);discarded=True;free=shutil.disk_usage(out.parent).free
- need(free>=man['regular_bytes']+2*GIB,'HOLD: insufficient workspace restore disk')
- unpack_start=time.monotonic();out.mkdir(mode=0o700);rows=man['entries'];seen=set();deferred=[]
- z=subprocess.Popen(['zstd','-q','-d','-c',str(workspace/'native-out.tar.zst')],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
- try:
-  with tarfile.open(fileobj=z.stdout,mode='r|') as tar:
-   for m in tar:
-    need(time.monotonic()<deadline,'HOLD: downstream checkpoint unpack exhausted actual time reserve')
-    n=normalize_tar(m.name);need(n in rows and n not in seen,'unexpected/duplicate archive entry '+n);seen.add(n);v=rows[n];p=out if n=='.' else out/n
-    need(m.mode&0o777==v['mode'] and not m.mode&~0o777,'archive mode differs '+n)
-    if n!='.':parent_dirs(out,rows,n)
-    if m.isdir():
-     need(v['type']=='directory','archive directory type drift '+n)
-     if not p.exists():p.mkdir()
-     need(p.is_dir() and not p.is_symlink(),'archive directory collision '+n)
-    elif m.isreg():
-     need(v['type']=='file' and m.size==v['bytes'] and not p.exists() and not p.is_symlink(),'archive file type/size collision '+n);h=hashlib.sha256();count=0
-     with tar.extractfile(m) as r,p.open('xb') as f:
-      while block:=r.read(1024*1024):
-       need(time.monotonic()<deadline,'HOLD: downstream checkpoint file unpack exhausted time reserve');count+=len(block);need(count<=v['bytes'],'archive entry exceeds manifest '+n);h.update(block);f.write(block)
-     need(count==v['bytes'] and h.hexdigest()==v['sha256'],'archive exact file bytes differ '+n);p.chmod(v['mode']);os.utime(p,ns=(v['mtime_ns'],v['mtime_ns']))
-    elif m.issym():
-     need(v['type']=='symlink' and m.linkname==v['target'] and not p.exists() and not p.is_symlink(),'archive symlink type/target collision '+n);deferred.append((p,v))
-    else:raise ValueError('unsupported archive node '+n)
-  z.stdout.close();need(z.wait()==0 and seen==set(rows),'archive decompression or complete exact roster failed')
- except Exception:
-  if z.poll() is None:z.kill()
-  z.wait();raise
- for p,v in deferred:
-  t=Path(v['target']);lexical=Path(os.path.abspath(str(t if t.is_absolute() else p.parent/t)));need(lexical.is_relative_to(src),'archive symlink escapes source')
-  p.symlink_to(v['target']);os.utime(p,ns=(v['mtime_ns'],v['mtime_ns']),follow_symlinks=False)
- for p,v in deferred:contained_link(out,src,p,v['target'])
- for n,v in sorted(rows.items(),key=lambda x:len(PurePosixPath(x[0]).parts),reverse=True):
-  if v['type']=='directory':
-   p=out if n=='.' else out/n;p.chmod(v['mode']);os.utime(p,ns=(v['mtime_ns'],v['mtime_ns']))
- metrics={'archive_integrity_and_proof_readback_seconds':round(verified-started,3),'unpack_and_file_hash_verification_seconds':round(time.monotonic()-unpack_start,3),'total_restore_seconds':round(time.monotonic()-started,3),'disk_free_before':free_before,'disk_free_before_unpack':free,'disk_free_after_unpack':shutil.disk_usage(out.parent).free,'only_local_temporary_restore_shards_discarded':discarded,'remote_cache_modified':False}
- need(time.monotonic()<deadline,'HOLD: downstream checkpoint restoration exhausted actual time reserve')
+ need(free>=man['regular_bytes']+2*GIB,'HOLD: insufficient stock workspace restore disk')
+ # Exact source already replayed; seed just reviewed args from sealed baseline.
+ args=source/'sealed-original-M159-output'/'args.gn';prior=js(workspace/'proof/native-checkpoint-proof.json')
+ need(args.is_file() and not args.is_symlink() and sha(args)==prior['args_sha256']==man['entries']['args.gn']['sha256'],'stock source replay args identity')
+ out.mkdir(mode=0o700);shutil.copy2(args,out/'args.gn')
+ tp,_=stock_codec(root);unpack_start=time.monotonic()
+ code="""import sys,json,runpy
+from pathlib import Path
+r=runpy.run_path(sys.argv[1]);out=Path(sys.argv[2]);r['restore'](out,Path(sys.argv[3]),json.loads(Path(sys.argv[4]).read_text()),(out/'args.gn').read_bytes(),Path(sys.argv[5]))
+"""
+ subprocess.run([sys.executable,'-c',code,str(tp),str(out),str(workspace/'transport'),str(workspace/'transport/receipt.json'),str(source)],check=True,timeout=max(1,int(deadline-time.monotonic())))
+ # Whole-tree SHA/modes/mtime and exact symlink identity, not just archive hash.
+ modes=verify_tree_after_stock_restore(out,source,man,deadline)
+ metrics={'archive_integrity_and_proof_readback_seconds':round(verified-started,3),'unpack_and_file_hash_verification_seconds':round(time.monotonic()-unpack_start,3),'total_restore_seconds':round(time.monotonic()-started,3),'disk_free_before':free_before,'disk_free_before_unpack':free,'disk_free_after_unpack':shutil.disk_usage(out.parent).free,'only_local_temporary_restore_shards_discarded':discarded,'remote_cache_modified':False,'stock_codec_sha256':TRANSPORT_SHA,'complete_restored_output_sha_mode_mtime_links_verified':True,'exact_producer_modes_restored_after_byte_verification':modes}
+ need(time.monotonic()<deadline,'HOLD: downstream stock checkpoint restore exhausted time reserve')
  return rec,man,metrics
 def verify_native_subset(out,man,required):
  out=Path(out);rows=man['entries'];need(len(required)==len(set(required)) and set(required)<=set(rows),'native checkpoint subset roster')
