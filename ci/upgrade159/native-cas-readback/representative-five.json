@@ -1,0 +1,64 @@
+{
+  "fresh_reference_proof_sha256": "a5309324b7ae015d4a6b5beef68844e1f712d9b40c61a95855e5c55a95de38fe",
+  "full_scope_sha256": "80441c022377b84123355511e0ee1130aa4e2b1c8f5cd6b86f9f1bf816d0ebf2",
+  "raw_2156_sha256": "4b74d9099997ccd9ab8b4e7efc97d1bc13475030530645bf1c0894be3fe450a3",
+  "raw_2162_sha256": "92b4fdd077824cca42b64bc007a463603f186a98ab26ee3cefd4af6a9d3bbf02",
+  "samples": {
+    "obj/chrome/browser/actor/impl/perform_search_tool_request.o": {
+      "action": "cxx",
+      "cmdhash": "a1s8i//IwWWVglF7XJEF2OnnMkwWcqOuHv75TpZHUoU=",
+      "expected_digest": "d8240056bf25abbb8c03ebdfcc8719a9ee03aa6c49a5f87bf93d2c4fb7feb825/355",
+      "failed_2156_digest": "092ebb2f9da695e861e4b68a889c460a5b1db6e365fee3e6117d266f1ed8ee3f/355",
+      "fresh_2162_step": "643d620e-cd75-4112-b442-d4ae321f3e74",
+      "outputs": [
+        "obj/chrome/browser/actor/impl/perform_search_tool_request.o"
+      ],
+      "rule": "clang/cxx"
+    },
+    "obj/chrome/browser/actor/impl/site_based_search_tool_request.o": {
+      "action": "cxx",
+      "cmdhash": "wFBfHwR37Wtd+N532A8WA8SHD5weYmrBWAsbC9I7ZpI=",
+      "expected_digest": "a3f4dd7badc91dc295eb00c73f6d67daab3e35931d1e230d215f6aeee27fbab1/355",
+      "failed_2156_digest": "26e0ed43a94b660ba4cffbb83e1b618c5503d7eaaf0ed83d476328a84703f007/355",
+      "fresh_2162_step": "082793b4-c1c9-4fea-9d1f-257b58d32079",
+      "outputs": [
+        "obj/chrome/browser/actor/impl/site_based_search_tool_request.o"
+      ],
+      "rule": "clang/cxx"
+    },
+    "obj/chrome/browser/android/android/android_prerender_manager.o": {
+      "action": "cxx",
+      "cmdhash": "AUhlaMOWXtcOK0CiCRjhjgxhDUQ5bAlcWQ53oyV5w2A=",
+      "expected_digest": "eab48a9de2a21b89b2b54ade2d4f89490b668611958f9d154aa2510512821ddf/355",
+      "failed_2156_digest": "04e09da92854d5984bd66bdd1daa21bb5c2c8fb66641a5145a8f4daf7b376698/355",
+      "fresh_2162_step": "02106947-275e-42bf-8bfa-8c1ca94e1b0c",
+      "outputs": [
+        "obj/chrome/browser/android/android/android_prerender_manager.o"
+      ],
+      "rule": "clang/cxx"
+    },
+    "obj/chrome/browser/android/android/context_menu_native_delegate_impl.o": {
+      "action": "cxx",
+      "cmdhash": "d8V+LgUsuC9gb0IAWeuf/ppOdb/jx6Odrblx+oD4vWk=",
+      "expected_digest": "198047ea818c1279c7459942ac6d4dc8ac94b8f607f452eb2bcc24526dbff5cb/355",
+      "failed_2156_digest": "6167cb6f0ce15c6574d4898a05ca3562fc37b32c22b30336e1b7869fa6db1d15/355",
+      "fresh_2162_step": "34843862-3948-4522-9d51-b9c19da81092",
+      "outputs": [
+        "obj/chrome/browser/android/android/context_menu_native_delegate_impl.o"
+      ],
+      "rule": "clang/cxx"
+    },
+    "obj/chrome/renderer/renderer/chrome_render_frame_observer.o": {
+      "action": "cxx",
+      "cmdhash": "Vlgkho7FaYubgksKJhUInZjN8bQKnreYzGZyJHrkMcM=",
+      "expected_digest": "2c6d75e7113796ab47ac007992d1b82f348d1637f3a3d03e6077af41d8e64c32/355",
+      "failed_2156_digest": "baaf2c4a67184eef3115f59721c3e3b088d85802616caa9f7b601cffa8ed6c7e/355",
+      "fresh_2162_step": "a0262a2c-a1b7-4038-9128-8a70fcbf06e4",
+      "outputs": [
+        "obj/chrome/renderer/renderer/chrome_render_frame_observer.o"
+      ],
+      "rule": "clang/cxx"
+    }
+  },
+  "schema": "sandium-targeted-reproduction-five-sample-v1"
+}
