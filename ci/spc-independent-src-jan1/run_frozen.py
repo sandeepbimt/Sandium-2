@@ -8,13 +8,15 @@ assert hashlib.sha256(F.read_bytes()).hexdigest()==EXPECTED
 M=json.loads(F.read_text())
 ORIGIN='http://127.0.0.1:8765'; URL=ORIGIN+'/fixture'
 SH=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-p=argparse.ArgumentParser();p.add_argument('--js',type=Path,required=True);p.add_argument('--css',type=Path,required=True);p.add_argument('--old-js',type=Path,required=True);p.add_argument('--shard-index',type=int,default=0);p.add_argument('--shard-count',type=int,default=1);p.add_argument('--chromium',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--mask',type=int,default=0);p.add_argument('--settle-ms',type=int,default=4000);p.add_argument('--require-extension',action='store_true');a=p.parse_args()
-JS=a.js.read_text();OLD=a.old_js.read_text();CSS=a.css.read_text();NONCE=M['nonce'];assert 0<=a.shard_index<a.shard_count;assert a.mask in (0,510);assert SH(a.js)=='3f0b5ab943fd60a05440951b6aa72ebc9d15a58319b4d0c61b18c533c52767f4';assert SH(a.old_js)=='30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365';assert SH(a.css)=='812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291'
+p=argparse.ArgumentParser();p.add_argument('--js',type=Path,required=True);p.add_argument('--css',type=Path,required=True);p.add_argument('--old-js',type=Path,required=True);p.add_argument('--candidate-sha256',required=True);p.add_argument('--shard-index',type=int,default=0);p.add_argument('--shard-count',type=int,default=1);p.add_argument('--chromium',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--mask',type=int,default=0);p.add_argument('--settle-ms',type=int,default=4000);p.add_argument('--require-extension',action='store_true');a=p.parse_args()
+JS=a.js.read_text();OLD=a.old_js.read_text();CSS=a.css.read_text();NONCE=M['nonce'];assert 0<=a.shard_index<a.shard_count;assert a.mask in (0,510);assert len(a.candidate_sha256)==64 and SH(a.js)==a.candidate_sha256;assert SH(a.old_js)=='30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365';assert SH(a.css)=='812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291'
 R={'schema':'spc-independent-owned-src-results-v1','manifest_sha256':EXPECTED,'js_sha256':SH(a.js),'old_js_sha256':SH(a.old_js),'css_sha256':SH(a.css),'mask':a.mask,'shard_index':a.shard_index,'shard_count':a.shard_count,'expected_total':0,'browser':None,'external_requests':0,'pages':[],'errors':[]}
 def wait(page,ms=50):page.wait_for_timeout(ms);page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
 def setup(page,c):
     page.evaluate('()=>scrollTo(0,0)')
-    page.evaluate("""ids=>{window.__fixtureClicks={}; for(const id of ids){const e=document.getElementById(id);if(!e)continue;e.addEventListener('click',ev=>{window.__fixtureClicks[id]=(window.__fixtureClicks[id]||0)+1;if(e.matches('a[href],button'))ev.preventDefault();});}}""",c['protected'])
+    click_ids=list(c['protected']);
+    if c['expected']=='keep' and page.locator('#x').evaluate("e=>e.matches('a[href],button,input,select,textarea')") and 'x' not in click_ids:click_ids.append('x')
+    page.evaluate("""ids=>{window.__fixtureClicks={}; for(const id of ids){const e=document.getElementById(id);if(!e)continue;e.addEventListener('click',ev=>{window.__fixtureClicks[id]=(window.__fixtureClicks[id]||0)+1;if(e.matches('a[href],button'))ev.preventDefault();});}}""",click_ids)
     # Controlled fixture places optional fixed target over a real reading anchor before scoring.
     # No engine classifier is involved in setup.
     if c['location']=='fixed':
@@ -27,6 +29,13 @@ def snapshot(page,c):
     return page.evaluate("""({ids,anchor})=>{let out={};for(const id of ids){const e=document.getElementById(id);if(!e){out[id]=null;continue;}let r=e.getBoundingClientRect(),s=getComputedStyle(e);const l=Math.max(r.left,0),rr=Math.min(r.right,innerWidth),t=Math.max(r.top,0),b=Math.min(r.bottom,innerHeight);let point=null,hit=null,topTarget=false;if(rr-l>1&&b-t>1){point=[(l+rr)/2,(t+b)/2];const q=document.elementFromPoint(...point);hit=e===q||e.contains(q);const x=document.getElementById('x');topTarget=x===q||x.contains(q);}out[id]={tag:e.tagName,x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,position:s.position,style:e.getAttribute('style'),href:e.getAttribute('href'),text:e.textContent,hit,topTarget,point,marks:[...e.attributes].filter(a=>a.name.includes('sandium')).map(a=>a.name)}}return{nodes:out,scrollY,docH:document.documentElement.scrollHeight,viewport:[innerWidth,innerHeight]};}""",{'ids':ids,'anchor':c['reading_anchor']})
 def geom(a,b,keys=('x','y','w','h'),eps=1.1):
     return a is not None and b is not None and all(abs(a[k]-b[k])<=eps for k in keys)
+def restore_document_equal(before,restored):
+    x=before['nodes']['x'];r=restored['nodes']['x']
+    if not x or not r or not geom(x,r,('x','w','h')):return False
+    if not all(x[k]==r[k] for k in ['display','visibility','position','style','text','href']) or r['marks']:return False
+    if x['position']=='fixed':return abs(x['y']-r['y'])<=1.1
+    if x['position']=='sticky' and before['scrollY']!=restored['scrollY']:return False # no unproven geometric credit
+    return abs((x['y']+before['scrollY'])-(r['y']+restored['scrollY']))<=1.1
 def protected_state(before,after,c):
     B=before['nodes'];A=after['nodes']; bad=[]
     for i in ['t']+[f'r{i}' for i in range(1,10)]+c['protected']:
@@ -39,7 +48,9 @@ def protected_state(before,after,c):
     return bad
 def click_controls(page,c):
     results={}
-    for id in c['protected']:
+    ids=list(c['protected'])
+    if c['expected']=='keep' and page.locator('#x').evaluate("e=>e.matches('a[href],button,input,select,textarea')") and 'x' not in ids:ids.append('x')
+    for id in ids:
         e=page.locator('#'+id)
         try:
             if not e.count() or not e.is_visible():results[id]='not-visible';continue
@@ -93,7 +104,7 @@ def judge(c,base,cand):
         if c['mutation']:
             m=cand['mutation'];checks['mutation-owner-restored']=bool(m and m['nodes']['x']['h']>0 and 'new genuine factual reading' in m['nodes']['x']['text'])
     elif c['expected']=='keep':
-        checks['protected-target-retained']=geom(x,y) and x['display']==y['display'] and x['visibility']==y['visibility'] and x['position']==y['position'] and x['text']==y['text']
+        checks['protected-target-retained']=geom(x,y) and x['display']==y['display'] and x['visibility']==y['visibility'] and x['position']==y['position'] and x['text']==y['text'] and x['href']==y['href'] and (x['hit'] is not True or y['hit'] is True)
     else:
         checks['target-defloated-only']=y['position']=='static' and y['h']>0 and y['text']==x['text']
         checks['all-deck-links-retained']=all(A['nodes'][i] and A['nodes'][i]['href']==B['nodes'][i]['href'] and A['nodes'][i]['text']==B['nodes'][i]['text'] for i in c['links_to_preserve'])
@@ -101,7 +112,7 @@ def judge(c,base,cand):
         checks['real-obstruction-before']=z['topTarget'] is True and z['hit'] is False
         checks['real-hit-restored']=t['hit'] is True
     restored=cand['restored']['nodes']['x']
-    checks['normal-reload-restores']=geom(x,restored) and x['display']==restored['display'] and x['position']==restored['position'] and x['style']==restored['style'] and x['text']==restored['text']
+    checks['normal-reload-restores']=restore_document_equal(B,cand['restored'])
     checks['no-page-errors']=not base['page_errors'] and not cand['page_errors']
     return checks
 def persist():
@@ -134,7 +145,7 @@ try:
                         if v['after']['nodes']['x']['h']==0:
                             m=run_context(br,c,w,h,script,True);v['mutation']=m['mutation'];v['page_errors']+=m['page_errors']
                 oldchecks=judge(c,base,old);checks=judge(c,base,cand)
-                R['pages'].append({'id':c['id'],'name':c['name'],'lane':c['lane'],'gate':c['gate'],'expect':c['expected'],'viewport':[w,h],'checks':checks,'pass':all(checks.values()),'old_checks':oldchecks,'old_pass':all(oldchecks.values()),'protected_failures':protected_state(cand['before'],cand['after'],c),'baseline_physical_clicks':base['clicks'],'old_physical_clicks':old['clicks'],'candidate_physical_clicks':cand['clicks'],'before':cand['before'],'old_after':old['after'],'after':cand['after'],'mutation':cand['mutation'],'restored':cand['restored']})
+                R['pages'].append({'id':c['id'],'name':c['name'],'lane':c['lane'],'gate':c['gate'],'expect':c['expected'],'viewport':[w,h],'checks':checks,'pass':all(checks.values()),'old_checks':oldchecks,'old_pass':all(oldchecks.values()),'protected_failures':protected_state(cand['before'],cand['after'],c),'baseline_physical_clicks':base['clicks'],'old_physical_clicks':old['clicks'],'candidate_physical_clicks':cand['clicks'],'before':cand['before'],'old_after':old['after'],'old_restored':old['restored'],'old_protected_failures':protected_state(old['before'],old['after'],c),'after':cand['after'],'mutation':cand['mutation'],'restored':cand['restored']})
             except Exception as e:R['errors'].append({'id':c['id'],'viewport':[w,h],'error':str(e)})
             totals();persist()
         br.close()

@@ -38,7 +38,7 @@ jobs:
             set -u -o pipefail
             out="spc-independent-src-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
             mkdir -p "$out"
-            timeout 700s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-independent-venv/bin/python ci/spc-independent-src-jan1/run_frozen.py --js ci/spc-independent-src-jan1/candidate.js --old-js ci/spc-independent-src-jan1/old.js --css ci/spc-independent-src-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
+            timeout 700s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-independent-venv/bin/python ci/spc-independent-src-jan1/run_frozen.py --js ci/spc-independent-src-jan1/candidate.js --candidate-sha256 65c82f8de2591e7fbcea5a7f66f3b7cce296a789a5eb245f336fd048bed8ecc0 --old-js ci/spc-independent-src-jan1/old.js --css ci/spc-independent-src-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
             status=$?
             printf '{"exit":%s,"mask":%s,"shard":%s,"shards":%s}\n' "$status" "<< parameters.mask >>" "$CIRCLE_NODE_INDEX" "$CIRCLE_NODE_TOTAL" > "$out/test-exit.json"
             exit "$status"

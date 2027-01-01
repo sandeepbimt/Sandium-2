@@ -149,6 +149,58 @@
     const c=ctaCopy(e);
     return !!c && c!=='subscribe' && !/^go pro|^upgrade to pro/.test(c);
   }
+  // An exact app-looking CTA is not an unsolicited promotion on a genuine
+  // installation/help/settings surface. Evaluate the actual link path and
+  // bounded functional context independently of the app-copy classifier.
+  function appFunctionalHeading(copy) {
+    const t=normalized(copy);
+    return /(?:^| )(?:app|apps|application|applications)(?: |$)/.test(t)&&
+      /(?:^| )(?:support|help|settings|configuration|troubleshooting|troubleshoot|installation instructions|install instructions|installation guide|install guide|setup guide|setup instructions|download instructions|download guide|user manual|how to install|how to download|how to configure)(?: |$)/.test(t) ||
+      /(?:ऐप सहायता|ऐप सेटिंग्स|ऐप कैसे इंस्टॉल करें|ऐप इंस्टॉल करने के निर्देश)/.test(String(copy||''));
+  }
+  function appFunctionalURL(a) {
+    if(!a?.matches('a[href]'))return false;
+    if(a.hasAttribute('download'))return true;
+    try{
+      const u=new URL(a.href,document.baseURI);let p=u.pathname;
+      try{p=decodeURIComponent(p);}catch{return true;}
+      const id=normalized(p);
+      return /(?:^| )(?:support|help|faq|docs|documentation|manual|troubleshoot|settings|account|billing|payment|checkout|profile|privacy|password|verify|verification|auth|login|signin|register|registration|download manager|manage subscriptions?)(?: |$)/.test(id)||
+        [...u.searchParams.keys()].some(k=>/^(?:auth|token|login|payment|checkout|verify|access_token)$/i.test(k));
+    }catch{return true;}
+  }
+  function appFunctionalPage(context) {
+    // Only bounded primary headings, not arbitrary body words. A technology
+    // article mentioning an app in ordinary reading copy does not veto.
+    const h=context?.querySelector('h1');
+    if(h&&appFunctionalHeading((h.textContent||'').slice(0,180)))return true;
+    const hs=document.getElementsByTagName('h1');
+    for(let i=0;i<Math.min(hs.length,6);++i){
+      const n=hs.item(i);if(!n||n.closest('header,nav,footer,form,dialog,[hidden],[inert],[aria-hidden="true"]'))continue;
+      if(appFunctionalHeading((n.textContent||'').slice(0,180))&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility==='visible')return true;
+    }
+    return false;
+  }
+  function appFunctionalSurface(e,context) {
+    if(appFunctionalPage(context))return true;
+    if(!e||appFunctionalURL(e))return !!e;
+    const links=e.querySelectorAll('a[href]');if(links.length>8)return true;
+    if(Array.from(links).some(appFunctionalURL))return true;
+    for(let a=e,i=0;a&&a!==document.body&&a!==context&&i<6;a=a.parentElement,++i){
+      const id=identity(a);
+      if(appFunctionalHeading(id)||/(?:^| )(?:app account|app help|app support|app settings|app configuration|app installation instructions|app download instructions)(?: |$)/.test(id))return true;
+      const h=a.querySelector(':scope > h1,:scope > h2,:scope > h3,:scope > legend');
+      if(h&&appFunctionalHeading((h.textContent||'').slice(0,180)))return true;
+    }
+    return false;
+  }
+  function appOfferCandidate(k,e) {
+    if(['appBadge','storePair','navImageApp','appBanner','appStoryPromo'].includes(k)||k==='cta'&&appCopy(e))return true;
+    if(!['promotion','badge','imagePromo','productPromo','paid','card','offerBanner'].includes(k))return false;
+    if(learnedSemanticEvidence?.get(e)===2)return true;
+    const t=normalized((boundedText(e,180)||'')+' '+identity(e));
+    return /(?:^| )(?:get|install|download|open|read in|watch on) (?:our |the )?(?:[a-z0-9]+ ){0,3}apps?(?: |$)|(?:^| )(?:app install|app download|app promotion|app support)(?: |$)/.test(t);
+  }
   function externalAppDestination(e) {
     if(!e.matches('a[href]'))return false;
     try {
@@ -1196,6 +1248,7 @@
     // Exact unsolicited, isolated promotional CTA only, in an article context.
     // Do not collapse toolbar/menu/tab destinations, reading links, forms,
     // access gates, pricing/checkouts, or a user-opened control.
+    if(appCopy(e)&&appFunctionalSurface(e,article))return false;
     const nav=e.closest('nav,[role="navigation"]');
     const navApp=!!nav && isolatedNavAppCTA(e,nav,article);
     if (nav && !navApp) return false;
@@ -1283,9 +1336,33 @@
     for(const c of controls){if(c===e||c.contains(e)||e.contains(c))continue;const q=c.getBoundingClientRect(),s=getComputedStyle(c);if(q.width>=14&&q.height>=12&&s.visibility==='visible'&&s.display!=='none')++distinct;}
     return distinct>=2;
   }
-  function collapseCompactGraphicCTA(e,article,early) {
-    if(!safeCompactGraphicCTA(e,article))return;
-    if(early&&!paintAlready()){mark(e,'a','cta');return;}
+  function strictOfficialHeaderAppCTA(e,article) {
+    if(!article||!e.matches('a[href]')||!appCopy(e))return false;
+    const header=e.closest('header,[role="banner"]');if(!header||article.contains(e))return false;
+    const r=e.getBoundingClientRect(),hr=header.getBoundingClientRect(),style=getComputedStyle(e);
+    if(!['absolute','fixed'].includes(style.position)||r.width<16||r.width>160||r.height<15||r.height>80||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||hr.height<15||hr.height>190)return false;
+    try{
+      const u=new URL(e.href,document.baseURI);
+      if(u.protocol!=='https:'||u.username||u.password||
+        !(u.hostname==='play.google.com'&&u.pathname==='/store/apps/details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||'')||
+          u.hostname==='apps.apple.com'&&/(?:^|\/)app\/[^/]+\/id[0-9]+\/?$/.test(u.pathname)))return false;
+    }catch{return false;}
+    const controls=header.querySelectorAll('a[href],button,[role="button"]');if(controls.length>32)return false;
+    let utilities=0;
+    for(const c of controls){
+      if(c===e||e.contains(c)||c.contains(e)||c.matches('[disabled],[aria-disabled="true"],[hidden]'))continue;
+      const label=normalized((boundedText(c,48)||c.getAttribute('aria-label')||'').slice(0,48));
+      const q=c.getBoundingClientRect(),st=getComputedStyle(c);
+      if(!/^(?:home|menu|search|sections|navigation|news|about|back|sign in|log in)$/.test(label)||q.width<14||q.height<12||q.left<0||q.right>innerWidth||q.top<0||q.bottom>innerHeight||st.visibility!=='visible'||st.display==='none')continue;
+      const hit=document.elementFromPoint((q.left+q.right)/2,(q.top+q.bottom)/2);
+      if(hit&&c.contains(hit))++utilities;
+    }
+    return utilities>=2&&!appFunctionalSurface(e,article)&&safeCTA(e,article)&&publicReadingWitness(article);
+  }
+  function collapseCompactGraphicCTA(e,article,early,strict=false) {
+    // strict is a synchronous successful strictOfficialHeaderAppCTA from process.
+    if(!strict&&!safeCompactGraphicCTA(e,article))return;
+    if(!strict&&early&&!paintAlready()){mark(e,'a','cta');return;}
     const header=explicitHeader(e),hr=header.getBoundingClientRect(),y=scrollY,rows=[];
     for(const c of header.querySelectorAll('a[href],button,[role="button"]')){
       if(c===e||e.contains(c)||c.contains(e))continue;
@@ -1302,7 +1379,7 @@
       reads.every(row=>['top','left','width','height'].every(k=>Math.abs(row.rect[k]-row.e.getBoundingClientRect()[k])<1.1));
     for(const row of rows){
       const r=row.c.getBoundingClientRect(),s=getComputedStyle(row.c);
-      if(!row.c.isConnected||['top','width','height'].some(k=>Math.abs(r[k]-row.r[k])>1.1)||s.visibility!=='visible'||s.display==='none'||r.left<Math.min(0,row.r.left)-1||r.right>Math.max(innerWidth,row.r.right)+1)stable=false;
+      if(!row.c.isConnected||(strict?['top','left','width','height']:['top','width','height']).some(k=>Math.abs(r[k]-row.r[k])>1.1)||s.visibility!=='visible'||s.display==='none'||r.left<Math.min(0,row.r.left)-1||r.right>Math.max(innerWidth,row.r.right)+1)stable=false;
       if(row.hit){const hit=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));if(!hit||!row.c.contains(hit))stable=false;}
     }
     if(!stable){restore(e);visited.delete(e);mark(e,'l','cta');}
@@ -1733,7 +1810,7 @@ function destination(a){
   if(functionalPurpose.test(pathWords)||accessPurpose.test(pathWords)||/(?:^|\/)(?:support|help|documentation|docs|product|pricing|plans|subscribe|purchase|orders?)(?:\/|$)/.test(p)) {
     // Newsletter is the sole explicit subscription-copy route; real access
     // and payment/subscription management remain excluded elsewhere.
-    if(u.protocol==='https:'&&u.origin===location.origin&&/^\/newsletter\/subscribe\/?$/.test(p))return 'explicit-newsletter-route';
+    if(/^https?:$/.test(u.protocol)&&u.origin===location.origin&&/^\/newsletter\/subscribe\/?$/.test(p)&&!u.username&&!u.password)return 'explicit-newsletter-route';
     return 'other';
   }
   if(u.protocol==='market:'&&h==='details'&&/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(u.searchParams.get('id')||''))return 'verified-app-distribution';
@@ -1853,6 +1930,7 @@ function discoverOwners(doc=document,{maxCandidates=24,maxLinks=96,maxMs=30,onEl
   if(seen.has(owner)||!boundedOwner(owner))continue;seen.add(owner);
   const desc=ownerDescription(owner);if(!desc)continue;
   const p=desc.purpose,b=rect(owner),style=getComputedStyle(owner),r={left:b.left,top:b.top,width:b.width,height:b.height};
+  if(['app-install','app-read','app-watch'].includes(p)&&appFunctionalSurface(owner,null))continue;
   const links=owner.matches('a[href]')?[owner]:Array.from(owner.querySelectorAll('a[href]'));
   const header=!!owner.closest('header,nav,[role="navigation"],[role="banner"]'),headerOK=header&&headerEvidence(owner,desc),fixed=['fixed','sticky'].includes(style.position);
   let hit=false;
@@ -1913,7 +1991,7 @@ function createOwnedAcquisitionTransaction(doc=document){
   function valid(owner,meta){
     if(!contextSafe()||userClick||!within()||geometryOuterTouched(owner)||geometryOtherOverlap(owner)||marked.size+reservations.size+geometryHidden.size+applied.size>=12||!owner.isConnected||!visible(owner)||!meta||applied.has(owner)||touched.has(owner)||owner.contains(doc.activeElement)||owner.shadowRoot||owner.matches(protectedSelector)||owner.closest('footer,'+protectedSelector)||owner.querySelector(protectedSelector))return false;
     const fresh=ownerDescription(owner);
-    if(functionalOwnerContext(owner)||!fresh||fresh.purpose!==meta.purpose||fresh.actions.length!==meta.actions.length||fresh.actions.some((a,i)=>a.destination!==meta.actions[i].destination||!a.identityConfirmed))return false;
+    if(functionalOwnerContext(owner)||['app-install','app-read','app-watch'].includes(meta.purpose)&&appFunctionalSurface(owner,null)||!fresh||fresh.purpose!==meta.purpose||fresh.actions.length!==meta.actions.length||fresh.actions.some((a,i)=>a.destination!==meta.actions[i].destination||!a.identityConfirmed))return false;
     if(owner.closest('header,nav,[role="banner"],[role="navigation"]')&&(!meta.explicitSeparateCampaign||!meta.independentUtilityControls||!headerEvidence(owner,fresh)))return false;
     return !access.test(text(owner));
   }
@@ -2113,8 +2191,10 @@ return createOwnedAcquisitionTransaction;})();
       const k = kind(e);
       if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
       try {
+        if(appOfferCandidate(k,e)&&appFunctionalSurface(e,context))continue;
         if (k === 'cta') {
-          if(compactGraphicCopy(e)) {if(article)collapseCompactGraphicCTA(e,article,allowCards);}
+          if(article&&strictOfficialHeaderAppCTA(e,article))collapseCompactGraphicCTA(e,article,allowCards,true);
+          else if(compactGraphicCopy(e)) {if(article)collapseCompactGraphicCTA(e,article,allowCards);}
           else if (safeCTA(e, context)) mark(e, allowCards && !paintAlready() ? 'a' : 'l', k);
           else if(article&&appCopy(e)) {
             if(!reads)reads=readingRects(article).concat(readingControlRects(article));
