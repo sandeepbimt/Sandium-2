@@ -1,0 +1,22 @@
+{
+  "acquisition_checks": 77,
+  "actual_ci_success_verified": true,
+  "candidate_js_sha256": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794",
+  "checkout": "70591486a0a08eb20b32a51cc740b7a052fb1943",
+  "controlled_host_only": true,
+  "host_review_passed": true,
+  "job": 6256,
+  "job_uuid": "921d04fa-de11-4887-be40-ed3666598b6e",
+  "pipeline": 2149,
+  "pipeline_id": "4144f275-397f-4e74-978e-35917a363edd",
+  "public_site_transfer_verified": false,
+  "runtime_verified_on_oppo": false,
+  "sha256": {
+    "acquisition-result.json": "1bb5fdb23d50454d14fed5f1c02fc1a1436ca67d8263cf4d0e6e5de5f70302f0",
+    "preflight.json": "c9ff5fa774238ae66bfb1f222fa92224a5739304c750092382595d141b87520e",
+    "terminal-result.json": "2a6528ed15207606248e1516741fa505b795c1a4f6a95538a33271323fda728f",
+    "test-exits.json": "1b00a648328a0ca26bcbd80c90aa67e37db1cd37960854b4bc0a7db1ba5aa2a7"
+  },
+  "terminal_checks": 83,
+  "workflow": "89b74683-d038-4874-8a77-c9f00addb568"
+}

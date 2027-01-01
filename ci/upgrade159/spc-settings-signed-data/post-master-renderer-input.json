@@ -1,0 +1,9 @@
+{
+  "actual_worker_computes_post_full_sha256": true,
+  "base_full_sha256": "76df0009b07ea2dac3dc4abf93160f59eec58f761a559fa4f041f9587fcb420d",
+  "css_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "mode": 384,
+  "new_js_sha256": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794",
+  "old_js_sha256": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
+  "post_full_sha256": null
+}

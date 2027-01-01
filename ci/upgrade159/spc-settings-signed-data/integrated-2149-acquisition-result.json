@@ -1,0 +1,579 @@
+{
+  "browser": "151.0.7922.34",
+  "checks": [
+    {
+      "name": "390x800/below/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/below/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "390x800/below/combined/two-below-collapse",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/combined/protected-mixed-form-unknown",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/combined/hydration-restore",
+      "pass": true
+    },
+    {
+      "after": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "before": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "name": "390x800/below/combined/hydration-no-forced-or-recursive-scroll",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "390x800/below/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 45.2890625,
+        "y": 133.875
+      },
+      "name": "390x800/below/combined/physical-share",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 332.8515625,
+        "y": 483.875
+      },
+      "name": "390x800/below/combined/physical-submit",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/below/full-owner-improvement",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 3,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/visible/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/combined/visible-owner-preserve",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "390x800/visible/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 45.2890625,
+        "y": 133.875
+      },
+      "name": "390x800/visible/combined/physical-share",
+      "pass": true
+    },
+    {
+      "name": "390x800/visible/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/fixed/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 3,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/fixed/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "390x800/fixed/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "name": "390x800/fixed/combined/fixed-reading-hit",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "390x800/fixed/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 45.2890625,
+        "y": 133.875
+      },
+      "name": "390x800/fixed/combined/physical-share",
+      "pass": true
+    },
+    {
+      "name": "390x800/fixed/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "390x800/nonsemantic-below/combined/two-below-collapse",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/protected-mixed-form-unknown",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/hydration-restore",
+      "pass": true
+    },
+    {
+      "after": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "before": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "name": "390x800/nonsemantic-below/combined/hydration-no-forced-or-recursive-scroll",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "390x800/nonsemantic-below/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 45.2890625,
+        "y": 173.875
+      },
+      "name": "390x800/nonsemantic-below/combined/physical-share",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 332.8515625,
+        "y": 483.875
+      },
+      "name": "390x800/nonsemantic-below/combined/physical-submit",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "390x800/nonsemantic-below/full-owner-improvement",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/below/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "900x900/below/combined/two-below-collapse",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/combined/protected-mixed-form-unknown",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/combined/hydration-restore",
+      "pass": true
+    },
+    {
+      "after": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "before": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "name": "900x900/below/combined/hydration-no-forced-or-recursive-scroll",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "900x900/below/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 70.7890625,
+        "y": 133.875
+      },
+      "name": "900x900/below/combined/physical-share",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 358.3515625,
+        "y": 697.875
+      },
+      "name": "900x900/below/combined/physical-submit",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/below/full-owner-improvement",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 3,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/visible/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/combined/visible-owner-preserve",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "900x900/visible/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 70.7890625,
+        "y": 133.875
+      },
+      "name": "900x900/visible/combined/physical-share",
+      "pass": true
+    },
+    {
+      "name": "900x900/visible/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/fixed/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 3,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/fixed/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "900x900/fixed/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "name": "900x900/fixed/combined/fixed-reading-hit",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "900x900/fixed/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 70.7890625,
+        "y": 133.875
+      },
+      "name": "900x900/fixed/combined/physical-share",
+      "pass": true
+    },
+    {
+      "name": "900x900/fixed/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/no-forced-or-recursive-scroll",
+      "pass": true,
+      "stats": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      }
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/reading-controls-geometry",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/header-app-preserved",
+      "pass": true
+    },
+    {
+      "heights": [
+        0,
+        0
+      ],
+      "name": "900x900/nonsemantic-below/combined/two-below-collapse",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/protected-mixed-form-unknown",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/hydration-restore",
+      "pass": true
+    },
+    {
+      "after": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "before": {
+        "acquisitionQueries": 7,
+        "forced": [],
+        "terminalQueries": 1
+      },
+      "name": "900x900/nonsemantic-below/combined/hydration-no-forced-or-recursive-scroll",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 86.0546875,
+        "y": 18
+      },
+      "name": "900x900/nonsemantic-below/combined/physical-search",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 70.7890625,
+        "y": 173.875
+      },
+      "name": "900x900/nonsemantic-below/combined/physical-share",
+      "pass": true
+    },
+    {
+      "after": 1,
+      "before": {
+        "count": 0,
+        "hit": true,
+        "hitTag": "BUTTON",
+        "x": 358.3515625,
+        "y": 697.875
+      },
+      "name": "900x900/nonsemantic-below/combined/physical-submit",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/combined/reload-restore",
+      "pass": true
+    },
+    {
+      "name": "900x900/nonsemantic-below/full-owner-improvement",
+      "pass": true
+    },
+    {
+      "name": "no-external-requests",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "external_requests": 0,
+  "hashes": {
+    "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+    "master_engine.js": "d78aecfbfa8afac17916dbcef7994a0d21523ca8dfe68e5a6405086fbf0db0a1",
+    "master_engine_combined_candidate.js": "0a2bdc395c9fb4ae26154526349aa813efb5921e54018a29b6cf097c00fe7794"
+  },
+  "pass": true,
+  "protected_only_owned_fixture": true,
+  "schema": "integrated-owned-acquisition-full-program-v1"
+}

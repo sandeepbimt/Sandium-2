@@ -1,0 +1,22 @@
+{
+  "apk_sha256": "180745959c7f6850bc8d87a74356d9a557ad08826e78acf37f01e91d74f2be50",
+  "array_class_rules_not_representable": 0,
+  "classes": 56,
+  "dex_sha256": {
+    "classes.dex": "1403641c7843043a4b23baffa5d6caf7b9df01abd03065e576ea6a571a3a4810",
+    "classes2.dex": "56c1eb4dfa28b56fa8b171372aae870ece06899623d776c2a160ba52524391f8"
+  },
+  "diagnostic_checkout": "d669ea31da73052253e1e8064ff5b8473e6d4a18",
+  "diagnostic_dex_archive_sha256": "4e4301a7ae223d6545e193c96d68fc114074ca6a6027592b5a72a6709fabf796",
+  "diagnostic_dex_receipt_sha256": "a4a25033ac063a07e423f7015263a6132e10f9c06477580e22b36053467f1a37",
+  "equivalence_report_sha256": "db8164836c87110842eed7a24cb4931cbcb6d7106cbf2e9718c28e98bb44a540",
+  "flags_lost": 0,
+  "independent_regeneration_byte_equal": true,
+  "independent_regeneration_sha256": "e101c957a91f5ef26260c27a70d6e00e36a25ba176edff58945b6c22c744521c",
+  "inline_cache_annotations_omitted": 0,
+  "methods": 238,
+  "profile_sha256": "0cd2d45345f3100bcc77b2c5e14f4cfcbcac814e2c623f2c51572ca228abf331",
+  "roundtrip_coverage": 1.0,
+  "source_profile_sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+  "unique_nonarray_rules": 294
+}
