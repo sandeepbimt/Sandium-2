@@ -2745,10 +2745,11 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
  source_set("core") {
    sources = [
      "about_flags.cc",
-@@ -1012,6 +1030,15 @@
+@@ -1012,6 +1030,16 @@
      "raws/raw_element_picker_browser.h",
      "raws/raws_blocked_page_events.h",
      "raws/raws_site_ads_policy.h",
++    "raws/raws_green_mode_lease.cc",
 +    "raws/raws_green_mode_tab_helper.cc",
 +    "raws/raws_green_mode_request_snapshot.cc",
 +    "raws/raws_green_document_cache_veto.h",
@@ -2761,7 +2762,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
      "raws/raw_user_network_rules_profile.h",
      "chrome_content_browser_client_binder_policies.cc",
      "chrome_content_browser_client_binder_policies.h",
-@@ -1050,6 +1077,7 @@
+@@ -1050,6 +1078,7 @@
  
    deps = [
      ":active_use_util",
@@ -2769,7 +2770,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
      ":after_startup_task_utils",
      ":bad_message",
      ":browser_about_handler",
-@@ -1501,6 +1529,7 @@
+@@ -1501,6 +1530,7 @@
        ":sandium_deamp_response",
        "//chrome/browser/android",
        "//chrome/browser/android:profile_key_startup_accessor",
@@ -2777,7 +2778,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
        "//chrome/browser/autocomplete",
        "//chrome/browser/bookmarks",
        "//chrome/browser/commerce",
-@@ -2221,6 +2250,7 @@
+@@ -2221,6 +2251,7 @@
        ":resources",
        "//components/sandium_adblock:document_subresource_factory",
        "//components/sandium_adblock:observed_ad_conjunction",
@@ -2943,7 +2944,21 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #include "components/contextual_tasks/public/features.h"
  #include "components/contextual_tasks/public/utils.h"
  #include "components/custom_handlers/protocol_handler_registry.h"
-@@ -5057,7 +5061,9 @@
+@@ -2158,6 +2162,13 @@
+ 
+ bool ChromeContentBrowserClient::ShouldApplyRawSFingerprintProtection(
+     content::BrowserContext* browser_context, const GURL& top_site) {
++  return ShouldApplyRawSFingerprintProtectionForBrowserContext(browser_context,
++                                                               top_site);
++}
++
++bool ChromeContentBrowserClient::
++    ShouldApplyRawSFingerprintProtectionForBrowserContext(
++        content::BrowserContext* browser_context, const GURL& top_site) {
+   if (!browser_context || !top_site.SchemeIsHTTPOrHTTPS()) {
+     return false;
+   }
+@@ -5057,7 +5068,9 @@
               HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
    if (!chromium_allows) return false;
  #if BUILDFLAG(IS_ANDROID)
@@ -2954,7 +2969,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    if (ShouldBlockSandiumAdTab(opener, opener_url, opener_top_level_frame_url,
                                target_url, disposition)) {
      sandium::adblock_native::RecordTerminalBlock(
-@@ -5166,6 +5172,136 @@
+@@ -5166,6 +5179,141 @@
    return TtsPlatformImplChromeOs::GetInstance();
  #else
    return nullptr;
@@ -2963,6 +2978,11 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
 +
 +#if BUILDFLAG(IS_ANDROID)
 +namespace raws::green {
++GreenDocumentCacheVeto::GreenDocumentCacheVeto(content::RenderFrameHost* frame)
++    : DocumentUserData(frame), document_(frame->GetDocumentToken()) {}
++
++GreenDocumentCacheVeto::~GreenDocumentCacheVeto() = default;
++
 +DOCUMENT_USER_DATA_KEY_IMPL(GreenDocumentCacheVeto);
 +}  // namespace raws::green
 +#endif
@@ -3091,7 +3111,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #endif
  }
  
-@@ -6328,7 +6464,7 @@
+@@ -6328,7 +6476,7 @@
   private:
    ThrottleCheckResult Check(sandium::adblock_native::PageBlockEvent event) {
      auto* h=navigation_handle();auto* parent=h->GetParentFrame();
@@ -3100,7 +3120,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
          h->IsSameDocument() || h->IsPost() || !h->IsRendererInitiated() ||
          !h->GetURL().SchemeIsHTTPOrHTTPS() || budget_<=base::TimeDelta()) return PROCEED;
      const auto& initiator=h->GetInitiatorOrigin();
-@@ -6342,7 +6478,7 @@
+@@ -6342,7 +6490,7 @@
    }
    void Finish(bool block){timer_.Stop();weak_.InvalidateWeakPtrs();budget_-=base::TimeTicks::Now()-start_;
      auto* parent = navigation_handle()->GetParentFrame();
@@ -3109,7 +3129,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
        if (source_document_ &&
            source_document_->issuer.AsRenderFrameHostIfValid() == parent) {
          sandium::adblock_native::RecordTerminalBlock(source_document_, measured_event_);
-@@ -6444,7 +6580,7 @@
+@@ -6444,7 +6592,7 @@
          !frame.IsErrorDocument() &&
          frame.GetLastCommittedURL().SchemeIsHTTPOrHTTPS() &&
          !frame.GetLastCommittedOrigin().opaque() &&
@@ -3118,7 +3138,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    }
  
    content::RenderFrameHost* Current() const {
-@@ -6585,7 +6721,7 @@
+@@ -6585,7 +6733,7 @@
        frame.GetLastCommittedURL() != expected_url ||
        frame.GetLastCommittedOrigin() != url::Origin::Create(expected_url) ||
        !ads::IsReviewedPassiveScriptletUrl(expected_url) ||
@@ -3127,7 +3147,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
      return false;
    }
    auto* profile = Profile::FromBrowserContext(frame.GetBrowserContext());
-@@ -6777,7 +6913,7 @@
+@@ -6777,7 +6925,7 @@
  
    const bool use_warm = owned && handle->IsInPrimaryMainFrame() &&
                          frame->GetLastCommittedURL() == warm_url_ &&
@@ -3136,7 +3156,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    RefreshAutomaticElementStyles(*frame, /*query_automatic=*/!use_warm);
    if (use_warm) {
      // Only after successful commit, capture the real document. Its origin,
-@@ -6903,7 +7039,7 @@
+@@ -6903,7 +7051,7 @@
    ResetWarmResult();
    if (!frame || !frame->IsActive() || !frame->IsRenderFrameLive() ||
        !frame->IsInPrimaryMainFrame() || frame->IsErrorDocument() ||
@@ -3145,7 +3165,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
      return;
    }
    if (revision != AutomaticCosmeticRevision()) {
-@@ -7313,6 +7449,10 @@
+@@ -7313,6 +7461,10 @@
  void ChromeContentBrowserClient::OnSandiumScriptedPopupCreated(
      content::RenderFrameHost* opener,
      content::WebContents* new_contents) {
@@ -3156,7 +3176,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    GURL frame = opener->GetLastCommittedURL();
    if (!frame.SchemeIsHTTPOrHTTPS()) {
      frame = opener->GetLastCommittedOrigin().GetURL();
-@@ -7332,6 +7472,8 @@
+@@ -7332,6 +7484,8 @@
      content::NavigationThrottleRegistry& registry) {
  #if BUILDFLAG(IS_ANDROID)
    if (registry.GetNavigationHandle().GetParentFrame()) registry.AddThrottle(std::make_unique<RawSSubframeFilter>(registry));
@@ -3165,7 +3185,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
    RawSCosmeticObserver::CreateForWebContents(registry.GetNavigationHandle().GetWebContents());
    RawSFullscreenPillObserver::CreateForWebContents(
        registry.GetNavigationHandle().GetWebContents());
-@@ -8821,6 +8963,35 @@
+@@ -8821,6 +8975,35 @@
        is_for_network_service, {});
  }
  
@@ -3201,7 +3221,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  void ChromeContentBrowserClient::WillCreateURLLoaderFactoryWithDocumentObserver(
      content::BrowserContext* browser_context,
      content::RenderFrameHost* frame,
-@@ -8838,7 +9009,9 @@
+@@ -8838,7 +9021,9 @@
      network::mojom::URLLoaderFactoryOverridePtr* factory_override,
      scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
      bool is_for_network_service,
@@ -3212,7 +3232,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #if !BUILDFLAG(IS_ANDROID)
    (void)on_document_request_blocked;
  #endif
-@@ -8854,7 +9027,8 @@
+@@ -8854,7 +9039,8 @@
          web_request_api->MaybeProxyURLLoaderFactory(
              browser_context, frame, render_process_id, type,
              std::move(navigation_id), ukm_source_id, factory_builder,
@@ -3222,7 +3242,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
      if (bypass_redirect_checks) {
        *bypass_redirect_checks = use_proxy_for_web_request;
      }
-@@ -8914,7 +9088,8 @@
+@@ -8914,7 +9100,8 @@
        }
        sandium::adblock_native::MaybeAppendDocumentSubresourceFactory(
            factory_builder, request_initiator, std::move(site_gate),
@@ -3235,7 +3255,18 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
 diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chrome_content_browser_client.h
 --- a/chrome/browser/chrome_content_browser_client.h
 +++ b/chrome/browser/chrome_content_browser_client.h
-@@ -551,6 +551,16 @@
+@@ -215,6 +215,10 @@
+   bool AllowGpuLaunchRetryOnIOThread() override;
+   bool ShouldApplyRawSFingerprintProtection(
+       content::BrowserContext* browser_context, const GURL& top_site) override;
++  // Shared exact Chrome-owned preference decision for seed and readback.
++  // This observes configuration only, never a Green capability ACK.
++  static bool ShouldApplyRawSFingerprintProtectionForBrowserContext(
++      content::BrowserContext* browser_context, const GURL& top_site);
+   std::optional<GURL> GetEffectiveURL(content::BrowserContext* browser_context,
+                                       const GURL& url) override;
+   void OnRendererProcessLockedStateUpdated(content::RenderProcessHost* host,
+@@ -551,6 +555,16 @@
        content::RenderFrameHost* render_frame_host,
        const blink::Manifest& manifest) override;
    content::TtsPlatform* GetTtsPlatform() override;
@@ -3252,7 +3283,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chr
    uint32_t GetRawSPageCleanupPolicy(
        content::WebContents* web_contents,
        const GURL& url,
-@@ -756,6 +766,12 @@
+@@ -756,6 +770,12 @@
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service) override;
  
@@ -3265,7 +3296,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chr
    void WillCreateURLLoaderFactoryWithDocumentObserver(
        content::BrowserContext* browser_context,
        content::RenderFrameHost* frame,
-@@ -773,7 +789,9 @@
+@@ -773,7 +793,9 @@
        network::mojom::URLLoaderFactoryOverridePtr* factory_override,
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service,
@@ -3677,10 +3708,10 @@ new file mode 100644
 +#include "chrome/browser/content_settings/cookie_settings_factory.h"
 +#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 +#include "chrome/browser/profiles/profile.h"
-+#include "chrome/common/pref_names.h"
 +#include "components/content_settings/core/browser/cookie_settings.h"
 +#include "components/content_settings/core/browser/host_content_settings_map.h"
 +#include "components/content_settings/core/common/content_settings.h"
++#include "components/content_settings/core/common/pref_names.h"
 +#include "components/prefs/pref_service.h"
 +#include "content/public/browser/render_frame_host.h"
 +#include "content/public/browser/web_contents.h"
@@ -3754,7 +3785,7 @@ diff --git a/chrome/browser/raws/raws_green_document_cache_veto.h b/chrome/brows
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_document_cache_veto.h
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,61 @@
 +// SPDX-License-Identifier: MPL-2.0
 +#ifndef CHROME_BROWSER_RAWS_RAWS_GREEN_DOCUMENT_CACHE_VETO_H_
 +#define CHROME_BROWSER_RAWS_RAWS_GREEN_DOCUMENT_CACHE_VETO_H_
@@ -3776,13 +3807,12 @@ new file mode 100644
 +class GreenDocumentCacheVeto final
 +    : public content::DocumentUserData<GreenDocumentCacheVeto> {
 + public:
-+  ~GreenDocumentCacheVeto() override = default;
++  ~GreenDocumentCacheVeto() override;
 +  bool Matches(content::RenderFrameHost& frame) const {
 +    return document_ == frame.GetDocumentToken();
 +  }
 + private:
-+  explicit GreenDocumentCacheVeto(content::RenderFrameHost* frame)
-+      : DocumentUserData(frame), document_(frame->GetDocumentToken()) {}
++  explicit GreenDocumentCacheVeto(content::RenderFrameHost* frame);
 +  friend class content::DocumentUserData<GreenDocumentCacheVeto>;
 +  DOCUMENT_USER_DATA_KEY_DECL();
 +  const blink::DocumentToken document_;
@@ -3905,20 +3935,19 @@ diff --git a/chrome/browser/raws/raws_green_mode_existing_evidence.h b/chrome/br
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_existing_evidence.h
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,115 @@
 +// SPDX-License-Identifier: MPL-2.0
 +#ifndef CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_EXISTING_EVIDENCE_H_
 +#define CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_EXISTING_EVIDENCE_H_
 +
 +#include <array>
++#include "chrome/browser/chrome_content_browser_client.h"
 +#include "chrome/browser/raws/raws_green_mode_capability_evidence.h"
 +#include "chrome/browser/raws/raws_green_mode_policy_readback.h"
 +#include "chrome/browser/raws/raws_green_cookie_readback.h"
 +#include "chrome/browser/profiles/profile.h"
 +#include "chrome/common/pref_names.h"
 +#include "components/prefs/pref_service.h"
-+#include "content/public/browser/content_browser_client.h"
-+#include "content/public/common/content_client.h"
 +#include "net/base/isolation_info.h"
 +#include "net/base/network_isolation_key.h"
 +#include "net/base/schemeful_site.h"
@@ -3952,7 +3981,7 @@ new file mode 100644
 +  // have a seed derived under older settings. Never treat this as ACK.
 +  if (!top_site || top_site->opaque() ||
 +      !top_site->GetURL().SchemeIsHTTPOrHTTPS()) return {};
-+  return {!content::GetContentClient()->browser()->ShouldApplyRawSFingerprintProtection(
++  return {!ChromeContentBrowserClient::ShouldApplyRawSFingerprintProtectionForBrowserContext(
 +              frame.GetBrowserContext(),top_site->GetURL()),false};
 +}
 +// Browser/UI thread, exact current committed primary document only. Caller
@@ -4022,11 +4051,26 @@ new file mode 100644
 +}
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_EXISTING_EVIDENCE_H_
+diff --git a/chrome/browser/raws/raws_green_mode_lease.cc b/chrome/browser/raws/raws_green_mode_lease.cc
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/raws/raws_green_mode_lease.cc
+@@ -0,0 +1,10 @@
++// Holds the non-inline special members for the browser-owned Green Mode lease.
++#include "chrome/browser/raws/raws_green_mode_lease.h"
++
++namespace raws::green {
++
++Lease::Lease(Owner owner) : owner_(owner) {}
++
++Lease::~Lease() = default;
++
++}  // namespace raws::green
 diff --git a/chrome/browser/raws/raws_green_mode_lease.h b/chrome/browser/raws/raws_green_mode_lease.h
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_lease.h
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,313 @@
 +// Held, browser-side Green Mode lease state core.
 +// This is a source-level prototype, not enabled product behavior.
 +#pragma once
@@ -4104,7 +4148,8 @@ new file mode 100644
 +};
 +class Lease final {
 + public:
-+  explicit constexpr Lease(Owner owner) : owner_(owner) {}
++  explicit Lease(Owner owner);
++  ~Lease();
 +  Lease(const Lease&) = delete;
 +  Lease& operator=(const Lease&) = delete;
 +
@@ -4732,7 +4777,7 @@ diff --git a/chrome/browser/raws/raws_green_mode_request_snapshot.cc b/chrome/br
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_request_snapshot.cc
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,103 @@
 +// Held M159 ordinary-extension request attribution bridge, not wired.
 +#include "chrome/browser/raws/raws_green_mode_request_snapshot.h"
 +
@@ -4769,6 +4814,14 @@ new file mode 100644
 +      extension_document_(extension_document),
 +      source_document_(std::move(source_document)),
 +      attribution_(attribution), suppression_(suppression) {}
++
++CommittedRequestSnapshot::CommittedRequestSnapshot(
++    const CommittedRequestSnapshot&) = default;
++
++CommittedRequestSnapshot::CommittedRequestSnapshot(
++    CommittedRequestSnapshot&&) = default;
++
++CommittedRequestSnapshot::~CommittedRequestSnapshot() = default;
 +
 +std::optional<CommittedRequestSnapshot> CommittedRequestSnapshot::Capture(
 +    content::BrowserContext& context,
@@ -4832,7 +4885,7 @@ diff --git a/chrome/browser/raws/raws_green_mode_request_snapshot.h b/chrome/bro
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_request_snapshot.h
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,63 @@
 +// Held M159 ordinary-extension request attribution bridge.
 +// Dormant: no webRequest/DNR call site, no capability enable.
 +#pragma once
@@ -4855,6 +4908,10 @@ new file mode 100644
 +// never copy it onto a new request. No navigation replay or late policy flip.
 +class CommittedRequestSnapshot final {
 + public:
++  CommittedRequestSnapshot(const CommittedRequestSnapshot&);
++  CommittedRequestSnapshot(CommittedRequestSnapshot&&);
++  ~CommittedRequestSnapshot();
++
 +  static std::optional<CommittedRequestSnapshot> Capture(
 +      content::BrowserContext& context,
 +      const extensions::WebRequestInfo& request);
@@ -6719,10 +6776,11 @@ diff --git a/content/browser/worker_host/dedicated_worker_host.h b/content/brows
 diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
 --- a/content/public/browser/BUILD.gn
 +++ b/content/public/browser/BUILD.gn
-@@ -492,6 +492,7 @@
+@@ -492,6 +492,8 @@
      "visibility.h",
      "weak_document_ptr.cc",
      "weak_document_ptr.h",
++    "raws_dedicated_worker_request_owner.cc",
 +    "raws_dedicated_worker_request_owner.h",
      "web_authentication_delegate.cc",
      "web_authentication_delegate.h",
@@ -6864,11 +6922,37 @@ diff --git a/content/public/browser/content_browser_client.h b/content/public/br
    // Determine whether Blob URL fetching should be restricted for a given
    // context.
    virtual bool IsBlobUrlPartitioningEnabled(
+diff --git a/content/public/browser/raws_dedicated_worker_request_owner.cc b/content/public/browser/raws_dedicated_worker_request_owner.cc
+new file mode 100644
+--- /dev/null
++++ b/content/public/browser/raws_dedicated_worker_request_owner.cc
+@@ -0,0 +1,21 @@
++// Copyright 2026 Sandium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "content/public/browser/raws_dedicated_worker_request_owner.h"
++
++#include <utility>
++
++namespace content {
++
++RawSDedicatedWorkerRequestOwner::RawSDedicatedWorkerRequestOwner(
++    WeakDocumentPtr ancestor,
++    blink::DedicatedWorkerToken token,
++    url::Origin origin)
++    : ancestor_document(std::move(ancestor)),
++      worker_token(token),
++      worker_origin(std::move(origin)) {}
++
++RawSDedicatedWorkerRequestOwner::~RawSDedicatedWorkerRequestOwner() = default;
++
++}  // namespace content
 diff --git a/content/public/browser/raws_dedicated_worker_request_owner.h b/content/public/browser/raws_dedicated_worker_request_owner.h
 new file mode 100644
 --- /dev/null
 +++ b/content/public/browser/raws_dedicated_worker_request_owner.h
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,32 @@
 +// Copyright 2026 Sandium Authors
 +// Browser-only proof for exactly one dedicated worker; no renderer IPC setter.
 +#ifndef CONTENT_PUBLIC_BROWSER_RAWS_DEDICATED_WORKER_REQUEST_OWNER_H_
@@ -6876,15 +6960,16 @@ new file mode 100644
 +#include <utility>
 +#include "base/memory/weak_ptr.h"
 +#include "content/public/browser/weak_document_ptr.h"
++#include "content/common/content_export.h"
 +#include "third_party/blink/public/common/tokens/tokens.h"
 +#include "url/origin.h"
 +namespace content {
-+class RawSDedicatedWorkerRequestOwner final {
++class CONTENT_EXPORT RawSDedicatedWorkerRequestOwner final {
 + public:
 +  RawSDedicatedWorkerRequestOwner(WeakDocumentPtr ancestor,
-+      blink::DedicatedWorkerToken token, url::Origin origin)
-+      : ancestor_document(std::move(ancestor)), worker_token(token),
-+        worker_origin(std::move(origin)) {}
++                                 blink::DedicatedWorkerToken token,
++                                 url::Origin origin);
++  ~RawSDedicatedWorkerRequestOwner();
 +  RawSDedicatedWorkerRequestOwner(const RawSDedicatedWorkerRequestOwner&) = delete;
 +  RawSDedicatedWorkerRequestOwner& operator=(const RawSDedicatedWorkerRequestOwner&) = delete;
 +  base::WeakPtr<RawSDedicatedWorkerRequestOwner> GetWeakPtr() {
@@ -7221,7 +7306,15 @@ diff --git a/extensions/browser/api/web_request/web_request_proxying_url_loader_
 diff --git a/extensions/browser/extension_navigation_ui_data.cc b/extensions/browser/extension_navigation_ui_data.cc
 --- a/extensions/browser/extension_navigation_ui_data.cc
 +++ b/extensions/browser/extension_navigation_ui_data.cc
-@@ -145,6 +145,7 @@
+@@ -65,6 +65,7 @@
+ }  // namespace
+ 
+ ExtensionNavigationUIData::ExtensionNavigationUIData() = default;
++ExtensionNavigationUIData::~ExtensionNavigationUIData() = default;
+ 
+ ExtensionNavigationUIData::ExtensionNavigationUIData(
+     content::NavigationHandle* navigation_handle,
+@@ -145,6 +146,7 @@
    copy->parent_routing_id_ = parent_routing_id_;
    copy->is_privileged_ = is_privileged_;
    copy->frame_tree_node_id_ = frame_tree_node_id_;
@@ -7245,7 +7338,16 @@ diff --git a/extensions/browser/extension_navigation_ui_data.h b/extensions/brow
  #include "extensions/buildflags/buildflags.h"
  
  static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
-@@ -43,6 +45,14 @@
+@@ -33,6 +35,8 @@
+                             int tab_id,
+                             int window_id);
+ 
++  ~ExtensionNavigationUIData();
++
+   ExtensionNavigationUIData(const ExtensionNavigationUIData&) = delete;
+   ExtensionNavigationUIData& operator=(const ExtensionNavigationUIData&) =
+       delete;
+@@ -43,6 +47,14 @@
                                 int window_id);
  
    std::unique_ptr<ExtensionNavigationUIData> DeepCopy() const;
@@ -7260,7 +7362,7 @@ diff --git a/extensions/browser/extension_navigation_ui_data.h b/extensions/brow
  
    const ExtensionApiFrameIdMap::FrameData& frame_data() const {
      return frame_data_;
-@@ -94,6 +104,7 @@
+@@ -94,6 +106,7 @@
        content::FrameTreeNodeId frame_tree_node_id);
  
    ExtensionApiFrameIdMap::FrameData frame_data_;
@@ -7268,6 +7370,27 @@ diff --git a/extensions/browser/extension_navigation_ui_data.h b/extensions/brow
    std::optional<WebViewData> web_view_data_;
  
    // Whether this navigation is in a privileged WebContents. See
+diff --git a/extensions/browser/extensions_browser_client.cc b/extensions/browser/extensions_browser_client.cc
+--- a/extensions/browser/extensions_browser_client.cc
++++ b/extensions/browser/extensions_browser_client.cc
+@@ -41,6 +41,17 @@
+ ExtensionsBrowserClient::ExtensionsBrowserClient() = default;
+ ExtensionsBrowserClient::~ExtensionsBrowserClient() = default;
+ 
++bool ExtensionsBrowserClient::CaptureRawSPinnedUboWebRequestSuppression(
++    content::BrowserContext& context,
++    const WebRequestInfo& request) {
++  return false;
++}
++
++bool ExtensionsBrowserClient::CanRawSSuppressPinnedUbo(
++    content::BrowserContext& context) {
++  return false;
++}
++
+ ExtensionsBrowserClient* ExtensionsBrowserClient::Get() {
+   return g_extension_browser_client;
+ }
 diff --git a/extensions/browser/extensions_browser_client.h b/extensions/browser/extensions_browser_client.h
 --- a/extensions/browser/extensions_browser_client.h
 +++ b/extensions/browser/extensions_browser_client.h
@@ -7287,7 +7410,7 @@ diff --git a/extensions/browser/extensions_browser_client.h b/extensions/browser
  
  // Interface to allow the extensions module to make browser-process-specific
  // queries of the embedder. Should be Set() once in the browser process.
-@@ -169,6 +171,19 @@
+@@ -169,6 +171,17 @@
    // Initializes the client. For Chrome, must be called after g_browser_process
    // is constructed, due to dependencies of UserScriptLoader.
    virtual void Init() = 0;
@@ -7295,11 +7418,9 @@ diff --git a/extensions/browser/extensions_browser_client.h b/extensions/browser
 +  // Browser-owned compatibility admission for this exact request. The default
 +  // embedder never suppresses an extension. No tab-ID or origin-only fallback.
 +  virtual bool CaptureRawSPinnedUboWebRequestSuppression(
-+      content::BrowserContext& context, const WebRequestInfo& request) {
-+    return false;
-+  }
++      content::BrowserContext& context, const WebRequestInfo& request);
 +  virtual bool CanRawSSuppressPinnedUbo(
-+      content::BrowserContext& context) { return false; }
++      content::BrowserContext& context);
 +  // Actual native proxy factory producer; default cannot mint a proof.
 +  virtual void MaybePopulateRawSGreenNavigationProof(
 +      content::BrowserContext& context, content::RenderFrameHost* frame,
@@ -7357,10 +7478,26 @@ diff --git a/extensions/renderer/extension_injection_host.cc b/extensions/render
    blink::WebLocalFrame* web_local_frame = render_frame->GetWebFrame();
  
  #if BUILDFLAG(ENABLE_PDF)
+diff --git a/extensions/renderer/extensions_renderer_client.cc b/extensions/renderer/extensions_renderer_client.cc
+--- a/extensions/renderer/extensions_renderer_client.cc
++++ b/extensions/renderer/extensions_renderer_client.cc
+@@ -55,6 +55,12 @@
+ ExtensionsRendererClient::ExtensionsRendererClient() = default;
+ ExtensionsRendererClient::~ExtensionsRendererClient() = default;
+ 
++bool ExtensionsRendererClient::SuppressRawSPinnedUboInjection(
++    content::RenderFrame* frame,
++    const Extension& extension) const {
++  return false;
++}
++
+ ExtensionsRendererClient* ExtensionsRendererClient::Get() {
+   CHECK(g_client);
+   return g_client;
 diff --git a/extensions/renderer/extensions_renderer_client.h b/extensions/renderer/extensions_renderer_client.h
 --- a/extensions/renderer/extensions_renderer_client.h
 +++ b/extensions/renderer/extensions_renderer_client.h
-@@ -61,6 +61,14 @@
+@@ -61,6 +61,12 @@
  
    // Returns true if the current render process was launched incognito.
    virtual bool IsIncognitoProcess() const = 0;
@@ -7369,9 +7506,7 @@ diff --git a/extensions/renderer/extensions_renderer_client.h b/extensions/rende
 +  // permit the compatibility gate. No renderer guess or tab-ID fallback.
 +  // Default false until document-token transport and coverage are integrated.
 +  virtual bool SuppressRawSPinnedUboInjection(
-+      content::RenderFrame* frame, const Extension& extension) const {
-+    return false;
-+  }
++      content::RenderFrame* frame, const Extension& extension) const;
  
    // Returns the lowest isolated world ID available to extensions.
    // Must be greater than 0. See blink::WebFrame::executeScriptInIsolatedWorld
