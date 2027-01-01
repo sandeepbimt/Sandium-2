@@ -1,38 +1,51 @@
 version: 2.1
 jobs:
-  m159-spc-settings-combined-signed:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
+  spc-integrated-owned-geometry-only:
+    docker:
+      - image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
+    resource_class: small
+    working_directory: ~/project
     steps:
       - checkout
       - run:
-          name: Verify exact held SPC and Lens admission
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
+          name: Exact isolated full-script test inputs
+          command: python3 ci/spc-integrated-geometry-jan1/preflight.py
+          no_output_timeout: 1m
       - run:
-          name: Prepare verified restore tools
+          name: Install exact pinned browser client package only
           command: |
-            if ! command -v zstd; then
-              sudo apt-get update -qq
-              sudo apt-get install -y zstd
-            fi
-      - restore_cache:
-          name: Restore immutable verified M159 workspace
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
+            set -euo pipefail
+            python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+            python3 -m virtualenv /tmp/spc-integrated-venv
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-integrated-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-integrated-geometry-jan1/requirements.txt
+          no_output_timeout: 3m
       - run:
-          name: Replay #2110 and #2123 plus SPC and reproduce combined fresh native and DEX then stock signed APK
-          command: timeout --kill-after=30s 230m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
-          no_output_timeout: 50m
+          name: Complete full-script owned terminal and acquisition browser proofs
+          command: |
+            set +e
+            set -u -o pipefail
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_terminal.py
+            terminal_status=$?
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_acquisition.py
+            acquisition_status=$?
+            printf '{"terminal_exit":%s,"acquisition_exit":%s}\n' "$terminal_status" "$acquisition_status" > spc-integrated-preflight-report/test-exits.json
+            test "$terminal_status" -eq 0 && test "$acquisition_status" -eq 0
+          no_output_timeout: 4m
       - store_artifacts:
-          path: artifacts/spc-settings-combined-signed
-          destination: sandium-spc-settings-combined-signed
+          path: spc-integrated-preflight-report
+          destination: spc-integrated-preflight-report
+      - store_artifacts:
+          path: spc-integrated-terminal-report
+          destination: spc-integrated-terminal-report
+      - store_artifacts:
+          path: spc-owned-acquisition-report
+          destination: spc-owned-acquisition-report
 workflows:
-  M159 unsigned SPC Lens proof:
+  integrated-owned-geometry-fixtures-only:
     jobs:
-      - m159-spc-settings-combined-signed:
+      - spc-integrated-owned-geometry-only:
           filters:
             branches:
-              only: experiment/sandium-m159-spc-settings-combined-signed-dec31
+              only: experiment/sandium-spc-integrated-geometry-jan1
+            tags:
+              ignore: /.*/
