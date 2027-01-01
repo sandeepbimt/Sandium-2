@@ -1,3 +1,4 @@
+diff --git a/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml b/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml
 --- a/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml
 +++ b/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml
 @@ -8,7 +8,7 @@
@@ -27,6 +28,7 @@
              <corners android:radius="26dp" />
          </shape>
      </item>
+diff --git a/chrome/android/java/res/layout/raws_global_shield_sheet.xml b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
 --- a/chrome/android/java/res/layout/raws_global_shield_sheet.xml
 +++ b/chrome/android/java/res/layout/raws_global_shield_sheet.xml
 @@ -6,6 +6,10 @@
@@ -40,6 +42,7 @@
              </LinearLayout>
          </LinearLayout>
          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/raws_group_ads" android:background="@drawable/raws_lens_section" android:padding="6dp" android:layout_marginTop="7dp">
+diff --git a/chrome/android/java/res/values-night/raws_lens_palette.xml b/chrome/android/java/res/values-night/raws_lens_palette.xml
 --- a/chrome/android/java/res/values-night/raws_lens_palette.xml
 +++ b/chrome/android/java/res/values-night/raws_lens_palette.xml
 @@ -1,12 +1,12 @@
@@ -61,6 +64,7 @@
 -    <color name="raws_lens_inline_accent">#A9C7FF</color>
 +    <color name="raws_lens_inline_accent">#66D5A8</color>
  </resources>
+diff --git a/chrome/android/java/res/values-night/raws_main_settings_palette.xml b/chrome/android/java/res/values-night/raws_main_settings_palette.xml
 --- a/chrome/android/java/res/values-night/raws_main_settings_palette.xml
 +++ b/chrome/android/java/res/values-night/raws_main_settings_palette.xml
 @@ -1,10 +1,10 @@
@@ -80,6 +84,7 @@
 -    <color name="raws_shields_divider">#18F5F5F5</color>
 +    <color name="raws_shields_divider">#35373D</color>
  </resources>
+diff --git a/chrome/android/java/res/values/raws_home_search_strings.xml b/chrome/android/java/res/values/raws_home_search_strings.xml
 --- a/chrome/android/java/res/values/raws_home_search_strings.xml
 +++ b/chrome/android/java/res/values/raws_home_search_strings.xml
 @@ -6,4 +6,7 @@
@@ -90,6 +95,7 @@
 +    <string name="raws_home_favorites_show_all">Show all</string>
 +    <string name="raws_home_favorites_collapse">Collapse</string>
  </resources>
+diff --git a/chrome/android/java/res/values/raws_lens_strings.xml b/chrome/android/java/res/values/raws_lens_strings.xml
 --- a/chrome/android/java/res/values/raws_lens_strings.xml
 +++ b/chrome/android/java/res/values/raws_lens_strings.xml
 @@ -54,4 +54,14 @@
@@ -107,6 +113,7 @@
 +    <string name="raws_green_mode_provider">Current provider</string>
 +    <string name="raws_green_mode_request_failed">Green Mode not changed</string>
  </resources>
+diff --git a/chrome/android/java/res/values/raws_main_settings_strings.xml b/chrome/android/java/res/values/raws_main_settings_strings.xml
 --- a/chrome/android/java/res/values/raws_main_settings_strings.xml
 +++ b/chrome/android/java/res/values/raws_main_settings_strings.xml
 @@ -30,6 +30,7 @@
@@ -117,6 +124,7 @@
      <string name="raws_settings_sharing_hub">Sharing Hub</string>
      <string name="raws_settings_open_group">Only open links in current tab group</string>
      <string name="raws_settings_undo_tabs">Show undo button when tabs are closed</string>
+diff --git a/chrome/android/java/res/values/raws_welcome_palette.xml b/chrome/android/java/res/values/raws_welcome_palette.xml
 --- a/chrome/android/java/res/values/raws_welcome_palette.xml
 +++ b/chrome/android/java/res/values/raws_welcome_palette.xml
 @@ -6,6 +6,14 @@
@@ -134,6 +142,7 @@
      <string name="raws_setup_preparing">Preparing ad protection…</string>
      <string name="raws_setup_ready">All %1$d enabled filter lists are ready.</string>
      <string name="raws_setup_lists_ready_ads_off">All %1$d enabled filter lists are ready. Ad blocking is off.</string>
+diff --git a/chrome/android/java/res/xml/appearance_preferences.xml b/chrome/android/java/res/xml/appearance_preferences.xml
 --- a/chrome/android/java/res/xml/appearance_preferences.xml
 +++ b/chrome/android/java/res/xml/appearance_preferences.xml
 @@ -52,14 +52,13 @@
@@ -153,6 +162,7 @@
  
      <org.chromium.chrome.browser.settings.RawSHelpPreference
          android:key="raws_saved_color_rules"
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 @@ -258,6 +258,7 @@
@@ -927,6 +937,7 @@
          Boolean result =
                  KeyboardShortcuts.dispatchKeyEvent(
                          event,
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
 @@ -99,9 +99,8 @@
@@ -1138,6 +1149,7 @@
          box.setBackground(background);
          box.setOutlineProvider(
                  new ViewOutlineProvider() {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 @@ -10,7 +10,6 @@
@@ -1175,6 +1187,7 @@
              if (level.equals(RawSNavigationAppearance.getBlurLevel())) return true;
              // Persist the new level before giving the user an immediate restart action.
              if (!RawSNavigationAppearance.commitBlurLevel(level)) return false;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java b/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java
 @@ -35,14 +35,12 @@
@@ -1232,6 +1245,7 @@
      }
  
      private static String appendFeature(String existing, String next) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
 @@ -107,6 +107,12 @@
@@ -1270,6 +1284,7 @@
          var ublockChoice = mFirstRunUblockChoice;
          mFirstRunUblockChoice = null;
          if (sandiumSetup && ublockChoice != null) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
 @@ -76,7 +76,6 @@
@@ -1398,6 +1413,7 @@
                  : name == R.string.raws_setup_night ? R.drawable.raws_setup_icon_night
                  : name == R.string.raws_setup_cookie_block ? R.drawable.raws_setup_icon_cookie
                  : name == R.string.raws_setup_notifications ? R.drawable.raws_setup_icon_bell : 0;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
 @@ -172,6 +172,7 @@
@@ -1444,6 +1460,7 @@
          mSnapshotSingleTabCardChanged = false;
      }
  
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
 @@ -157,6 +157,10 @@
@@ -1469,6 +1486,7 @@
          return true;
      }
  
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
 @@ -102,6 +102,35 @@
@@ -1981,6 +1999,7 @@
          var dns = mDnsProviderDialog;
          mDnsProviderDialog = null;
          if (dns != null) dns.dismissImmediately();
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
 @@ -151,6 +151,40 @@
@@ -2038,6 +2057,7 @@
          @JniType("std::string")
          String savedColorDocumentToken(@JniType("content::WebContents*") WebContents contents);
          int countSavedColorCorrections(@JniType("content::WebContents*") WebContents contents,
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
 @@ -7,6 +7,13 @@
@@ -2464,6 +2484,7 @@
      }
  
      @Override
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
 @@ -17,6 +17,13 @@
@@ -2675,6 +2696,7 @@
      }
  
      private void updateRawSShortcutColor() {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
 @@ -385,9 +385,15 @@
@@ -2695,6 +2717,7 @@
              }
          }
      }
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
 @@ -993,6 +993,24 @@
@@ -2722,13 +2745,14 @@
  source_set("core") {
    sources = [
      "about_flags.cc",
-@@ -1012,6 +1030,14 @@
+@@ -1012,6 +1030,15 @@
      "raws/raw_element_picker_browser.h",
      "raws/raws_blocked_page_events.h",
      "raws/raws_site_ads_policy.h",
 +    "raws/raws_green_mode_tab_helper.cc",
 +    "raws/raws_green_mode_request_snapshot.cc",
 +    "raws/raws_green_document_cache_veto.h",
++    "raws/raws_green_mode_native_ad_factory.h",
 +    "raws/raws_green_mode_owned_controls.h",
 +    "raws/raws_green_mode_existing_evidence.h",
 +    "raws/raws_green_mode_policy_readback.h",
@@ -2737,7 +2761,7 @@
      "raws/raw_user_network_rules_profile.h",
      "chrome_content_browser_client_binder_policies.cc",
      "chrome_content_browser_client_binder_policies.h",
-@@ -1050,6 +1076,7 @@
+@@ -1050,6 +1077,7 @@
  
    deps = [
      ":active_use_util",
@@ -2745,6 +2769,23 @@
      ":after_startup_task_utils",
      ":bad_message",
      ":browser_about_handler",
+@@ -1501,6 +1529,7 @@
+       ":sandium_deamp_response",
+       "//chrome/browser/android",
+       "//chrome/browser/android:profile_key_startup_accessor",
++      "//chrome/browser/android:web_contents_theme_client",
+       "//chrome/browser/autocomplete",
+       "//chrome/browser/bookmarks",
+       "//chrome/browser/commerce",
+@@ -2221,6 +2250,7 @@
+       ":resources",
+       "//components/sandium_adblock:document_subresource_factory",
+       "//components/sandium_adblock:observed_ad_conjunction",
++      "//components/sandium_adblock:raw_custom_network_rules_policy",
+     ]
+   }
+ }
+diff --git a/chrome/browser/chrome_browser_main_android.cc b/chrome/browser/chrome_browser_main_android.cc
 --- a/chrome/browser/chrome_browser_main_android.cc
 +++ b/chrome/browser/chrome_browser_main_android.cc
 @@ -10,6 +10,7 @@
@@ -2881,18 +2922,28 @@
  }
  
  namespace {
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -75,6 +75,8 @@
+@@ -75,6 +75,9 @@
  #include "chrome/browser/raws/raw_element_picker_browser.h"
  #include "chrome/browser/raws/raws_blocked_page_events.h"
  #include "chrome/browser/raws/raws_site_ads_policy.h"
 +#include "chrome/browser/raws/raws_green_document_cache_veto.h"
 +#include "chrome/browser/raws/raws_green_mode_tab_helper.h"
++#include "chrome/browser/raws/raws_green_mode_native_ad_factory.h"
  #define RAWS_EXPERIMENTAL_GENERIC_COSMETICS 1
  #if defined(RAWS_EXPERIMENTAL_GENERIC_COSMETICS)
  
-@@ -5057,7 +5059,9 @@
+@@ -321,6 +324,7 @@
+ #include "components/content_settings/core/common/content_settings.h"
+ #include "components/content_settings/core/common/content_settings_types.h"
+ #include "components/content_settings/core/common/cookie_settings_base.h"
++#include "components/content_settings/core/common/pref_names.h"
+ #include "components/contextual_tasks/public/features.h"
+ #include "components/contextual_tasks/public/utils.h"
+ #include "components/custom_handlers/protocol_handler_registry.h"
+@@ -5057,7 +5061,9 @@
               HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
    if (!chromium_allows) return false;
  #if BUILDFLAG(IS_ANDROID)
@@ -2903,7 +2954,7 @@
    if (ShouldBlockSandiumAdTab(opener, opener_url, opener_top_level_frame_url,
                                target_url, disposition)) {
      sandium::adblock_native::RecordTerminalBlock(
-@@ -5166,6 +5170,78 @@
+@@ -5166,6 +5172,136 @@
    return TtsPlatformImplChromeOs::GetInstance();
  #else
    return nullptr;
@@ -2920,6 +2971,64 @@
 +    content::RenderFrameHost& render_frame_host) {
 +#if BUILDFLAG(IS_ANDROID)
 +  return ::raws::green::HasGreenDocumentCacheVeto(render_frame_host);
++#else
++  return false;
++#endif
++}
++
++bool ChromeContentBrowserClient::
++    ShouldSkipRawSRestrictiveCookieRuleForCommittedDocument(
++        content::RenderFrameHost& frame) {
++#if BUILDFLAG(IS_ANDROID)
++  auto* contents = content::WebContents::FromRenderFrameHost(&frame);
++  if (!contents || contents->IsBeingDestroyed() ||
++      contents->GetPrimaryMainFrame() != &frame || !frame.IsActive() ||
++      !frame.IsInPrimaryMainFrame() || !frame.IsRenderFrameLive() ||
++      frame.IsErrorDocument() ||
++      !frame.GetLastCommittedURL().SchemeIsHTTPOrHTTPS() ||
++      frame.GetLastCommittedOrigin().opaque() ||
++      !frame.GetLastCommittedOrigin().IsSameOriginWith(
++          frame.GetLastCommittedURL()))
++    return false;
++  const auto* entry = contents->GetController().GetLastCommittedEntry();
++  if (!entry || !entry->GetVirtualURL().SchemeIsHTTPOrHTTPS() ||
++      contents->GetContentsMimeType() != "text/html")
++    return false;
++  auto* profile = Profile::FromBrowserContext(frame.GetBrowserContext());
++  if (!profile || !profile->IsRegularProfile() || profile->IsOffTheRecord() ||
++      profile->ShutdownStarted() ||
++      !profile->GetPrefs()->IsUserModifiablePreference(prefs::kCookieControlsMode))
++    return false;
++  auto* helper =
++      ::raws::green::RawSGreenModeTabHelper::FromWebContents(contents);
++  return helper && helper->AllowsFrame(
++      frame.GetWeakDocumentPtr(), ::raws::green::Gate::kCookieOverride);
++#else
++  return false;
++#endif
++}
++
++bool ChromeContentBrowserClient::ShouldSkipRawSRestrictiveCookieRuleForNavigation(
++    content::NavigationHandle& handle, const url::Origin& final_origin) {
++#if BUILDFLAG(IS_ANDROID)
++  auto* contents = handle.GetWebContents();
++  if (!contents || contents->IsBeingDestroyed() ||
++      !handle.IsInPrimaryMainFrame() || handle.IsSameDocument() ||
++      handle.IsPageActivation() || handle.IsErrorPage() ||
++      handle.IsExternalProtocol() || handle.IsInPrerenderedMainFrame() ||
++      handle.IsInFencedFrameTree() || handle.IsPdf() ||
++      !handle.GetURL().SchemeIsHTTPOrHTTPS() || final_origin.opaque() ||
++      !final_origin.IsSameOriginWith(handle.GetURL()))
++    return false;
++  auto* profile = Profile::FromBrowserContext(contents->GetBrowserContext());
++  if (!profile || !profile->IsRegularProfile() || profile->IsOffTheRecord() ||
++      profile->ShutdownStarted() ||
++      !profile->GetPrefs()->IsUserModifiablePreference(prefs::kCookieControlsMode))
++    return false;
++  auto* helper =
++      ::raws::green::RawSGreenModeTabHelper::FromWebContents(contents);
++  return helper && helper->AllowsProvisionalMain(
++      handle, ::raws::green::Gate::kCookieOverride);
 +#else
 +  return false;
 +#endif
@@ -2982,7 +3091,7 @@
  #endif
  }
  
-@@ -6328,7 +6404,7 @@
+@@ -6328,7 +6464,7 @@
   private:
    ThrottleCheckResult Check(sandium::adblock_native::PageBlockEvent event) {
      auto* h=navigation_handle();auto* parent=h->GetParentFrame();
@@ -2991,7 +3100,7 @@
          h->IsSameDocument() || h->IsPost() || !h->IsRendererInitiated() ||
          !h->GetURL().SchemeIsHTTPOrHTTPS() || budget_<=base::TimeDelta()) return PROCEED;
      const auto& initiator=h->GetInitiatorOrigin();
-@@ -6342,7 +6418,7 @@
+@@ -6342,7 +6478,7 @@
    }
    void Finish(bool block){timer_.Stop();weak_.InvalidateWeakPtrs();budget_-=base::TimeTicks::Now()-start_;
      auto* parent = navigation_handle()->GetParentFrame();
@@ -3000,7 +3109,7 @@
        if (source_document_ &&
            source_document_->issuer.AsRenderFrameHostIfValid() == parent) {
          sandium::adblock_native::RecordTerminalBlock(source_document_, measured_event_);
-@@ -6444,7 +6520,7 @@
+@@ -6444,7 +6580,7 @@
          !frame.IsErrorDocument() &&
          frame.GetLastCommittedURL().SchemeIsHTTPOrHTTPS() &&
          !frame.GetLastCommittedOrigin().opaque() &&
@@ -3009,7 +3118,7 @@
    }
  
    content::RenderFrameHost* Current() const {
-@@ -6585,7 +6661,7 @@
+@@ -6585,7 +6721,7 @@
        frame.GetLastCommittedURL() != expected_url ||
        frame.GetLastCommittedOrigin() != url::Origin::Create(expected_url) ||
        !ads::IsReviewedPassiveScriptletUrl(expected_url) ||
@@ -3018,7 +3127,7 @@
      return false;
    }
    auto* profile = Profile::FromBrowserContext(frame.GetBrowserContext());
-@@ -6777,7 +6853,7 @@
+@@ -6777,7 +6913,7 @@
  
    const bool use_warm = owned && handle->IsInPrimaryMainFrame() &&
                          frame->GetLastCommittedURL() == warm_url_ &&
@@ -3027,7 +3136,7 @@
    RefreshAutomaticElementStyles(*frame, /*query_automatic=*/!use_warm);
    if (use_warm) {
      // Only after successful commit, capture the real document. Its origin,
-@@ -6903,7 +6979,7 @@
+@@ -6903,7 +7039,7 @@
    ResetWarmResult();
    if (!frame || !frame->IsActive() || !frame->IsRenderFrameLive() ||
        !frame->IsInPrimaryMainFrame() || frame->IsErrorDocument() ||
@@ -3036,7 +3145,7 @@
      return;
    }
    if (revision != AutomaticCosmeticRevision()) {
-@@ -7313,6 +7389,10 @@
+@@ -7313,6 +7449,10 @@
  void ChromeContentBrowserClient::OnSandiumScriptedPopupCreated(
      content::RenderFrameHost* opener,
      content::WebContents* new_contents) {
@@ -3047,7 +3156,7 @@
    GURL frame = opener->GetLastCommittedURL();
    if (!frame.SchemeIsHTTPOrHTTPS()) {
      frame = opener->GetLastCommittedOrigin().GetURL();
-@@ -7332,6 +7412,8 @@
+@@ -7332,6 +7472,8 @@
      content::NavigationThrottleRegistry& registry) {
  #if BUILDFLAG(IS_ANDROID)
    if (registry.GetNavigationHandle().GetParentFrame()) registry.AddThrottle(std::make_unique<RawSSubframeFilter>(registry));
@@ -3056,7 +3165,7 @@
    RawSCosmeticObserver::CreateForWebContents(registry.GetNavigationHandle().GetWebContents());
    RawSFullscreenPillObserver::CreateForWebContents(
        registry.GetNavigationHandle().GetWebContents());
-@@ -8821,6 +8903,23 @@
+@@ -8821,6 +8963,35 @@
        is_for_network_service, {});
  }
  
@@ -3077,20 +3186,33 @@
 +#endif
 +}
 +
++base::RepeatingCallback<bool()> ChromeContentBrowserClient::BindRawSGreenNativeAdFactoryBypass(
++    content::RenderFrameHost& target, content::NavigationHandle* committing_navigation,
++    const blink::DocumentToken& expected, const url::Origin& document_origin,
++    const url::Origin& top_origin) {
++#if BUILDFLAG(IS_ANDROID)
++  return ::raws::green::BindNativeAdFactoryBypass(target, committing_navigation,
++      expected, document_origin, top_origin);
++#else
++  return {};
++#endif
++}
++
  void ChromeContentBrowserClient::WillCreateURLLoaderFactoryWithDocumentObserver(
      content::BrowserContext* browser_context,
      content::RenderFrameHost* frame,
-@@ -8838,7 +8937,8 @@
+@@ -8838,7 +9009,9 @@
      network::mojom::URLLoaderFactoryOverridePtr* factory_override,
      scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
      bool is_for_network_service,
 -    base::RepeatingClosure on_document_request_blocked) {
 +    base::RepeatingClosure on_document_request_blocked,
-+    base::WeakPtr<content::RawSDedicatedWorkerRequestOwner> raws_worker_owner) {
++    base::WeakPtr<content::RawSDedicatedWorkerRequestOwner> raws_worker_owner,
++    base::RepeatingCallback<bool()> raws_green_native_ad_bypass) {
  #if !BUILDFLAG(IS_ANDROID)
    (void)on_document_request_blocked;
  #endif
-@@ -8854,7 +8954,8 @@
+@@ -8854,7 +9027,8 @@
          web_request_api->MaybeProxyURLLoaderFactory(
              browser_context, frame, render_process_id, type,
              std::move(navigation_id), ukm_source_id, factory_builder,
@@ -3100,39 +3222,61 @@
      if (bypass_redirect_checks) {
        *bypass_redirect_checks = use_proxy_for_web_request;
      }
+@@ -8914,7 +9088,8 @@
+       }
+       sandium::adblock_native::MaybeAppendDocumentSubresourceFactory(
+           factory_builder, request_initiator, std::move(site_gate),
+-          std::move(custom_query), std::move(on_document_request_blocked));
++          std::move(custom_query), std::move(on_document_request_blocked),
++          std::move(raws_green_native_ad_bypass));
+     }
+ #endif
+     contextual_tasks::ContextualTasksSubresourceProxyingURLLoaderFactory::
+diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chrome_content_browser_client.h
 --- a/chrome/browser/chrome_content_browser_client.h
 +++ b/chrome/browser/chrome_content_browser_client.h
-@@ -551,6 +551,11 @@
+@@ -551,6 +551,16 @@
        content::RenderFrameHost* render_frame_host,
        const blink::Manifest& manifest) override;
    content::TtsPlatform* GetTtsPlatform() override;
 +  bool ShouldDisallowRawSGreenDocumentBFCache(
 +      content::RenderFrameHost& render_frame_host) override;
++  bool ShouldSkipRawSRestrictiveCookieRuleForCommittedDocument(
++      content::RenderFrameHost& frame) override;
++  bool ShouldSkipRawSRestrictiveCookieRuleForNavigation(
++      content::NavigationHandle& handle,
++      const url::Origin& final_origin) override;
 +  uint32_t GetRawSGreenModeMaskForNavigation(
 +      content::NavigationHandle& handle,
 +      const url::Origin& final_origin) override;
    uint32_t GetRawSPageCleanupPolicy(
        content::WebContents* web_contents,
        const GURL& url,
-@@ -756,6 +761,8 @@
+@@ -756,6 +766,12 @@
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service) override;
  
 +  bool ShouldCaptureRawSDedicatedWorkerOwner(
 +      const content::WeakDocumentPtr& ancestor) override;
++  base::RepeatingCallback<bool()> BindRawSGreenNativeAdFactoryBypass(
++      content::RenderFrameHost& target, content::NavigationHandle* committing_navigation,
++      const blink::DocumentToken& expected, const url::Origin& document_origin,
++      const url::Origin& top_origin) override;
    void WillCreateURLLoaderFactoryWithDocumentObserver(
        content::BrowserContext* browser_context,
        content::RenderFrameHost* frame,
-@@ -773,7 +780,8 @@
+@@ -773,7 +789,9 @@
        network::mojom::URLLoaderFactoryOverridePtr* factory_override,
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service,
 -      base::RepeatingClosure on_document_request_blocked) override;
 +      base::RepeatingClosure on_document_request_blocked,
-+      base::WeakPtr<content::RawSDedicatedWorkerRequestOwner> raws_worker_owner = {}) override;
++      base::WeakPtr<content::RawSDedicatedWorkerRequestOwner> raws_worker_owner = {},
++      base::RepeatingCallback<bool()> raws_green_native_ad_bypass = {}) override;
    std::vector<std::unique_ptr<content::URLLoaderRequestInterceptor>>
    WillCreateURLLoaderRequestInterceptors(
        content::NavigationUIData* navigation_ui_data,
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
 --- a/chrome/browser/extensions/BUILD.gn
 +++ b/chrome/browser/extensions/BUILD.gn
 @@ -1851,6 +1851,7 @@
@@ -3143,6 +3287,7 @@
        "//chrome/browser/profiles",
        "//chrome/browser/ui/webui/devtools",
        "//chrome/common",
+diff --git a/chrome/browser/extensions/chrome_extensions_browser_client.cc b/chrome/browser/extensions/chrome_extensions_browser_client.cc
 --- a/chrome/browser/extensions/chrome_extensions_browser_client.cc
 +++ b/chrome/browser/extensions/chrome_extensions_browser_client.cc
 @@ -144,6 +144,23 @@
@@ -3316,6 +3461,7 @@
  bool ChromeExtensionsBrowserClient::IsDefaultSearchEngineRedirect(
      content::BrowserContext* context,
      const ExtensionId& extension_id,
+diff --git a/chrome/browser/extensions/chrome_extensions_browser_client.h b/chrome/browser/extensions/chrome_extensions_browser_client.h
 --- a/chrome/browser/extensions/chrome_extensions_browser_client.h
 +++ b/chrome/browser/extensions/chrome_extensions_browser_client.h
 @@ -88,6 +88,16 @@
@@ -3335,6 +3481,7 @@
  
    // ExtensionsBrowserClient overrides:
    void Init() override;
+diff --git a/chrome/browser/history/BUILD.gn b/chrome/browser/history/BUILD.gn
 --- a/chrome/browser/history/BUILD.gn
 +++ b/chrome/browser/history/BUILD.gn
 @@ -91,6 +91,7 @@
@@ -3345,6 +3492,7 @@
        "//chrome/browser/feed",
        "//chrome/browser/flags:flags_android",
        "//chrome/browser/ui/android/tab_model",
+diff --git a/chrome/browser/history/history_tab_helper.cc b/chrome/browser/history/history_tab_helper.cc
 --- a/chrome/browser/history/history_tab_helper.cc
 +++ b/chrome/browser/history/history_tab_helper.cc
 @@ -39,6 +39,13 @@
@@ -3434,6 +3582,7 @@
    if (auto* history_service = GetHistoryService();
        history_service && !history_service->CanRecordLocalVisit(add_page_args)) {
      if (navigation_handle->IsInPrimaryMainFrame()) {
+diff --git a/chrome/browser/raws/raw_element_picker_browser.h b/chrome/browser/raws/raw_element_picker_browser.h
 --- a/chrome/browser/raws/raw_element_picker_browser.h
 +++ b/chrome/browser/raws/raw_element_picker_browser.h
 @@ -14,6 +14,7 @@
@@ -3486,6 +3635,7 @@
                     frame == web_contents()->GetPrimaryMainFrame() &&
                     frame->GetEmbeddingToken() == embedding_
                 ? frame : nullptr;
+diff --git a/chrome/browser/raws/raws_color_session.h b/chrome/browser/raws/raws_color_session.h
 --- a/chrome/browser/raws/raws_color_session.h
 +++ b/chrome/browser/raws/raws_color_session.h
 @@ -19,6 +19,7 @@
@@ -3513,6 +3663,8 @@
      auto* profile = Profile::FromBrowserContext(frame->GetBrowserContext());
      auto* theme = night_mode::WebContentsThemeClient::FromWebContents(contents);
      auto* map = profile ? HostContentSettingsMapFactory::GetForProfile(profile) : nullptr;
+diff --git a/chrome/browser/raws/raws_green_cookie_readback.h b/chrome/browser/raws/raws_green_cookie_readback.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_cookie_readback.h
 @@ -0,0 +1,82 @@
@@ -3598,6 +3750,8 @@
 +
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_COOKIE_READBACK_H_
+diff --git a/chrome/browser/raws/raws_green_document_cache_veto.h b/chrome/browser/raws/raws_green_document_cache_veto.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_document_cache_veto.h
 @@ -0,0 +1,62 @@
@@ -3663,6 +3817,8 @@
 +
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_DOCUMENT_CACHE_VETO_H_
+diff --git a/chrome/browser/raws/raws_green_mode_capability_evidence.h b/chrome/browser/raws/raws_green_mode_capability_evidence.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_capability_evidence.h
 @@ -0,0 +1,79 @@
@@ -3745,6 +3901,8 @@
 +}
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_CAPABILITY_EVIDENCE_H_
+diff --git a/chrome/browser/raws/raws_green_mode_existing_evidence.h b/chrome/browser/raws/raws_green_mode_existing_evidence.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_existing_evidence.h
 @@ -0,0 +1,116 @@
@@ -3864,6 +4022,8 @@
 +}
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_EXISTING_EVIDENCE_H_
+diff --git a/chrome/browser/raws/raws_green_mode_lease.h b/chrome/browser/raws/raws_green_mode_lease.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_lease.h
 @@ -0,0 +1,312 @@
@@ -4179,6 +4339,161 @@
 +  State state_ = State::kOff;
 +};
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_green_mode_native_ad_factory.h b/chrome/browser/raws/raws_green_mode_native_ad_factory.h
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/raws/raws_green_mode_native_ad_factory.h
+@@ -0,0 +1,148 @@
++// Copyright 2027 Sandium Authors
++// Held browser-owned native ad factory admission. No preference writes.
++#ifndef CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_NATIVE_AD_FACTORY_H_
++#define CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_NATIVE_AD_FACTORY_H_
++#include <optional>
++#include <utility>
++#include "base/functional/bind.h"
++#include "base/functional/callback.h"
++#include "base/memory/weak_ptr.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/raws/raws_green_mode_tab_helper.h"
++#include "chrome/browser/raws/raws_site_ads_policy.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/browser_thread.h"
++#include "content/public/browser/global_routing_id.h"
++#include "content/public/browser/navigation_handle.h"
++#include "content/public/browser/page.h"
++#include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/web_contents.h"
++#include "url/origin.h"
++
++namespace raws::green {
++
++constexpr bool MatchesNativeAdFactoryAttribution(const Attribution& original,
++                                                  const Attribution& current) {
++  return original.authenticated && original.primary_tree &&
++      !original.cached_or_prerender &&
++      current.authenticated && current.primary_tree &&
++      !current.cached_or_prerender &&
++      current.kind == RequestKind::kCommittedFrame &&
++      original.owner == current.owner && original.navigation == current.navigation &&
++      original.epoch == current.epoch &&
++      (original.kind == RequestKind::kProvisionalMain ||
++       original.top_document == current.top_document);
++}
++
++inline bool NativeAdPrefsAreUserOwned(content::BrowserContext& context) {
++  auto* profile = Profile::FromBrowserContext(&context);
++  if (!profile || !profile->IsRegularProfile() || profile->IsOffTheRecord() ||
++      profile->ShutdownStarted())
++    return false;
++  const auto* prefs = profile->GetPrefs();
++  using namespace sandium::adblock_native;
++  return prefs && prefs->FindPreference(kGlobalAdsEnabledPref) &&
++      prefs->FindPreference(kSiteAdsDisabledPref) &&
++      prefs->IsUserModifiablePreference(kGlobalAdsEnabledPref) &&
++      prefs->IsUserModifiablePreference(kSiteAdsDisabledPref);
++}
++
++struct NativeAdFactoryWitness {
++  base::WeakPtr<content::WebContents> contents;
++  content::GlobalRenderFrameHostId frame;
++  blink::DocumentToken document;
++  url::Origin document_origin;
++  url::Origin top_origin;
++  Attribution original;
++};
++
++inline bool RevalidateNativeAdFactoryWitness(const NativeAdFactoryWitness& w) {
++  if (!content::BrowserThread::CurrentlyOn(content::BrowserThread::UI)) return false;
++  auto* contents = w.contents.get();
++  auto* frame = content::RenderFrameHost::FromID(w.frame);
++  if (!contents || contents->IsBeingDestroyed() || !frame ||
++      content::WebContents::FromRenderFrameHost(frame) != contents ||
++      frame->GetDocumentToken() != w.document || !frame->IsActive() ||
++      frame->IsErrorDocument() || !frame->GetPage().IsPrimary() ||
++      frame->GetLastCommittedOrigin() != w.document_origin ||
++      !NativeAdPrefsAreUserOwned(*contents->GetBrowserContext()))
++    return false;
++  auto* primary = contents->GetPrimaryMainFrame();
++  if (!primary || frame->GetOutermostMainFrame() != primary ||
++      primary->GetLastCommittedOrigin() != w.top_origin)
++    return false;
++  auto* owner = RawSGreenModeTabHelper::FromWebContents(contents);
++  if (!owner) return false;
++  auto weak = frame->GetWeakDocumentPtr();
++  auto current = owner->AttributeFrame(weak);
++  return current && MatchesNativeAdFactoryAttribution(w.original, *current) &&
++      owner->AllowsFrame(weak, Gate::kNativeAds, &*current);
++}
++
++// Called only from the browser-owned network document factory constructor.
++// For pending navigation, the expected DocumentToken belongs to the prospective
++// document, not to the RFH's old document. No request may bypass before that
++// token is the actual committed live document and the lease is bound to it.
++inline base::RepeatingCallback<bool()> BindNativeAdFactoryBypass(
++    content::RenderFrameHost& target,
++    content::NavigationHandle* committing_navigation,
++    const blink::DocumentToken& expected,
++    const url::Origin& document_origin,
++    const url::Origin& top_origin) {
++  if (!content::BrowserThread::CurrentlyOn(content::BrowserThread::UI)) return {};
++  if (expected.value().is_empty() || document_origin.opaque() ||
++      top_origin.opaque() ||
++      !document_origin.GetURL().SchemeIsHTTPOrHTTPS() ||
++      !top_origin.GetURL().SchemeIsHTTPOrHTTPS())
++    return {};
++  auto* contents = content::WebContents::FromRenderFrameHost(&target);
++  if (!contents || contents->IsBeingDestroyed() ||
++      !NativeAdPrefsAreUserOwned(*contents->GetBrowserContext()))
++    return {};
++  auto* owner = RawSGreenModeTabHelper::FromWebContents(contents);
++  if (!owner) return {};
++  std::optional<Attribution> original;
++  if (committing_navigation) {
++    auto& h = *committing_navigation;
++    if (h.GetWebContents() != contents || h.GetRenderFrameHost() != &target ||
++        h.IsSameDocument() || h.IsPageActivation() || h.IsErrorPage() ||
++        h.IsExternalProtocol() || h.IsInPrerenderedMainFrame() ||
++        h.IsInFencedFrameTree() || !h.GetURL().SchemeIsHTTPOrHTTPS() ||
++        url::Origin::Create(h.GetURL()) != document_origin)
++      return {};
++    if (h.IsInPrimaryMainFrame()) {
++      if (document_origin != top_origin) return {};
++      original = owner->AttributeProvisionalMain(h);
++      if (!original || !owner->AllowsProvisionalMain(h, Gate::kNativeAds, &*original))
++        return {};
++    } else {
++      auto* parent = h.GetParentFrame();
++      auto* primary = contents->GetPrimaryMainFrame();
++      if (!parent || !primary ||
++          content::WebContents::FromRenderFrameHost(parent) != contents ||
++          primary->GetLastCommittedOrigin() != top_origin)
++        return {};
++      auto parent_doc = parent->GetWeakDocumentPtr();
++      original = owner->AttributeFrame(parent_doc);
++      if (!original || !owner->AllowsFrame(parent_doc, Gate::kNativeAds, &*original))
++        return {};
++    }
++  } else {
++    if (target.GetDocumentToken() != expected ||
++        target.GetLastCommittedOrigin() != document_origin ||
++        !target.GetLastCommittedURL().SchemeIsHTTPOrHTTPS())
++      return {};
++    auto* primary = contents->GetPrimaryMainFrame();
++    if (!primary || primary->GetLastCommittedOrigin() != top_origin) return {};
++    auto doc = target.GetWeakDocumentPtr();
++    original = owner->AttributeFrame(doc);
++    if (!original || !owner->AllowsFrame(doc, Gate::kNativeAds, &*original))
++      return {};
++  }
++  return base::BindRepeating(&RevalidateNativeAdFactoryWitness,
++      NativeAdFactoryWitness{contents->GetWeakPtr(), target.GetGlobalId(),
++        expected, document_origin, top_origin, *original});
++}
++
++}  // namespace raws::green
++#endif
+diff --git a/chrome/browser/raws/raws_green_mode_owned_controls.h b/chrome/browser/raws/raws_green_mode_owned_controls.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_owned_controls.h
 @@ -0,0 +1,28 @@
@@ -4210,6 +4525,8 @@
 +
 +}  // namespace raws::green
 +#endif  // CHROME_BROWSER_RAWS_RAWS_GREEN_MODE_OWNED_CONTROLS_H_
+diff --git a/chrome/browser/raws/raws_green_mode_policy_readback.cc b/chrome/browser/raws/raws_green_mode_policy_readback.cc
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_policy_readback.cc
 @@ -0,0 +1,173 @@
@@ -4386,6 +4703,8 @@
 +  return result;
 +}
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_green_mode_policy_readback.h b/chrome/browser/raws/raws_green_mode_policy_readback.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_policy_readback.h
 @@ -0,0 +1,20 @@
@@ -4409,6 +4728,8 @@
 +    content::WebContents& contents, const blink::DocumentToken& expected);
 +}  // namespace raws::green
 +#endif
+diff --git a/chrome/browser/raws/raws_green_mode_request_snapshot.cc b/chrome/browser/raws/raws_green_mode_request_snapshot.cc
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_request_snapshot.cc
 @@ -0,0 +1,95 @@
@@ -4507,6 +4828,8 @@
 +      (suppression_ & Bit(gate)) && IsSameRequest(context, same_request);
 +}
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_green_mode_request_snapshot.h b/chrome/browser/raws/raws_green_mode_request_snapshot.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_request_snapshot.h
 @@ -0,0 +1,59 @@
@@ -4569,6 +4892,8 @@
 +};
 +
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_green_mode_tab_helper.cc b/chrome/browser/raws/raws_green_mode_tab_helper.cc
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_tab_helper.cc
 @@ -0,0 +1,419 @@
@@ -4991,6 +5316,8 @@
 +}
 +
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_green_mode_tab_helper.h b/chrome/browser/raws/raws_green_mode_tab_helper.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/raws/raws_green_mode_tab_helper.h
 @@ -0,0 +1,105 @@
@@ -5099,6 +5426,7 @@
 +};
 +
 +}  // namespace raws::green
+diff --git a/chrome/browser/raws/raws_site_ads_policy.h b/chrome/browser/raws/raws_site_ads_policy.h
 --- a/chrome/browser/raws/raws_site_ads_policy.h
 +++ b/chrome/browser/raws/raws_site_ads_policy.h
 @@ -15,6 +15,7 @@
@@ -5177,6 +5505,7 @@
              // Empty success is a real result and removes an older keyed sheet.
              SetAutomaticElementStyles(*target, css);
            },
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml b/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml
 --- a/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml
 +++ b/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml
 @@ -1,12 +1,12 @@
@@ -5199,6 +5528,7 @@
      <color name="sandium_menu_icon_blue">#82B9FF</color>
      <color name="sandium_menu_icon_amber">#FFBE62</color>
      <color name="sandium_menu_icon_mint">#66D7A5</color>
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml
 --- a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml
 +++ b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml
 @@ -1,6 +1,6 @@
@@ -5209,6 +5539,7 @@
    <color name="sandium_menu_surface_container">#FCFCFC</color>
    <color name="sandium_menu_on_surface">#1A1A1A</color>
    <color name="sandium_menu_on_surface_variant">#474747</color>
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
 --- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
 +++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
 @@ -1261,8 +1261,8 @@
@@ -5222,6 +5553,7 @@
              mTargetAlpha = Color.alpha(color);
              mShade = new ColorDrawable(color | 0xff000000);
              mShade.setAlpha(0);
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
 --- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
 +++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
 @@ -141,8 +141,8 @@
@@ -5254,6 +5586,7 @@
              rim.setCornerRadius(dp(radius - i));
              layers[i * 2 + 1] = rim;
          }
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
 --- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
 +++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
 @@ -217,6 +217,12 @@
@@ -5269,6 +5602,7 @@
                  float fit = mUrlBar.getRawSOriginFitRatio(size, scale, availableWidth);
                  // Keep glyphs tall enough to read. Condense wider origins only when that
                  // avoids losing the start while still showing the entire hostname.
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 --- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 +++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 @@ -416,6 +416,29 @@
@@ -5301,6 +5635,7 @@
      }
  
      /** Fits the complete left-to-right origin without rewriting or masking any origin text. */
+diff --git a/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml b/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 --- a/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 +++ b/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 @@ -98,7 +98,7 @@
@@ -5312,6 +5647,7 @@
              android:layout_height="match_parent"
              android:scaleType="centerInside"
              android:src="@drawable/raws_page_toolbar_forward"
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
 @@ -419,9 +419,9 @@
@@ -5341,6 +5677,7 @@
                          org.chromium.components.browser_ui.styles.R.color.raws_sandium_blue), 20));
                  mBadge.setVisibility(GONE);
                  LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
 @@ -130,8 +130,8 @@
@@ -5354,6 +5691,7 @@
  
          mContents = WebContentsFactory.createRawSExtensionsManager(
                  sourceTab.getProfile(), sourceTab.getWebContents(),
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 @@ -207,8 +207,8 @@
@@ -5367,6 +5705,7 @@
      private @Nullable Tab mRawSPageObservedTab;
      private int mRawSPageWidth;
      private boolean mRawSPageActionsActive;
+diff --git a/chrome/common/BUILD.gn b/chrome/common/BUILD.gn
 --- a/chrome/common/BUILD.gn
 +++ b/chrome/common/BUILD.gn
 @@ -143,6 +143,7 @@
@@ -5377,6 +5716,8 @@
      "chrome_result_codes.cc",
      "chrome_result_codes.h",
      "common_message_generator.cc",
+diff --git a/chrome/common/raws_green_mode_transport.h b/chrome/common/raws_green_mode_transport.h
+new file mode 100644
 --- /dev/null
 +++ b/chrome/common/raws_green_mode_transport.h
 @@ -0,0 +1,27 @@
@@ -5407,6 +5748,7 @@
 +}
 +}  // namespace raws::green_transport
 +#endif
+diff --git a/chrome/renderer/chrome_render_frame_observer.cc b/chrome/renderer/chrome_render_frame_observer.cc
 --- a/chrome/renderer/chrome_render_frame_observer.cc
 +++ b/chrome/renderer/chrome_render_frame_observer.cc
 @@ -1282,7 +1282,7 @@
@@ -5624,6 +5966,7 @@
    function initialRound() {
      if (!document.body) {
        if (++frames < 4) requestAnimationFrame(initialRound);
+diff --git a/chrome/renderer/extensions/chrome_extensions_renderer_client.cc b/chrome/renderer/extensions/chrome_extensions_renderer_client.cc
 --- a/chrome/renderer/extensions/chrome_extensions_renderer_client.cc
 +++ b/chrome/renderer/extensions/chrome_extensions_renderer_client.cc
 @@ -10,6 +10,8 @@
@@ -5682,6 +6025,7 @@
  }
  
  int ChromeExtensionsRendererClient::GetLowestIsolatedWorldId() const {
+diff --git a/chrome/renderer/extensions/chrome_extensions_renderer_client.h b/chrome/renderer/extensions/chrome_extensions_renderer_client.h
 --- a/chrome/renderer/extensions/chrome_extensions_renderer_client.h
 +++ b/chrome/renderer/extensions/chrome_extensions_renderer_client.h
 @@ -51,6 +51,9 @@
@@ -5694,6 +6038,7 @@
    int GetLowestIsolatedWorldId() const override;
    bool IsPolicyActivityLoggingEnabled() const override;
    void SetPolicyActivityLoggingEnabled(bool enabled) override;
+diff --git a/chrome/renderer/raws_color_renderer.h b/chrome/renderer/raws_color_renderer.h
 --- a/chrome/renderer/raws_color_renderer.h
 +++ b/chrome/renderer/raws_color_renderer.h
 @@ -16,6 +16,7 @@
@@ -5714,6 +6059,7 @@
      return current;
    }
  
+diff --git a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
 --- a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
 +++ b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
 @@ -297,6 +297,11 @@
@@ -5728,6 +6074,7 @@
                          // In Lens, the immediately following offset callback supplies the alpha
                          // before draw. Do not start an independent scrim animation to cancel.
                          scrimManager.showScrim(scrimProperties, /* animate= */ !mScrimFollowsSheet);
+diff --git a/components/browser_ui/styles/android/BUILD.gn b/components/browser_ui/styles/android/BUILD.gn
 --- a/components/browser_ui/styles/android/BUILD.gn
 +++ b/components/browser_ui/styles/android/BUILD.gn
 @@ -73,6 +73,8 @@
@@ -5739,6 +6086,8 @@
      "java/res/color/bottom_sheet_bg_color.xml",
      "java/res/color/raws_sandium_switch_thumb.xml",
      "java/res/color/raws_sandium_switch_track.xml",
+diff --git a/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_thumb.xml b/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_thumb.xml
+new file mode 100644
 --- /dev/null
 +++ b/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_thumb.xml
 @@ -0,0 +1,9 @@
@@ -5751,6 +6100,8 @@
 +    <item android:state_checked="true" android:color="#202124" />
 +    <item android:color="#B4B6BA" />
 +</selector>
+diff --git a/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_track.xml b/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_track.xml
+new file mode 100644
 --- /dev/null
 +++ b/components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_track.xml
 @@ -0,0 +1,8 @@
@@ -5762,6 +6113,38 @@
 +    <item android:state_checked="true" android:color="#66D5A8" />
 +    <item android:color="#42454A" />
 +</selector>
+diff --git a/components/content_settings/core/common/cookie_settings_base.cc b/components/content_settings/core/common/cookie_settings_base.cc
+--- a/components/content_settings/core/common/cookie_settings_base.cc
++++ b/components/content_settings/core/common/cookie_settings_base.cc
+@@ -493,8 +493,18 @@
+         &mode_info);
+     if (mode_info.secondary_pattern.IsValid() &&
+         !mode_info.secondary_pattern.MatchesAllHosts()) {
++      // The new browser-owned exception is deliberately limited to the
++      // selected exact first-party web origin and user-owned restrictive
++      // RawS rules. Never replace the stock policy or a non-user RawS rule.
++      const bool suspend_restrictive_raws_rule =
++          overrides.Has(net::CookieSettingOverride::kRawSSkipRestrictiveSiteCookieRule) &&
++          mode_info.source == SettingSource::kUser &&
++          !is_third_party_request && request_url.SchemeIsHTTPOrHTTPS() &&
++          top_origin.IsSameOriginWith(request_url);
+       switch (mode) {
+         case CONTENT_SETTING_BLOCK:
++          if (suspend_restrictive_raws_rule)
++            break;
+           // Sandium's site block covers cookies owned by the selected site.
+           // Unrelated embedded sites still follow their existing cookie rules.
+           if (mode_info.secondary_pattern.Matches(url)) {
+@@ -504,6 +514,8 @@
+           }
+           break;
+         case CONTENT_SETTING_ASK:
++          if (suspend_restrictive_raws_rule)
++            break;
+           // Match Chromium's third-party policy, including CHIPS and
+           // legitimate Storage Access. An ordinary allow exception must not
+           // negate this independently chosen, site-scoped 3PC rule.
+diff --git a/components/history/core/browser/history_service.cc b/components/history/core/browser/history_service.cc
 --- a/components/history/core/browser/history_service.cc
 +++ b/components/history/core/browser/history_service.cc
 @@ -679,15 +679,34 @@
@@ -5817,6 +6200,7 @@
  
    // Preserve an unrelated destination, but neither its explicit source URLs
    // nor inferred visit/task linkage may identify a No History source.
+diff --git a/components/history/core/browser/history_types.h b/components/history/core/browser/history_types.h
 --- a/components/history/core/browser/history_types.h
 +++ b/components/history/core/browser/history_types.h
 @@ -17,6 +17,7 @@
@@ -5837,6 +6221,121 @@
    std::optional<VisitContextAnnotations::OnVisitFields> context_annotations;
    // `actor_task_id` represents the id of the acting actor task, if it exists.
    // Id value generated at time of actor task creation.
+diff --git a/components/sandium_adblock/BUILD.gn b/components/sandium_adblock/BUILD.gn
+--- a/components/sandium_adblock/BUILD.gn
++++ b/components/sandium_adblock/BUILD.gn
+@@ -28,16 +28,22 @@
+ }
+ 
+ if (is_android) {
++  # Header-only shared validation for browser settings and the native factory.
++  source_set("raw_custom_network_rules_policy") {
++    public = [ "raw_custom_network_rules_policy.h" ]
++    sources = public
++  }
++
+   source_set("document_subresource_factory") {
+     public = [ "document_subresource_factory.h" ]
+     sources = [
+       "brave_selected_ad_slots.h",
+       "document_subresource_factory.cc",
+       "passive_scriptlet_policy.h",
+-      "raw_custom_network_rules_policy.h",
+       "style.h",
+     ]
+     deps = [
++      ":raw_custom_network_rules_policy",
+       ":request_matcher",
+       "//base",
+       "//mojo/public/cpp/bindings",
+diff --git a/components/sandium_adblock/document_subresource_factory.cc b/components/sandium_adblock/document_subresource_factory.cc
+--- a/components/sandium_adblock/document_subresource_factory.cc
++++ b/components/sandium_adblock/document_subresource_factory.cc
+@@ -945,12 +945,14 @@
+                  const url::Origin& document_origin,
+                  base::RepeatingCallback<bool()> site_gate,
+                  ScopedUserRuleQuery scoped_user_rules,
+-                 base::RepeatingClosure on_document_request_blocked)
++                 base::RepeatingClosure on_document_request_blocked,
++                 base::RepeatingCallback<bool()> raws_green_native_ad_bypass)
+       : downstream_(std::move(downstream)),
+         document_origin_(document_origin),
+         site_gate_(std::move(site_gate)),
+         scoped_user_rules_(std::move(scoped_user_rules)),
+-        on_document_request_blocked_(std::move(on_document_request_blocked)) {}
++        on_document_request_blocked_(std::move(on_document_request_blocked)),
++        raws_green_native_ad_bypass_(std::move(raws_green_native_ad_bypass)) {}
+ 
+   ~RequestFactory() override = default;
+ 
+@@ -977,6 +979,15 @@
+                                         request, std::move(client), annotation);
+       return;
+     }
++    // Green is an immutable request-birth decision, separate from the saved
++    // site toggle and its existing dynamic late checks. A true proof forwards
++    // this page-owned subresource and all its redirects untouched. A false
++    // proof never becomes true during this transaction.
++    if (raws_green_native_ad_bypass_ && raws_green_native_ad_bypass_.Run()) {
++      downstream_->CreateLoaderAndStart(std::move(loader), request_id, options,
++                                        request, std::move(client), annotation);
++      return;
++    }
+     const uint64_t token = ++next_token_;
+     auto pending = std::make_unique<Pending>();
+     pending->complete = base::BindOnce(&RequestFactory::Finish,
+@@ -1010,7 +1021,8 @@
+     mojo::MakeSelfOwnedReceiver(
+         std::make_unique<RequestFactory>(std::move(clone), document_origin_,
+                                          site_gate_, scoped_user_rules_,
+-                                         on_document_request_blocked_),
++                                         on_document_request_blocked_,
++                                         base::RepeatingCallback<bool()>()),
+         std::move(receiver));
+   }
+ 
+@@ -1108,6 +1120,7 @@
+   const base::RepeatingCallback<bool()> site_gate_;
+   const ScopedUserRuleQuery scoped_user_rules_;
+   const base::RepeatingClosure on_document_request_blocked_;
++  const base::RepeatingCallback<bool()> raws_green_native_ad_bypass_;
+   uint64_t next_token_ = 0;
+   base::flat_map<uint64_t, std::unique_ptr<Pending>> pending_;
+   base::WeakPtrFactory<RequestFactory> weak_factory_{this};
+@@ -1561,7 +1574,8 @@
+     const url::Origin& document_origin,
+     base::RepeatingCallback<bool()> site_gate,
+     ScopedUserRuleQuery scoped_user_rules,
+-    base::RepeatingClosure on_document_request_blocked) {
++    base::RepeatingClosure on_document_request_blocked,
++    base::RepeatingCallback<bool()> raws_green_native_ad_bypass) {
+   const auto& state = GetState();
+   if (!state.attempted || state.failed || document_origin.opaque() ||
+       (document_origin.scheme() != "http" && document_origin.scheme() != "https")) {
+@@ -1571,7 +1585,8 @@
+   mojo::MakeSelfOwnedReceiver(
+       std::make_unique<RequestFactory>(std::move(downstream), document_origin,
+                                        std::move(site_gate), std::move(scoped_user_rules),
+-                                       std::move(on_document_request_blocked)),
++                                       std::move(on_document_request_blocked),
++                                       std::move(raws_green_native_ad_bypass)),
+       std::move(receiver));
+ }
+ 
+diff --git a/components/sandium_adblock/document_subresource_factory.h b/components/sandium_adblock/document_subresource_factory.h
+--- a/components/sandium_adblock/document_subresource_factory.h
++++ b/components/sandium_adblock/document_subresource_factory.h
+@@ -121,7 +121,8 @@
+     const url::Origin& document_origin,
+     base::RepeatingCallback<bool()> site_gate = {},
+     ScopedUserRuleQuery scoped_user_rules = {},
+-    base::RepeatingClosure on_document_request_blocked = {});
++    base::RepeatingClosure on_document_request_blocked = {},
++    base::RepeatingCallback<bool()> raws_green_native_ad_bypass = {});
+ 
+ }  // namespace sandium::adblock_native
+ #endif  // COMPONENTS_SANDIUM_ADBLOCK_DOCUMENT_SUBRESOURCE_FACTORY_H_
+diff --git a/content/browser/back_forward_cache/back_forward_cache_impl.cc b/content/browser/back_forward_cache/back_forward_cache_impl.cc
 --- a/content/browser/back_forward_cache/back_forward_cache_impl.cc
 +++ b/content/browser/back_forward_cache/back_forward_cache_impl.cc
 @@ -1149,6 +1149,20 @@
@@ -5860,47 +6359,51 @@
    // Only store documents whose URL the embedder allows (e.g. not blocked by
    // enterprise policy). Skip error documents so that a subframe that was
    // already blocked at load time (and committed an error page) does not prevent
+diff --git a/content/browser/loader/url_loader_factory_utils.cc b/content/browser/loader/url_loader_factory_utils.cc
 --- a/content/browser/loader/url_loader_factory_utils.cc
 +++ b/content/browser/loader/url_loader_factory_utils.cc
-@@ -166,7 +166,8 @@
+@@ -166,7 +166,9 @@
      bool* bypass_redirect_checks,
      std::optional<int64_t> navigation_id,
      scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
 -    base::RepeatingClosure on_document_request_blocked)
 +    base::RepeatingClosure on_document_request_blocked,
-+    base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner)
++    base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner,
++    base::RepeatingCallback<bool()> raws_green_native_ad_bypass)
      : browser_context_(browser_context),
        frame_(frame),
        render_process_id_(render_process_id),
-@@ -177,7 +178,8 @@
+@@ -177,7 +179,9 @@
        navigation_id_(navigation_id),
        navigation_response_task_runner_(
            std::move(navigation_response_task_runner)),
 -      on_document_request_blocked_(std::move(on_document_request_blocked)) {}
 +      on_document_request_blocked_(std::move(on_document_request_blocked)),
-+      raws_worker_owner_(std::move(raws_worker_owner)) {}
++      raws_worker_owner_(std::move(raws_worker_owner)),
++      raws_green_native_ad_bypass_(std::move(raws_green_native_ad_bypass)) {}
  
  ContentClientParams::ContentClientParams(ContentClientParams&&) = default;
  ContentClientParams& ContentClientParams::operator=(ContentClientParams&&) =
-@@ -194,7 +196,7 @@
+@@ -194,7 +198,7 @@
      bool is_for_network_service) {
    // Unobserved routes keep the exact pre-existing embedder virtual entry.
    auto* browser_client = GetContentClient()->browser();
 -  if (!on_document_request_blocked_) {
-+  if (!on_document_request_blocked_ && !raws_worker_owner_) {
++  if (!on_document_request_blocked_ && !raws_worker_owner_ && !raws_green_native_ad_bypass_) {
      browser_client->WillCreateURLLoaderFactory(
          browser_context_.get(), frame_.get(), render_process_id_, type,
          request_initiator_.get(), isolation_info_.get(),
-@@ -210,7 +212,8 @@
+@@ -210,7 +214,8 @@
        std::move(navigation_id_), std::move(ukm_source_id_), factory_builder,
        header_client, bypass_redirect_checks_.get(), disable_secure_dns,
        factory_override, std::move(navigation_response_task_runner_),
 -      is_for_network_service, std::move(on_document_request_blocked_));
 +      is_for_network_service, std::move(on_document_request_blocked_),
-+      std::move(raws_worker_owner_));
++      std::move(raws_worker_owner_), std::move(raws_green_native_ad_bypass_));
  }
  
  namespace {
+diff --git a/content/browser/loader/url_loader_factory_utils.h b/content/browser/loader/url_loader_factory_utils.h
 --- a/content/browser/loader/url_loader_factory_utils.h
 +++ b/content/browser/loader/url_loader_factory_utils.h
 @@ -12,6 +12,7 @@
@@ -5911,24 +6414,27 @@
  #include "services/network/public/cpp/url_loader_factory_builder.h"
  
  namespace net {
-@@ -60,7 +61,8 @@
+@@ -60,7 +61,9 @@
                        std::optional<int64_t> navigation_id = std::nullopt,
                        scoped_refptr<base::SequencedTaskRunner>
                            navigation_response_task_runner = nullptr,
 -                      base::RepeatingClosure on_document_request_blocked = {});
 +                      base::RepeatingClosure on_document_request_blocked = {},
-+                      base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner = {});
++                      base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner = {},
++                      base::RepeatingCallback<bool()> raws_green_native_ad_bypass = {});
  
    ContentClientParams(const ContentClientParams&) = delete;
    ContentClientParams& operator=(const ContentClientParams&) = delete;
-@@ -93,6 +95,7 @@
+@@ -93,6 +96,8 @@
    std::optional<int64_t> navigation_id_;
    scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner_;
    base::RepeatingClosure on_document_request_blocked_;
 +  base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner_;
++  base::RepeatingCallback<bool()> raws_green_native_ad_bypass_;
  };
  
  // When `kAllow` is used, non-null `header_client`, `disable_secure_dns` and
+diff --git a/content/browser/renderer_host/navigation_controller_impl.cc b/content/browser/renderer_host/navigation_controller_impl.cc
 --- a/content/browser/renderer_host/navigation_controller_impl.cc
 +++ b/content/browser/renderer_host/navigation_controller_impl.cc
 @@ -4917,7 +4917,8 @@
@@ -5941,6 +6447,7 @@
  
    // internal_scroll_to_text_fragment should only be set for browser-initiated
    // navigations.
+diff --git a/content/browser/renderer_host/navigation_entry_impl.cc b/content/browser/renderer_host/navigation_entry_impl.cc
 --- a/content/browser/renderer_host/navigation_entry_impl.cc
 +++ b/content/browser/renderer_host/navigation_entry_impl.cc
 @@ -1110,7 +1110,8 @@
@@ -5953,6 +6460,7 @@
  #if BUILDFLAG(IS_ANDROID)
    // `data_url_as_string` is saved in NavigationEntry but should only be used by
    // main frames, because loadData* navigations can only happen on the main
+diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
 --- a/content/browser/renderer_host/navigation_request.cc
 +++ b/content/browser/renderer_host/navigation_request.cc
 @@ -1490,7 +1490,8 @@
@@ -6002,9 +6510,132 @@
    auto common_params = common_params_->Clone();
    auto commit_params = commit_params_.Clone();
    auto response_head = response_head_.Clone();
+diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
 --- a/content/browser/renderer_host/render_frame_host_impl.cc
 +++ b/content/browser/renderer_host/render_frame_host_impl.cc
-@@ -18208,7 +18208,21 @@
+@@ -2101,6 +2101,9 @@
+ 
+     result.cookie_setting_overrides_ =
+         frame.document_associated_data_->cookie_setting_overrides();
++    result.raws_document_cookie_rule_relaxed_ =
++        GetContentClient()->browser()->
++            ShouldSkipRawSRestrictiveCookieRuleForCommittedDocument(frame);
+ 
+     // Determine if the frame's sandboxing policy contains the
+     // `allow-same-site-none-cookies` value and a CookieSettingOverride should
+@@ -2155,6 +2158,12 @@
+ 
+     result.isolation_info_ =
+         navigation_request.isolation_info_for_subresources();
++    result.raws_document_cookie_rule_relaxed_ =
++        !navigation_request.commit_params().is_view_source &&
++        !navigation_request.IsMhtmlOrSubframe() &&
++        GetContentClient()->browser()->
++            ShouldSkipRawSRestrictiveCookieRuleForNavigation(
++                navigation_request, result.origin_);
+     if (navigation_request.coep_reporter()) {
+       navigation_request.coep_reporter()->Clone(
+           result.coep_reporter_.BindNewPipeAndPassReceiver());
+@@ -2297,6 +2306,23 @@
+     return cookie_setting_overrides_;
+   }
+ 
++  // Only the document's ordinary main-world URL loader and script cookie
++  // manager receive this capability. Generic getters (worker/prefetch/
++  // isolated worlds) intentionally retain stock cookie_setting_overrides().
++  net::CookieSettingOverrides document_cookie_setting_overrides() const {
++    auto overrides = cookie_setting_overrides_;
++    if (raws_document_cookie_rule_relaxed_ && !origin_.opaque() &&
++        origin_.GetURL().SchemeIsHTTPOrHTTPS() &&
++        isolation_info_.top_frame_origin() &&
++        *isolation_info_.top_frame_origin() == origin_ &&
++        isolation_info_.frame_origin() &&
++        *isolation_info_.frame_origin() == origin_ &&
++        isolation_info_.site_for_cookies().IsFirstParty(origin_.GetURL())) {
++      overrides.Put(net::CookieSettingOverride::kRawSSkipRestrictiveSiteCookieRule);
++    }
++    return overrides;
++  }
++
+   const base::UnguessableToken& network_restrictions_id() const {
+     return network_restrictions_id_;
+   }
+@@ -2325,6 +2351,7 @@
+       trust_token_redemption_policy_;
+   ukm::SourceIdObj ukm_source_id_;
+   net::CookieSettingOverrides cookie_setting_overrides_;
++  bool raws_document_cookie_rule_relaxed_ = false;
+   base::UnguessableToken network_restrictions_id_;
+   bool renderer_accessible_http_cache_write_enabled_ = false;
+   // Non-null when this configuration describes an in-flight navigation rather
+@@ -14948,7 +14975,8 @@
+       config.GetClientSecurityState(), config.GetCoepReporter(),
+       config.GetDipReporter(), GetProcess(),
+       config.trust_token_issuance_policy(),
+-      config.trust_token_redemption_policy(), config.cookie_setting_overrides(),
++      config.trust_token_redemption_policy(),
++      config.document_cookie_setting_overrides(),
+       config.network_restrictions_id(),
+       config.renderer_accessible_http_cache_write_enabled(), debug_tag);
+ }
+@@ -15053,6 +15081,22 @@
+     }
+   }
+ 
++  base::RepeatingCallback<bool()> raws_green_native_ad_bypass;
++#if BUILDFLAG(IS_ANDROID)
++  if (isolation_info.top_frame_origin() && !request_initiator.opaque()) {
++    if (!committing_navigation_request) {
++      raws_green_native_ad_bypass = GetContentClient()->browser()->
++          BindRawSGreenNativeAdFactoryBypass(*this, nullptr, GetDocumentToken(),
++              request_initiator, *isolation_info.top_frame_origin());
++    } else if (!committing_navigation_request->IsSameDocument() &&
++               committing_navigation_request->state() >= NavigationRequest::READY_TO_COMMIT) {
++      raws_green_native_ad_bypass = GetContentClient()->browser()->
++          BindRawSGreenNativeAdFactoryBypass(*this, committing_navigation_request,
++              committing_navigation_request->GetDocumentToken(), request_initiator,
++              *isolation_info.top_frame_origin());
++    }
++  }
++#endif
+   bool bypass_redirect_checks = false;
+   url_loader_factory::CreateAndConnectToPendingReceiver(
+       std::move(default_factory_receiver),
+@@ -15066,7 +15110,8 @@
+           GetBrowserContext(), this, GetProcess()->GetDeprecatedID(),
+           request_initiator, isolation_info, ukm_source_id,
+           &bypass_redirect_checks, /*navigation_id=*/std::nullopt,
+-          std::move(proxy_task_runner), std::move(on_document_request_blocked)),
++          std::move(proxy_task_runner), std::move(on_document_request_blocked),
++          {}, std::move(raws_green_native_ad_bypass)),
+       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
+           this));
+   return bypass_redirect_checks;
+@@ -15841,9 +15886,10 @@
+     return;
+   }
+ 
++  auto config = SubresourceLoaderFactoriesConfig::ForLastCommittedNavigation(*this);
+   BindRestrictedCookieManagerWithOrigin(
+       std::move(receiver), GetIsolationInfoForSubresources(),
+-      GetLastCommittedOrigin(), GetCookieSettingOverrides());
++      GetLastCommittedOrigin(), config.document_cookie_setting_overrides());
+ }
+ 
+ void RenderFrameHostImpl::BindRestrictedCookieManagerWithOrigin(
+@@ -15867,7 +15913,11 @@
+   // what matters there. (A URLRequest already takes top_frame_origin from
+   // the factory's IsolationInfo; RestrictedCookieManager takes both values
+   // per call.)
++  // Unlike stock callers, the isolated RawS exception cannot use a
++  // renderer-provided top origin/site-for-cookies. Its trusted, explicitly
++  // first-party manager always uses the browser-bound isolation context.
+   const bool prefer_bound_cookie_context =
++      cookie_setting_overrides.Has(net::CookieSettingOverride::kRawSSkipRestrictiveSiteCookieRule) ||
+       GetContentClient()->browser()->GetEffectiveTopFrameForPartitioning(
+           this) != nullptr;
+ 
+@@ -18208,7 +18258,21 @@
    url::Origin origin_to_commit =
        navigation_request->GetOriginToCommit().value();
  
@@ -6026,6 +6657,16 @@
        (origin_to_commit.opaque() ||
         origin_to_commit.GetURL().SchemeIsHTTPOrHTTPS())) {
      const auto& isolation_key =
+@@ -18245,7 +18309,7 @@
+     BindRestrictedCookieManagerWithOrigin(
+         cookie_manager_info->cookie_manager.InitWithNewPipeAndPassReceiver(),
+         navigation_request->isolation_info_for_subresources(), origin_to_commit,
+-        subresource_loader_factories_config.cookie_setting_overrides());
++        subresource_loader_factories_config.document_cookie_setting_overrides());
+ 
+     // Some tests need the StorageArea interfaces to come through DomStorage,
+     // so ignore the optimizations in those cases.
+diff --git a/content/browser/worker_host/dedicated_worker_host.cc b/content/browser/worker_host/dedicated_worker_host.cc
 --- a/content/browser/worker_host/dedicated_worker_host.cc
 +++ b/content/browser/worker_host/dedicated_worker_host.cc
 @@ -855,6 +855,16 @@
@@ -6056,6 +6697,7 @@
        devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
            ancestor_render_frame_host));
  }
+diff --git a/content/browser/worker_host/dedicated_worker_host.h b/content/browser/worker_host/dedicated_worker_host.h
 --- a/content/browser/worker_host/dedicated_worker_host.h
 +++ b/content/browser/worker_host/dedicated_worker_host.h
 @@ -27,6 +27,7 @@
@@ -6074,6 +6716,7 @@
  
    // The origin of the frame or dedicated worker that starts this worker.
    const url::Origin creator_origin_;
+diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
 --- a/content/public/browser/BUILD.gn
 +++ b/content/public/browser/BUILD.gn
 @@ -492,6 +492,7 @@
@@ -6084,32 +6727,48 @@
      "web_authentication_delegate.cc",
      "web_authentication_delegate.h",
      "web_authentication_request_proxy.h",
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
 --- a/content/public/browser/content_browser_client.cc
 +++ b/content/public/browser/content_browser_client.cc
-@@ -1158,6 +1158,9 @@
+@@ -1158,6 +1158,13 @@
    DCHECK(browser_context);
  }
  
 +bool ContentBrowserClient::ShouldCaptureRawSDedicatedWorkerOwner(
 +    const WeakDocumentPtr& ancestor) { return false; }
 +
++base::RepeatingCallback<bool()> ContentBrowserClient::BindRawSGreenNativeAdFactoryBypass(
++    RenderFrameHost&, NavigationHandle*, const blink::DocumentToken&,
++    const url::Origin&, const url::Origin&) { return {}; }
++
  void ContentBrowserClient::WillCreateURLLoaderFactoryWithDocumentObserver(
      BrowserContext* browser_context,
      RenderFrameHost* frame,
-@@ -1175,7 +1178,8 @@
+@@ -1175,7 +1182,9 @@
      network::mojom::URLLoaderFactoryOverridePtr* factory_override,
      scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
      bool is_for_network_service,
 -    base::RepeatingClosure) {
 +    base::RepeatingClosure,
-+    base::WeakPtr<RawSDedicatedWorkerRequestOwner>) {
++    base::WeakPtr<RawSDedicatedWorkerRequestOwner>,
++    base::RepeatingCallback<bool()>) {
    WillCreateURLLoaderFactory(
        browser_context, frame, render_process_id, type, request_initiator,
        isolation_info, std::move(navigation_id), std::move(ukm_source_id),
-@@ -1895,6 +1899,11 @@
+@@ -1895,6 +1904,21 @@
    return nullptr;
  }
  
++bool ContentBrowserClient::ShouldSkipRawSRestrictiveCookieRuleForCommittedDocument(
++    RenderFrameHost&) {
++  return false;
++}
++
++bool ContentBrowserClient::ShouldSkipRawSRestrictiveCookieRuleForNavigation(
++    NavigationHandle&, const url::Origin&) {
++  return false;
++}
++
 +uint32_t ContentBrowserClient::GetRawSGreenModeMaskForNavigation(
 +    NavigationHandle&, const url::Origin&) {
 +  return 0u;
@@ -6118,7 +6777,7 @@
  uint32_t ContentBrowserClient::GetRawSPageCleanupPolicy(
      WebContents*, const GURL&, const url::Origin&) {
    return 0u;
-@@ -1968,6 +1977,11 @@
+@@ -1968,6 +1992,11 @@
      content::BrowserContext* browser_context,
      const GURL& url) {
    return true;
@@ -6130,6 +6789,7 @@
  }
  
  bool ContentBrowserClient::IsBlobUrlPartitioningEnabled(
+diff --git a/content/public/browser/content_browser_client.h b/content/public/browser/content_browser_client.h
 --- a/content/public/browser/content_browser_client.h
 +++ b/content/public/browser/content_browser_client.h
 @@ -50,6 +50,7 @@
@@ -6140,7 +6800,7 @@
  #include "content/public/browser/storage_partition_config.h"
  #include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
  #include "content/public/common/child_process_id.h"
-@@ -1379,6 +1380,18 @@
+@@ -1379,6 +1380,25 @@
    virtual bool ShouldDarkenRawSNavigation(WebContents* web_contents,
                                            const GURL& destination);
  
@@ -6153,33 +6813,46 @@
 +  static constexpr uint32_t kRawSGreenModePageCleanup = 1u << 8;
 +  static constexpr uint32_t kRawSGreenModeFingerprintGuard = 1u << 9;
 +  static constexpr uint32_t kRawSGreenModeTypography = 1u << 14;
++  // Trusted primary-document-only opt-out of the additional Sandium cookie
++  // rule. These methods do not expose a renderer cookie override or policy.
++  virtual bool ShouldSkipRawSRestrictiveCookieRuleForCommittedDocument(
++      RenderFrameHost& frame);
++  virtual bool ShouldSkipRawSRestrictiveCookieRuleForNavigation(
++      NavigationHandle& handle, const url::Origin& final_origin);
++
 +  virtual uint32_t GetRawSGreenModeMaskForNavigation(
 +      NavigationHandle& handle, const url::Origin& final_origin);
 +
    // A single browser-authored decision for issuance with a new navigation.
    virtual uint32_t GetRawSPageCleanupPolicy(WebContents* web_contents,
                                            const GURL& url,
-@@ -2087,6 +2100,9 @@
+@@ -2087,6 +2107,14 @@
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service);
  
 +  // Browser-only dedicated worker owner capture. Default embedders deny.
 +  virtual bool ShouldCaptureRawSDedicatedWorkerOwner(const WeakDocumentPtr& ancestor);
++  // Browser-owned exact document factory proof; default embedder has none.
++  virtual base::RepeatingCallback<bool()> BindRawSGreenNativeAdFactoryBypass(
++      RenderFrameHost& target, NavigationHandle* committing_navigation,
++      const blink::DocumentToken& expected, const url::Origin& document_origin,
++      const url::Origin& top_origin);
 +
    virtual void WillCreateURLLoaderFactoryWithDocumentObserver(
        BrowserContext* browser_context,
        RenderFrameHost* frame,
-@@ -2104,7 +2120,8 @@
+@@ -2104,7 +2132,9 @@
        network::mojom::URLLoaderFactoryOverridePtr* factory_override,
        scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner,
        bool is_for_network_service,
 -      base::RepeatingClosure on_document_request_blocked);
 +      base::RepeatingClosure on_document_request_blocked,
-+      base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner = {});
++      base::WeakPtr<RawSDedicatedWorkerRequestOwner> raws_worker_owner = {},
++      base::RepeatingCallback<bool()> raws_green_native_ad_bypass = {});
  
    // Returns true when the embedder wants to intercept a websocket connection.
    virtual bool WillInterceptWebSocket(RenderFrameHost* frame);
-@@ -3222,6 +3239,11 @@
+@@ -3222,6 +3252,11 @@
        content::BrowserContext* browser_context,
        const GURL& url);
  
@@ -6191,6 +6864,8 @@
    // Determine whether Blob URL fetching should be restricted for a given
    // context.
    virtual bool IsBlobUrlPartitioningEnabled(
+diff --git a/content/public/browser/raws_dedicated_worker_request_owner.h b/content/public/browser/raws_dedicated_worker_request_owner.h
+new file mode 100644
 --- /dev/null
 +++ b/content/public/browser/raws_dedicated_worker_request_owner.h
 @@ -0,0 +1,31 @@
@@ -6225,6 +6900,7 @@
 +};
 +}  // namespace content
 +#endif
+diff --git a/content/renderer/render_frame_impl.cc b/content/renderer/render_frame_impl.cc
 --- a/content/renderer/render_frame_impl.cc
 +++ b/content/renderer/render_frame_impl.cc
 @@ -1049,6 +1049,7 @@
@@ -6249,6 +6925,7 @@
    for (auto& observer : observers_) {
      observer.DidSetPageLifecycleState(bfcache_change);
    }
+diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 --- a/extensions/browser/BUILD.gn
 +++ b/extensions/browser/BUILD.gn
 @@ -362,6 +362,7 @@
@@ -6259,6 +6936,7 @@
      "extension_pref_names.h",
      "extension_pref_store.cc",
      "extension_pref_store.h",
+diff --git a/extensions/browser/api/web_request/extension_web_request_event_router.cc b/extensions/browser/api/web_request/extension_web_request_event_router.cc
 --- a/extensions/browser/api/web_request/extension_web_request_event_router.cc
 +++ b/extensions/browser/api/web_request/extension_web_request_event_router.cc
 @@ -3274,6 +3274,16 @@
@@ -6296,6 +6974,7 @@
      if (ListenerMatchesRequest(*listener, request, browser_context,
                                 is_request_from_extension, crosses_incognito)) {
        listeners_out->push_back(listener.get());
+diff --git a/extensions/browser/api/web_request/web_request_api.cc b/extensions/browser/api/web_request/web_request_api.cc
 --- a/extensions/browser/api/web_request/web_request_api.cc
 +++ b/extensions/browser/api/web_request/web_request_api.cc
 @@ -789,11 +789,13 @@
@@ -6345,6 +7024,7 @@
    return decision;
  }
  
+diff --git a/extensions/browser/api/web_request/web_request_api.h b/extensions/browser/api/web_request/web_request_api.h
 --- a/extensions/browser/api/web_request/web_request_api.h
 +++ b/extensions/browser/api/web_request/web_request_api.h
 @@ -26,6 +26,7 @@
@@ -6375,6 +7055,7 @@
  
    // Returns true if the given `render_frame_host` is a guest frame embedded by
    // a WebUI that has access to the `webRequestInternal` API.
+diff --git a/extensions/browser/api/web_request/web_request_info.cc b/extensions/browser/api/web_request/web_request_info.cc
 --- a/extensions/browser/api/web_request/web_request_info.cc
 +++ b/extensions/browser/api/web_request/web_request_info.cc
 @@ -315,6 +315,7 @@
@@ -6397,6 +7078,7 @@
        url(std::move(params.url)),
        global_id(params.global_id),
        method(std::move(params.method)),
+diff --git a/extensions/browser/api/web_request/web_request_info.h b/extensions/browser/api/web_request/web_request_info.h
 --- a/extensions/browser/api/web_request/web_request_info.h
 +++ b/extensions/browser/api/web_request/web_request_info.h
 @@ -16,9 +16,11 @@
@@ -6438,6 +7120,7 @@
    // A unique identifier for this request.
    const uint64_t id;
  
+diff --git a/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc b/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc
 --- a/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc
 +++ b/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.cc
 @@ -284,7 +284,7 @@
@@ -6504,6 +7187,7 @@
  
    proxies->AddProxy(std::move(proxy));
  }
+diff --git a/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h b/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h
 --- a/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h
 +++ b/extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h
 @@ -351,7 +351,8 @@
@@ -6534,6 +7218,7 @@
    mojo::ReceiverSet<network::mojom::URLLoaderFactory> proxy_receivers_;
    mojo::Remote<network::mojom::URLLoaderFactory> target_factory_;
    mojo::Receiver<network::mojom::TrustedURLLoaderHeaderClient>
+diff --git a/extensions/browser/extension_navigation_ui_data.cc b/extensions/browser/extension_navigation_ui_data.cc
 --- a/extensions/browser/extension_navigation_ui_data.cc
 +++ b/extensions/browser/extension_navigation_ui_data.cc
 @@ -145,6 +145,7 @@
@@ -6544,6 +7229,7 @@
    return copy;
  }
  
+diff --git a/extensions/browser/extension_navigation_ui_data.h b/extensions/browser/extension_navigation_ui_data.h
 --- a/extensions/browser/extension_navigation_ui_data.h
 +++ b/extensions/browser/extension_navigation_ui_data.h
 @@ -7,10 +7,12 @@
@@ -6582,6 +7268,7 @@
    std::optional<WebViewData> web_view_data_;
  
    // Whether this navigation is in a privileged WebContents. See
+diff --git a/extensions/browser/extensions_browser_client.h b/extensions/browser/extensions_browser_client.h
 --- a/extensions/browser/extensions_browser_client.h
 +++ b/extensions/browser/extensions_browser_client.h
 @@ -116,6 +116,7 @@
@@ -6620,6 +7307,8 @@
  
    // Alerts the ExtensionsBrowserClient that the browser is shutting down,
    // indicating that we should perform any teardown necessary before being
+diff --git a/extensions/browser/raws_green_navigation_proof.h b/extensions/browser/raws_green_navigation_proof.h
+new file mode 100644
 --- /dev/null
 +++ b/extensions/browser/raws_green_navigation_proof.h
 @@ -0,0 +1,19 @@
@@ -6642,6 +7331,7 @@
 +};
 +}  // namespace extensions
 +#endif
+diff --git a/extensions/renderer/extension_injection_host.cc b/extensions/renderer/extension_injection_host.cc
 --- a/extensions/renderer/extension_injection_host.cc
 +++ b/extensions/renderer/extension_injection_host.cc
 @@ -10,6 +10,7 @@
@@ -6667,6 +7357,7 @@
    blink::WebLocalFrame* web_local_frame = render_frame->GetWebFrame();
  
  #if BUILDFLAG(ENABLE_PDF)
+diff --git a/extensions/renderer/extensions_renderer_client.h b/extensions/renderer/extensions_renderer_client.h
 --- a/extensions/renderer/extensions_renderer_client.h
 +++ b/extensions/renderer/extensions_renderer_client.h
 @@ -61,6 +61,14 @@
@@ -6684,6 +7375,41 @@
  
    // Returns the lowest isolated world ID available to extensions.
    // Must be greater than 0. See blink::WebFrame::executeScriptInIsolatedWorld
+diff --git a/net/cookies/cookie_setting_override.h b/net/cookies/cookie_setting_override.h
+--- a/net/cookies/cookie_setting_override.h
++++ b/net/cookies/cookie_setting_override.h
+@@ -39,7 +39,12 @@
+   // exist.
+   kForceEnableThirdPartyCookies,
+ 
+-  kMaxValue = kForceEnableThirdPartyCookies,
++  // Sandium-owned opt-out of its separate restrictive site-cookie rule.
++  // A browser-issued main-document factory/manager option only: does not
++  // modify the stock CookieSettings decision or any Storage Access grant.
++  kRawSSkipRestrictiveSiteCookieRule,
++
++  kMaxValue = kRawSSkipRestrictiveSiteCookieRule,
+ };
+ 
+ using CookieSettingOverrides = base::EnumSet<CookieSettingOverride>;
+diff --git a/services/network/restricted_cookie_manager.cc b/services/network/restricted_cookie_manager.cc
+--- a/services/network/restricted_cookie_manager.cc
++++ b/services/network/restricted_cookie_manager.cc
+@@ -1179,6 +1179,13 @@
+     bool apply_devtools_overrides,
+     bool force_disable_third_party_cookies) const {
+   net::CookieSettingOverrides overrides = cookie_setting_overrides_;
++  if (role_ != mojom::RestrictedCookieManagerRole::SCRIPT ||
++      !prefer_bound_cookie_context_ || origin_.opaque() ||
++      !origin_.GetURL().SchemeIsHTTPOrHTTPS() ||
++      BoundTopFrameOrigin() != origin_ ||
++      !BoundSiteForCookies().IsFirstParty(origin_.GetURL())) {
++    overrides.Remove(net::CookieSettingOverride::kRawSSkipRestrictiveSiteCookieRule);
++  }
+   switch (storage_access_api_status) {
+     case net::StorageAccessApiStatus::kNone:
+       break;
+diff --git a/third_party/blink/public/mojom/navigation/navigation_params.mojom b/third_party/blink/public/mojom/navigation/navigation_params.mojom
 --- a/third_party/blink/public/mojom/navigation/navigation_params.mojom
 +++ b/third_party/blink/public/mojom/navigation/navigation_params.mojom
 @@ -790,6 +790,8 @@
@@ -6695,6 +7421,7 @@
  };
  
  // Parameters used to dispatch the `pageswap` event on the old Document for
+diff --git a/third_party/blink/public/web/web_document_loader.h b/third_party/blink/public/web/web_document_loader.h
 --- a/third_party/blink/public/web/web_document_loader.h
 +++ b/third_party/blink/public/web/web_document_loader.h
 @@ -35,6 +35,7 @@
@@ -6716,6 +7443,7 @@
  
    // Returns the http method of the request corresponding to this load.
    virtual WebString HttpMethod() const = 0;
+diff --git a/third_party/blink/public/web/web_navigation_params.h b/third_party/blink/public/web/web_navigation_params.h
 --- a/third_party/blink/public/web/web_navigation_params.h
 +++ b/third_party/blink/public/web/web_navigation_params.h
 @@ -677,6 +677,7 @@
@@ -6726,6 +7454,7 @@
  };
  
  }  // namespace blink
+diff --git a/third_party/blink/renderer/core/BUILD.gn b/third_party/blink/renderer/core/BUILD.gn
 --- a/third_party/blink/renderer/core/BUILD.gn
 +++ b/third_party/blink/renderer/core/BUILD.gn
 @@ -290,7 +290,11 @@
@@ -6741,6 +7470,7 @@
    sources += rebase_path(blink_core_sources_editing, "", "editing")
    sources += rebase_path(blink_core_sources_events, "", "events")
    sources +=
+diff --git a/third_party/blink/renderer/core/css/style_engine.cc b/third_party/blink/renderer/core/css/style_engine.cc
 --- a/third_party/blink/renderer/core/css/style_engine.cc
 +++ b/third_party/blink/renderer/core/css/style_engine.cc
 @@ -93,6 +93,7 @@
@@ -6809,6 +7539,7 @@
  
    if (enable == sandium_google_sheet_active_)
      return;
+diff --git a/third_party/blink/renderer/core/dom/sandium_element_colors.cc b/third_party/blink/renderer/core/dom/sandium_element_colors.cc
 --- a/third_party/blink/renderer/core/dom/sandium_element_colors.cc
 +++ b/third_party/blink/renderer/core/dom/sandium_element_colors.cc
 @@ -17,6 +17,7 @@
@@ -6855,6 +7586,8 @@
    bool has_surface_override = false;
    std::optional<uint32_t> artwork;
    for (const auto& entry : saved_) {
+diff --git a/third_party/blink/renderer/core/dom/sandium_green_document_mode.h b/third_party/blink/renderer/core/dom/sandium_green_document_mode.h
+new file mode 100644
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/sandium_green_document_mode.h
 @@ -0,0 +1,36 @@
@@ -6894,6 +7627,7 @@
 +}  // namespace blink
 +
 +#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SANDIUM_GREEN_DOCUMENT_MODE_H_
+diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
 --- a/third_party/blink/renderer/core/loader/document_loader.cc
 +++ b/third_party/blink/renderer/core/loader/document_loader.cc
 @@ -480,6 +480,8 @@
@@ -6960,6 +7694,7 @@
  
    // This must be called before the document is opened, otherwise HTML parser
    // will use stale values from HTMLParserOption.
+diff --git a/third_party/blink/renderer/core/loader/document_loader.h b/third_party/blink/renderer/core/loader/document_loader.h
 --- a/third_party/blink/renderer/core/loader/document_loader.h
 +++ b/third_party/blink/renderer/core/loader/document_loader.h
 @@ -173,6 +173,10 @@
@@ -6982,6 +7717,7 @@
  
    // Stores the total time taken by `UpdateSubresourceLoadMetrics()` for the
    // measurement purpose.
+diff --git a/third_party/blink/renderer/core/loader/frame_loader.cc b/third_party/blink/renderer/core/loader/frame_loader.cc
 --- a/third_party/blink/renderer/core/loader/frame_loader.cc
 +++ b/third_party/blink/renderer/core/loader/frame_loader.cc
 @@ -274,6 +274,35 @@
@@ -7020,6 +7756,7 @@
    if ((policy_container->GetPolicies().sandbox_flags &
         network::mojom::blink::WebSandboxFlags::kOrigin) !=
        network::mojom::blink::WebSandboxFlags::kNone) {
+diff --git a/third_party/blink/renderer/core/paint/box_painter_base.cc b/third_party/blink/renderer/core/paint/box_painter_base.cc
 --- a/third_party/blink/renderer/core/paint/box_painter_base.cc
 +++ b/third_party/blink/renderer/core/paint/box_painter_base.cc
 @@ -19,6 +19,7 @@
@@ -7040,6 +7777,7 @@
        !document.IsInOutermostMainFrame() || document.IsInitialEmptyDocument() ||
        !document.IsHTMLDocument() || document.IsImageDocument() ||
        document.IsMediaDocument() || document.IsPluginDocument() ||
+diff --git a/third_party/blink/renderer/core/paint/pre_paint_tree_walk.cc b/third_party/blink/renderer/core/paint/pre_paint_tree_walk.cc
 --- a/third_party/blink/renderer/core/paint/pre_paint_tree_walk.cc
 +++ b/third_party/blink/renderer/core/paint/pre_paint_tree_walk.cc
 @@ -10,6 +10,7 @@
@@ -7060,6 +7798,7 @@
        !d.IsInOutermostMainFrame() || !d.IsHTMLDocument() ||
        d.IsInitialEmptyDocument() || d.IsImageDocument() || d.IsMediaDocument() ||
        d.IsPluginDocument() || d.BeforePrintingOrPrinting() ||
+diff --git a/third_party/blink/renderer/core/paint/sandium_brand_contrast.h b/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
 --- a/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
 +++ b/third_party/blink/renderer/core/paint/sandium_brand_contrast.h
 @@ -11,6 +11,7 @@
@@ -7080,6 +7819,7 @@
        !document.IsInOutermostMainFrame() || document.IsInitialEmptyDocument() ||
        !document.IsHTMLDocument() || document.IsImageDocument() ||
        document.IsMediaDocument() || document.IsPluginDocument() ||
+diff --git a/third_party/blink/renderer/core/paint/text_painter.cc b/third_party/blink/renderer/core/paint/text_painter.cc
 --- a/third_party/blink/renderer/core/paint/text_painter.cc
 +++ b/third_party/blink/renderer/core/paint/text_painter.cc
 @@ -17,6 +17,7 @@
@@ -7100,6 +7840,7 @@
        style.SandiumManualColorOverride() ||
        style.InsideLink() != EInsideLink::kNotInsideLink ||
        style.TextShadow() || style.TextStrokeWidth() > 0 ||
+diff --git a/third_party/blink/renderer/core/paint/view_painter.cc b/third_party/blink/renderer/core/paint/view_painter.cc
 --- a/third_party/blink/renderer/core/paint/view_painter.cc
 +++ b/third_party/blink/renderer/core/paint/view_painter.cc
 @@ -14,6 +14,7 @@

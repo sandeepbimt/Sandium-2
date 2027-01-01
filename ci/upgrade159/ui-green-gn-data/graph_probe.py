@@ -43,12 +43,12 @@ def apply_source(src,inventory,manifest,patch,manifest_sha,patch_sha,report):
  result=[[n,*after[n]] for n in before]+[[n,*after[n]] for n in sorted(set(after)-set(before))];report=Path(report);write(report/'actual-candidate-source-postimages.json',result);write(report/'source-replay-proof.json',{'schema':'sandium-green-dormant-gn-source-replay-v1','candidate_manifest_sha256':manifest_sha,'candidate_patch_sha256':patch_sha,'source_roster_count':len(result),'exact_changed_paths':sorted(m['files']),'exact_prior_source_roster_replayed':True,'actual_additional_pinned_stock_preimages':stock_observed,'actual_additional_stock_mode_readback_count':len(stock_observed),'exact_forward_reverse_no_fuzz':True,'actual_current_source_inventory_sha256':sha(report/'actual-candidate-source-postimages.json'),'dormant_diagnostic_only':True,'Green_full_runtime_implementation_admitted':False,'compile_attempted':False,'signing_attempted':False});return result
 
 def query_gn(src,out,gn,env,m,report,deadline=None):
- report=Path(report);cache={};refs={};owners={};candidate_generated={};path_seen={};partial=[];deadline=deadline or (time.monotonic()+360)
- def remaining():return max(1,min(30,int(deadline-time.monotonic())))
+ report=Path(report);cache={};refs={};owners={};candidate_generated={};path_seen={};partial=[];deadline=deadline or (time.monotonic()+600)
+ def remaining(cap=60):return max(1,min(cap,int(deadline-time.monotonic())))
  def desc(label):
   if label in cache:return cache[label]
   need('__create' not in label and 'signing' not in label.lower(),'signing args not requested')
-  need(time.monotonic()<deadline,'bounded graph descriptor deadline');p=subprocess.run([str(gn),'desc',str(out),label,'--format=json'],cwd=src,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=remaining());need(p.returncode==0 and 0<len(p.stdout)<=64*1024**2,'actual GN owner descriptor failed '+label);v=json.loads(p.stdout);need(len(v)==1,'ambiguous actual GN owner '+label);k,q=next(iter(v.items()));outputs=q.get('outputs',[]);normalized=[x.removeprefix('//out/'+out.name+'/') for x in outputs];row={'label':k,'type':q.get('type'),'script':q.get('script'),'descriptor_sha256':digest(p.stdout),'canonical_descriptor_sha256':digest(json.dumps(v,sort_keys=True,separators=(',',':')).encode()),'canonical_target_row_sha256':digest(json.dumps(q,sort_keys=True,separators=(',',':')).encode()),'actual_args_sha256':digest(json.dumps(q.get('args',[]),sort_keys=True,separators=(',',':')).encode()),'actual_output_roster_sha256':digest(json.dumps(sorted(normalized),separators=(',',':')).encode()),'actual_output_count':len(outputs),'sources':q.get('sources',[]),'inputs':q.get('inputs',[]),'outputs':outputs};need(len(cache)<512,'bounded exact current source owner descriptors exceeded');cache[label]=row;return row
+  need(time.monotonic()<deadline,'bounded graph descriptor deadline');p=subprocess.run([str(gn),'desc',str(out),label,'--format=json'],cwd=src,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=remaining());need(p.returncode==0 and 0<len(p.stdout)<=64*1024**2,'actual GN owner descriptor failed '+label);v=json.loads(p.stdout);need(len(v)==1,'ambiguous actual GN owner '+label);k,q=next(iter(v.items()));outputs=q.get('outputs',[]);normalized=[x.removeprefix('//out/'+out.name+'/') for x in outputs];row={'label':k,'type':q.get('type'),'script':q.get('script'),'descriptor_sha256':digest(p.stdout),'canonical_descriptor_sha256':digest(json.dumps(v,sort_keys=True,separators=(',',':')).encode()),'canonical_target_row_sha256':digest(json.dumps(q,sort_keys=True,separators=(',',':')).encode()),'actual_args_sha256':digest(json.dumps(q.get('args',[]),sort_keys=True,separators=(',',':')).encode()),'actual_output_roster_sha256':digest(json.dumps(sorted(normalized),separators=(',',':')).encode()),'actual_output_count':len(outputs),'sources':q.get('sources',[]),'inputs':q.get('inputs',[]),'public':q.get('public',[]),'data':q.get('data',[]),'outputs':outputs};need(len(cache)<512,'bounded exact current source owner descriptors exceeded');cache[label]=row;return row
  # Existing legacy GN descriptors plus current actual JNI output roster. Do not
  # treat raw all JNI source/header outputs as admitted future build scope yet.
  extra={}
@@ -66,25 +66,33 @@ def query_gn(src,out,gn,env,m,report,deadline=None):
   if time.monotonic()>=deadline:partial.append({'label':label,'reason':'bounded_resource_descriptor_deadline'});continue
   try:r=desc(label);resource_graphs[role]=r['canonical_target_row_sha256']
   except (subprocess.TimeoutExpired,ValueError) as e:partial.append({'label':label,'reason':type(e).__name__})
- for n in sorted(m['files']):
-  if time.monotonic()>=deadline:partial.append({'source':n,'reason':'bounded_refs_deadline'});continue
-  try:p=subprocess.run([str(gn),'refs',str(out),'//'+n],cwd=src,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=remaining())
-  except subprocess.TimeoutExpired:partial.append({'source':n,'reason':'actual_refs_timeout'});continue
-  need(len(p.stdout)<=4*1024**2 and len(p.stderr)<=1024**2,'bounded exact GN refs');ls=[x.strip() for x in p.stdout.decode('utf-8','strict').splitlines() if x.strip()];ls=[x for x in ls if x.startswith('//') and ':' in x];need(len(ls)==len(set(ls)),'duplicate GN owner label');refs[n]={'exit':p.returncode,'labels':sorted(ls),'stdout_sha256':digest(p.stdout),'stderr_sha256':digest(p.stderr),'descriptor_review_deferred_due_broad_refs':len(ls)>128}
-  rows=[]
-  if len(ls)>128:partial.append({'source':n,'reason':'bounded_broad_direct_refs','label_count':len(ls)})
-  for label in sorted(ls) if len(ls)<=128 else []:
-   if '__create' in label or 'signing' in label.lower():continue
-   if time.monotonic()>=deadline:partial.append({'source':n,'label':label,'reason':'bounded_descriptor_deadline'});continue
-   try:r=desc(label)
-   except (subprocess.TimeoutExpired,ValueError) as e:partial.append({'source':n,'label':label,'reason':type(e).__name__});continue
-   present='//'+n in r['sources']+r['inputs'];rec={k:r[k] for k in ('label','type','script','descriptor_sha256','canonical_descriptor_sha256','canonical_target_row_sha256','actual_args_sha256','actual_output_roster_sha256','actual_output_count','outputs')};rec['exact_source_is_direct_input']=present;rows.append(rec)
+ # GN refs accepts a list of source paths and returns the union of target
+ # labels. Reconstruct per-source membership from each actual exact-label
+ # descriptor; a union hit alone is never a per-source owner witness.
+ sources=sorted(m['files']);batch={'schema':'sandium-gn-source-refs-union-v1','exact_requested_sources':sources,'source_roster_sha256':digest(json.dumps(sources,separators=(',',':')).encode()),'labels':[],'exit':None,'status':'not_run','per_source_labels_from_descriptor_membership_only':True,'skipped_signing_descriptors':[]};labels=[]
+ if time.monotonic()<deadline:
+  try:
+   p=subprocess.run([str(gn),'refs',str(out)]+['//'+n for n in sources],cwd=src,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=remaining(120));need(len(p.stdout)<=4*1024**2 and len(p.stderr)<=1024**2,'bounded exact GN batched refs');ls=[x.strip() for x in p.stdout.decode('utf-8','strict').splitlines() if x.strip()];batch.update(exit=p.returncode,stdout_sha256=digest(p.stdout),stderr_sha256=digest(p.stderr));need(p.returncode==0 and bool(ls) and all(x.startswith('//') and ':' in x for x in ls) and len(ls)==len(set(ls)) and len(ls)<=512,'invalid or unbounded actual GN batched refs response');labels=sorted(ls);batch.update(labels=labels,status='pass')
+  except (subprocess.TimeoutExpired,ValueError,UnicodeError) as e:batch['status']='fail';partial.append({'reason':'actual_batched_refs_'+type(e).__name__})
+ else:partial.append({'reason':'bounded_batched_refs_deadline'})
+ write(report/'candidate-batch-source-refs.json',batch)
+ for n in sources:owners[n]=[]
+ for label in labels:
+  if '__create' in label or 'signing' in label.lower():batch['skipped_signing_descriptors'].append(label);continue
+  if time.monotonic()>=deadline:partial.append({'label':label,'reason':'bounded_descriptor_deadline'});continue
+  try:r=desc(label)
+  except (subprocess.TimeoutExpired,ValueError,UnicodeError) as e:partial.append({'label':label,'reason':type(e).__name__});continue
+  for n in sources:
+   path='//'+n;relation=[k for k in ('inputs','sources','public','data','outputs') if isinstance(r.get(k),list) and path in r[k]]
+   if not relation:continue
+   present=bool(set(relation)&{'inputs','sources'});rec={k:r[k] for k in ('label','type','script','descriptor_sha256','canonical_descriptor_sha256','canonical_target_row_sha256','actual_args_sha256','actual_output_roster_sha256','actual_output_count','outputs')};rec['exact_source_is_direct_input']=present;rec['actual_exact_descriptor_relations']=relation;owners[n].append(rec)
    if present:
     basename=Path(n).stem
     generated=[x for x in r['outputs'] if x.startswith('//out/'+out.name+'/') and (basename+'_jni.h' in x or (n.endswith('.mojom') and basename+'.mojom' in x))]
     if generated:candidate_generated.setdefault(r['label'],set()).update(generated)
-  owners[n]=rows
- write(report/'candidate-direct-source-owners.json',{'source_refs':refs,'owner_descriptors':owners,'selected_actual_generated_candidate_outputs':{k:sorted(v) for k,v in candidate_generated.items()},'current_legacy_JNI_Mojo_descriptors':extra,'unresolved_or_indirect':sorted(n for n,r in owners.items() if not any(x['exact_source_is_direct_input'] for x in r)),'actual_stock_resource_action_graph_sha256':resource_graphs,'actual_partial_or_timed_out_queries':partial,'graph_probe_complete_within_budget':not partial,'pending_independent_review':True,'compile_attempted':False})
+ for n in sources:refs[n]={'labels':sorted(x['label'] for x in owners[n]),'derived_from_exact_descriptor_membership_only':True,'union_query_complete':batch['status']=='pass','unresolved_or_indirect':not any(x['exact_source_is_direct_input'] for x in owners[n])}
+ write(report/'candidate-batch-source-refs.json',batch)
+ write(report/'candidate-direct-source-owners.json',{'source_refs':refs,'actual_batch_source_refs_sha256':sha(report/'candidate-batch-source-refs.json'),'actual_batch_source_refs_status':batch['status'],'owner_descriptors':owners,'selected_actual_generated_candidate_outputs':{k:sorted(v) for k,v in candidate_generated.items()},'current_legacy_JNI_Mojo_descriptors':extra,'unresolved_or_indirect':sorted(n for n,r in owners.items() if not any(x['exact_source_is_direct_input'] for x in r)),'actual_stock_resource_action_graph_sha256':resource_graphs,'actual_partial_or_timed_out_queries':partial,'graph_probe_complete_within_budget':not partial,'pending_independent_review':True,'compile_attempted':False})
  return owners
 
 def inputs(src,out,ninja,target):

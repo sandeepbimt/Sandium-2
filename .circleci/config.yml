@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-green-dormant-gn-graph:
+  m159-green-dormant-direct-native-objects:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -22,16 +22,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Exact held dormant source GN and static owner/input graph only
-          command: timeout --kill-after=30s 35m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py gn-only
+          name: Exact held dormant source GN checks and bounded native direct object diagnostic
+          command: timeout --kill-after=30s 54m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py gn-direct-objects
           no_output_timeout: 20m
       - store_artifacts:
           path: artifacts/green-dormant-gn-diagnostic
           destination: sandium-green-dormant-gn-diagnostic
 workflows:
-  green-dormant-gn-graph-only:
+  green-dormant-gn-direct-object-diagnostic:
     jobs:
-      - m159-green-dormant-gn-graph:
+      - m159-green-dormant-direct-native-objects:
           filters:
             branches:
               only: experiment/sandium-green-gn-graph-jan2

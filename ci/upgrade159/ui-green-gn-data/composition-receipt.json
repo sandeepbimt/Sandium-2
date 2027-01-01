@@ -1,5 +1,5 @@
 {
-  "state": "HELD_COMPLETE_DORMANT_SOURCE_GRAPH_DIAGNOSTIC_ONLY_NO_NATIVE_COMPILE_NO_APK",
+  "state": "HELD_EXTENDED_SOURCE_AND_EXACT_GN_HEADER_FIXES_NO_NATIVE_COMPILE_NO_APK",
   "base_commit": "5663871d66b436f869e34e049d4fe12a8f67ccc9",
   "lanes": {
     "home": "5b045cf7052590a35b0ebe98e01c5b44a5638373f849051813419d3b600d8635",
@@ -13,13 +13,16 @@
     "green_qa_appearance": "fdd7d3736eee9cb2ad505eeb2ca129e8f401958353bd1069e97c286e9b1248d3",
     "green_native_convergence": "a71a5aa4378a74200f3fe35b87aa2bb5ea1f1e9df2ff298f9f16b6862a4f8d19",
     "green_blink_gn_roster": "c67f2be6cd95890ba894e7ee76430e6a43ee57eb11a679a3965c300c3ea21071",
-    "green_public_header_ownership": "233145079231c35a57b2196b7a6f04f0adaac786317c8b1cf3374e768fe58c23"
+    "green_public_header_ownership": "233145079231c35a57b2196b7a6f04f0adaac786317c8b1cf3374e768fe58c23",
+    "native_ad_factory_late": "e98f1284b2cbc5e25c304ff6078f4d5233f12364715871923dc9918c1d2c4913",
+    "cookie_transport_late": "cb8df3c9ed851d8ee59d985e9e7ddb141dbb07791df0b501e8f3ce1a051e1c39",
+    "gn_exact_header_fix": "5a756245a5c4d4002370b76b5b1b4925248c2dbe0b5f56057e13c3844500dead"
   },
-  "paths": 111,
+  "paths": 118,
   "shared_path": "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java",
   "two_order_merge_equal": true,
   "full_exact_forward_reverse": true,
-  "combined_patch_sha256": "bd83eba44f2171c54f20c529707e4ae2f7dcd1059843b1aa5dc99610867be7a5",
+  "combined_patch_sha256": "5ae36f8c7cd437374afc0de9c4c40ac35daa852b1252ab771a0a9cc911ba1ff2",
   "merged_host_assertions": 132857,
   "Android_compiled": false,
   "runtime_verified": false,
@@ -117,6 +120,16 @@
     "chrome/browser/history/BUILD.gn": {
       "git_blob": "5b6e827d97e222148cdcabaf926b0874c49656af",
       "pre_sha256": "8139a58f14df28d4177c1f16cdeeff149927334560f163713e4517df0afb82c1",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "net/cookies/cookie_setting_override.h": {
+      "git_blob": "63bde5c16363737c260134153c5fb187b05be97a",
+      "pre_sha256": "2b27f5f02806937394d099138b86a2c21b88058b3bc5ab904a0306bba102f700",
+      "checkout_mode_preserve_verified_on_worker": true
+    },
+    "services/network/restricted_cookie_manager.cc": {
+      "git_blob": "071489be837c510331b3910e3cd47e9f48fb4f53",
+      "pre_sha256": "c1a7270c7c8e76d5a2f193b29a1c215e197181b53ac0e11ed190f9c06bdc994f",
       "checkout_mode_preserve_verified_on_worker": true
     }
   },
@@ -304,10 +317,12 @@
     "chrome/browser/BUILD.gn": {
       "lanes": [
         "green_owner_dormant",
-        "green_public_header_ownership"
+        "green_public_header_ownership",
+        "native_ad_factory_late",
+        "gn_exact_header_fix"
       ],
       "pre_sha256": "603211fa84668875bb0fc62a97019c42184693b7e4a038cff971aa42a31dc5a8",
-      "post_sha256": "0b8321d7cc0d124349444df6a71a890dfda645ae9fa32e45cce2f89cde6b0cda",
+      "post_sha256": "4c553f9a893a28a8cb9aac4ab3e36a9e7963ae5c9d7a37535f5be410f0afdc12",
       "mode": 420
     },
     "chrome/browser/chrome_browser_main_android.cc": {
@@ -321,19 +336,23 @@
     "chrome/browser/chrome_content_browser_client.cc": {
       "lanes": [
         "green_qa_appearance",
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late",
+        "cookie_transport_late"
       ],
       "pre_sha256": "bb194fdf5f2868cd96ebab893f6c24de876a0e58eaf318d365beec570a192420",
-      "post_sha256": "99de2bc2be1f30525d4c295876805ff4026694c18372437255a470e4e57719d1",
+      "post_sha256": "7977cd92a6ca9bbf43051bf0e3ce9a42ec8dc5629787d09b18392ab405529455",
       "mode": 384
     },
     "chrome/browser/chrome_content_browser_client.h": {
       "lanes": [
         "green_qa_appearance",
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late",
+        "cookie_transport_late"
       ],
       "pre_sha256": "039b3515627f4325a4c30f240a21548489a1b676a455205ed5d8336e530865d2",
-      "post_sha256": "ca9c831b50a35e6621129e6f62a818500e29242d3444a5f3913c1763459a8414",
+      "post_sha256": "74ab1984c6023cade556b9145c8d9ec6e9aab6d36386d7f235c421509c15d76b",
       "mode": 384
     },
     "chrome/browser/extensions/BUILD.gn": {
@@ -686,18 +705,20 @@
     },
     "content/browser/loader/url_loader_factory_utils.cc": {
       "lanes": [
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late"
       ],
       "pre_sha256": "88a0d56b49f69a289b861135fe86216680e122bd9b92b3267e345df7a683a69d",
-      "post_sha256": "91da491ee218d794a1cf297f80be73b1b27029bac37917751dfc680c38297d80",
+      "post_sha256": "accbdcd7ba07ec0c7daccdee935f18989ea3615dca6ddb145f4f08f5a8c60e89",
       "mode": 420
     },
     "content/browser/loader/url_loader_factory_utils.h": {
       "lanes": [
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late"
       ],
       "pre_sha256": "f3e8eb939970ba9119c667ad96a2ae635d269fa423683c16a4468d4d0cc4c72c",
-      "post_sha256": "b13805987795ece8aa5d500e5953d247ec3ccadd5bd4f8e164ce7c968e9413c2",
+      "post_sha256": "18805b3032786fcf9bdec27533bc009cb3c2a45e658daefd02beee42960f4174",
       "mode": 420
     },
     "content/browser/renderer_host/navigation_controller_impl.cc": {
@@ -726,10 +747,12 @@
     },
     "content/browser/renderer_host/render_frame_host_impl.cc": {
       "lanes": [
-        "green_qa_appearance"
+        "green_qa_appearance",
+        "native_ad_factory_late",
+        "cookie_transport_late"
       ],
       "pre_sha256": "9e663dcef0cc27608b9732878160277c95c77147936ee13ae3a9dde76a59405f",
-      "post_sha256": "13aefbc58b60e63274a3fd7f35de4bacb2ea8858ff8f286587d5105c16979c71",
+      "post_sha256": "7db189b5f2e3c17c0481969d5026f6091929fea866a54f137d3bcfb4f7221d60",
       "mode": 436
     },
     "content/browser/worker_host/dedicated_worker_host.cc": {
@@ -759,19 +782,23 @@
     "content/public/browser/content_browser_client.cc": {
       "lanes": [
         "green_qa_appearance",
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late",
+        "cookie_transport_late"
       ],
       "pre_sha256": "9c87580b5c0fdf010fab06d06d9577931da7305adfbbad2b78ec27f630e65d31",
-      "post_sha256": "2b78e48c5f0c07ca8a25a37c71e4b9f410e423610d4c330bc48c5f106a832dc7",
+      "post_sha256": "e1b1ef6de549c4b33d470287b834a04fcd7915b3884ae7891a1785eebe4fc033",
       "mode": 384
     },
     "content/public/browser/content_browser_client.h": {
       "lanes": [
         "green_qa_appearance",
-        "green_native_convergence"
+        "green_native_convergence",
+        "native_ad_factory_late",
+        "cookie_transport_late"
       ],
       "pre_sha256": "9cac64ed64f3363adc23db38c1563343557e84430c320f974a958e74b509cf38",
-      "post_sha256": "7f898240f422c0aea6a7ed36b4ab1c8c7e35c9a4ba58c107226826ba7731d3c2",
+      "post_sha256": "908932a8114221161f0dc042355e26fb1a91966f4192b3b33ece5c7edff77195",
       "mode": 384
     },
     "content/public/browser/raws_dedicated_worker_request_owner.h": {
@@ -1021,6 +1048,62 @@
       "pre_sha256": "76ad3461014974ffd692b85e8b8a3bd16443ac3904117fb36eb0d3604c7a49ff",
       "post_sha256": "3be519aa278cef69c7fdf7c13145692c505625ecaef81cac0b9422c81b241b82",
       "mode": 436
+    },
+    "components/sandium_adblock/document_subresource_factory.h": {
+      "pre_sha256": "fb92c388e61f9062ece44535f212aa9755fb86f02c11edb5b2f5d202f854bc06",
+      "post_sha256": "39e60176488cfdb79992d9a8a9eaa804aff54b5378aedb44f2ec5601d27d4ed6",
+      "mode": 420,
+      "lanes": [
+        "native_ad_factory_late"
+      ]
+    },
+    "components/sandium_adblock/document_subresource_factory.cc": {
+      "pre_sha256": "64c87de7e2e6610b8e8b18fdfbe328226dff6dbbb1a69b90fb27ff4f549e560f",
+      "post_sha256": "c19d1be33c323423c9afe86bc0d9031c17e0ccf46f74b9ae7db65d73319068a2",
+      "mode": 420,
+      "lanes": [
+        "native_ad_factory_late"
+      ]
+    },
+    "chrome/browser/raws/raws_green_mode_native_ad_factory.h": {
+      "pre_sha256": null,
+      "post_sha256": "8cce260d6967379e4a45680a8d53cc6b88a6c4b457bb42680ec11da3dd29d834",
+      "mode": 420,
+      "lanes": [
+        "native_ad_factory_late"
+      ]
+    },
+    "net/cookies/cookie_setting_override.h": {
+      "pre_sha256": "2b27f5f02806937394d099138b86a2c21b88058b3bc5ab904a0306bba102f700",
+      "post_sha256": "3f58780c48c3adecf3eba776859c3562a17ff98d795ec0c3aae6432c8891c848",
+      "mode": 420,
+      "lanes": [
+        "cookie_transport_late"
+      ]
+    },
+    "components/content_settings/core/common/cookie_settings_base.cc": {
+      "pre_sha256": "e682bc3d722da3f83896ebc7d66c6bf4956c813da7361a309e6256450ce6b22e",
+      "post_sha256": "048b4dec322da8209d4387c0d3ad1505883a8cd49d1619ba65e8d3b605530b46",
+      "mode": 436,
+      "lanes": [
+        "cookie_transport_late"
+      ]
+    },
+    "services/network/restricted_cookie_manager.cc": {
+      "pre_sha256": "c1a7270c7c8e76d5a2f193b29a1c215e197181b53ac0e11ed190f9c06bdc994f",
+      "post_sha256": "9260c6f019a6b995b71609524574706c38ce0ad0b2b076d364d3d62bc867de65",
+      "mode": 420,
+      "lanes": [
+        "cookie_transport_late"
+      ]
+    },
+    "components/sandium_adblock/BUILD.gn": {
+      "lanes": [
+        "gn_exact_header_fix"
+      ],
+      "pre_sha256": "90a5911f37057cebf4d7c0381872680a1240c87cddd80c73ebfef247bbc5d557",
+      "post_sha256": "fa3aab11826fc97f710beb0cc50b6607a31bf47d06b4e47d759685bf601896c8",
+      "mode": 420
     }
   }
 }
