@@ -79,7 +79,9 @@ def query_gn(src,out,gn,env,m,report,deadline=None):
  for n in sources:owners[n]=[]
  for label in labels:
   if '__create' in label or 'signing' in label.lower():batch['skipped_signing_descriptors'].append(label);continue
-  if time.monotonic()>=deadline:partial.append({'label':label,'reason':'bounded_descriptor_deadline'});continue
+  # Deliberately do not expand unrelated all-toolchain descriptors in this
+  # limited current direct-object diagnostic. The broad graph stays incomplete.
+  if label not in cache:partial.append({'label':label,'reason':'explicitly_not_expanded_in_direct_object_diagnostic'});continue
   try:r=desc(label)
   except (subprocess.TimeoutExpired,ValueError,UnicodeError) as e:partial.append({'label':label,'reason':type(e).__name__});continue
   for n in sources:
