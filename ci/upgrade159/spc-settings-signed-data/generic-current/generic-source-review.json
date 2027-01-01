@@ -1,0 +1,16 @@
+{
+  "actual_controlled_host_proof_verified": true,
+  "actual_runtime_verified": false,
+  "css_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "dense_footer_excluded": true,
+  "generic_batch_proof_sha256": "983777a5c5b30788b38db8276345a5684dacb400b38623b8cc0a3e515afa13c2",
+  "new_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "old_js_sha256": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+  "prior170_actual_success_verified": true,
+  "prior170_artifact_index_sha256": "3587c17484bc2d77d4d71517d88b3ebc2df86c1df67bfc126ce0beea0e05a1d7",
+  "prior170_checkout": "4a0c08787c66eff2b6b0d09bb92dd0c3f72f56cf",
+  "prior170_pipeline": 2160,
+  "prior170_workflow": "71a2c1ee-b312-4b05-ad97-7bffcae61cb8",
+  "schema": "sandium-stable-generic-selected-source-review-v1",
+  "source_scope": "renderer-raw-js-only"
+}

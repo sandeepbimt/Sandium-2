@@ -1,0 +1,78 @@
+{
+  "actual_runtime_verified": false,
+  "batches": {
+    "2157": {
+      "actual_ci_success_verified": true,
+      "actual_reduction_sha256": "0a6665651f9d1f95772e02a2ae6536a2dfffbc947e53013ecb1326f0bf69f94b",
+      "artifact_index_sha256": "83c96109d1ffd7ed735414613bff5d38278777cb0abf90d6916d4dc9155b8451",
+      "checkout": "3ad4783e3885afa520a50c0cd4a1a41827e711b6",
+      "jobs": {
+        "6265": "a324817c-a967-40b2-b745-29adfdda656c",
+        "6266": "eef4f017-3e26-4a70-b13a-482a96d377a7"
+      },
+      "js_sha256": "65c82f8de2591e7fbcea5a7f66f3b7cce296a789a5eb245f336fd048bed8ecc0",
+      "pipeline_id": "1cc34139-d630-4149-9ff1-a4154eaf8e77",
+      "raw_artifact_count": 32,
+      "results": {
+        "result.json": {
+          "baseline_physical_clicks": 1056,
+          "candidate_physical_clicks": 1056,
+          "extension_pass": 10,
+          "extension_total": 36,
+          "external_requests": 0,
+          "normal_restore": 136,
+          "pages": 136,
+          "protected_failure_count": 0,
+          "required_pass": 100,
+          "required_total": 100
+        }
+      },
+      "workflow": "88c2b427-b66d-481e-a1df-7783cf307151"
+    },
+    "2158": {
+      "actual_ci_success_verified": true,
+      "actual_reduction_sha256": "be5266fd05aad149f6ecf8b021b7571d962039d34856dd07d6e9d69f87a88cb0",
+      "artifact_index_sha256": "64c1d045f2ef1cb6b6c854d79a435c95d000952d053d6aa090ac65ef438c21f7",
+      "checkout": "946276f085243d7359ab00d788a741b70522bd3e",
+      "jobs": {
+        "6267": "abc7cf38-b008-4786-b85f-7588928a1bea",
+        "6268": "138fdb55-79fd-404f-8f08-5006b546106d"
+      },
+      "js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+      "pipeline_id": "29d9d0aa-c1bb-4416-a85c-09271ab1e5c4",
+      "raw_artifact_count": 48,
+      "results": {
+        "extension-result.json": {
+          "baseline_physical_clicks": 620,
+          "candidate_physical_clicks": 620,
+          "extension_pass": 8,
+          "extension_total": 24,
+          "external_requests": 0,
+          "normal_restore": 72,
+          "pages": 72,
+          "protected_failure_count": 0,
+          "required_pass": 48,
+          "required_total": 48
+        },
+        "result.json": {
+          "baseline_physical_clicks": 1056,
+          "candidate_physical_clicks": 1056,
+          "extension_pass": 26,
+          "extension_total": 36,
+          "external_requests": 0,
+          "normal_restore": 136,
+          "pages": 136,
+          "protected_failure_count": 0,
+          "required_pass": 100,
+          "required_total": 100
+        }
+      },
+      "workflow": "01a17285-e7e1-4614-acab-4ed2df8ca42d"
+    }
+  },
+  "candidate_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "css_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "prior_2157_positive_regressions": 0,
+  "schema": "sandium-stable-generic-actual-owned-proof-v1",
+  "scope": "owned localhost controlled only, no public-site count"
+}

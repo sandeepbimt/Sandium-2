@@ -1,0 +1,30 @@
+{
+  "2160-acquisition-result.json": {
+    "sha256": "3969b7d63d1d330ced0e99635023efc15857881252825bbf0c90d8c77d227b0f",
+    "url": "https://output.circle-artifacts.com/output/job/73e68a7e-1105-414d-9e11-dd19b16a2469/artifacts/0/spc-owned-acquisition-report/result.json"
+  },
+  "2160-integrated-exits.json": {
+    "sha256": "1b00a648328a0ca26bcbd80c90aa67e37db1cd37960854b4bc0a7db1ba5aa2a7",
+    "url": "https://output.circle-artifacts.com/output/job/73e68a7e-1105-414d-9e11-dd19b16a2469/artifacts/0/spc-integrated-preflight-report/test-exits.json"
+  },
+  "2160-integrated-preflight.json": {
+    "sha256": "656be031321378e3cc9c0981a3ef704c94ba3b25656105dad4937edc5bd96853",
+    "url": "https://output.circle-artifacts.com/output/job/73e68a7e-1105-414d-9e11-dd19b16a2469/artifacts/0/spc-integrated-preflight-report/preflight.json"
+  },
+  "2160-semantic-exit.json": {
+    "sha256": "9d6cc6a323af8672664a0d6e1c94af5f2796a571aa43d8109933487ab2f46602",
+    "url": "https://output.circle-artifacts.com/output/job/58d159ee-c2f7-4996-93b8-09a3481d88ab/artifacts/0/spc-semantic-master-owned-diagnostic/test-exit.json"
+  },
+  "2160-semantic-preflight.json": {
+    "sha256": "fb764509d92b37ff44e3787242761e702b7bbba8c1728b18ebdb606c3046e50a",
+    "url": "https://output.circle-artifacts.com/output/job/58d159ee-c2f7-4996-93b8-09a3481d88ab/artifacts/0/spc-semantic-master-owned-diagnostic/preflight.json"
+  },
+  "2160-semantic-result.json": {
+    "sha256": "ece9461e0a61e47ccbb974610d7d6ffc3ef8331211056b6ece21d343391da7e8",
+    "url": "https://output.circle-artifacts.com/output/job/58d159ee-c2f7-4996-93b8-09a3481d88ab/artifacts/0/spc-semantic-master-owned-diagnostic/host-picker-receipt.json"
+  },
+  "2160-terminal-result.json": {
+    "sha256": "38c751f2f05c2a36fb58b8b81d0c6f51e71c4fe4eb4df50a2594d9cacdd674bc",
+    "url": "https://output.circle-artifacts.com/output/job/73e68a7e-1105-414d-9e11-dd19b16a2469/artifacts/0/spc-integrated-terminal-report/result.json"
+  }
+}

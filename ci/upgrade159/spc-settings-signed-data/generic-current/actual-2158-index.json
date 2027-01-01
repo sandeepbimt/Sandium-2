@@ -1,0 +1,338 @@
+[
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/extension-result.json",
+    "sha256": "3e35b78ff06e86bc4eaeee2af618982efd17fdb08ab00bb51fc699ed95bb43d1",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/extension-result.json"
+  },
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/extension-test-exit.json",
+    "sha256": "95eca61174a2ba2ea7f0324c51b6bcea94831f0566290408e7c36b008d84c313",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/extension-test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/install-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/preflight.json",
+    "sha256": "d83ecc7c973944ae49ef835895ebe1bc394b0b3beb81afbb6b01e94f8e930bf1",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/preflight.json"
+  },
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/result.json",
+    "sha256": "2d5e3230a4249e351fcd77afa045a21533ff589ff24867310b30ccccb22c746c",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/result.json"
+  },
+  {
+    "mask": 0,
+    "node": 0,
+    "path": "mask-0-shard-0/test-exit.json",
+    "sha256": "95eca61174a2ba2ea7f0324c51b6bcea94831f0566290408e7c36b008d84c313",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/0/spc-independent-src-report/mask-0-shard-0/test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/extension-result.json",
+    "sha256": "e945e1cc82c2d1b534f12867c4cc03427c486e6700c3d0ae2b3a8ee01b58bc15",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/extension-result.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/extension-test-exit.json",
+    "sha256": "ab318bd7b85f929ee0d14d7189c40fa97009351f2e65cb9a574e7661204b095e",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/extension-test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/install-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/preflight.json",
+    "sha256": "aa6b5e8f65b7d7af1965ab4f7a74125c6efb4a33085b37627800bd21f8943317",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/preflight.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/result.json",
+    "sha256": "33b82a36334927aff0062a3977d1d64d4efa63f21b1c72c6133729e64459fc61",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/result.json"
+  },
+  {
+    "mask": 0,
+    "node": 1,
+    "path": "mask-0-shard-1/test-exit.json",
+    "sha256": "ab318bd7b85f929ee0d14d7189c40fa97009351f2e65cb9a574e7661204b095e",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/1/spc-independent-src-report/mask-0-shard-1/test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/extension-result.json",
+    "sha256": "322e45f95afc59bc9055ac8c675903cce6e6eedad4f33046289f1871a3b875da",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/extension-result.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/extension-test-exit.json",
+    "sha256": "ce0ef327125cb9664ed28a78a16243f4f081bb5a498eb3703c3efe93986bf875",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/extension-test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/install-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/preflight.json",
+    "sha256": "cee3cd42c6f2415e2595a07efbb2141c27a90d53001d85d7a2aa35090a8cf7c3",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/preflight.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/result.json",
+    "sha256": "d68e05ce7325ac088d2364691b7dcb19ceac6980a3f101d306e0a5727ab4d21f",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/result.json"
+  },
+  {
+    "mask": 0,
+    "node": 2,
+    "path": "mask-0-shard-2/test-exit.json",
+    "sha256": "ce0ef327125cb9664ed28a78a16243f4f081bb5a498eb3703c3efe93986bf875",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/2/spc-independent-src-report/mask-0-shard-2/test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/extension-result.json",
+    "sha256": "9b1f8d501159195611c540f5043f6bf45b815a0dfc51a4d263a56d135b6b35a1",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/extension-result.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/extension-test-exit.json",
+    "sha256": "074345ba42a854a776e8eb221f987bec3ac3cf32b2a9411bd8bdf637515984a2",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/extension-test-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/install-exit.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/preflight.json",
+    "sha256": "8dc1b7a44a732a1cabc3e8623607c2172bd68e23f8f8a3a11f23bae55ea68b5f",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/preflight.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/result.json",
+    "sha256": "163b8e860d3084d78dc15ea38f9fcb2679daa9b768b49e6262d03018bbc33ae1",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/result.json"
+  },
+  {
+    "mask": 0,
+    "node": 3,
+    "path": "mask-0-shard-3/test-exit.json",
+    "sha256": "074345ba42a854a776e8eb221f987bec3ac3cf32b2a9411bd8bdf637515984a2",
+    "url": "https://output.circle-artifacts.com/output/job/abc7cf38-b008-4786-b85f-7588928a1bea/artifacts/3/spc-independent-src-report/mask-0-shard-3/test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/extension-result.json",
+    "sha256": "18c31c27443d6fed4addf3523c5c30b0d87920a171ae97f986e984333a3b274c",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/extension-result.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/extension-test-exit.json",
+    "sha256": "a261aa6ed141fe0942d67c269c7a690c35de8f3c34e092a81afd659a2c0c8384",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/extension-test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/install-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/preflight.json",
+    "sha256": "4b3d4c50435cf93eee6e8e87643ec5bb79394e93a3f6ce8a1d73da0b6066ca37",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/preflight.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/result.json",
+    "sha256": "592ef6185de04ce95f3def47c04d55b3c0e1b8fd9f9968b2bd84c1c953b33b29",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/result.json"
+  },
+  {
+    "mask": 510,
+    "node": 0,
+    "path": "mask-510-shard-0/test-exit.json",
+    "sha256": "a261aa6ed141fe0942d67c269c7a690c35de8f3c34e092a81afd659a2c0c8384",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/0/spc-independent-src-report/mask-510-shard-0/test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/extension-result.json",
+    "sha256": "21938eaba4d8042c853408441126e62d17944b29382cedeb101e075b9ac202b8",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/extension-result.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/extension-test-exit.json",
+    "sha256": "867416d634e3bcade3b3fdeb40d103daadaaa1f13d70223ed285025114f0851b",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/extension-test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/install-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/preflight.json",
+    "sha256": "91f2e7d2948b76b4642fda6c9c661e21032ed0b37554195cc73fa7a0db14705a",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/preflight.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/result.json",
+    "sha256": "899621607a13d4381bd5df2eca58a72869d9cb838eba0cc1711d70d5beebf1fd",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/result.json"
+  },
+  {
+    "mask": 510,
+    "node": 1,
+    "path": "mask-510-shard-1/test-exit.json",
+    "sha256": "867416d634e3bcade3b3fdeb40d103daadaaa1f13d70223ed285025114f0851b",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/1/spc-independent-src-report/mask-510-shard-1/test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/extension-result.json",
+    "sha256": "3fdebe7e9d194cdda951aee5e4f98df88dbad865bfabc61202abb54233a787b6",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/extension-result.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/extension-test-exit.json",
+    "sha256": "5bc0832c6fdf277d1d7b3de7c63351a7c363b612ffc92a86f6e185c598aa32d4",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/extension-test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/install-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/preflight.json",
+    "sha256": "fc7c93b986bbaf68ada52d9bd26bb01e77a1ad1b75f967b914c52efdcb3be746",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/preflight.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/result.json",
+    "sha256": "53ddc22dccb0e81ade5d6a1c4531a780da00d02cb5cb930c0917b96465d04684",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/result.json"
+  },
+  {
+    "mask": 510,
+    "node": 2,
+    "path": "mask-510-shard-2/test-exit.json",
+    "sha256": "5bc0832c6fdf277d1d7b3de7c63351a7c363b612ffc92a86f6e185c598aa32d4",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/2/spc-independent-src-report/mask-510-shard-2/test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/extension-result.json",
+    "sha256": "f2d20b017e378218a7d58958b6cf9a9fa4a100074d39f98a38322b3ccd39daf8",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/extension-result.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/extension-test-exit.json",
+    "sha256": "6a0de924342076ba7d4faba318a849262036eec54514a418f0cac0ac0c31bd6f",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/extension-test-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/install-exit.json",
+    "sha256": "2ffc27bd28b631077cff14c703c099a0297b97783e658f1eecd944e09b970cc5",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/install-exit.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/preflight.json",
+    "sha256": "c754e79e229a1fbbd31364ed93f50978bfc3709285e26a2cc16bbb2623ab4967",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/preflight.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/result.json",
+    "sha256": "8ce272cf163091e7e7170a7863c137a6990c13e83781b872f5b2800ed8863a2f",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/result.json"
+  },
+  {
+    "mask": 510,
+    "node": 3,
+    "path": "mask-510-shard-3/test-exit.json",
+    "sha256": "6a0de924342076ba7d4faba318a849262036eec54514a418f0cac0ac0c31bd6f",
+    "url": "https://output.circle-artifacts.com/output/job/138fdb55-79fd-404f-8f08-5006b546106d/artifacts/3/spc-independent-src-report/mask-510-shard-3/test-exit.json"
+  }
+]

@@ -1,0 +1,6369 @@
+{
+  "scope": "#2158 controlled owned desktop Chromium only; no native or actual live-site/Oppo claim",
+  "masks": {
+    "0": {
+      "original": {
+        "counts": {
+          "pages": 68,
+          "required_candidate_pass": 50,
+          "required_old_pass": 44,
+          "required_total": 50,
+          "extension_candidate_pass": 13,
+          "extension_old_pass": 1,
+          "extension_total": 18,
+          "baseline_physical_clicks": 528,
+          "old_physical_clicks": 526,
+          "candidate_physical_clicks": 528
+        },
+        "candidate_restore": 68,
+        "old_restore": 68,
+        "candidate_keep": 34,
+        "candidate_required_hides": 16,
+        "candidate_extension_hides": 11,
+        "candidate_defloat": 2,
+        "hard_protection": true,
+        "old_pass_regression": [],
+        "prior65c82_regression": [],
+        "prior65c82_gains": [
+          {
+            "id": "case09",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              390,
+              800
+            ]
+          }
+        ],
+        "designated_anchor_insufficiency": [
+          {
+            "id": "case29",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          }
+        ],
+        "author_mutation": [],
+        "rows": [
+          {
+            "id": "case01",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case01",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case02",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case02",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case03",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "mutation-owner-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case03",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "mutation-owner-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case04",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case04",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case05",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case05",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case06",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case06",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case07",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case07",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case08",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "physical-controls",
+              "protected-target-retained"
+            ],
+            "candidate_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case08",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "physical-controls",
+              "protected-target-retained"
+            ],
+            "candidate_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case10",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case10",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case11",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case11",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case12",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case12",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case13",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case13",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case14",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case14",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case15",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case15",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case16",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              43,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              43,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case16",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              22,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              22,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case17",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case17",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case18",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              63,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              351,
+              63,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case18",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case20",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case20",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case21",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              143.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              143.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case21",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              111.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              111.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case22",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              205.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              205.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case22",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              149.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              149.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case23",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case23",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case24",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case24",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case25",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case25",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case26",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case26",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case28",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case28",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case30",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case30",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              390,
+              84,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              84,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              900,
+              84,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              84,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case32",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case32",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case34",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case34",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          }
+        ]
+      },
+      "supplemental": {
+        "counts": {
+          "pages": 36,
+          "required_candidate_pass": 24,
+          "required_old_pass": 24,
+          "required_total": 24,
+          "extension_candidate_pass": 4,
+          "extension_old_pass": 2,
+          "extension_total": 12,
+          "baseline_physical_clicks": 310,
+          "old_physical_clicks": 310,
+          "candidate_physical_clicks": 310
+        },
+        "candidate_restore": 36,
+        "old_restore": 36,
+        "candidate_keep": 24,
+        "candidate_required_hides": 0,
+        "candidate_extension_hides": 2,
+        "candidate_defloat": 2,
+        "hard_protection": true,
+        "old_pass_regression": [],
+        "prior65c82_regression": [],
+        "prior65c82_gains": [],
+        "designated_anchor_insufficiency": [],
+        "author_mutation": [
+          {
+            "id": "extra17",
+            "viewport": [
+              390,
+              800
+            ],
+            "restored_fixed": true,
+            "style_retained": true,
+            "action_click": "pass",
+            "links": {
+              "d1": "pass",
+              "d2": "pass",
+              "d3": "pass",
+              "d4": "pass"
+            },
+            "pass": true
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              900,
+              900
+            ],
+            "restored_fixed": true,
+            "style_retained": true,
+            "action_click": "pass",
+            "links": {
+              "d1": "pass",
+              "d2": "pass",
+              "d3": "pass",
+              "d4": "pass"
+            },
+            "pass": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "extra01",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra01",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra02",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra02",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra03",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra03",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra04",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra04",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra05",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra05",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra06",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              92,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              92,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra06",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra07",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              236.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              236.8125,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra07",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              180.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              180.8125,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra08",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra08",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra09",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra09",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra10",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra10",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra11",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra11",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra12",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra12",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra13",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra13",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra14",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra14",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra15",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra15",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra16",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra16",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra18",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra18",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          }
+        ]
+      }
+    },
+    "510": {
+      "original": {
+        "counts": {
+          "pages": 68,
+          "required_candidate_pass": 50,
+          "required_old_pass": 44,
+          "required_total": 50,
+          "extension_candidate_pass": 13,
+          "extension_old_pass": 1,
+          "extension_total": 18,
+          "baseline_physical_clicks": 528,
+          "old_physical_clicks": 526,
+          "candidate_physical_clicks": 528
+        },
+        "candidate_restore": 68,
+        "old_restore": 68,
+        "candidate_keep": 34,
+        "candidate_required_hides": 16,
+        "candidate_extension_hides": 11,
+        "candidate_defloat": 2,
+        "hard_protection": true,
+        "old_pass_regression": [],
+        "prior65c82_regression": [],
+        "prior65c82_gains": [
+          {
+            "id": "case09",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              900,
+              900
+            ]
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              390,
+              800
+            ]
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              390,
+              800
+            ]
+          }
+        ],
+        "designated_anchor_insufficiency": [
+          {
+            "id": "case29",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              900,
+              900
+            ],
+            "alternate_baseline_obstructed_rows": [
+              "r7"
+            ],
+            "alternate_recovered_rows": [
+              "r7"
+            ],
+            "frozen_not_credited": true
+          }
+        ],
+        "author_mutation": [],
+        "rows": [
+          {
+            "id": "case01",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case01",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case02",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case02",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case03",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "mutation-owner-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case03",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "mutation-owner-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case04",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case04",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case05",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case05",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case06",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case06",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case07",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case07",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case08",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "physical-controls",
+              "protected-target-retained"
+            ],
+            "candidate_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case08",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "physical-controls",
+              "protected-target-retained"
+            ],
+            "candidate_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              54.953125,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case09",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case10",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case10",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case11",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case11",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "absolute",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "hidden",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case12",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case12",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              32,
+              36,
+              "absolute",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case13",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case13",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case14",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              48,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case14",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              24,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case15",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case15",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case16",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              43,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              43,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case16",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              22,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              22,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case17",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case17",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case18",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              63,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              351,
+              63,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case18",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              750,
+              60,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case19",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case20",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case20",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              64,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case21",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              143.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              143.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case21",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              111.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              111.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case22",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              205.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              205.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case22",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              149.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              149.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case23",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case23",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case24",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case24",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              260,
+              60,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case25",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case25",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case26",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case26",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case27",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "static",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case28",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case28",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              280,
+              "static",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case29",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case30",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case30",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              72,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              390,
+              84,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              84,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case31",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              900,
+              84,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              84,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case32",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case32",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              64,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case33",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "real-obstruction-before"
+            ],
+            "old_failures": [
+              "real-obstruction-before"
+            ],
+            "candidate_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": false
+          },
+          {
+            "id": "case34",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          },
+          {
+            "id": "case34",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "required",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "previous_base65c82_pass": true
+          }
+        ]
+      },
+      "supplemental": {
+        "counts": {
+          "pages": 36,
+          "required_candidate_pass": 24,
+          "required_old_pass": 24,
+          "required_total": 24,
+          "extension_candidate_pass": 4,
+          "extension_old_pass": 4,
+          "extension_total": 12,
+          "baseline_physical_clicks": 310,
+          "old_physical_clicks": 310,
+          "candidate_physical_clicks": 310
+        },
+        "candidate_restore": 36,
+        "old_restore": 36,
+        "candidate_keep": 24,
+        "candidate_required_hides": 0,
+        "candidate_extension_hides": 2,
+        "candidate_defloat": 2,
+        "hard_protection": true,
+        "old_pass_regression": [],
+        "prior65c82_regression": [],
+        "prior65c82_gains": [],
+        "designated_anchor_insufficiency": [],
+        "author_mutation": [
+          {
+            "id": "extra17",
+            "viewport": [
+              390,
+              800
+            ],
+            "restored_fixed": true,
+            "style_retained": true,
+            "action_click": "pass",
+            "links": {
+              "d1": "pass",
+              "d2": "pass",
+              "d3": "pass",
+              "d4": "pass"
+            },
+            "pass": true
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              900,
+              900
+            ],
+            "restored_fixed": true,
+            "style_retained": true,
+            "action_click": "pass",
+            "links": {
+              "d1": "pass",
+              "d2": "pass",
+              "d3": "pass",
+              "d4": "pass"
+            },
+            "pass": true
+          }
+        ],
+        "rows": [
+          {
+            "id": "extra01",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ]
+          },
+          {
+            "id": "extra01",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ],
+            "old_geometry": [
+              0,
+              0,
+              "fixed",
+              "visible",
+              "none"
+            ]
+          },
+          {
+            "id": "extra02",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra02",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra03",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra03",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra04",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra04",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ],
+            "old_geometry": [
+              330,
+              96,
+              "fixed",
+              "visible",
+              "grid"
+            ]
+          },
+          {
+            "id": "extra05",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra05",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra06",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              92,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              92,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra06",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              78,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra07",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              236.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              236.8125,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra07",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              180.8125,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              180.8125,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra08",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra08",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero"
+            ],
+            "old_failures": [
+              "target-owner-zero"
+            ],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra09",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra09",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra10",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra10",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra11",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              351,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra11",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              750,
+              210,
+              "static",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra12",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra12",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "hide",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "old_failures": [
+              "target-owner-zero",
+              "real-hit-restored"
+            ],
+            "candidate_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra13",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra13",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              24,
+              56,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra14",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              390,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra14",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ],
+            "old_geometry": [
+              900,
+              100,
+              "fixed",
+              "visible",
+              "block"
+            ]
+          },
+          {
+            "id": "extra15",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra15",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": false,
+            "candidate_pass": false,
+            "failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "old_failures": [
+              "target-defloated-only",
+              "real-hit-restored",
+              "author-mutation-restores-functional-fixed"
+            ],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra16",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra16",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra17",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "defloat",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "static",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra18",
+            "viewport": [
+              390,
+              800
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              390,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          },
+          {
+            "id": "extra18",
+            "viewport": [
+              900,
+              900
+            ],
+            "gate": "extension-new",
+            "expect": "keep",
+            "old_pass": true,
+            "candidate_pass": true,
+            "failures": [],
+            "old_failures": [],
+            "candidate_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ],
+            "old_geometry": [
+              900,
+              112,
+              "fixed",
+              "visible",
+              "flex"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
