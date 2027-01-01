@@ -1,0 +1,17 @@
+{
+  "actual_runtime_verified": false,
+  "actual_source_inventory_sha256": "f7155829a03cdc366d46ded06e8f10e9e3d953fb9308835c533b5e9bfd51134a",
+  "all_other_admitted_source_identities_unchanged": true,
+  "changed_paths": [
+    "chrome/renderer/chrome_render_frame_observer.cc"
+  ],
+  "css_unchanged_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "exact_inverse_verified": true,
+  "new_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "old_js_sha256": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+  "prior_2154_source_inventory_sha256": "ac6d7297314f05b4cc68bbd0ed933c1bdce953e6dc4ea86f1cd198c710572e96",
+  "renderer_full_post_sha256": "2412154ccd0dfbc8d7d59ca6274d84b29422d7c155cdc6189ddeb77e8a908d62",
+  "renderer_full_pre_sha256": "11bdd2cdffe3d0036cbb23495cb98e8ffb2e7387a6f2c888792398299fd6d1d3",
+  "schema": "sandium-spc-semantic-generic-source-admission-v1",
+  "source_count": 2572
+}
