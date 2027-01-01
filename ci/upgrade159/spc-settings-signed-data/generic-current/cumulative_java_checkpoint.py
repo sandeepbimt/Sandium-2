@@ -53,6 +53,7 @@ def proof_names(report,phase):
  r=status_admit(report,phase);metrics=set(r['raw_metric_names']);need(metrics and len(metrics)<=4 and all(re.fullmatch(r'metrics-slice-[1-4]\.jsonl',n) for n in metrics),'wrong exact retained Java slice metrics');names=BASE|metrics
  if phase in ('pre_about_complete','final_about_partial','complete_unadmitted'):names|=PRE_DONE
  if phase in ('final_about_partial','complete_unadmitted'):names|=ABOUT_STAGED
+ if (report/'pre-about-complete-no-action-readback.json').is_file():names.add('pre-about-complete-no-action-readback.json')
  if phase=='complete_unadmitted':
   names|=COMPLETE;ex=j(report/'dex-export-status.json');need(ex['schema']=='sandium-current-java-export-status-v1' and ex['attempted'] is True and type(ex['complete']) is bool and ex['output_equivalence_verified'] is False,'wrong truthful actual DEX export status')
   if ex['complete']:names|=EXPORT

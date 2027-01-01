@@ -121,29 +121,32 @@ def contained_link(root,src,p,target):
  need(lexical.is_relative_to(src),'symlink target escapes exact authenticated source root '+str(p))
  # At producer and completed consumer verify actual resolved chain too.
  need((p.parent/q if not q.is_absolute() else q).resolve().is_relative_to(src),'resolved symlink escapes exact authenticated source root '+str(p))
-def entry(root,src,p,deadline):
+def entry(root,src,p,deadline,hash_content=True):
  need(time.monotonic()<deadline,'HOLD: checkpoint inventory exhausted reserved preparation time')
  n='.' if p==root else p.relative_to(root).as_posix();st=p.lstat();safe_rel(n,literal_regular=stat.S_ISREG(st.st_mode) and st.st_nlink==1);mode=stat.S_IMODE(st.st_mode)
  need(mode<=0o777,'unexpected special mode '+ascii(n));v={'mode':mode,'mtime_ns':st.st_mtime_ns}
  need(webp_metadata_ok(n,mode,st.st_size),'unsafe exact WebP cache regular file metadata')
  if stat.S_ISDIR(st.st_mode):v['type']='directory'
- elif stat.S_ISREG(st.st_mode):v.update(type='file',bytes=st.st_size,sha256=sha(p));after=p.lstat();need((after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)==(st.st_ino,st.st_size,st.st_mtime_ns,st.st_mode),'checkpoint changed during hash '+ascii(n))
+ elif stat.S_ISREG(st.st_mode):
+  v.update(type='file',bytes=st.st_size)
+  if hash_content:v['sha256']=sha(p)
+  after=p.lstat();need((after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)==(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_mode),'checkpoint changed during readback '+ascii(n))
  elif stat.S_ISLNK(st.st_mode):
   t=os.readlink(p);contained_link(root,src,p,t);v.update(type='symlink',target=t)
  else:raise ValueError('unsupported checkpoint node '+ascii(n))
  return n,v
-def inventory(out,src,deadline,ignored=()):
+def inventory(out,src,deadline,ignored=(),hash_content=True):
  root=Path(out).resolve();src=Path(src).resolve();need(root.is_relative_to(src) and not Path(out).is_symlink() and root.is_dir(),'unsafe exact canonical output root')
  ignored=set(ignored);need(all(Path(n).name==n for n in ignored),'diagnostic root aliases only')
- result=dict([entry(root,src,root,deadline)]);total=0
+ result=dict([entry(root,src,root,deadline,hash_content)]);total=0
  for cur,dirs,files in os.walk(root,topdown=True,followlinks=False):
   p=Path(cur);dirs.sort();files.sort()
   for name in dirs[:]:
-   q=p/name;n,v=entry(root,src,q,deadline);need(n not in result,'checkpoint duplicate path');result[n]=v
+   q=p/name;n,v=entry(root,src,q,deadline,hash_content);need(n not in result,'checkpoint duplicate path');result[n]=v
    if v['type']=='symlink':dirs.remove(name)
   for name in files:
    if p==root and name in ignored:continue
-   q=p/name;n,v=entry(root,src,q,deadline);need(n not in result,'checkpoint duplicate path');result[n]=v
+   q=p/name;n,v=entry(root,src,q,deadline,hash_content);need(n not in result,'checkpoint duplicate path');result[n]=v
    if v['type']=='file':total+=v['bytes']
   need(len(result)<=MAX_ENTRIES and total<=MAX_RAW,'HOLD: canonical output tree exceeds bounded checkpoint size')
  literal_alias_check(result,[n for n in result if special_name(n)])
@@ -278,18 +281,30 @@ def check_workspace(workspace,out,src,identity):
  need(diag['stock_codec_sha256']==TRANSPORT_SHA and diag['no_build_state_removed'] is True and diag['no_diagnostic_contents_transferred'] is True and not (set(diag['stock_exact_tmp_aliases'])|set(diag['original_stock_regular_diagnostics_isolated']))&set(man['entries']),'stock diagnostic exclusion proof drift')
  return rec,man,sr
 def verify_tree_after_stock_restore(out,source,man,deadline):
- # Stock extractor sanitizes ordinary mode bits. Restore only exact producer
- # modes on already SHA/size/type/link/mtime-verified output tree; no source.
- obs=inventory(out,source,deadline);want=man['entries'];got=obs['entries']
+ # Authenticated archive extraction already used stock path/link safety.
+ # Before touching only ordinary producer modes, independently prove the
+ # complete actual metadata/size/link roster (no content hash in this pass).
+ # Then hash every file AFTER all mode restoration; final full manifest
+ # equality is unchanged and no previous content hash is used as evidence.
+ need(not Path(out).is_symlink() and Path(out).is_dir(),'unsafe restored canonical root');out=Path(out).resolve();source=Path(source).resolve();payload_manifest_ok(man,out,source)
+ begin=time.monotonic();obs=inventory(out,source,deadline,hash_content=False);want=man['entries'];got=obs['entries']
  need(set(want)==set(got) and obs['regular_bytes']==man['regular_bytes'],'actual restored output path/size roster differs')
  for n,v in want.items():
-  q=got[n];need({k:x for k,x in q.items() if k!='mode'}=={k:x for k,x in v.items() if k!='mode'},'actual restored output content/link/mtime differs '+n)
- modes_changed=0
+  q=got[n];need({k:x for k,x in q.items() if k!='mode'}=={k:x for k,x in v.items() if k not in ('mode','sha256')},'actual restored output type/link/size/mtime differs '+ascii(n))
+ metadata_seconds=time.monotonic()-begin;modes_changed=0
  for n,v in want.items():
   if got[n]['mode']!=v['mode']:
-   need(v['type'] in ('file','directory'),'stock symlink mode drift');p=out if n=='.' else out/n;p.chmod(v['mode']);modes_changed+=1
- need(inventory(out,source,deadline)==man,'actual complete restored output metadata/byte identity differs')
+   need(time.monotonic()<deadline and v['type'] in ('file','directory'),'stock symlink mode drift or deadline');p=out if n=='.' else out/n
+   st=p.lstat();need(p.resolve().is_relative_to(out) and (stat.S_ISREG(st.st_mode) if v['type']=='file' else stat.S_ISDIR(st.st_mode)) and stat.S_IMODE(st.st_mode)==got[n]['mode'] and st.st_mtime_ns==v['mtime_ns'] and (v['type']!='file' or st.st_size==v['bytes']),'actual contained mode restoration precondition '+ascii(n))
+   flags=os.O_RDONLY|os.O_NOFOLLOW|(os.O_DIRECTORY if v['type']=='directory' else 0);fd=os.open(p,flags)
+   try:
+    fs=os.fstat(fd);need((fs.st_dev,fs.st_ino,fs.st_mode,fs.st_mtime_ns,fs.st_size)==(st.st_dev,st.st_ino,st.st_mode,st.st_mtime_ns,st.st_size),'checkpoint inode changed before mode restoration '+ascii(n));need(v['type']!='file' or fs.st_nlink==1,'HOLD: mode change on multiply-linked regular file requires separate containment proof');os.fchmod(fd,v['mode'])
+   finally:os.close(fd)
+   modes_changed+=1
+ hash_start=time.monotonic();need(inventory(out,source,deadline)==man,'actual complete restored output metadata/byte identity differs')
+ print('SANDIUM_RESTORE_EXACT_METADATA_PRECHECK_SECONDS='+str(round(metadata_seconds,3))+' FINAL_ALL_CONTENT_SHA_SECONDS='+str(round(time.monotonic()-hash_start,3))+' MODE_CHANGES='+str(modes_changed),flush=True)
  return modes_changed
+
 def restore(workspace,out,src,root,identity,deadline):
  started=time.monotonic();workspace=Path(workspace);out=Path(out).absolute();src=Path(src).resolve();source=src.parent;rec,man,sr=check_workspace(workspace,out,src,identity);verified=time.monotonic()
  need(verified<deadline,'HOLD: stock workspace integrity exhausted downstream deadline')
