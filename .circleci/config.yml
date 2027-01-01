@@ -1,51 +1,67 @@
 version: 2.1
 jobs:
-  spc-integrated-owned-geometry-only:
+  spc-independent-owned-src:
+    parameters:
+      mask:
+        type: integer
     docker:
       - image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
     resource_class: small
     working_directory: ~/project
+    parallelism: 4
     steps:
       - checkout
       - run:
-          name: Exact isolated full-script test inputs
-          command: python3 ci/spc-integrated-geometry-jan1/preflight.py
+          name: Exact frozen independent owned fixture and source preflight
+          command: python3 ci/spc-independent-src-jan1/preflight.py --mask << parameters.mask >>
           no_output_timeout: 1m
       - run:
           name: Install exact pinned browser client package only
           command: |
-            set -euo pipefail
+            set +e
+            set -u -o pipefail
+            out="spc-independent-src-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
+            mkdir -p "$out"
+            (set -euo pipefail
             python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-            python3 -m virtualenv /tmp/spc-integrated-venv
-            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-integrated-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-integrated-geometry-jan1/requirements.txt
+            python3 -m virtualenv /tmp/spc-independent-venv
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-independent-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-independent-src-jan1/requirements.txt
+            )
+            status=$?
+            printf '{"install_exit":%s}\n' "$status" > "$out/install-exit.json"
+            exit "$status"
           no_output_timeout: 3m
       - run:
-          name: Complete full-script owned terminal and acquisition browser proofs
+          name: Exact old and candidate browser comparison (one independent shard)
           command: |
             set +e
             set -u -o pipefail
-            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_terminal.py
-            terminal_status=$?
-            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-integrated-venv/bin/python ci/spc-integrated-geometry-jan1/run_integrated_combined_acquisition.py
-            acquisition_status=$?
-            printf '{"terminal_exit":%s,"acquisition_exit":%s}\n' "$terminal_status" "$acquisition_status" > spc-integrated-preflight-report/test-exits.json
-            test "$terminal_status" -eq 0 && test "$acquisition_status" -eq 0
-          no_output_timeout: 4m
+            out="spc-independent-src-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
+            mkdir -p "$out"
+            timeout 700s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-independent-venv/bin/python ci/spc-independent-src-jan1/run_frozen.py --js ci/spc-independent-src-jan1/candidate.js --old-js ci/spc-independent-src-jan1/old.js --css ci/spc-independent-src-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
+            status=$?
+            printf '{"exit":%s,"mask":%s,"shard":%s,"shards":%s}\n' "$status" "<< parameters.mask >>" "$CIRCLE_NODE_INDEX" "$CIRCLE_NODE_TOTAL" > "$out/test-exit.json"
+            exit "$status"
+          no_output_timeout: 13m
       - store_artifacts:
-          path: spc-integrated-preflight-report
-          destination: spc-integrated-preflight-report
-      - store_artifacts:
-          path: spc-integrated-terminal-report
-          destination: spc-integrated-terminal-report
-      - store_artifacts:
-          path: spc-owned-acquisition-report
-          destination: spc-owned-acquisition-report
+          path: spc-independent-src-report
+          destination: spc-independent-src-report
 workflows:
-  integrated-owned-geometry-fixtures-only:
+  independent-owned-src-only:
     jobs:
-      - spc-integrated-owned-geometry-only:
+      - spc-independent-owned-src:
+          name: spc-src-mask-zero
+          mask: 0
           filters:
             branches:
-              only: experiment/sandium-spc-integrated-geometry-jan1
+              only: experiment/sandium-spc-independent-generic-src-jan1
+            tags:
+              ignore: /.*/
+      - spc-independent-owned-src:
+          name: spc-src-mask-full
+          mask: 510
+          filters:
+            branches:
+              only: experiment/sandium-spc-independent-generic-src-jan1
             tags:
               ignore: /.*/

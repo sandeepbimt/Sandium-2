@@ -1,0 +1,25 @@
+{
+  "state": "HELD_GENERIC_CANDIDATE_NOT_BROWSER_OR_NATIVE_VERIFIED",
+  "base_js_sha256": "30023210957a6d2d77dbae7c37072d6221e75e0bef455ca21d03578381cde365",
+  "candidate_js_sha256": "3f0b5ab943fd60a05440951b6aa72ebc9d15a58319b4d0c61b18c533c52767f4",
+  "patch_sha256": "24311aa0fed030d44fd369cbb3d56ab7cb2ef9dad7e8ef13c842fa2c2bb5c3d4",
+  "only_existing_acquisition_module_changed": true,
+  "outside_exact_sha256": "9f165ca4cb9f0bb9f6ae6c97518356f9f6e467548665d0f9940d4b76a1b60d7f",
+  "css_unchanged_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "prior_fixtures_required": 160,
+  "actual_owned_holdout_pending": true,
+  "no_personal_rules": true,
+  "no_site_overrides": true,
+  "no_native_or_abi_change": true,
+  "exact_forward_inverse_verified": true,
+  "js_syntax_verified": true,
+  "model_test_sha256": "fd271ca9639f8391eadb89e5aaf549beeb9557dd1871f63b24972a99086f62ad",
+  "model_receipt": {
+    "checks": 90,
+    "pass": true,
+    "scope": "exact extraction pure purpose/route/owner/qualification/Range model; no browser, native, real site or geometry outcome claimed"
+  },
+  "actual_browser_fixture_holdout_count": 34,
+  "actual_browser_fixture_viewports": 2,
+  "actual_browser_fixture_results_pending": true
+}
