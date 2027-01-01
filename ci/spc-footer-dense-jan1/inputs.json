@@ -1,0 +1,9 @@
+{
+  "base.js": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "candidate.js": "5c802db6b373a3a684c92ea10063179d9a45d6ccacbf658a9d1fcf0ce6c2e65e",
+  "footer-cases-v3.json": "a6bcb36ce64351780b6f68420696b0db9c2ec0bbed43d700ca08eb22e87e97be",
+  "master_engine.css": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "requirements.txt": "91db9ab49c8e30fc20558385e3b019eadd8ece1170892abd4414b1a13b5c747f",
+  "run_dense_footer.py": "92f8d3a25b20a9bdb8041f64d2aa11cda54f4cd1d493ece4a6f8a2ce0a524ab5",
+  "source-freeze.json": "c09fbe86b1069d669d52b6f1d3f62bad7624a93ea05b9801a46e3ae926f0773a"
+}

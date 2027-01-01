@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  spc-independent-owned-src:
+  spc-dense-footer-owned:
     parameters:
       mask:
         type: integer
@@ -12,57 +12,52 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Exact frozen independent owned fixture and source preflight
-          command: python3 ci/spc-independent-src-jan1/preflight.py --mask << parameters.mask >>
+          name: Exact owned dense fixture source preflight
+          command: python3 ci/spc-footer-dense-jan1/preflight.py --mask << parameters.mask >>
           no_output_timeout: 1m
       - run:
-          name: Install exact pinned browser client package only
+          name: Install exact pinned browser client only
           command: |
             set +e
             set -u -o pipefail
-            out="spc-independent-src-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
+            out="spc-dense-footer-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
             mkdir -p "$out"
             (set -euo pipefail
             python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-            python3 -m virtualenv /tmp/spc-independent-venv
-            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-independent-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-independent-src-jan1/requirements.txt
+            python3 -m virtualenv /tmp/spc-dense-venv
+            timeout 150s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 /tmp/spc-dense-venv/bin/python -m pip --isolated install --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r ci/spc-footer-dense-jan1/requirements.txt
             )
             status=$?
             printf '{"install_exit":%s}\n' "$status" > "$out/install-exit.json"
             exit "$status"
           no_output_timeout: 3m
       - run:
-          name: Exact old and candidate browser comparison (one independent shard)
+          name: Actual independent dense footer and protections
           command: |
             set +e
             set -u -o pipefail
-            out="spc-independent-src-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
-            mkdir -p "$out"
-            timeout 700s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-independent-venv/bin/python ci/spc-independent-src-jan1/run_frozen.py --js ci/spc-independent-src-jan1/candidate.js --candidate-sha256 830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2 --old-js ci/spc-independent-src-jan1/old.js --css ci/spc-independent-src-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
+            out="spc-dense-footer-report/mask-<< parameters.mask >>-shard-${CIRCLE_NODE_INDEX}"
+            timeout 650s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-dense-venv/bin/python ci/spc-footer-dense-jan1/run_dense_footer.py --cases ci/spc-footer-dense-jan1/footer-cases-v3.json --base-js ci/spc-footer-dense-jan1/base.js --candidate-js ci/spc-footer-dense-jan1/candidate.js --candidate-sha256 5c802db6b373a3a684c92ea10063179d9a45d6ccacbf658a9d1fcf0ce6c2e65e --css ci/spc-footer-dense-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/result.json"
             status=$?
             printf '{"exit":%s,"mask":%s,"shard":%s,"shards":%s}\n' "$status" "<< parameters.mask >>" "$CIRCLE_NODE_INDEX" "$CIRCLE_NODE_TOTAL" > "$out/test-exit.json"
-            timeout 400s env -i HOME=/tmp PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright /tmp/spc-independent-venv/bin/python ci/spc-independent-src-jan1/run_extension.py --js ci/spc-independent-src-jan1/candidate.js --candidate-sha256 830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2 --old-js ci/spc-independent-src-jan1/extension-base.js --css ci/spc-independent-src-jan1/master_engine.css --mask << parameters.mask >> --shard-index "$CIRCLE_NODE_INDEX" --shard-count "$CIRCLE_NODE_TOTAL" --out "$out/extension-result.json"
-            extension_status=$?
-            printf '{"exit":%s,"mask":%s,"shard":%s,"shards":%s}\n' "$extension_status" "<< parameters.mask >>" "$CIRCLE_NODE_INDEX" "$CIRCLE_NODE_TOTAL" > "$out/extension-test-exit.json"
-            test "$status" -eq 0 && test "$extension_status" -eq 0
-            exit $?
-          no_output_timeout: 19m
+            exit "$status"
+          no_output_timeout: 12m
       - store_artifacts:
-          path: spc-independent-src-report
-          destination: spc-independent-src-report
+          path: spc-dense-footer-report
+          destination: spc-dense-footer-report
 workflows:
-  independent-owned-src-only:
+  dense-footer-owned-only:
     jobs:
-      - spc-independent-owned-src:
-          name: spc-src-mask-zero
+      - spc-dense-footer-owned:
+          name: spc-dense-mask-zero
           mask: 0
           filters:
             branches:
               only: experiment/sandium-spc-independent-generic-src-jan1
             tags:
               ignore: /.*/
-      - spc-independent-owned-src:
-          name: spc-src-mask-full
+      - spc-dense-footer-owned:
+          name: spc-dense-mask-full
           mask: 510
           filters:
             branches:

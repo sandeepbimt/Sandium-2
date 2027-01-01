@@ -1,0 +1,55 @@
+{
+  "state": "HELD_GENERIC_WHITESPACE_ONLY_FOOTER_RECOVERY_NOT_RUNTIME_VERIFIED",
+  "base_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+  "candidate_js_sha256": "5c802db6b373a3a684c92ea10063179d9a45d6ccacbf658a9d1fcf0ce6c2e65e",
+  "patch_sha256": "98cfa6ce190f104539afa231fd3a61f71e765acb0a211e236cf776c8e33fca39",
+  "css_unchanged_sha256": "812e1e208b653e98b4c7232213db98c3545dbc18556b7a1671f29f190dda2291",
+  "scope": [
+    "old utility-footer budget verdict only",
+    "bounded whitespace-cause proof",
+    "semantic footer physical de-float transaction and reliable route restoration"
+  ],
+  "prior_other_categories_unchanged": true,
+  "no_site_specific_rule": true,
+  "actual_browser_pending": true,
+  "exact_forward_inverse_verified": true,
+  "js_syntax_verified": true,
+  "model_test_total": 264,
+  "model_tests": {
+    "test_generic_model.cjs": {
+      "sha256": "fd271ca9639f8391eadb89e5aaf549beeb9557dd1871f63b24972a99086f62ad",
+      "receipt": {
+        "checks": 90,
+        "pass": true,
+        "scope": "exact extraction pure purpose/route/owner/qualification/Range model; no browser, native, real site or geometry outcome claimed"
+      }
+    },
+    "test_support_header_newsletter.cjs": {
+      "sha256": "ef06628b15671e2d0e05f455310c4c19ad631ee37d63e4028fe2e12724b33bd1",
+      "receipt": {
+        "checks": 50,
+        "pass": true,
+        "scope": "exact extracted model, HTTP same-origin route, functional app safety, official header qualification; no actual DOM geometry claims"
+      }
+    },
+    "test_extension_model.cjs": {
+      "sha256": "840994e950c9c161d1db80e3e3e0ad5a3ceed616677149c2aac6f935ca31e928",
+      "receipt": {
+        "checks": 58,
+        "pass": true,
+        "scope": "exact extracted extension qualification/route/owner and physical-witness model; synthetic elements, no actual browser/geometry result"
+      }
+    },
+    "test_footer_whitespace.cjs": {
+      "sha256": "d454e939f91b8fdb59169266a787d0e2db5d4f4469ede6c06b1ffef55f16164b",
+      "receipt": {
+        "checks": 66,
+        "pass": true,
+        "scope": "exact extracted old+recovery collector, synthetic element/text model and mocked hit/route identity; no real browser layout, timing, or mobile result"
+      }
+    }
+  },
+  "actual_browser_both_masks_pending": true,
+  "actual_prior160_regression_pending": true,
+  "actual_semantic10_regression_pending": true
+}
