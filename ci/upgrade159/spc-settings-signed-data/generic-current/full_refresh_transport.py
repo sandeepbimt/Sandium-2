@@ -6,8 +6,8 @@ unsigned state needing another slice, or final verified compiled seed once.
 from pathlib import Path
 import hashlib,json,os,re,stat,shutil,subprocess,sys,time,runpy
 GIB=1024**3
-STOCK_SHA='69b852fd495113ded52095439ff0e621f288ca5bd9ddf73b998e91d806910e2e'
-CUMULATIVE_SHA='53d95a57e0511488709548686b2e517872dc68fc1ab68652b3e3ea4a8ac3ba68'
+STOCK_SHA='7c249480ea0c67776dc103c7a58dfc47a178251c299e460c744491e175b0ba3e'
+CUMULATIVE_SHA='62d5dfdbd807ccbdef7f52b9b996607065c8873dd49f047661a8c140ab2fcbf0'
 SOURCE='e644a76b2e920f246bf6d9a5a9e3c64813057987c9f6adc6d75a03540c464338'
 ARGS='a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640'
 SIGNER='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
@@ -103,6 +103,7 @@ def check(dest,idn,root,here,out,source,previous):
  for n,v in r['proof_files'].items():
   p=proof/n;need(p.is_file() and not p.is_symlink() and p.stat().st_size==v['bytes'] and sha(p)==v['sha256'],'Full proof artifact drift '+n)
  need(sha(proof/'actual-source-postimages.json')==SOURCE and s==status(s['phase'],s['slice'],s['exits'],s['remaining_steps'],[proof/p for p in s['metrics']],previous),'actual Full source and clean continuation status drift')
+ mt=j(proof/'source-mtime-proof.json');need(mt['source_inventory_sha256']==SOURCE and mt['source_roster_count']==len(j(proof/'actual-source-postimages.json')),'actual same-workflow source metadata inventory identity drift')
  partial=j(proof/'canonical-partial-budget-proof.json');need(partial['actual_raw_metric_sha256']=={n:r['proof_files'][n]['sha256'] for n in s['metrics']} and partial['actual_slice_exits']==s['exits'] and partial['total_reachable_objects']==39697 and partial['full_canonical_abi_or_dex_admitted'] is False and partial['signing_attempted'] is False and partial['apk_produced'] is False,'Full actual compiler status/partial evidence drift')
 
  reach=j(proof/'native-production-reachable.json');gen=j(proof/'direct-action-graph.json');dex=j(proof/'dex-graph.json')

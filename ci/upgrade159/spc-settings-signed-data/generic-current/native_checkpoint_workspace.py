@@ -339,8 +339,20 @@ def verify_native_subset(out,man,required):
 # Restore only metadata for exact authenticated replayed source files and the
 # three deterministic Siso config files recreated by the pinned adapter.
 SOURCE_CONFIG_EXTRAS={'build/config/siso/.sisorc','build/config/siso/.sisoenv','build/config/siso/backend_config/backend.star'}
-def source_mtime_capture(src,rows):
- src=Path(src).resolve();need(len(rows)==2572 and len({n for n,h,m in rows})==2572,'exact admitted source roster')
+def authenticated_source_roster(rows,expected_source_sha256=None):
+ # Legacy 2572-row callers retain exactly the historical roster contract.
+ # A current expanded roster requires its independently admitted exact SHA,
+ # including row order, every path/hash/mode and absent entry. No count-only
+ # expansion or unbound caller supplied rows are accepted.
+ if expected_source_sha256 is None:
+  need(len(rows)==2572 and len({n for n,h,m in rows})==2572,'exact admitted source roster')
+  return len(rows)
+ need(isinstance(rows,list) and 0<len(rows)<=10000 and all(isinstance(row,list) and len(row)==3 for row in rows) and len({n for n,h,m in rows})==len(rows),'exact unique authenticated current source roster')
+ regular=hashlib.sha256((json.dumps(rows,sort_keys=True,indent=2)+'\n').encode()).hexdigest()
+ need(re.fullmatch('[0-9a-f]{64}',expected_source_sha256 or '') and regular==expected_source_sha256,'exact current source inventory SHA drift')
+ return len(rows)
+def source_mtime_capture(src,rows,*,expected_source_sha256=None):
+ src=Path(src).resolve();count=authenticated_source_roster(rows,expected_source_sha256)
  expected={n:(h,m) for n,h,m in rows if h is not None};absent=[n for n,h,m in rows if h is None]
  need(absent==['chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java'],'wrong admitted absent source roster')
  result={}
@@ -350,10 +362,13 @@ def source_mtime_capture(src,rows):
   if n in expected:need((v['sha256'],v['mode'])==expected[n],'source metadata actual admitted bytes/mode mismatch '+n)
   need(v['mtime_ns']>=0 and v['mode']<=0o777,'invalid source metadata '+n);result[n]=v
  for n in absent:need(not (src/n).exists() and not (src/n).is_symlink(),'admitted absent source exists')
- return {'schema':'sandium-native-checkpoint-exact-source-mtimes-v1','source_roster_count':2572,'absent':absent,'deterministic_siso_config_paths':sorted(SOURCE_CONFIG_EXTRAS),'files':result,'file_contents_not_exported':True,'no_external_credential_file_included':True}
-def source_mtime_restore(src,rows,producer):
- src=Path(src).resolve();need(producer['schema']=='sandium-native-checkpoint-exact-source-mtimes-v1' and producer['source_roster_count']==2572 and producer['file_contents_not_exported'] is True and producer['no_external_credential_file_included'] is True,'actual source mtime proof scope')
- current=source_mtime_capture(src,rows)
+ proof={'schema':'sandium-native-checkpoint-exact-source-mtimes-v1','source_roster_count':count,'absent':absent,'deterministic_siso_config_paths':sorted(SOURCE_CONFIG_EXTRAS),'files':result,'file_contents_not_exported':True,'no_external_credential_file_included':True}
+ if expected_source_sha256 is not None:proof['source_inventory_sha256']=expected_source_sha256
+ return proof
+def source_mtime_restore(src,rows,producer,*,expected_source_sha256=None):
+ src=Path(src).resolve();count=authenticated_source_roster(rows,expected_source_sha256)
+ need(producer['schema']=='sandium-native-checkpoint-exact-source-mtimes-v1' and producer['source_roster_count']==count and producer.get('source_inventory_sha256')==expected_source_sha256 and producer['file_contents_not_exported'] is True and producer['no_external_credential_file_included'] is True,'actual source mtime proof scope')
+ current=source_mtime_capture(src,rows,expected_source_sha256=expected_source_sha256)
  need(current['absent']==producer['absent'] and current['deterministic_siso_config_paths']==producer['deterministic_siso_config_paths'] and set(current['files'])==set(producer['files']),'exact source metadata roster drift')
  changed=0
  # All paths and all bytes/modes validated before changing any mtime.
@@ -365,5 +380,5 @@ def source_mtime_restore(src,rows,producer):
    st=p.stat();os.utime(p,ns=(st.st_atime_ns,old['mtime_ns']));changed+=1
   need(p.stat().st_mtime_ns==old['mtime_ns'] and stat.S_IMODE(p.stat().st_mode)==old['mode'],'source mtime restore failed '+n)
  # Content identity verified before and after metadata only; no source content or mode is written.
- need(source_mtime_capture(src,rows)==producer,'exact source metadata replay drift')
+ need(source_mtime_capture(src,rows,expected_source_sha256=expected_source_sha256)==producer,'exact source metadata replay drift')
  return {'source_paths_verified':len(current['files']),'source_mtimes_restored':changed,'source_bytes_and_modes_unchanged':True,'only_admitted_source_and_exact_three_deterministic_siso_config_paths':True}
