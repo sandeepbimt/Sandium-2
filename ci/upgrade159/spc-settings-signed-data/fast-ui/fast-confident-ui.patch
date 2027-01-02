@@ -1,0 +1,2302 @@
+--- a/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml
++++ b/chrome/android/java/res/drawable/raws_frozen_shields_rim.xml
+@@ -8,7 +8,7 @@
+     </item>
+     <item android:top="0dp" android:bottom="0dp" android:left="0dp" android:right="0dp">
+         <shape android:shape="rectangle">
+-            <gradient android:angle="270" android:startColor="#507D8085" android:endColor="#047D8085" />
++            <gradient android:angle="270" android:startColor="@color/raws_lens_section_edge" android:endColor="@color/raws_lens_section_edge" />
+             <corners android:radius="28dp" />
+         </shape>
+     </item>
+@@ -20,7 +20,7 @@
+     </item>
+     <item android:top="1dp" android:bottom="1dp" android:left="1dp" android:right="1dp">
+         <shape android:shape="rectangle">
+-            <gradient android:angle="270" android:startColor="#287D8085" android:endColor="#047D8085" />
++            <gradient android:angle="270" android:startColor="@android:color/transparent" android:endColor="@android:color/transparent" />
+             <corners android:radius="27dp" />
+         </shape>
+     </item>
+@@ -32,7 +32,7 @@
+     </item>
+     <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
+         <shape android:shape="rectangle">
+-            <gradient android:angle="270" android:startColor="#107D8085" android:endColor="#047D8085" />
++            <gradient android:angle="270" android:startColor="@android:color/transparent" android:endColor="@android:color/transparent" />
+             <corners android:radius="26dp" />
+         </shape>
+     </item>
+--- a/chrome/android/java/res/values-night/raws_lens_palette.xml
++++ b/chrome/android/java/res/values-night/raws_lens_palette.xml
+@@ -1,12 +1,12 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="raws_lens_section">#17191E</color>
+-    <color name="raws_lens_section_edge">#393B43</color>
+-    <color name="raws_lens_tile">#22242A</color>
+-    <color name="raws_lens_tile_edge">#30323A</color>
+-    <color name="raws_lens_handle">#838690</color>
++    <color name="raws_lens_section">#18191D</color>
++    <color name="raws_lens_section_edge">#35373D</color>
++    <color name="raws_lens_tile">#222327</color>
++    <color name="raws_lens_tile_edge">#35373D</color>
++    <color name="raws_lens_handle">#B4B6BA</color>
+     <color name="raws_lens_danger">#FFA9AD</color>
+     <color name="raws_lens_danger_fill">#342326</color>
+     <color name="raws_lens_danger_edge">#613B40</color>
+-    <color name="raws_lens_inline_accent">#A9C7FF</color>
++    <color name="raws_lens_inline_accent">#66D5A8</color>
+ </resources>
+--- a/chrome/android/java/res/values-night/raws_main_settings_palette.xml
++++ b/chrome/android/java/res/values-night/raws_main_settings_palette.xml
+@@ -1,10 +1,10 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="raws_main_settings_surface">#000000</color>
+-    <color name="raws_shields_panel">#000000</color>
+-    <color name="raws_shields_card">#1A1A1A</color>
+-    <color name="raws_shields_text">#FAFAFA</color>
+-    <color name="raws_shields_secondary">#BDBDBD</color>
++    <color name="raws_main_settings_surface">#101113</color>
++    <color name="raws_shields_panel">#101113</color>
++    <color name="raws_shields_card">#222327</color>
++    <color name="raws_shields_text">#F0F0F1</color>
++    <color name="raws_shields_secondary">#B4B6BA</color>
+     <color name="raws_shields_disabled">#919191</color>
+-    <color name="raws_shields_divider">#18F5F5F5</color>
++    <color name="raws_shields_divider">#35373D</color>
+ </resources>
+--- a/chrome/android/java/res/values/raws_home_search_strings.xml
++++ b/chrome/android/java/res/values/raws_home_search_strings.xml
+@@ -6,4 +6,7 @@
+     <string name="raws_home_filters_applying">Applying filters…</string>
+     <string name="raws_home_more_shortcuts">More shortcuts</string>
+     <string name="raws_home_first_shortcuts">First shortcuts</string>
++    <string name="raws_home_favorites">Favorites</string>
++    <string name="raws_home_favorites_show_all">Show all</string>
++    <string name="raws_home_favorites_collapse">Collapse</string>
+ </resources>
+--- a/chrome/android/java/res/values/raws_main_settings_strings.xml
++++ b/chrome/android/java/res/values/raws_main_settings_strings.xml
+@@ -30,6 +30,7 @@
+     <string name="raws_settings_multiple_windows">Multiple windows</string>
+     <string name="raws_settings_night_mode">Sandium dark mode</string>
+     <string name="raws_settings_transition_blur">Page transition blur</string>
++    <string name="raws_inline_help_transition_blur">Softens supported page transitions using Chromium’s native blur animation. On uses the lightest effect. Off disables this page transition blur without changing other browser animations. Applies after restarting Sandium.</string>
+     <string name="raws_settings_sharing_hub">Sharing Hub</string>
+     <string name="raws_settings_open_group">Only open links in current tab group</string>
+     <string name="raws_settings_undo_tabs">Show undo button when tabs are closed</string>
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -6,6 +6,14 @@
+     <string name="raws_welcome_title">Welcome to Sandium</string>
+     <string name="raws_setup_title">Welcome to Sandium</string>
+     <string name="raws_setup_choose">Make Sandium yours.</string>
++    <string name="raws_first_start_lens_title">Sandium Lens</string>
++    <string name="raws_first_start_lens_hint">Tap for per-site controls. Ads, appearance, privacy, page cleanup and more.</string>
++    <string name="raws_first_start_chevron_title">Quick gestures</string>
++    <string name="raws_first_start_swipe_up">Swipe up to see tabs.</string>
++    <string name="raws_first_start_swipe_down">Swipe down to see tabs.</string>
++    <string name="raws_first_start_hold">Hold to open a new tab.</string>
++    <string name="raws_first_start_tap">Tap for more actions.</string>
++    <string name="raws_first_start_dismiss">Dismiss %1$s tip</string>
+     <string name="raws_setup_preparing">Preparing ad protection…</string>
+     <string name="raws_setup_ready">All %1$d enabled filter lists are ready.</string>
+     <string name="raws_setup_lists_ready_ads_off">All %1$d enabled filter lists are ready. Ad blocking is off.</string>
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -52,14 +52,13 @@
+         android:persistent="false"
+         android:summary="@string/sandium_auto_typography_summary" />
+ 
+-    <androidx.preference.ListPreference
++    <org.chromium.chrome.browser.settings.RawSHelpSwitchPreference
+         android:key="raws_parity_transition_blur"
+         android:icon="@drawable/sandium_setting_layers"
+         android:order="11"
+         android:title="@string/raws_settings_transition_blur"
+         android:persistent="false"
+-        android:entries="@array/raws_settings_blur_entries"
+-        android:entryValues="@array/raws_settings_blur_values" />
++        android:summary="@string/raws_transition_restart" />
+ 
+     <org.chromium.chrome.browser.settings.RawSHelpPreference
+         android:key="raws_saved_color_rules"
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -258,6 +258,7 @@
+ import org.chromium.chrome.browser.search_engines.SearchEngineChoiceNotification;
+ import org.chromium.chrome.browser.searchwidget.SearchActivityClientImpl;
+ import org.chromium.chrome.browser.selection.ChromeSelectionDropdownMenuDelegate;
++import org.chromium.chrome.browser.firstrun.FirstRunActivity;
+ import org.chromium.chrome.browser.firstrun.RawSSetupFirstRunFragment;
+ import org.chromium.chrome.browser.settings.RawsGlobalShieldSheet;
+ import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
+@@ -1683,6 +1684,7 @@
+     public void onWindowFocusChanged(boolean hasFocus) {
+         super.onWindowFocusChanged(hasFocus);
+         if (!hasFocus && mRawSChevronTabs != null) mRawSChevronTabs.cancel();
++        if (!hasFocus) dismissRawSFirstStartGuides();
+         if (hasFocus && mSandiumTabSwitcherRequested) {
+             getWindow().getDecorView().post(this::flushSandiumTabSwitcherRequest);
+         }
+@@ -1710,7 +1712,8 @@
+         return tab != null && !ChromeTabModalPresenter.isDialogShowing(tab);
+     }
+ 
+-    // Observe only the real Glide Up column. Its tap listener remains untouched.
++    // Observe only the real Glide Up column and its 2 physical-pixel upper edge.
++    // The button's tap listener and ordinary webpage streams remain untouched.
+     private @Nullable RawSChevronTabsGesture mRawSChevronTabs;
+ 
+     @SuppressWarnings("UseSharedPreferencesManagerFromChromeCheck")
+@@ -1748,6 +1751,10 @@
+ 
+     @Override
+     public boolean dispatchTouchEvent(android.view.MotionEvent event) {
++        // Never claim the gesture stream. A normal browser touch closes the optional callouts
++        // before the unchanged Chevron/toolbar/page dispatch continues.
++        if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
++                && !mRawSFirstStartGuideBoxes.isEmpty()) dismissRawSFirstStartGuides();
+         var swipe = mRawSChevronTabs;
+         if (swipe == null) return super.dispatchTouchEvent(event);
+         int action = event.getActionMasked();
+@@ -1797,6 +1804,24 @@
+     static final class RawSChevronSwipePolicy {
+         static boolean inColumn(float x, float y, int left, int right, int top, int bottom) {
+             return x >= left && x < right && y >= top && y < bottom;
++        }
++
++        // Exact screen pixels, not dp. Never extend the top-toolbar column or its sides.
++        static boolean inAboveBarStrip(float x, float y, int left, int right, int top) {
++            return top >= 2 && inColumn(x, y, left, right, top - 2, top);
++        }
++
++        // A stream from the page-facing 2px edge is not owned while moving. Only a
++        // short, strongly vertical, decisive upward release may take over; a normal
++        // slow drag, tap, horizontal motion or weak fling stays with the original view.
++        static boolean aboveBarStripOpens(float travel, float cross, float forwardVelocity,
++                float crossVelocity, float slop, long elapsedMs) {
++            return elapsedMs >= 30 && elapsedMs <= 280
++                    && travel >= Math.max(56f, slop)
++                    && Math.abs(cross) <= 12f && travel >= 3f * Math.abs(cross)
++                    && forwardVelocity >= 800f
++                    && forwardVelocity >= 2.5f * Math.abs(crossVelocity)
++                    && opens(travel, cross, forwardVelocity, crossVelocity, slop);
+         }
+ 
+         static float progress(float travel) { return Math.max(0f, Math.min(1f, travel / 112f)); }
+@@ -1829,6 +1854,10 @@
+         private float mX, mY;
+         private boolean mTop, mOwned, mPreview;
+         private boolean mSwipeEnabled;
++        private boolean mAboveBarStrip;
++        private long mStripDownTime;
++        private @Nullable View mStripBar;
++        private @Nullable View mStripButton;
+         private @Nullable View mHoldButton;
+         private long mHoldDownTime;
+         private @Nullable View mQuietTooltipButton;
+@@ -1929,9 +1958,18 @@
+             bar.getLocationOnScreen(mBarOnScreen);
+             float x = e.getRawX() - mBarOnScreen[0] + mBarOrigin.x;
+             float y = e.getRawY() - mBarOnScreen[1] + mBarOrigin.y;
+-            if (!RawSChevronSwipePolicy.inColumn(x, y,
+-                    Math.max(mChevron.left, mBar.left), Math.min(mChevron.right, mBar.right),
+-                    mBar.top, mBar.bottom)) {
++            int left = Math.max(mChevron.left, mBar.left);
++            int right = Math.min(mChevron.right, mBar.right);
++            boolean inside = RawSChevronSwipePolicy.inColumn(
++                    x, y, left, right, mBar.top, mBar.bottom);
++            boolean top = onTop();
++            // Reject partially clipped/moving toolbar or an invisible anchor. The
++            // page-facing edge belongs to the existing bottom Glide Up gesture only.
++            boolean strip = !inside && mSwipeEnabled && !top && bar.getHeight() > 0
++                    && mBar.height() == bar.getHeight() && bar.isAttachedToWindow()
++                    && button.isAttachedToWindow()
++                    && RawSChevronSwipePolicy.inAboveBarStrip(x, y, left, right, mBar.top);
++            if (!inside && !strip) {
+                 traceRawSChevron("outsideColumn");
+                 return;
+             }
+@@ -1939,13 +1977,19 @@
+             if (tab == null) return;
+             mTab = tab;
+             mUrl = tab.getUrl();
+-            mTop = onTop();
++            mTop = top;
++            mAboveBarStrip = strip;
++            if (strip) {
++                mStripDownTime = e.getEventTime();
++                mStripBar = bar;
++                mStripButton = button;
++            }
+             mX = e.getRawX();
+             mY = e.getRawY();
+             mTracker = android.view.VelocityTracker.obtain();
+             mTracker.addMovement(e);
+-            traceRawSChevron("armed");
+-            if (holdEnabled && RawSChevronSwipePolicy.inColumn(x, y,
++            traceRawSChevron(strip ? "edgeArmed" : "armed");
++            if (!strip && holdEnabled && RawSChevronSwipePolicy.inColumn(x, y,
+                         mChevron.left, mChevron.right, mChevron.top, mChevron.bottom)) {
+                 // Before Android dispatches DOWN, remove its separate tooltip long-press.
+                 suppressHoldTooltip(button);
+@@ -1962,6 +2006,29 @@
+ 
+         private float cross(android.view.MotionEvent e) {
+             return (e.getRawX() - mX) / mDensity;
++        }
++
++        private boolean stripGeometryUnchanged() {
++            var bar = mStripBar;
++            var button = mStripButton;
++            if (bar == null || button == null || !bar.isAttachedToWindow() || !bar.isShown()
++                    || !button.isAttachedToWindow() || !button.isShown() || !button.isEnabled()) {
++                return false;
++            }
++            var currentBar = new android.graphics.Rect();
++            var currentChevron = new android.graphics.Rect();
++            var currentOrigin = new android.graphics.Point();
++            var currentOnScreen = new int[2];
++            if (!bar.getGlobalVisibleRect(currentBar, currentOrigin)
++                    || currentBar.height() != bar.getHeight()
++                    || !button.getGlobalVisibleRect(currentChevron)) {
++                return false;
++            }
++            bar.getLocationOnScreen(currentOnScreen);
++            return mBar.equals(currentBar) && mChevron.equals(currentChevron)
++                    && mBarOrigin.equals(currentOrigin)
++                    && mBarOnScreen[0] == currentOnScreen[0]
++                    && mBarOnScreen[1] == currentOnScreen[1];
+         }
+ 
+         boolean qualifies(android.view.MotionEvent e) {
+@@ -1975,6 +2042,27 @@
+             }
+             tracker.addMovement(e);
+             float travel = travel(e), cross = cross(e);
++            if (mAboveBarStrip) {
++                long elapsed = e.getEventTime() - mStripDownTime;
++                if (!isRawSChevronSwipeEnabled(ChromeTabbedActivity.this)
++                        || elapsed > 280 || Math.abs(cross) > 12f || travel < -mSlop) {
++                    reset();
++                    return false;
++                }
++                // DOWN and every MOVE continue to the original view. Never arm a
++                // hold or start a preview outside the physical toolbar. Only the
++                // committed UP can use the existing scoped CANCEL/launch path.
++                if (action != android.view.MotionEvent.ACTION_UP) return false;
++                tracker.computeCurrentVelocity(1000);
++                if (stripGeometryUnchanged() && RawSChevronSwipePolicy.aboveBarStripOpens(
++                        travel, cross, -tracker.getYVelocity() / mDensity,
++                        tracker.getXVelocity() / mDensity, mSlop, elapsed)) {
++                    traceRawSChevron("edgeCommitted");
++                    return true;
++                }
++                reset();
++                return false;
++            }
+             if (action == android.view.MotionEvent.ACTION_MOVE) {
+                 if (mHoldButton != null && travel * travel + cross * cross >= mSlop * mSlop) {
+                     cancelHold();
+@@ -2063,6 +2151,10 @@
+             if (tracker != null) tracker.recycle();
+             mTab = null;
+             mUrl = null;
++            mAboveBarStrip = false;
++            mStripDownTime = 0;
++            mStripBar = null;
++            mStripButton = null;
+             mOwned = false;
+             mPreview = false;
+         }
+@@ -2545,6 +2637,7 @@
+     public void onPauseWithNative() {
+         if (mRawSChevronTabs != null) mRawSChevronTabs.cancel();
+         mFirstRunUblockInitialTab = null;
++        dismissRawSFirstStartGuides();
+         stopObservingRawSSetupHome();
+         if (mRawSFullscreenVideo != null) mRawSFullscreenVideo.setResumed(false);
+         mTabModelSelector.commitAllTabClosures();
+@@ -5333,6 +5426,493 @@
+         return sRawSSetupRestartDispatching;
+     }
+ 
++    private long mRawSGuideNextAttempt;
++    private final java.util.ArrayList<RawSFirstStartGuideBox> mRawSFirstStartGuideBoxes =
++            new java.util.ArrayList<>();
++    private @Nullable Tab mRawSGuideTab;
++    private org.chromium.url.@Nullable GURL mRawSGuideUrl;
++    private boolean mRawSGuideIsLens;
++    private android.view.@Nullable ViewTreeObserver mRawSGuideTree;
++    private final android.view.ViewTreeObserver.OnPreDrawListener mRawSGuideMonitor = () -> {
++        var tab = getActivityTab();
++        boolean eligible = mRawSGuideIsLens ? isRawSLensGuidePageVisible() : isRawSSetupHomeVisible();
++        if (!eligible || !canUseRawSChevronTabs() || tab == null || tab != mRawSGuideTab
++                || mRawSGuideUrl == null || !mRawSGuideUrl.equals(tab.getUrl())) {
++            dismissRawSFirstStartGuides();
++        } else {
++            for (var box : new java.util.ArrayList<>(mRawSFirstStartGuideBoxes)) {
++                if (!box.anchorRect.equals(rawSGuideScreenRect(box.anchor))) {
++                    dismissRawSFirstStartGuides();
++                    break;
++                }
++            }
++        }
++        return true;
++    };
++
++    // Pure placement math. One callout at each of two different, real UI moments.
++    static final class RawSFirstStartGuideGeometry {
++        static int clamp(int value, int low, int high) {
++            return Math.max(low, Math.min(high, value));
++        }
++        static int @Nullable [] column(int left, int right, int center, int minWidth, int maxWidth) {
++            if (left >= right || center < left || center >= right || minWidth <= 0
++                    || maxWidth < minWidth || right - left < minWidth) return null;
++            int width = Math.min(maxWidth, right - left);
++            int x = clamp(center - width / 2, left, right - width);
++            return new int[] {x, width};
++        }
++        static int arrow(int x, int width, int margin) {
++            return clamp(x, margin, width - margin);
++        }
++        static int vertical(boolean topToolbar, int anchorEdge, int height, int gap) {
++            return topToolbar ? anchorEdge + gap : anchorEdge - gap - height;
++        }
++    }
++
++    // Conservative URL veto only, not a guarantee that an unmarked HTTPS page is nonsensitive.
++    // Do not store, log, or send anything about the URL or page.
++    static boolean rawSFirstLensSafeUrl(String spec) {
++        try {
++            var uri = new java.net.URI(spec);
++            if (!"https".equals(uri.getScheme()) || uri.getHost() == null
++                    || uri.getUserInfo() != null || uri.getRawQuery() != null
++                    || uri.getRawFragment() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
++                return false;
++            }
++            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
++            String path = uri.getRawPath().toLowerCase(java.util.Locale.ROOT);
++            if (path.contains("%") || host.endsWith(".gov") || host.contains(".gov.")
++                    || host.endsWith(".nic.in") || host.endsWith(".mil")
++                    || host.endsWith(".local") || host.equals("localhost")
++                    || host.indexOf('.') < 0 || host.matches("[0-9.]+")) return false;
++            String target = host + path;
++            for (String token : new String[] {"bank", "financial", "finance", "payment", "paytm",
++                    "checkout", "wallet", "signin", "sign-in", "login", "log-in", "auth",
++                    "password", "credential", "account", "otp", "verify", "secure", "tax",
++                    "passport", "aadhaar", "aadhar", "government", "insurance", "medical",
++                    "health", "patient", "admin", "register", "signup", "sign-up", "sso"}) {
++                if (target.contains(token)) return false;
++            }
++            return true;
++        } catch (java.net.URISyntaxException | RuntimeException e) {
++            return false;
++        }
++    }
++
++    private boolean isRawSLensGuidePageVisible() {
++        if (!canUseRawSChevronTabs() || ApplicationStatus.getStateForActivity(this) != ActivityState.RESUMED
++                || mLayoutManager == null || mLayoutManager.getActiveLayoutType() != LayoutType.BROWSING) {
++            return false;
++        }
++        var tab = getActivityTab();
++        if (tab == null || tab.isDestroyed() || tab.isIncognito() || tab.isNativePage()
++                || tab.isShowingErrorPage() || !rawSFirstLensSafeUrl(tab.getUrl().getSpec())) return false;
++        var contents = tab.getWebContents();
++        return contents != null && !contents.isDestroyed() && !contents.isLoading()
++                && !contents.hasUncommittedNavigationInPrimaryMainFrame()
++                && !contents.isFocusedElementEditable() && !contents.isFullscreenForCurrentTab()
++                && tab.getUrl().equals(contents.getVisibleUrl())
++                && tab.getUrl().equals(contents.getLastCommittedUrl())
++                && org.chromium.components.security_state.SecurityStateModel
++                        .getSecurityLevelForWebContents(contents)
++                        == org.chromium.components.security_state.ConnectionSecurityLevel.SECURE;
++    }
++
++    private void deferRawSFirstGuideRetry() {
++        mRawSGuideNextAttempt = SystemClock.uptimeMillis() + 500;
++        // No forced invalidation or continuous timer. Retry when the existing visible
++        // window naturally draws again, or on next normal resume with a pending flag.
++    }
++
++    private void deliverRawSFirstLensGuide() {
++        mRawSSetupDeliveryPosted = false;
++        if (mRawSSetupObservedTree == null || !isRawSLensGuidePageVisible()) return;
++        var prefs = org.chromium.base.ContextUtils.getAppSharedPreferences();
++        if (prefs == null || prefs.getBoolean(RawSSetupFirstRunFragment.RESTART_PENDING, false)
++                || mFirstRunUblockInitialTab != null) return;
++        if (prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_LENS_PENDING, false)
++                && !showRawSFirstStartGuide(prefs, true)) deferRawSFirstGuideRetry();
++        if (!prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING, false)
++                && !prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_LENS_PENDING, false)) {
++            stopObservingRawSSetupHome();
++        }
++    }
++
++    private int rawSGuideDp(float dp) {
++        return Math.round(dp * getResources().getDisplayMetrics().density);
++    }
++
++    private static android.graphics.@Nullable Rect rawSGuideScreenRect(View anchor) {
++        if (!anchor.isAttachedToWindow() || !anchor.isShown() || anchor.getAlpha() < .95f
++                || anchor.getWidth() <= 0 || anchor.getHeight() <= 0) return null;
++        var visible = new android.graphics.Rect();
++        if (!anchor.getGlobalVisibleRect(visible) || visible.width() < anchor.getWidth()
++                || visible.height() < anchor.getHeight()) return null;
++        int[] xy = new int[2];
++        anchor.getLocationOnScreen(xy);
++        return new android.graphics.Rect(xy[0], xy[1],
++                xy[0] + anchor.getWidth(), xy[1] + anchor.getHeight());
++    }
++
++    private static final class RawSFirstStartGuideBox {
++        final android.widget.PopupWindow popup;
++        final View anchor;
++        final android.graphics.Rect anchorRect;
++        final android.graphics.drawable.GradientDrawable outline;
++        final int x, y;
++        boolean closing;
++        RawSFirstStartGuideBox(android.widget.PopupWindow popup, View anchor,
++                android.graphics.Rect anchorRect, android.graphics.drawable.GradientDrawable outline,
++                int x, int y) {
++            this.popup = popup;
++            this.anchor = anchor;
++            this.anchorRect = anchorRect;
++            this.outline = outline;
++            this.x = x;
++            this.y = y;
++        }
++    }
++
++    private void addRawSFirstGestureRow(android.widget.LinearLayout card, int label,
++            int kind, boolean topToolbar, int ink) {
++        var row = new android.widget.LinearLayout(this);
++        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        row.setPaddingRelative(0, rawSGuideDp(2), 0, rawSGuideDp(2));
++        var glyph = new View(this) {
++            @Override protected void onDraw(android.graphics.Canvas canvas) {
++                super.onDraw(canvas);
++                float scale = Math.min(getWidth(), getHeight()) / 24f;
++                int save = canvas.save();
++                canvas.translate((getWidth() - scale * 24f) / 2f,
++                        (getHeight() - scale * 24f) / 2f);
++                canvas.scale(scale, scale);
++                var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++                paint.setColor(getColor(R.color.raws_shields_secondary));
++                paint.setStyle(android.graphics.Paint.Style.STROKE);
++                paint.setStrokeWidth(1.25f);
++                paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
++                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
++                if (kind == 1) {
++                    // Swipe direction agrees with the actual position of the toolbar.
++                    float tip = topToolbar ? 18f : 6f;
++                    float tail = topToolbar ? 6f : 18f;
++                    float wing = topToolbar ? 13f : 11f;
++                    canvas.drawLine(12f, tail, 12f, tip, paint);
++                    canvas.drawLine(12f, tip, 7f, wing, paint);
++                    canvas.drawLine(12f, tip, 17f, wing, paint);
++                    canvas.drawLine(5f, tail, 8f, tail, paint);
++                } else {
++                    // Same touch tip, distinct ripple for tap and time ring for hold.
++                    canvas.drawRoundRect(10f, 9f, 14f, 21f, 2f, 2f, paint);
++                    canvas.drawLine(10f, 19f, 7f, 16f, paint);
++                    if (kind == 0) {
++                        canvas.drawArc(4f, 1f, 20f, 17f, 205f, 130f, false, paint);
++                        canvas.drawArc(7f, 4f, 17f, 14f, 205f, 130f, false, paint);
++                    } else {
++                        canvas.drawCircle(17.5f, 6.5f, 4.5f, paint);
++                        canvas.drawLine(17.5f, 6.5f, 17.5f, 3.8f, paint);
++                        canvas.drawLine(17.5f, 6.5f, 20f, 6.5f, paint);
++                    }
++                }
++                canvas.restoreToCount(save);
++            }
++        };
++        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        row.addView(glyph, new android.widget.LinearLayout.LayoutParams(
++                rawSGuideDp(20), rawSGuideDp(20)));
++        var description = new android.widget.TextView(this);
++        description.setText(label);
++        description.setTextSize(13);
++        description.setTextColor(ink);
++        description.setPaddingRelative(rawSGuideDp(5), 0, 0, 0);
++        row.addView(description, new android.widget.LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++        card.addView(row, new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++    }
++
++    private @Nullable RawSFirstStartGuideBox makeRawSFirstStartGuideBox(
++            View anchor, android.graphics.Rect anchorRect, int x, int width,
++            boolean topToolbar, int toolbarEdge, android.graphics.Rect frame,
++            int titleId, CharSequence text, android.graphics.drawable.Drawable mark,
++            float iconRotation) {
++        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return null;
++        int cardColor = getColor(R.color.raws_shields_card);
++        int ink = getColor(R.color.raws_shields_text);
++        int edge = getColor(R.color.raws_shields_secondary);
++        // The transparent PopupWindow itself has no useful shadow outline. Elevate
++        // the actual rounded Lens-colour card and reserve room for its native soft
++        // shadow, without moving the pointing arrow away from the toolbar edge.
++        int shadowInset = rawSGuideDp(6);
++        var content = new android.widget.LinearLayout(this);
++        content.setOrientation(android.widget.LinearLayout.VERTICAL);
++        content.setClipChildren(false);
++        content.setClipToPadding(false);
++        content.setPadding(shadowInset, topToolbar ? 0 : shadowInset,
++                shadowInset, topToolbar ? shadowInset : 0);
++        var card = new android.widget.LinearLayout(this);
++        card.setOrientation(android.widget.LinearLayout.VERTICAL);
++        card.setPadding(rawSGuideDp(9), 0, rawSGuideDp(9), rawSGuideDp(9));
++        var background = new android.graphics.drawable.GradientDrawable();
++        background.setColor(cardColor);
++        background.setCornerRadius(rawSGuideDp(16));
++        background.setStroke(rawSGuideDp(1), (edge & 0x00FFFFFF) | 0x40000000);
++        card.setBackground(background);
++        card.setElevation(rawSGuideDp(5));
++
++        var header = new android.widget.LinearLayout(this);
++        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
++        var icon = new android.widget.ImageView(this);
++        icon.setImageDrawable(mark);
++        icon.setRotation(iconRotation);
++        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        header.addView(icon, new android.widget.LinearLayout.LayoutParams(
++                rawSGuideDp(22), rawSGuideDp(22)));
++        var title = new android.widget.TextView(this);
++        title.setText(titleId);
++        title.setTextSize(14);
++        title.setTextColor(ink);
++        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
++        title.setAccessibilityHeading(true);
++        title.setPaddingRelative(rawSGuideDp(5), 0, 0, 0);
++        header.addView(title, new android.widget.LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++        var close = new android.widget.TextView(this);
++        close.setText("×");
++        close.setTextSize(23);
++        close.setTextColor(ink);
++        close.setGravity(android.view.Gravity.CENTER);
++        close.setContentDescription(getString(R.string.raws_first_start_dismiss, getString(titleId)));
++        close.setFocusable(true);
++        close.setClickable(true);
++        header.addView(close, new android.widget.LinearLayout.LayoutParams(
++                rawSGuideDp(48), rawSGuideDp(48)));
++        card.addView(header, new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        if (titleId == R.string.raws_first_start_lens_title) {
++            var body = new android.widget.TextView(this);
++            body.setText(text);
++            body.setTextSize(13);
++            body.setTextColor(ink);
++            card.addView(body, new android.widget.LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        } else {
++            addRawSFirstGestureRow(card, R.string.raws_first_start_tap, 0, topToolbar, ink);
++            if (isRawSChevronSwipeEnabled(this)) {
++                addRawSFirstGestureRow(card, topToolbar ? R.string.raws_first_start_swipe_down
++                        : R.string.raws_first_start_swipe_up, 1, topToolbar, ink);
++            }
++            if (isRawSChevronHoldEnabled(this)) {
++                addRawSFirstGestureRow(card, R.string.raws_first_start_hold, 2, topToolbar, ink);
++            }
++        }
++
++        final int arrowX = RawSFirstStartGuideGeometry.arrow(
++                anchorRect.centerX() - x - shadowInset, width - 2 * shadowInset, rawSGuideDp(14));
++        var arrow = new View(this) {
++            @Override protected void onDraw(android.graphics.Canvas canvas) {
++                var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++                paint.setColor(cardColor);
++                var path = new android.graphics.Path();
++                int near = topToolbar ? getHeight() : 0;
++                int tip = topToolbar ? 0 : getHeight();
++                path.moveTo(arrowX - rawSGuideDp(7), near);
++                path.lineTo(arrowX, tip);
++                path.lineTo(arrowX + rawSGuideDp(7), near);
++                path.close();
++                canvas.drawPath(path, paint);
++            }
++        };
++        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        var arrowSize = new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, rawSGuideDp(8));
++        if (topToolbar) content.addView(arrow, arrowSize);
++        content.addView(card);
++        if (!topToolbar) content.addView(arrow, arrowSize);
++        content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
++                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
++        int height = content.getMeasuredHeight();
++        int y = RawSFirstStartGuideGeometry.vertical(
++                topToolbar, toolbarEdge, height, rawSGuideDp(4));
++        if (height <= 0 || x < frame.left || x + width > frame.right
++                || y < frame.top || y + height > frame.bottom
++                || (titleId == R.string.raws_first_start_lens_title
++                        && height > Math.min(rawSGuideDp(160), frame.height() / 4))) return null;
++
++        var popup = new android.widget.PopupWindow(content, width, height, false);
++        popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
++                android.graphics.Color.TRANSPARENT));
++        popup.setTouchable(true);
++        popup.setTouchModal(false);
++        popup.setOutsideTouchable(false);
++        popup.setInputMethodMode(android.widget.PopupWindow.INPUT_METHOD_NOT_NEEDED);
++        popup.setIsLaidOutInScreen(true);
++        popup.setAnimationStyle(0);
++        popup.setElevation(0f); // The rounded card owns the shadow, not the transparent window.
++        var outline = new android.graphics.drawable.GradientDrawable();
++        outline.setColor(android.graphics.Color.TRANSPARENT);
++        outline.setCornerRadius(rawSGuideDp(10));
++        outline.setStroke(rawSGuideDp(2), edge);
++        outline.setBounds(1, 1, anchor.getWidth() - 1, anchor.getHeight() - 1);
++        var box = new RawSFirstStartGuideBox(popup, anchor, anchorRect, outline, x, y);
++        close.setOnClickListener(v -> fadeRawSFirstStartGuideBox(box));
++        // A nonanimated initial state avoids a one-frame flash before the entrance.
++        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
++            content.setAlpha(0f);
++            content.setTranslationY(topToolbar ? -rawSGuideDp(4) : rawSGuideDp(4));
++        }
++        popup.setOnDismissListener(() -> removeRawSFirstStartGuideBox(box));
++        return box;
++    }
++
++    @android.annotation.SuppressLint("ApplySharedPref")
++    private boolean showRawSFirstStartGuide(android.content.SharedPreferences prefs, boolean lens) {
++        String key = lens ? FirstRunActivity.RAWS_FIRST_START_LENS_PENDING
++                : FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING;
++        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
++                || !canUseRawSChevronTabs() || mRawSChevronTabs == null || mRawSGuideTab != null
++                || !prefs.getBoolean(key, false)
++                || (lens ? !isRawSLensGuidePageVisible() : !isRawSSetupHomeVisible())) return false;
++        var tab = getActivityTab();
++        if (tab == null) return false;
++        var decor = getWindow().getDecorView();
++        int anchorId = lens ? org.chromium.chrome.browser.toolbar.R.id.raws_address_shield
++                : org.chromium.chrome.browser.toolbar.R.id.raws_page_toolbar_quick_actions;
++        View anchor = decor.findViewById(anchorId);
++        if (!(anchor instanceof android.widget.ImageView image) || !anchor.isEnabled()
++                || !anchor.isClickable()) return false;
++        View toolbar = anchor;
++        while (toolbar.getId() != R.id.toolbar) {
++            if (!(toolbar.getParent() instanceof View parent)) return false;
++            toolbar = parent;
++        }
++        var anchorRect = rawSGuideScreenRect(anchor);
++        var toolbarRect = rawSGuideScreenRect(toolbar);
++        if (anchorRect == null || toolbarRect == null || !toolbarRect.contains(anchorRect)) {
++            return false;
++        }
++        // The *actual enabled webpage mark*, never a Home search provider logo. Clone
++        // the anchor drawable without mutating or replacing its live shared state.
++        var liveMark = image.getDrawable();
++        if (liveMark == null) return false;
++        var state = liveMark.getConstantState();
++        var mark = state != null ? state.newDrawable(getResources()).mutate()
++                : androidx.core.content.ContextCompat.getDrawable(this, lens
++                        ? R.drawable.raws_frozen_shields_mark
++                        : org.chromium.chrome.browser.toolbar.R.drawable.raws_page_toolbar_forward);
++        if (mark == null) return false;
++        if (!lens) mark.setTint(getColor(R.color.raws_shields_text));
++        var frame = new android.graphics.Rect();
++        decor.getWindowVisibleDisplayFrame(frame);
++        frame.inset(rawSGuideDp(8), rawSGuideDp(8));
++        int[] column = RawSFirstStartGuideGeometry.column(frame.left, frame.right,
++                anchorRect.centerX(), rawSGuideDp(148), rawSGuideDp(236));
++        if (column == null) return false;
++        var controls = getBrowserControlsManager();
++        if (controls == null) return false;
++        boolean top = controls.getControlsPosition() == BrowserControlsStateProvider.ControlsPosition.TOP;
++        int toolbarEdge = top ? toolbarRect.bottom : toolbarRect.top;
++        int title = lens ? R.string.raws_first_start_lens_title : R.string.raws_first_start_chevron_title;
++        var text = new StringBuilder(getString(lens ? R.string.raws_first_start_lens_hint
++                : R.string.raws_first_start_tap));
++        if (!lens && isRawSChevronSwipeEnabled(this)) {
++            text.append(' ').append(getString(top ? R.string.raws_first_start_swipe_down
++                    : R.string.raws_first_start_swipe_up));
++        }
++        if (!lens && isRawSChevronHoldEnabled(this)) {
++            text.append(' ').append(getString(R.string.raws_first_start_hold));
++        }
++        var box = makeRawSFirstStartGuideBox(anchor, anchorRect, column[0], column[1], top,
++                toolbarEdge, frame, title, text, mark, image.getRotation());
++        if (box == null || getActivityTab() != tab || !canUseRawSChevronTabs()
++                || (lens ? !isRawSLensGuidePageVisible() : !isRawSSetupHomeVisible())) return false;
++        // Each real anchor is consumed independently, only after valid first-start geometry.
++        // Dismissal or normal interaction never re-arms it. No saved feature is changed.
++        if (!prefs.edit().putBoolean(key, false).commit()) return false;
++        mRawSGuideTab = tab;
++        mRawSGuideUrl = tab.getUrl();
++        mRawSGuideIsLens = lens;
++        mRawSFirstStartGuideBoxes.add(box);
++        try {
++            box.popup.showAtLocation(box.anchor, android.view.Gravity.TOP | android.view.Gravity.LEFT,
++                    box.x, box.y);
++            box.anchor.getOverlay().add(box.outline);
++            animateRawSFirstStartGuideEntrance(box);
++            var tree = decor.getViewTreeObserver();
++            if (!tree.isAlive()) {
++                dismissRawSFirstStartGuides();
++                return true;
++            }
++            mRawSGuideTree = tree;
++            tree.addOnPreDrawListener(mRawSGuideMonitor);
++            var accessibility = getSystemService(android.view.accessibility.AccessibilityManager.class);
++            if (accessibility != null && accessibility.isEnabled()) {
++                decor.announceForAccessibility(text);
++            }
++        } catch (RuntimeException failure) {
++            // A disappearing native window must never interrupt startup or retry a consumed tip.
++            dismissRawSFirstStartGuides();
++        }
++        return true;
++    }
++
++    private void animateRawSFirstStartGuideEntrance(RawSFirstStartGuideBox box) {
++        View content = box.popup.getContentView();
++        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
++            content.setAlpha(1f);
++            content.setTranslationY(0f);
++            return;
++        }
++        content.animate().alpha(1f).translationY(0f).setDuration(160)
++                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
++    }
++
++    private void fadeRawSFirstStartGuideBox(RawSFirstStartGuideBox box) {
++        if (box.closing || !box.popup.isShowing()) return;
++        box.closing = true;
++        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
++            box.popup.dismiss();
++            return;
++        }
++        View content = box.popup.getContentView();
++        try {
++            // Only explicit X dismissal animates. Make the fading popup entirely
++            // non-touchable before the fade so an ordinary next gesture is not held.
++            box.popup.setTouchable(false);
++            box.popup.update();
++            content.animate().cancel();
++            content.animate().alpha(0f).setDuration(120)
++                    .setInterpolator(new android.view.animation.AccelerateInterpolator())
++                    .withEndAction(() -> {
++                        if (box.popup.isShowing()) box.popup.dismiss();
++                    }).start();
++        } catch (RuntimeException detachedWindow) {
++            // If input ownership cannot be safely relinquished, dismiss instantly.
++            box.popup.dismiss();
++        }
++    }
++
++    private void removeRawSFirstStartGuideBox(RawSFirstStartGuideBox box) {
++        box.popup.getContentView().animate().cancel();
++        box.anchor.getOverlay().remove(box.outline);
++        mRawSFirstStartGuideBoxes.remove(box);
++        if (mRawSFirstStartGuideBoxes.isEmpty()) {
++            var tree = mRawSGuideTree;
++            mRawSGuideTree = null;
++            if (tree != null && tree.isAlive()) tree.removeOnPreDrawListener(mRawSGuideMonitor);
++            mRawSGuideTab = null;
++            mRawSGuideUrl = null;
++        }
++    }
++
++    private void dismissRawSFirstStartGuides() {
++        for (var box : new java.util.ArrayList<>(mRawSFirstStartGuideBoxes)) {
++            box.popup.dismiss();
++            removeRawSFirstStartGuideBox(box);
++        }
++    }
++
+     private android.view.@Nullable ViewTreeObserver mRawSSetupObservedTree;
+     private final android.view.ViewTreeObserver.OnPreDrawListener mRawSSetupHomeListener =
+             this::onRawSSetupHomePreDraw;
+@@ -5343,11 +5923,15 @@
+         var prefs = org.chromium.base.ContextUtils.getAppSharedPreferences();
+         boolean restart = prefs != null
+                 && prefs.getBoolean(RawSSetupFirstRunFragment.RESTART_PENDING, false);
+-        if (!restart && mFirstRunUblockInitialTab == null) return;
++        boolean guide = prefs != null && (prefs.getBoolean(
++                FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING, false)
++                || prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_LENS_PENDING, false));
++        if (!restart && mFirstRunUblockInitialTab == null && !guide) return;
+         var tree = getWindow().getDecorView().getViewTreeObserver();
+         if (tree == mRawSSetupObservedTree || !tree.isAlive()) return;
+         stopObservingRawSSetupHome();
+         mRawSSetupObservedTree = tree;
++        mRawSGuideNextAttempt = 0;
+         tree.addOnPreDrawListener(mRawSSetupHomeListener);
+     }
+ 
+@@ -5371,9 +5955,29 @@
+     }
+ 
+     private boolean onRawSSetupHomePreDraw() {
+-        if (!mRawSSetupDeliveryPosted && isRawSSetupHomeVisible()) {
++        if (mRawSSetupDeliveryPosted) return true;
++        var prefs = org.chromium.base.ContextUtils.getAppSharedPreferences();
++        if (prefs == null) return true;
++        boolean restart = prefs.getBoolean(RawSSetupFirstRunFragment.RESTART_PENDING, false);
++        boolean chevron = prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING, false);
++        boolean lens = prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_LENS_PENDING, false);
++        boolean home = isRawSSetupHomeVisible();
++        long now = SystemClock.uptimeMillis();
++        if (home && (restart || mFirstRunUblockInitialTab != null
++                            || (chevron && now >= mRawSGuideNextAttempt))) {
+             mRawSSetupDeliveryPosted = true;
+             getWindow().getDecorView().post(this::deliverRawSSetupHomeActions);
++        } else if (!home && !restart && mFirstRunUblockInitialTab == null && lens
++                && now >= mRawSGuideNextAttempt) {
++            // Browser-owned security/editability checks are only attempted on natural draws
++            // and at most twice a second while a fresh-install Lens tip is still pending.
++            mRawSGuideNextAttempt = now + 500;
++            if (isRawSLensGuidePageVisible()) {
++                mRawSSetupDeliveryPosted = true;
++                getWindow().getDecorView().post(this::deliverRawSFirstLensGuide);
++            }
++        } else if (!restart && mFirstRunUblockInitialTab == null && !chevron && !lens) {
++            stopObservingRawSSetupHome();
+         }
+         return true;
+     }
+@@ -5404,7 +6008,16 @@
+             sRawSSetupRestartDispatching = true;
+             org.chromium.chrome.browser.lifetime.ApplicationLifetime.terminate(true);
+         } else {
+-            stopObservingRawSSetupHome();
++            // Keep the existing restart and first-run uBlock handoff authoritative. Only
++            // show guidance after the normal Home layout, with no page or modal interaction.
++            if (prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING, false)
++                    && !showRawSFirstStartGuide(prefs, false)) {
++                deferRawSFirstGuideRetry();
++            }
++            if (!prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_CHEVRON_PENDING, false)
++                    && !prefs.getBoolean(FirstRunActivity.RAWS_FIRST_START_LENS_PENDING, false)) {
++                stopObservingRawSSetupHome();
++            }
+         }
+     }
+ 
+@@ -6622,6 +7235,7 @@
+             mSandiumFrostedTabs.destroy();
+             mSandiumFrostedTabs = null;
+         }
++        dismissRawSFirstStartGuides();
+         stopObservingRawSSetupHome();
+         if (mRawSFullscreenVideo != null) {
+             mRawSFullscreenVideo.close();
+@@ -6815,6 +7429,8 @@
+ 
+     @Override
+     public boolean dispatchKeyEvent(KeyEvent event) {
++        if (event.getAction() == KeyEvent.ACTION_DOWN
++                && event.getKeyCode() == KeyEvent.KEYCODE_BACK) dismissRawSFirstStartGuides();
+         Boolean result =
+                 KeyboardShortcuts.dispatchKeyEvent(
+                         event,
+--- a/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java
+@@ -99,9 +99,8 @@
+     private static final float WIDTH_FRACTION = 0.85f;
+     private static final float MAX_WIDTH_DP = 400f;
+     private static final float PAGE_SHIFT_DP = 30f;
+-    private static final float GLASS_BLUR_DP = 22f;
++    private static final float GLASS_BLUR_DP = 0f; // Neutral backdrop, no drawer glass filter.
+     private static final int GLASS_BLUR_STEPS = 6;
+-    private static final float GLASS_SCRIM = 0.45f;
+     // Swiping a card away from the drawer's edge closes its tab.
+     private static final float SWIPE_CLOSE_FRACTION = 0.4f;
+     private static final float SWIPE_CLOSE_MIN_DP = 56f;
+@@ -491,7 +490,7 @@
+         root.setClickable(true);
+ 
+         View scrim = new View(mActivity);
+-        scrim.setBackgroundColor(0xAA000000);
++        scrim.setBackgroundColor(0x90000000);
+         scrim.setAlpha(0f);
+         scrim.setOnClickListener(v -> close());
+         root.addView(
+@@ -501,7 +500,7 @@
+ 
+         Panel panel = new Panel(mActivity);
+         panel.setOrientation(LinearLayout.VERTICAL);
+-        panel.setBackgroundColor(color(0xFF1B1B1E, 0xFFF4F4F7));
++        panel.setBackgroundColor(color(0xFF101113, 0xFFFCFCFC));
+         panel.setElevation(dp(16));
+         panel.setAccessibilityPaneTitle(mActivity.getString(R.string.sandium_vtabs_title));
+         panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+@@ -522,7 +521,7 @@
+         header.addView(logo, logoParams);
+         TextView brand = new TextView(mActivity);
+         brand.setText(R.string.sandium_frosted_tabs_wordmark);
+-        brand.setTextColor(color(0xFFF4F4F7, 0xFF1B1B1E));
++        brand.setTextColor(color(0xFFF0F0F1, 0xFF1B1B1E));
+         brand.setSingleLine(true);
+         brand.setHorizontallyScrolling(false);
+         brand.setEllipsize(TextUtils.TruncateAt.END);
+@@ -560,7 +559,7 @@
+                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+         TextView empty = new TextView(mActivity);
+         empty.setText(R.string.sandium_vtabs_empty);
+-        empty.setTextColor(color(0xFFA4A5AC, 0xFF6B6B73));
++        empty.setTextColor(color(0xFFB4B6BA, 0xFF6B6B73));
+         empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+         empty.setGravity(Gravity.CENTER);
+         empty.setVisibility(View.GONE);
+@@ -636,7 +635,7 @@
+ 
+     private void addDivider(LinearLayout panel) {
+         View divider = new View(mActivity);
+-        divider.setBackgroundColor(color(0xFF343439, 0xFFD9D9DE));
++        divider.setBackgroundColor(color(0xFF35373D, 0xFFD5DBE4));
+         panel.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+     }
+ 
+@@ -747,7 +746,7 @@
+                 int restore = canvas.save();
+                 canvas.translate(bounds.left, bounds.top);
+                 canvas.scale(bounds.width() / 24f, bounds.height() / 24f);
+-                mInk.setColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++                mInk.setColor(color(0xFFF0F0F1, 0xFF1B1B1F));
+                 mInk.setStyle(Paint.Style.STROKE);
+                 mInk.setStrokeWidth(1.8f);
+                 mInk.setStrokeCap(Paint.Cap.ROUND);
+@@ -785,7 +784,7 @@
+         button.setTooltipText(mActivity.getString(label));
+         GradientDrawable shape = new GradientDrawable();
+         shape.setCornerRadius(dp(12));
+-        shape.setColor(color(0xFF303136, 0xFFE3E3E8));
++        shape.setColor(color(0xFF222327, 0xFFFFFFFF));
+         button.setBackground(shape);
+         return button;
+     }
+@@ -822,15 +821,16 @@
+     private void updateGlassAppearance() {
+         Panel panel = mPanel;
+         if (panel != null) {
+-            panel.setBackgroundColor(mGlassEnabled
+-                    ? color(0xA61B1B1E, 0xB8F4F4F7) : color(0xFF1B1B1E, 0xFFF4F4F7));
++            // Retain the established host/touch mode; paint one opaque palette
++            // in either window so a second translucent dim is impossible.
++            panel.setBackgroundColor(color(0xFF101113, 0xFFFCFCFC));
+         }
+         updateScrimAlpha();
+     }
+ 
+     private void updateScrimAlpha() {
+         View scrim = mScrim;
+-        if (scrim != null) scrim.setAlpha(mProgress * (mGlassEnabled ? GLASS_SCRIM : 1f));
++        if (scrim != null) scrim.setAlpha(mProgress);
+     }
+ 
+     private void startGlassSupportObservation() {
+@@ -1564,17 +1564,17 @@
+                     // The selected card is tinted, as in the full tab switcher.
+                     fill.setColor(
+                             selected
+-                                    ? color(0xFF2E3A5C, 0xFFD3DEFF)
+-                                    : color(0xFF26262B, 0xFFE9E9EE));
++                                    ? color(0xFF34383D, 0xFFD3DEFF)
++                                    : color(0xFF222327, 0xFFF3F3F3));
+                     card.setBackground(fill);
+                     GradientDrawable ring = new GradientDrawable();
+                     ring.setCornerRadius(radius);
+                     ring.setColor(Color.TRANSPARENT);
+-                    if (selected) ring.setStroke(dp(2), 0xFF3989FF);
++                    if (selected) ring.setStroke(dp(2), color(0xFF66D5A8, 0xFF3989FF));
+                     card.setForeground(new RippleDrawable(rippleColor, ring, mask));
+                     showThumbnail(tab);
+                 } else {
+-                    fill.setColor(selected ? color(0xFF303137, 0xFFE3E3E8) : Color.TRANSPARENT);
++                    fill.setColor(selected ? color(0xFF34383D, 0xFFE3E3E8) : Color.TRANSPARENT);
+                     mRow.setBackground(new RippleDrawable(rippleColor, fill, mask));
+                 }
+                 mRow.setSelected(selected);
+@@ -1677,9 +1677,9 @@
+                 int shadow = onPicture ? 0xCC000000 : 0;
+                 mTitle.setShadowLayer(radius, 0f, dp(1), shadow);
+                 mUrl.setShadowLayer(radius, 0f, dp(1), shadow);
+-                mTitle.setTextColor(onPicture ? 0xFFFFFFFF : color(0xFFEEEEEE, 0xFF1B1B1F));
+-                mUrl.setTextColor(onPicture ? 0xCCFFFFFF : color(0xFF999AA2, 0xFF6B6B73));
+-                mClose.setColorFilter(onPicture ? 0xFFFFFFFF : color(0xFF999BA4, 0xFF6B6B73));
++                mTitle.setTextColor(onPicture ? 0xFFFFFFFF : color(0xFFF0F0F1, 0xFF1B1B1F));
++                mUrl.setTextColor(onPicture ? 0xCCFFFFFF : color(0xFFB4B6BA, 0xFF6B6B73));
++                mClose.setColorFilter(onPicture ? 0xFFFFFFFF : color(0xFFB4B6BA, 0xFF6B6B73));
+             }
+         }
+     }
+@@ -1711,7 +1711,7 @@
+         TextView letter = new TextView(mActivity);
+         letter.setTag("letter");
+         letter.setGravity(Gravity.CENTER);
+-        letter.setTextColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++        letter.setTextColor(color(0xFFF0F0F1, 0xFF1B1B1F));
+         letter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+         letter.setTypeface(Typeface.DEFAULT_BOLD);
+         iconBox.addView(
+@@ -1725,14 +1725,14 @@
+         texts.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+         TextView title = new TextView(mActivity);
+         title.setTag("title");
+-        title.setTextColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++        title.setTextColor(color(0xFFF0F0F1, 0xFF1B1B1F));
+         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+         title.setSingleLine(true);
+         title.setEllipsize(TextUtils.TruncateAt.END);
+         texts.addView(title);
+         TextView url = new TextView(mActivity);
+         url.setTag("url");
+-        url.setTextColor(color(0xFF999AA2, 0xFF6B6B73));
++        url.setTextColor(color(0xFFB4B6BA, 0xFF6B6B73));
+         url.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+         url.setSingleLine(true);
+         url.setEllipsize(TextUtils.TruncateAt.END);
+@@ -1749,7 +1749,7 @@
+         ImageButton close = new ImageButton(mActivity);
+         close.setTag("close");
+         close.setImageResource(R.drawable.ic_sandium_frosted_close);
+-        close.setColorFilter(color(0xFF999BA4, 0xFF6B6B73));
++        close.setColorFilter(color(0xFFB4B6BA, 0xFF6B6B73));
+         close.setBackgroundColor(Color.TRANSPARENT);
+         row.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
+         return row;
+@@ -1801,7 +1801,7 @@
+         TextView letter = new TextView(mActivity);
+         letter.setTag("letter");
+         letter.setGravity(Gravity.CENTER);
+-        letter.setTextColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++        letter.setTextColor(color(0xFFF0F0F1, 0xFF1B1B1F));
+         letter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+         letter.setTypeface(Typeface.DEFAULT_BOLD);
+         iconBox.addView(
+@@ -1812,7 +1812,7 @@
+ 
+         TextView title = new TextView(mActivity);
+         title.setTag("title");
+-        title.setTextColor(color(0xFFEEEEEE, 0xFF1B1B1F));
++        title.setTextColor(color(0xFFF0F0F1, 0xFF1B1B1F));
+         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+         title.setSingleLine(true);
+         title.setEllipsize(TextUtils.TruncateAt.END);
+@@ -1827,7 +1827,7 @@
+         close.setScaleType(ImageView.ScaleType.FIT_CENTER);
+         close.setPadding(dp(10), dp(10), dp(10), dp(10));
+         close.setImageResource(R.drawable.ic_sandium_frosted_close);
+-        close.setColorFilter(color(0xFF999BA4, 0xFF6B6B73));
++        close.setColorFilter(color(0xFFB4B6BA, 0xFF6B6B73));
+         close.setBackgroundColor(Color.TRANSPARENT);
+         top.addView(close, new LinearLayout.LayoutParams(dp(36), dp(36)));
+         content.addView(
+@@ -1846,7 +1846,7 @@
+                     }
+                 });
+         GradientDrawable pictureBg = new GradientDrawable();
+-        pictureBg.setColor(color(0xFF1C1C20, 0xFFF4F4F8));
++        pictureBg.setColor(color(0xFF222327, 0xFFF3F3F3));
+         picture.setBackground(pictureBg);
+         ImageView thumb = new ImageView(mActivity);
+         thumb.setTag("thumb");
+@@ -1897,7 +1897,7 @@
+         FrameLayout box = new FrameLayout(mActivity);
+         GradientDrawable background = new GradientDrawable();
+         background.setShape(GradientDrawable.OVAL);
+-        background.setColor(color(0xFF383941, 0xFFD9D9E0));
++        background.setColor(color(0xFF42454A, 0xFFD9D9E0));
+         box.setBackground(background);
+         box.setOutlineProvider(
+                 new ViewOutlineProvider() {
+--- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
+@@ -10,7 +10,6 @@
+ 
+ import androidx.annotation.StringRes;
+ import androidx.appcompat.app.AlertDialog;
+-import androidx.preference.ListPreference;
+ import androidx.preference.Preference;
+ 
+ import org.chromium.base.Callback;
+@@ -722,21 +721,17 @@
+     private void initRawSPageAppearance() {
+         ChromeSwitchPreference darkPages =
+                 (ChromeSwitchPreference) findPreference("raws_parity_night_mode");
+-        ListPreference blur = (ListPreference) findPreference("raws_parity_transition_blur");
++        RawSHelpSwitchPreference blur = findPreference("raws_parity_transition_blur");
+         if (darkPages == null || blur == null) return;
+         darkPages.setOnPreferenceChangeListener(
+                 (preference, value) -> RawSDarkPages.setGlobal(getProfile(), (boolean) value));
+         updateRawSDarkPages();
+ 
+-        blur.setValue(RawSNavigationAppearance.getBlurLevel());
+-        blur.setSummaryProvider(preference -> {
+-            CharSequence value = ((ListPreference) preference).getEntry();
+-            return value != null
+-                    ? getString(R.string.raws_transition_blur_restart_value, value)
+-                    : getString(R.string.raws_transition_restart);
+-        });
++        blur.setChecked(!"off".equals(RawSNavigationAppearance.getBlurLevel()));
++        blur.setHelpText(R.string.raws_inline_help_transition_blur, true);
+         blur.setOnPreferenceChangeListener((preference, value) -> {
+-            if (!(value instanceof String level)) return false;
++            if (!(value instanceof Boolean enabled)) return false;
++            String level = enabled ? "low" : "off";
+             if (level.equals(RawSNavigationAppearance.getBlurLevel())) return true;
+             // Persist the new level before giving the user an immediate restart action.
+             if (!RawSNavigationAppearance.commitBlurLevel(level)) return false;
+--- a/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java
+@@ -35,14 +35,12 @@
+                 || MEDIUM.equals(level) || HIGH.equals(level);
+     }
+ 
+-    /** Canonicalizes stored preferences and restored Welcome choices to the four presets. */
++    /** Canonicalizes stored preferences and restored Welcome choices to Off or native Low. */
+     public static @Nullable String normalizeStoredBlurLevel(@Nullable String level) {
+         if (level == null) return null;
+         return switch (level) {
+             case OFF, "0" -> OFF;
+-            case LOW, "on", "1" -> LOW;
+-            case MEDIUM, "2" -> MEDIUM;
+-            case HIGH, "3" -> HIGH;
++            case LOW, "on", "1", MEDIUM, "2", HIGH, "3" -> LOW;
+             default -> null;
+         };
+     }
+@@ -78,14 +76,14 @@
+ 
+     public static boolean setBlurLevel(String level) {
+         if (!validLevel(level)) return false;
+-        prefs().edit().putString(BLUR_PREF, level).apply();
++        prefs().edit().putString(BLUR_PREF, OFF.equals(level) ? OFF : LOW).apply();
+         return true;
+     }
+ 
+     /** Persist staged Welcome blur before a possible process restart. */
+     public static boolean commitBlurLevel(String level) {
+         if (!validLevel(level)) return false;
+-        return prefs().edit().putString(BLUR_PREF, level).commit();
++        return prefs().edit().putString(BLUR_PREF, OFF.equals(level) ? OFF : LOW).commit();
+     }
+ 
+     static void applyBeforeNativeFeatureList() {
+@@ -101,18 +99,8 @@
+             commandLine.appendSwitchWithValue(DISABLE, appendFeature(disable, FEATURE));
+             return;
+         }
+-        // Low is stock Chromium. Medium and High keep its lifecycle/blur radius
+-        // and use the previously supported longer hold and fade timings.
+-        String selected = switch (level) {
+-            case MEDIUM -> FEATURE
+-                    + ":nav-animation-fade-hold-duration-ms/450"
+-                    + "/nav-animation-fade-out-duration-ms/225";
+-            case HIGH -> FEATURE
+-                    + ":nav-animation-fade-hold-duration-ms/675"
+-                    + "/nav-animation-fade-out-duration-ms/300";
+-            default -> FEATURE;
+-        };
+-        commandLine.appendSwitchWithValue(ENABLE, appendFeature(enable, selected));
++        // On is the exact former Low: stock Chromium, with no longer hold/fade overrides.
++        commandLine.appendSwitchWithValue(ENABLE, appendFeature(enable, FEATURE));
+     }
+ 
+     private static String appendFeature(String existing, String next) {
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
+@@ -107,6 +107,12 @@
+ public class FirstRunActivity extends FirstRunActivityBase
+         implements FirstRunPageDelegate, AppHeaderObserver {
+ 
++    /** Each genuine first-start UI anchor is consumed independently. */
++    public static final String RAWS_FIRST_START_CHEVRON_PENDING =
++            "sandium.first_start.chevron_guide_pending.v1";
++    public static final String RAWS_FIRST_START_LENS_PENDING =
++            "sandium.first_start.lens_guide_pending.v1";
++
+     /**
+      * A simple page transformer for transitions between successive Fragment, aiming to be as close
+      * as possible to inter-Activity transitions.
+@@ -898,7 +904,22 @@
+                 "MobileFre.FromLaunch.FreCompleted",
+                 SystemClock.elapsedRealtime() - mIntentCreationElapsedRealtimeMs);
+ 
++        // The optional first-start guide is armed only by a genuine new personal launcher FRE.
++        // Existing completed installations never acquire the preference merely by updating.
++        boolean armFirstStartGuide = sandiumSetup && !FirstRunStatus.getFirstRunFlowComplete()
++                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
++                && !DeviceInfo.isDesktop()
++                && !DeviceFormFactor.isNonMultiDisplayContextOnTablet(this);
+         FirstRunFlowSequencer.markFlowAsCompleted(!sandiumSetup);
++        if (armFirstStartGuide) {
++            var guidePrefs = org.chromium.base.ContextUtils.getAppSharedPreferences();
++            if (guidePrefs != null
++                    && !guidePrefs.contains(RAWS_FIRST_START_CHEVRON_PENDING)
++                    && !guidePrefs.contains(RAWS_FIRST_START_LENS_PENDING)) {
++                guidePrefs.edit().putBoolean(RAWS_FIRST_START_CHEVRON_PENDING, true)
++                        .putBoolean(RAWS_FIRST_START_LENS_PENDING, true).apply();
++            }
++        }
+         var ublockChoice = mFirstRunUblockChoice;
+         mFirstRunUblockChoice = null;
+         if (sandiumSetup && ublockChoice != null) {
+--- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java
+@@ -76,7 +76,6 @@
+     private static final int START_PROGRESS = 0xFFB6DCC1;
+     private static final int START_DISABLED = 0xFF373737;
+     private static final int PRIMARY_TEXT = 0xFF10233F;
+-    private static final String[] BLUR_VALUES = {"off", "low", "medium", "high"};
+     private static final int COUNTDOWN_STEPS = 2;
+     private static final long COUNTDOWN_STEP_MS = 1000;
+     private static final long COUNTDOWN_MS = COUNTDOWN_STEPS * COUNTDOWN_STEP_MS;
+@@ -299,9 +298,16 @@
+         addSwitch(appearanceTiles, R.string.raws_setup_night, 0,
+                 mStagedDarkPages, RawSDarkPages.canManageGlobal(profile),
+                 this::setWelcomeNightMode);
+-        Button blur = addWelcomeBlurChoice(appearanceTiles);
+-        bindWelcomePalette(() -> updateBlurLabel(blur));
+-        blur.setOnClickListener(v -> showBlurPicker(blur));
++        Switch blur = addSwitch(appearanceTiles, R.string.raws_setup_blur, 0,
++                !"off".equals(mStagedBlur), true, enabled -> {});
++        blur.setOnCheckedChangeListener((view, on) -> {
++            if (!isResumed() || mConfirmed || mAdsWritePending || mCountdownEnd != 0) {
++                view.setChecked(!"off".equals(mStagedBlur));
++                return;
++            }
++            mStagedBlur = on ? "low" : "off";
++            updateButton();
++        });
+ 
+         LinearLayout privacy = welcomeSection(
+                 body, R.string.raws_setup_section_privacy, R.drawable.raws_setup_icon_lock, 1);
+@@ -426,39 +432,6 @@
+         return !mInitialBlur.equals(mStagedBlur);
+     }
+ 
+-    private static int blurIndex(String value) {
+-        for (int i = 0; i < BLUR_VALUES.length; i++) if (BLUR_VALUES[i].equals(value)) return i;
+-        return -1;
+-    }
+-
+-    private static final int[] BLUR_LABELS = {
+-            R.string.raws_setup_blur_off, R.string.raws_setup_blur_low,
+-            R.string.raws_setup_blur_medium, R.string.raws_setup_blur_high};
+-
+-    private void updateBlurLabel(Button blur) {
+-        String selected = getString(BLUR_LABELS[Math.max(0, blurIndex(mStagedBlur))]);
+-        String title = getString(R.string.raws_setup_blur);
+-        boolean showRestartHint = restartNeeded() && blurIndex(mStagedBlur) > 0;
+-        String hint = showRestartHint ? getString(R.string.raws_setup_needs_restart) : "";
+-        String choiceLabel = title + "\n" + selected;
+-        var copy = new android.text.SpannableString(
+-                showRestartHint ? choiceLabel + "\n" + hint : choiceLabel);
+-        copy.setSpan(new android.text.style.ForegroundColorSpan(welcomeColor(TEXT)),
+-                0, title.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-        copy.setSpan(new android.text.style.RelativeSizeSpan(1.08f),
+-                0, title.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-        if (showRestartHint) {
+-            int hintStart = choiceLabel.length() + 1;
+-            copy.setSpan(new android.text.style.RelativeSizeSpan(0.82f),
+-                    hintStart, copy.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-            copy.setSpan(new android.text.style.ForegroundColorSpan(welcomeColor(SECONDARY)),
+-                    hintStart, copy.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-        }
+-        blur.setText(copy);
+-        String description = getString(R.string.raws_setup_blur_value, selected);
+-        blur.setContentDescription(showRestartHint ? description + ". " + hint : description);
+-    }
+-
+     private android.widget.PopupMenu createWelcomePicker(Button anchor) {
+         dismissWelcomePicker();
+         var context = new android.view.ContextThemeWrapper(
+@@ -467,31 +440,6 @@
+         var popup = new android.widget.PopupMenu(context, anchor);
+         mWelcomePicker = popup;
+         return popup;
+-    }
+-
+-    private void showBlurPicker(Button blur) {
+-        if (!isResumed() || mConfirmed || mAdsWritePending || mCountdownEnd != 0
+-                || !blur.isEnabled()) return;
+-        var popup = createWelcomePicker(blur);
+-        int selected = blurIndex(mStagedBlur);
+-        for (int i = 0; i < BLUR_LABELS.length; i++) {
+-            popup.getMenu().add(1, i + 1, i, BLUR_LABELS[i])
+-                    .setCheckable(true).setChecked(i == selected);
+-        }
+-        popup.getMenu().setGroupCheckable(1, true, true);
+-        popup.setOnMenuItemClickListener(item -> {
+-            if (!isResumed() || mConfirmed || mAdsWritePending || mCountdownEnd != 0) return true;
+-            int which = item.getItemId() - 1;
+-            if (which < 0 || which >= BLUR_VALUES.length) return true;
+-            mStagedBlur = BLUR_VALUES[which];
+-            updateBlurLabel(blur);
+-            updateButton();
+-            return true;
+-        });
+-        popup.setOnDismissListener(dismissed -> {
+-            if (mWelcomePicker == dismissed) mWelcomePicker = null;
+-        });
+-        popup.show();
+     }
+ 
+     private @Nullable AdSubscriptionState protectionState() {
+@@ -1114,17 +1062,6 @@
+         });
+         choice.setCompoundDrawablePadding(dp(5));
+         return choice;
+-    }
+-
+-    private Button addWelcomeBlurChoice(LinearLayout parent) {
+-        Button blur = newWelcomeChoice(parent);
+-        blur.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+-        blur.setPaddingRelative(dp(8), dp(2), dp(7), dp(2));
+-        blur.setCompoundDrawablesRelativeWithIntrinsicBounds(
+-                R.drawable.raws_setup_icon_blur, 0, R.drawable.raws_setup_icon_chevron, 0);
+-        tintWelcomeCompoundIcons(blur);
+-        attachWelcomeTile(parent, blur, false);
+-        return blur;
+     }
+ 
+     private Button addWelcomeDnsChoice(LinearLayout parent) {
+@@ -1351,6 +1288,7 @@
+             boolean enabled, java.util.function.Consumer<Boolean> listener) {
+         LinearLayout row = newWelcomeSwitchRow();
+         int icon = name == R.string.raws_setup_ads ? R.drawable.raws_setup_icon_shield
++                : name == R.string.raws_setup_blur ? R.drawable.raws_setup_icon_blur
+                 : name == R.string.raws_setup_night ? R.drawable.raws_setup_icon_night
+                 : name == R.string.raws_setup_cookie_block ? R.drawable.raws_setup_icon_cookie
+                 : name == R.string.raws_setup_notifications ? R.drawable.raws_setup_icon_bell : 0;
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+@@ -172,6 +172,7 @@
+ 
+     private static final String RAWS_SHORTCUT_OFFSET_KEY = "RawSShortcutStartOffsetDp";
+     private static final String RAWS_SHORTCUT_GRID_OFFSET = "RawSShortcutGridDistanceFromBottomDp";
++    private static final String RAWS_FAVORITES_EXPANDED = "RawSHomeFavoritesExpanded";
+ 
+     public static final String CONTEXT_MENU_USER_ACTION_PREFIX = "Suggestions";
+ 
+@@ -775,6 +776,8 @@
+             controller.setEntryExtraData(
+                     index, RAWS_SHORTCUT_GRID_OFFSET,
+                     Float.toString(tiles.getRawSGridDistanceFromBottomDp()));
++            controller.setEntryExtraData(index, RAWS_FAVORITES_EXPANDED,
++                    Boolean.toString(tiles.isRawSFavoritesExpanded()));
+             return;
+         }
+         HorizontalScrollView row = tiles.getScrollView();
+@@ -795,6 +798,8 @@
+         int index = rawSCommittedHomeIndex(controller);
+         if (index < 0) return;
+         if (tiles.isRawSHomeShortcutGrid()) {
++            tiles.restoreRawSFavoritesExpanded("true".equals(
++                    controller.getEntryExtraData(index, RAWS_FAVORITES_EXPANDED)));
+             String page = controller.getEntryExtraData(index, RAWS_SHORTCUT_GRID_OFFSET);
+             if (page != null) {
+                 try {
+@@ -2048,13 +2053,16 @@
+ 
+         return mNewTabPageCoordinator.shouldCaptureThumbnail()
+                 || mFeedSurfaceProvider.shouldCaptureThumbnail()
+-                || mSnapshotSingleTabCardChanged;
++                || mSnapshotSingleTabCardChanged
++                || (mRawSShortcutTiles != null
++                        && mRawSShortcutTiles.isRawSFavoritesSnapshotDirty());
+     }
+ 
+     @Override
+     public void captureThumbnail(Canvas canvas) {
+         mNewTabPageCoordinator.onPreCaptureThumbnail();
+         mFeedSurfaceProvider.captureThumbnail(canvas);
++        if (mRawSShortcutTiles != null) mRawSShortcutTiles.onRawSFavoritesThumbnailCaptured();
+         mSnapshotSingleTabCardChanged = false;
+     }
+ 
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
+@@ -157,6 +157,10 @@
+         View spacer = new View(getContext());
+         spacer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         mRawSLowerShortcutSpacer = spacer;
++        View tiles = findViewById(R.id.mv_tiles_layout);
++        if (tiles instanceof org.chromium.chrome.browser.suggestions.tile.MostVisitedTilesLayout grid) {
++            grid.setRawSFavoritesViewport(mRawSLowerShortcutsViewport);
++        }
+         addView(spacer, indexOfChild(tray), new LinearLayout.LayoutParams(0, 0));
+     }
+ 
+@@ -167,6 +171,11 @@
+             return false;
+         }
+         mRawSLowerShortcutsViewport = viewportHeight;
++        View tiles = findViewById(R.id.mv_tiles_layout);
++        if (tiles instanceof org.chromium.chrome.browser.suggestions.tile.MostVisitedTilesLayout grid
++                && grid.isRawSHomeShortcutGrid()) {
++            grid.setRawSFavoritesViewport(viewportHeight);
++        }
+         return true;
+     }
+ 
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -7,6 +7,13 @@
+ import android.content.Context;
+ import android.content.res.Resources;
+ import android.graphics.Rect;
++import android.graphics.Color;
++import android.graphics.drawable.GradientDrawable;
++import android.view.Gravity;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import android.widget.Button;
++import android.view.ViewConfiguration;
+ import android.util.AttributeSet;
+ import android.view.MotionEvent;
+ import android.view.View;
+@@ -36,7 +43,14 @@
+     private final boolean mIsLff;
+     private boolean mUseRawSHomeTilePaint;
+     private static final int RAWS_GRID_COLUMNS = 4;
+-    private static final int RAWS_VISIBLE_ROWS = 4;
++    private static final int RAWS_VISIBLE_ROWS = 3;
++    private static final int RAWS_PINNED_COUNT = 4;
++    private boolean mRawSFavoritesExpanded;
++    private int mRawSFavoritesViewport;
++    private int mRawSPinnedHeight;
++    private boolean mRawSFavoritesSnapshotDirty;
++    private @Nullable TileView mRawSAddFavorite;
++    private @Nullable Button mRawSFavoritesToggle;
+     private @Nullable RawSGridScrollView mRawSGridHost;
+     private int[] mRawSGridHeights = new int[0];
+     private final @Px int mTileViewWidth;
+@@ -79,10 +93,65 @@
+         var host = new RawSGridScrollView(getContext(), this);
+         var parentParams = old.getLayoutParams();
+         int position = outer.indexOfChild(old);
+-        host.setId(old.getId());
+-        host.setVisibility(old.getVisibility());
+-        host.setPaddingRelative(old.getPaddingStart(), old.getPaddingTop(),
++        // Keep the same NTP container id/parent; the header is outside the
++        // native scroll viewport, so its text and focus never scroll away.
++        var panel = new LinearLayout(getContext());
++        panel.setOrientation(LinearLayout.VERTICAL);
++        panel.setId(old.getId());
++        panel.setVisibility(old.getVisibility());
++        panel.setPaddingRelative(old.getPaddingStart(), old.getPaddingTop(),
+                 old.getPaddingEnd(), old.getPaddingBottom());
++        panel.setBackground(favoritesPanelBackground());
++        var header = new LinearLayout(getContext());
++        header.setGravity(Gravity.CENTER_VERTICAL);
++        header.setPadding(dp(8), 0, dp(4), 0);
++        var title = new TextView(getContext());
++        title.setText(R.string.raws_home_favorites);
++        title.setTextSize(16);
++        title.setTextColor(Color.WHITE);
++        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
++        title.setMinHeight(dp(48));
++        header.addView(title, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
++        title.setGravity(Gravity.CENTER_VERTICAL);
++        var toggle = new Button(getContext());
++        toggle.setAllCaps(false);
++        toggle.setTextColor(Color.WHITE);
++        toggle.setTextSize(13);
++        toggle.setMinHeight(dp(48));
++        toggle.setMinimumHeight(dp(48));
++        toggle.setBackground(favoritesPanelBackground());
++        toggle.setOnClickListener(v -> setRawSFavoritesExpanded(!mRawSFavoritesExpanded, true));
++        mRawSFavoritesToggle = toggle;
++        updateRawSFavoritesHeader();
++        header.addView(toggle, new LinearLayout.LayoutParams(
++                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
++        // Swipes belong to the non-clickable heading, not tile long-press/menu.
++        title.setOnTouchListener(new View.OnTouchListener() {
++            private float mStartX, mStartY;
++            private boolean mValid;
++            @Override public boolean onTouch(View v, MotionEvent event) {
++                switch (event.getActionMasked()) {
++                    case MotionEvent.ACTION_DOWN:
++                        mStartX = event.getX(); mStartY = event.getY(); mValid = true;
++                        return true;
++                    case MotionEvent.ACTION_POINTER_DOWN:
++                    case MotionEvent.ACTION_CANCEL:
++                        mValid = false; return true;
++                    case MotionEvent.ACTION_UP:
++                        float dy = event.getY() - mStartY;
++                        float dx = event.getX() - mStartX;
++                        int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
++                        if (mValid && Math.abs(dy) > Math.max(dp(32), 2 * slop)
++                                && Math.abs(dy) > 2 * Math.abs(dx)) {
++                            setRawSFavoritesExpanded(dy < 0, true);
++                        }
++                        mValid = false; return true;
++                    default: return true;
++                }
++            }
++        });
++        panel.addView(header, new LinearLayout.LayoutParams(
++                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+         // Avoid restoring HorizontalScrollView.SavedState under the recycled layout id.
+         host.setSaveFromParentEnabled(false);
+         old.removeView(this);
+@@ -90,7 +159,9 @@
+         host.addView(this, new FrameLayout.LayoutParams(
+                 LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+         mRawSGridHost = host;
+-        outer.addView(host, position, parentParams);
++        panel.addView(host, new LinearLayout.LayoutParams(
++                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
++        outer.addView(panel, position, parentParams);
+         return true;
+     }
+ 
+@@ -109,6 +180,77 @@
+         if (host == null || !Float.isFinite(dp) || dp < 0f) return;
+         host.restoreDistanceFromBottom(
+                 Math.round(dp * getResources().getDisplayMetrics().density));
++    }
++
++    private GradientDrawable favoritesPanelBackground() {
++        var background = new GradientDrawable();
++        background.setColor(0xDE222429);
++        background.setCornerRadius(dp(18));
++        background.setStroke(dp(1), 0x386C7078);
++        return background;
++    }
++
++    public boolean isRawSFavoritesExpanded() { return mRawSFavoritesExpanded; }
++
++    public boolean isRawSFavoritesSnapshotDirty() { return mRawSFavoritesSnapshotDirty; }
++
++    public void onRawSFavoritesThumbnailCaptured() { mRawSFavoritesSnapshotDirty = false; }
++
++    public void setRawSFavoritesViewport(int viewport) {
++        mRawSFavoritesViewport = Math.max(0, viewport);
++    }
++
++    public void restoreRawSFavoritesExpanded(boolean expanded) {
++        setRawSFavoritesExpanded(expanded, false);
++    }
++
++    private void setRawSFavoritesExpanded(boolean expanded, boolean userAction) {
++        if (mRawSFavoritesExpanded == expanded) return;
++        mRawSFavoritesExpanded = expanded;
++        mRawSFavoritesSnapshotDirty = true;
++        if (!expanded && mRawSFavoritesToggle != null && userAction) {
++            // Keep keyboard focus on a visible native affordance before hiding extras.
++            for (int i = RAWS_PINNED_COUNT; i < getTileCount(); ++i) {
++                if (getTileAt(i).hasFocus()) mRawSFavoritesToggle.requestFocus();
++            }
++            if (mRawSAddFavorite != null && mRawSAddFavorite.hasFocus()) {
++                mRawSFavoritesToggle.requestFocus();
++            }
++        }
++        updateRawSFavoritesHeader();
++        // Layout always anchors the bottom. No animated resize of the native
++        // page, which would cause a snapshot-to-live position jump on Back.
++        if (mRawSGridHost != null) {
++            mRawSGridHost.restoreDistanceFromBottom(0);
++            mRawSGridHost.requestLayout();
++        }
++        requestLayout();
++        if (userAction && mRawSFavoritesToggle != null
++                && android.animation.ValueAnimator.areAnimatorsEnabled()) {
++            var toggle = mRawSFavoritesToggle;
++            toggle.animate().cancel();
++            toggle.setScaleX(.96f);
++            toggle.setScaleY(.96f);
++            toggle.animate().scaleX(1f).scaleY(1f).setDuration(160)
++                    .setInterpolator(new android.view.animation.OvershootInterpolator(.8f))
++                    .start();
++        }
++    }
++
++    private void updateRawSFavoritesHeader() {
++        if (mRawSFavoritesToggle == null) return;
++        mRawSFavoritesToggle.setText(mRawSFavoritesExpanded
++                ? R.string.raws_home_favorites_collapse : R.string.raws_home_favorites_show_all);
++    }
++
++    /** Presentation-only native Add tile; never part of the Favorites model. */
++    public void setRawSAddFavorite(TileView tile) {
++        if (!isRawSHomeShortcutGrid()) return;
++        mRawSAddFavorite = tile;
++        super.addUiView(tile, mTileViewWidth);
++        if (tile instanceof SuggestionsTileView suggestion) {
++            suggestion.useRawSFavoriteCard(false, true);
++        }
+     }
+ 
+     private int dp(int value) {
+@@ -137,57 +279,151 @@
+         return heights;
+     }
+ 
++    // Keep native logical order. Visual rows after index four are above
++    // the first four; no data is copied, moved, or persisted by presentation.
++    static int favoriteExtraCount(int count, boolean add, boolean expanded) {
++        return expanded ? Math.max(0, count - RAWS_PINNED_COUNT) + (add ? 1 : 0) : 0;
++    }
++
++    static int favoriteRow(int index, int count, int extraCount) {
++        int extraRows = (extraCount + 3) / 4;
++        return index < Math.min(count, RAWS_PINNED_COUNT)
++                ? extraRows + index / 2 : (index - RAWS_PINNED_COUNT) / 4;
++    }
++
++    static int favoriteColumn(int index, int count) {
++        return index < Math.min(count, RAWS_PINNED_COUNT) ? index % 2
++                : (index - RAWS_PINNED_COUNT) % 4;
++    }
++
++    // Add follows the extra list even if fewer than four real favorites exist.
++    private int extraIndexForAdd() {
++        return RAWS_PINNED_COUNT + Math.max(0, getTileCount() - RAWS_PINNED_COUNT);
++    }
++
++    private boolean isPinnedFavorite(int index) {
++        return index < Math.min(getTileCount(), RAWS_PINNED_COUNT);
++    }
++
+     private void measureRawSGrid(int width) {
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+         int count = getTileCount();
+-        int rows = (count + RAWS_GRID_COLUMNS - 1) / RAWS_GRID_COLUMNS;
++        int extras = favoriteExtraCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
++        int rows = (extras + 3) / 4 + (Math.min(count, RAWS_PINNED_COUNT) + 1) / 2;
+         mRawSGridHeights = resetRawSGridHeights(mRawSGridHeights, rows);
+         for (int i = 0; i < count; ++i) {
+             TileView tile = getTileAt(i);
+-            int row = rawSGridRow(i, count);
+-            int column = rawSGridColumn(i, count);
+-            int widthHere = (column + 1) * available / RAWS_GRID_COLUMNS
+-                    - column * available / RAWS_GRID_COLUMNS;
+-            var lp = tile.getLayoutParams();
+-            int heightSpec = lp.height > 0
+-                    ? MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY)
+-                    : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+-            tile.measure(MeasureSpec.makeMeasureSpec(widthHere, MeasureSpec.EXACTLY), heightSpec);
+-            mRawSGridHeights[row] = Math.max(mRawSGridHeights[row],
+-                    Math.max(dp(48), tile.getMeasuredHeight()));
+-        }
+-        int gridHeight = count == 0 ? 0 : getPaddingTop() + getPaddingBottom();
++            boolean pinned = isPinnedFavorite(i);
++            tile.setVisibility(pinned || mRawSFavoritesExpanded ? VISIBLE : GONE);
++            if (tile.getVisibility() == GONE) continue;
++            if (tile instanceof SuggestionsTileView suggestion) {
++                suggestion.useRawSFavoriteCard(pinned, false);
++            }
++            measureFavorite(tile, i, count, extras, available, pinned);
++        }
++        TileView add = mRawSAddFavorite;
++        if (add != null) {
++            add.setVisibility(mRawSFavoritesExpanded ? VISIBLE : GONE);
++            if (mRawSFavoritesExpanded) {
++                measureFavorite(add, extraIndexForAdd(), count, extras, available, false);
++            }
++        }
++        int gridHeight = rows == 0 ? 0 : getPaddingTop() + getPaddingBottom();
+         for (int h : mRawSGridHeights) gridHeight += h;
+         setMeasuredDimension(width, gridHeight);
+     }
+ 
++    private void measureFavorite(TileView tile, int index, int count, int extras,
++            int available, boolean pinned) {
++        int row = favoriteRow(index, count, extras);
++        int column = favoriteColumn(index, count);
++        int columns = pinned ? 2 : 4;
++        int widthHere = (column + 1) * available / columns - column * available / columns;
++        // Allow native font scaling to request more rather than clip labels.
++        float fontScale = getResources().getConfiguration().fontScale;
++        int height = dp((pinned ? 76 : 86) + (int)(Math.max(0f, fontScale - 1f) * 36));
++        tile.measure(MeasureSpec.makeMeasureSpec(widthHere, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
++        mRawSGridHeights[row] = Math.max(mRawSGridHeights[row], height);
++    }
++
+     private int visibleGridHeight() {
+         int rows = mRawSGridHeights.length;
+-        if (rows == 0) return 0;
+-        int height = getPaddingTop() + getPaddingBottom();
+-        for (int i = Math.max(0, rows - RAWS_VISIBLE_ROWS); i < rows; ++i) {
+-            height += mRawSGridHeights[i];
+-        }
+-        return height;
++        if (rows == 0) {
++            mRawSPinnedHeight = 0;
++            return 0;
++        }
++        int pinnedRows = (Math.min(getTileCount(), RAWS_PINNED_COUNT) + 1) / 2;
++        mRawSPinnedHeight = 0;
++        for (int i = rows - pinnedRows; i < rows; ++i) mRawSPinnedHeight += mRawSGridHeights[i];
++        int extraHeight = 0;
++        for (int i = Math.max(0, rows - pinnedRows - RAWS_VISIBLE_ROWS);
++                i < rows - pinnedRows; ++i) {
++            extraHeight += mRawSGridHeights[i];
++        }
++        if (mRawSFavoritesViewport > 0) {
++            extraHeight = Math.min(extraHeight, Math.max(dp(48), mRawSFavoritesViewport / 3));
++        }
++        return getPaddingTop() + getPaddingBottom() + mRawSPinnedHeight + extraHeight;
+     }
+ 
+     private void layoutRawSGrid(int width) {
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+-        boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+         int count = getTileCount();
+-        int rowTop = getPaddingTop();
+-        int previousRow = 0;
++        int extras = favoriteExtraCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         for (int i = 0; i < count; ++i) {
+             TileView tile = getTileAt(i);
+-            int row = rawSGridRow(i, count);
+-            if (row > previousRow) rowTop += mRawSGridHeights[previousRow];
+-            previousRow = row;
+-            int column = rawSGridColumn(i, count);
+-            int x = column * available / RAWS_GRID_COLUMNS;
+-            if (rtl) x = available - (column + 1) * available / RAWS_GRID_COLUMNS;
+-            x += getPaddingLeft();
+-            tile.layout(x, rowTop, x + tile.getMeasuredWidth(), rowTop + tile.getMeasuredHeight());
+-        }
++            if (tile.getVisibility() != GONE) {
++                layoutFavorite(tile, i, count, extras, available, isPinnedFavorite(i));
++            }
++        }
++        if (mRawSAddFavorite != null && mRawSAddFavorite.getVisibility() != GONE) {
++            layoutFavorite(mRawSAddFavorite, extraIndexForAdd(), count, extras, available, false);
++        }
++    }
++
++    private void layoutFavorite(TileView tile, int index, int count, int extras,
++            int available, boolean pinned) {
++        int row = favoriteRow(index, count, extras);
++        int column = favoriteColumn(index, count);
++        int rowTop = getPaddingTop();
++        for (int i = 0; i < row; ++i) rowTop += mRawSGridHeights[i];
++        int columns = pinned ? 2 : 4;
++        int x = column * available / columns;
++        if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
++            x = available - (column + 1) * available / columns;
++        }
++        x += getPaddingLeft();
++        tile.layout(x, rowTop, x + tile.getMeasuredWidth(), rowTop + tile.getMeasuredHeight());
++    }
++
++    // Pin the first four visual rows to the bottom even when scrolling only
++    // the upper extras. Logical children, native click/long-click and model
++    // order remain unchanged. Clip/hit-test extras outside their own viewport.
++    private void positionFavoriteViewport(int scrollY, int range, int viewportHeight) {
++        int top = scrollY;
++        int bottom = scrollY + viewportHeight - getPaddingBottom() - mRawSPinnedHeight;
++        for (int i = 0; i < getTileCount(); ++i) {
++            TileView tile = getTileAt(i);
++            if (tile.getVisibility() == GONE) continue;
++            boolean pinned = isPinnedFavorite(i);
++            tile.setTranslationY(pinned ? scrollY - range : 0f);
++            tile.setTranslationZ(pinned ? 1f : 0f);
++            if (tile instanceof SuggestionsTileView suggestion) {
++                suggestion.clipRawSFavorite(pinned ? null
++                        : favoriteClip(tile, top, bottom));
++            }
++        }
++        if (mRawSAddFavorite instanceof SuggestionsTileView add
++                && add.getVisibility() != GONE) {
++            add.clipRawSFavorite(favoriteClip(add, top, bottom));
++        }
++    }
++
++    private Rect favoriteClip(View tile, int top, int bottom) {
++        int start = Math.max(0, Math.min(tile.getHeight(), top - tile.getTop()));
++        int end = Math.max(start, Math.min(tile.getHeight(), bottom - tile.getTop()));
++        return new Rect(0, start, tile.getWidth(), end);
+     }
+ 
+     private static final class RawSGridScrollView extends ScrollView {
+@@ -204,6 +440,14 @@
+             setVerticalScrollBarEnabled(true);
+             setNestedScrollingEnabled(false);
+             setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
++        }
++
++        @Override
++        protected void onScrollChanged(int l, int t, int oldl, int oldt) {
++            super.onScrollChanged(l, t, oldl, oldt);
++            if (mLaidOutGrid && t != oldt) mGrid.mRawSFavoritesSnapshotDirty = true;
++            mGrid.positionFavoriteViewport(t, mLaidOutRange,
++                    getHeight() - getPaddingTop() - getPaddingBottom());
+         }
+ 
+         @Override
+@@ -268,16 +512,25 @@
+             boolean position = !mLaidOutGrid || restoring || oldRange != mLaidOutRange || reveal != null;
+             mLaidOutGrid = true;
+             // Keep Android's own keyboard/accessible focus reveal on an ordinary relayout.
+-            if (!position) return;
++            if (!position) {
++                mGrid.positionFavoriteViewport(getScrollY(), mLaidOutRange,
++                        getHeight() - getPaddingTop() - getPaddingBottom());
++                return;
++            }
+             int y = rawSGridScrollY(mLaidOutRange, fromBottom);
+-            if (reveal != null && reveal >= 0 && reveal < count) {
++            if (reveal != null && reveal >= 0 && reveal < count
++                    && !mGrid.isPinnedFavorite(reveal)
++                    && mGrid.getTileAt(reveal).getVisibility() != GONE) {
+                 TileView tile = mGrid.getTileAt(reveal);
+-                int height = getHeight() - getPaddingTop() - getPaddingBottom();
++                int height = Math.max(0, getHeight() - getPaddingTop()
++                        - getPaddingBottom() - mGrid.mRawSPinnedHeight);
+                 if (tile.getTop() < y) y = tile.getTop();
+                 if (tile.getBottom() > y + height) y = tile.getBottom() - height;
+             }
+             // No smooth scroll/posted jump on first display or Back.
+             scrollTo(0, Math.max(0, Math.min(y, mLaidOutRange)));
++            mGrid.positionFavoriteViewport(getScrollY(), mLaidOutRange,
++                    getHeight() - getPaddingTop() - getPaddingBottom());
+         }
+     }
+ 
+@@ -307,6 +560,7 @@
+         super.removeAllViews();
+         mDivider = null;
+         mDividerIndex = null;
++        mRawSAddFavorite = null;
+     }
+ 
+     @Override
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
+@@ -17,6 +17,13 @@
+ import android.text.TextUtils;
+ import android.util.Base64;
+ import android.util.AttributeSet;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.graphics.Rect;
++import android.widget.FrameLayout;
++import android.graphics.drawable.InsetDrawable;
++import android.graphics.drawable.RippleDrawable;
++import android.content.res.ColorStateList;
+ 
+ import androidx.core.graphics.drawable.RoundedBitmapDrawable;
+ import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
+@@ -45,6 +52,11 @@
+     private @Nullable GradientDrawable mRawSShortcutBacking;
+     private @Nullable Bitmap mRawSLastShortcutArtwork;
+     private int mRawSLastShortcutType = -1;
++    private int mRawSFavoriteMode;
++    private int mRawSFavoriteCardColor;
++    private int mRawSFavoriteSecondColor;
++    private int mRawSFavoriteOriginalImportance;
++    private @Nullable Rect mRawSFavoriteClip;
+ 
+     /** Constructor for inflating from XML. */
+     public SuggestionsTileView(Context context, AttributeSet attrs) {
+@@ -127,6 +139,171 @@
+         }
+     }
+ 
++    /** Native tile view retained; change only its local presentation. */
++    void useRawSFavoriteCard(boolean wide, boolean add) {
++        int mode = add ? 3 : wide ? 1 : 2;
++        if (mRawSFavoriteMode == mode) return;
++        if (mRawSFavoriteMode == 0) {
++            mRawSFavoriteOriginalImportance = getImportantForAccessibility();
++        }
++        mRawSFavoriteMode = mode;
++        var titleContainer = findViewById(R.id.tile_text_container);
++        var highlight = findViewById(R.id.tile_view_highlight);
++        if (!(mIconBackgroundView.getLayoutParams() instanceof FrameLayout.LayoutParams)
++                || !(mIconView.getLayoutParams() instanceof FrameLayout.LayoutParams)
++                || titleContainer == null
++                || !(titleContainer.getLayoutParams() instanceof FrameLayout.LayoutParams)
++                || highlight == null
++                || !(highlight.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
++            // Unknown layout variant: preserve its native presentation.
++            mRawSFavoriteMode = 0;
++            return;
++        }
++        // Current native cached/real artwork or existing starter PNG only.
++        // Add never has SiteSuggestion data; use the original native plus and label.
++        if (add) setIconTint(ColorStateList.valueOf(Color.WHITE));
++        setRawSFavoriteGeometry();
++        updateRawSFavoriteBackground();
++    }
++
++    void clipRawSFavorite(@Nullable Rect clip) {
++        if (mRawSFavoriteMode == 0) return;
++        if (java.util.Objects.equals(mRawSFavoriteClip, clip)) return;
++        mRawSFavoriteClip = clip;
++        setClipBounds(clip);
++        setImportantForAccessibility(clip != null && clip.isEmpty()
++                ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
++                : mRawSFavoriteOriginalImportance);
++    }
++
++    @Override
++    public boolean dispatchTouchEvent(MotionEvent event) {
++        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
++                && mRawSFavoriteClip != null
++                && !mRawSFavoriteClip.contains((int)event.getX(), (int)event.getY())) {
++            return false;
++        }
++        return super.dispatchTouchEvent(event);
++    }
++
++    private int favoriteDp(int value) {
++        return Math.round(value * getResources().getDisplayMetrics().density);
++    }
++
++    private void setRawSFavoriteGeometry() {
++        if (mRawSFavoriteMode == 0) return;
++        boolean wide = mRawSFavoriteMode == 1;
++        var titleContainer = findViewById(R.id.tile_text_container);
++        var highlight = findViewById(R.id.tile_view_highlight);
++        if (titleContainer == null || highlight == null) return;
++        int icon = favoriteDp(wide ? 48 : 40);
++        int edge = favoriteDp(10);
++        FrameLayout.LayoutParams bg = (FrameLayout.LayoutParams)mIconBackgroundView.getLayoutParams();
++        FrameLayout.LayoutParams iv = (FrameLayout.LayoutParams)mIconView.getLayoutParams();
++        for (FrameLayout.LayoutParams p : new FrameLayout.LayoutParams[] {bg, iv}) {
++            p.width = icon; p.height = icon;
++            p.gravity = wide ? Gravity.START | Gravity.CENTER_VERTICAL
++                    : Gravity.TOP | Gravity.CENTER_HORIZONTAL;
++            p.setMarginStart(wide ? edge : 0); p.setMarginEnd(0);
++            p.topMargin = wide ? 0 : edge; p.bottomMargin = 0;
++        }
++        // Keep a small real favicon centered; do not stretch it to the card.
++        int mark = favoriteDp(wide ? 34 : 28);
++        iv.width = mark; iv.height = mark;
++        iv.setMarginStart(wide ? edge + (icon - mark) / 2 : 0);
++        iv.topMargin = wide ? 0 : edge + (icon - mark) / 2;
++        mIconBackgroundView.setLayoutParams(bg);
++        mIconView.setLayoutParams(iv);
++        FrameLayout.LayoutParams label = (FrameLayout.LayoutParams)titleContainer.getLayoutParams();
++        label.width = LayoutParams.MATCH_PARENT;
++        label.height = LayoutParams.WRAP_CONTENT;
++        label.gravity = wide ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.BOTTOM;
++        label.setMarginStart(wide ? icon + edge * 2 : favoriteDp(4));
++        label.setMarginEnd(favoriteDp(8));
++        label.topMargin = 0; label.bottomMargin = wide ? 0 : favoriteDp(8);
++        titleContainer.setLayoutParams(label);
++        FrameLayout.LayoutParams ripple = (FrameLayout.LayoutParams)highlight.getLayoutParams();
++        ripple.width = LayoutParams.MATCH_PARENT; ripple.height = LayoutParams.MATCH_PARENT;
++        ripple.gravity = Gravity.FILL; ripple.topMargin = 0; ripple.bottomMargin = 0;
++        ripple.setMarginStart(favoriteDp(3)); ripple.setMarginEnd(favoriteDp(3));
++        highlight.setLayoutParams(ripple);
++        var title = getTitleView();
++        title.setTextSize(wide ? 15 : 11);
++        title.setSingleLine(false);
++        title.setMaxLines(2);
++        title.setEllipsize(TextUtils.TruncateAt.END);
++        title.setGravity(wide ? Gravity.START | Gravity.CENTER_VERTICAL
++                : Gravity.CENTER);
++        title.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
++    }
++
++    // Contrast chooses the larger actual WCAG contrast of black and white.
++    static int favoriteTextColor(int rgb) {
++        double r = favoriteLinear((rgb >> 16) & 255);
++        double g = favoriteLinear((rgb >> 8) & 255);
++        double b = favoriteLinear(rgb & 255);
++        double l = .2126 * r + .7152 * g + .0722 * b;
++        return l > .1791287847 ? Color.BLACK : Color.WHITE;
++    }
++
++    private static double favoriteLinear(int value) {
++        double d = value / 255.0;
++        return d <= .04045 ? d / 12.92 : Math.pow((d + .055) / 1.055, 2.4);
++    }
++
++    private void updateRawSFavoriteBackground() {
++        if (mRawSFavoriteMode == 0) return;
++        int color = 0xFF30343B;
++        int second = 0;
++        if (mRawSFavoriteMode != 3 && mData != null) {
++            int starter = rawSStarterIndex(mData.url.getSpec());
++            Bitmap bitmap = starter >= 0 ? RawSStarterArtwork.ICONS[starter]
++                    : mRawSIconType == TileVisualType.ICON_REAL ? rawSShortcutBitmap() : null;
++            if (bitmap != null) {
++                color = rawSShortcutBitmapColor(bitmap);
++                // Existing exact 144px starter artwork: retain the actual
++                // brand backing without redrawing or stretching its logo.
++                if (starter == 0 || starter == 2 || starter == 3) {
++                    color = bitmap.getPixel(bitmap.getWidth() / 8, bitmap.getHeight() / 8)
++                            | 0xFF000000;
++                } else if (starter == 1) {
++                    // Sample existing gradient corners; modestly darken the
++                    // second endpoint to keep white label contrast >= 4.5.
++                    color = bitmap.getPixel(bitmap.getWidth() / 8, bitmap.getHeight() / 8)
++                            | 0xFF000000;
++                    int p = bitmap.getPixel(bitmap.getWidth() * 7 / 8, bitmap.getHeight() / 8);
++                    second = Color.rgb(Color.red(p) * 3 / 4, Color.green(p) * 3 / 4,
++                            Color.blue(p) * 3 / 4);
++                    if (favoriteTextColor(color) != Color.WHITE
++                            || favoriteTextColor(second) != Color.WHITE) second = 0;
++                }
++            }
++        }
++        if (mRawSFavoriteCardColor != color || mRawSFavoriteSecondColor != second) {
++            mRawSFavoriteCardColor = color;
++            mRawSFavoriteSecondColor = second;
++            var card = new GradientDrawable();
++            if (second == 0) card.setColor(color);
++            else {
++                card.setOrientation(GradientDrawable.Orientation.TL_BR);
++                card.setColors(new int[]{color, second});
++            }
++            card.setCornerRadius(favoriteDp(14));
++            card.setStroke(favoriteDp(1), 0x287F8790);
++            setBackground(new InsetDrawable(card, favoriteDp(3), favoriteDp(3),
++                    favoriteDp(3), favoriteDp(3)));
++        }
++        getTitleView().setTextColor(favoriteTextColor(color));
++        var highlight = findViewById(R.id.tile_view_highlight);
++        if (highlight != null) {
++            var mask = new GradientDrawable();
++            mask.setColor(Color.WHITE);
++            mask.setCornerRadius(favoriteDp(14));
++            highlight.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null,
++                    mask));
++        }
++    }
++
+     /** Retrieves data associated with this view. */
+     public SiteSuggestion getData() {
+         return mData;
+@@ -144,6 +321,10 @@
+         setIconTint(tile.getIconTint());
+         mRawSIconType = tile.getType();
+         if (mUseRawSHomeShortcutColor) updateRawSShortcutColor();
++        if (mRawSFavoriteMode != 0) {
++            setRawSFavoriteGeometry();
++            updateRawSFavoriteBackground();
++        }
+     }
+ 
+     private void updateRawSShortcutColor() {
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+@@ -385,9 +385,15 @@
+             // A purely decorative empty tray or a synthetic cell must not consume a slot.
+             boolean rawSGrid = parent instanceof MostVisitedTilesLayout grid
+                     && grid.isRawSHomeShortcutGrid();
+-            if (!rawSGrid && shouldShowAddNewButton(sectionTiles)) {
++            // Native RawS mobile custom-links manager has a 200-entry limit,
++            // unlike the stock compact MVT limit. The native store is authoritative.
++            if (rawSGrid ? sectionTiles.size() < 200 : shouldShowAddNewButton(sectionTiles)) {
+                 TileView addCustomLinksButton = buildAddCustomLinksButton(parent, setupDelegate);
+-                parent.addUiView(addCustomLinksButton, mTileWidth);
++                if (rawSGrid && parent instanceof MostVisitedTilesLayout grid) {
++                    grid.setRawSAddFavorite(addCustomLinksButton);
++                } else {
++                    parent.addUiView(addCustomLinksButton, mTileWidth);
++                }
+             }
+         }
+     }
+--- a/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml
++++ b/chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml
+@@ -1,12 +1,12 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-  <color name="sandium_menu_group_surface">#1A1A1A</color>
+-  <color name="sandium_menu_surface_container">#000000</color>
+-  <color name="sandium_menu_on_surface">#FAFAFA</color>
+-  <color name="sandium_menu_on_surface_variant">#BDBDBD</color>
+-  <color name="sandium_menu_outline_variant">#454545</color>
+-  <color name="sandium_menu_accent">@color/raws_sandium_blue</color>
+-  <color name="sandium_menu_header_action">@color/raws_sandium_blue</color>
++  <color name="sandium_menu_group_surface">#18191D</color>
++  <color name="sandium_menu_surface_container">#101113</color>
++  <color name="sandium_menu_on_surface">#F0F0F1</color>
++  <color name="sandium_menu_on_surface_variant">#B4B6BA</color>
++  <color name="sandium_menu_outline_variant">#35373D</color>
++  <color name="sandium_menu_accent">#66D5A8</color>
++  <color name="sandium_menu_header_action">#66D5A8</color>
+     <color name="sandium_menu_icon_blue">#82B9FF</color>
+     <color name="sandium_menu_icon_amber">#FFBE62</color>
+     <color name="sandium_menu_icon_mint">#66D7A5</color>
+--- a/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml
++++ b/chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-  <color name="sandium_menu_group_surface">#F3F3F3</color>
++  <color name="sandium_menu_group_surface">#F0F2F6</color>
+   <color name="sandium_menu_surface_container">#FCFCFC</color>
+   <color name="sandium_menu_on_surface">#1A1A1A</color>
+   <color name="sandium_menu_on_surface_variant">#474747</color>
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
+@@ -1261,8 +1261,8 @@
+         SandiumMenuPageDim(PopupWindow popup, View owner) {
+             mPopup = popup;
+             mOwner = owner;
+-            // Same theme-independent color resource as the standard Lens scrim.
+-            int color = owner.getContext().getColor(org.chromium.ui.R.color.default_scrim_color);
++            // Same scoped opaque-black shade endpoint as Sandium Lens and Tabs.
++            int color = 0x90000000;
+             mTargetAlpha = Color.alpha(color);
+             mShade = new ColorDrawable(color | 0xff000000);
+             mShade.setAlpha(0);
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java
+@@ -141,8 +141,8 @@
+         boolean nightMode = (palette.getResources().getConfiguration().uiMode
+                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+-        mGroupColor = nightMode ? 0xFF17191E : 0xFFF0F2F6;
+-        mGroupStrokeColor = nightMode ? 0xFF393B43 : 0xFFD5DBE4;
++        mGroupColor = palette.getColor(R.color.sandium_menu_group_surface);
++        mGroupStrokeColor = nightMode ? 0xFF35373D : 0xFFD5DBE4;
+         mPanelColor = palette.getColor(R.color.sandium_menu_surface_container);
+         mTextColor = palette.getColor(R.color.sandium_menu_on_surface);
+         mSecondaryTextColor = palette.getColor(R.color.sandium_menu_on_surface_variant);
+@@ -445,15 +445,14 @@
+         panel.setClipToOutline(true);
+     }
+ 
+-    // Paint-only feathered rim: no added content padding, geometry or touch interception.
+-    // Three nested grey highlights taper into the original surface, matching Shields.
++    // Paint-only muted rim: preserve the original layer insets, radius and zero padding.
+     private Drawable raisedPanel(int color, int radius) {
+         Drawable[] layers = new Drawable[7];
+-        int[] highlights = {0x507d8085, 0x287d8085, 0x107d8085};
++        int[] highlights = {mGroupStrokeColor, Color.TRANSPARENT, Color.TRANSPARENT};
+         for (int i = 0; i < 3; i++) {
+             layers[i * 2] = shape(color, radius - i);
+             GradientDrawable rim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+-                    new int[] {highlights[i], 0x047d8085});
++                    new int[] {highlights[i], highlights[i]});
+             rim.setCornerRadius(dp(radius - i));
+             layers[i * 2 + 1] = rim;
+         }
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java
+@@ -217,6 +217,12 @@
+             float size = Math.min(donorSize, mRawSNativeUrlTextSizePx);
+             float scale = mRawSNativeUrlTextScaleX;
+             if (!mRawSNativeHome && availableWidth > 0) {
++                float preferredSize = android.util.TypedValue.applyDimension(
++                        android.util.TypedValue.COMPLEX_UNIT_SP, 15f,
++                        getResources().getDisplayMetrics());
++                size = mUrlBar.getRawSRestingPreferredTextSize(
++                        size, Math.min(preferredSize, mRawSNativeUrlTextSizePx), scale,
++                        availableWidth - mUrlCenteringSafetyMarginPx);
+                 float fit = mUrlBar.getRawSOriginFitRatio(size, scale, availableWidth);
+                 // Keep glyphs tall enough to read. Condense wider origins only when that
+                 // avoids losing the start while still showing the entire hostname.
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
+@@ -416,6 +416,29 @@
+ 
+         // Notify listeners if the URL's direction has changed.
+         updateUrlDirection();
++    }
++
++    /** Enlarges short, complete resting origins only when the full original text still fits. */
++    float getRawSRestingPreferredTextSize(
++            float existingSize, float preferredSize, float normalScale, int viewportPx) {
++        if (preferredSize <= existingSize || mFocused || hasFocus()
++                || getLayoutDirection() != LAYOUT_DIRECTION_LTR
++                || mCurrentScrollType != ScrollType.SCROLL_TO_TLD
++                || mOriginEndIndex <= 0 || mOriginEndIndex != length()
++                || mOriginEndIndex > 320 || viewportPx <= 3) {
++            return existingSize;
++        }
++        CharSequence text = getText();
++        for (int i = 0; i < mOriginEndIndex; ++i) {
++            char c = text.charAt(i);
++            if (c < 0x21 || c > 0x7e) return existingSize;
++        }
++        mRawSOriginMeasurePaint.set(getPaint());
++        mRawSOriginMeasurePaint.setTextSize(preferredSize);
++        mRawSOriginMeasurePaint.setTextScaleX(normalScale);
++        float width = mRawSOriginMeasurePaint.measureText(text, 0, mOriginEndIndex);
++        // Leave an additional small centering margin, and never shrink the old origin here.
++        return width <= viewportPx - 8f ? preferredSize : existingSize;
+     }
+ 
+     /** Fits the complete left-to-right origin without rewriting or masking any origin text. */
+--- a/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
++++ b/chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
+@@ -98,7 +98,7 @@
+         <org.chromium.ui.widget.ChromeImageButton
+             android:id="@+id/raws_page_toolbar_quick_actions"
+             style="@style/ToolbarHoverableButton"
+-            android:layout_width="48dp"
++            android:layout_width="56dp"
+             android:layout_height="match_parent"
+             android:scaleType="centerInside"
+             android:src="@drawable/raws_page_toolbar_forward"
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java
+@@ -419,9 +419,9 @@
+                                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                             == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+             // Match Lens surfaces in light, dark, and private modes.
+-            mPanelColor = mDark ? 0xFF000000 : 0xFFFCFCFC;
+-            mCardColor = mDark ? 0xFF1A1A1A : 0xFFF3F3F3;
+-            mTextColor = mDark ? 0xFFFAFAFA : 0xFF1A1A1A;
++            mPanelColor = mDark ? 0xFF1D1F22 : 0xFFFCFCFC;
++            mCardColor = mDark ? 0xFF27292D : 0xFFF3F3F3;
++            mTextColor = mDark ? 0xFFF0F0F1 : 0xFF1A1A1A;
+             mRoot = new LinearLayout(mContext);
+             mRoot.setOrientation(LinearLayout.VERTICAL);
+             mRoot.setPadding(quickDp(14), quickDp(2), quickDp(14), quickDp(12));
+@@ -578,11 +578,11 @@
+                 mBadge.setEllipsize(TextUtils.TruncateAt.END);
+                 mBadge.setTextSize(12);
+                 mBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+-                mBadge.setTextColor(0xFF202124);
++                mBadge.setTextColor(mDark ? 0xFF141517 : 0xFF202124);
+                 mBadge.setMinWidth(quickDp(26));
+                 mBadge.setMaxWidth(quickDp(64));
+                 mBadge.setPaddingRelative(quickDp(7), quickDp(1), quickDp(7), quickDp(1));
+-                mBadge.setBackground(quickCard(mContext.getColor(
++                mBadge.setBackground(quickCard(mDark ? 0xFF66D5A8 : mContext.getColor(
+                         org.chromium.components.browser_ui.styles.R.color.raws_sandium_blue), 20));
+                 mBadge.setVisibility(GONE);
+                 LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java
+@@ -130,8 +130,8 @@
+         requestWindowFeature(Window.FEATURE_NO_TITLE);
+         boolean dark = (activity.getResources().getConfiguration().uiMode
+                         & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+-        int surface = dark ? 0xFF000000 : 0xFFFCFCFC;
+-        int ink = dark ? 0xFFFAFAFA : 0xFF1A1A1A;
++        int surface = dark ? 0xFF1D1F22 : 0xFFFCFCFC;
++        int ink = dark ? 0xFFF0F0F1 : 0xFF1A1A1A;
+ 
+         mContents = WebContentsFactory.createRawSExtensionsManager(
+                 sourceTab.getProfile(), sourceTab.getWebContents(),
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -207,8 +207,8 @@
+     private @Nullable GURL mRawSActiveDashboardUrl;
+     private @Nullable Runnable mRawSQuickNewTab;
+     private @Nullable Runnable mRawSQuickSwitchTabs;
+-    private final ColorDrawable mRawSGraphiteTopEdge = new ColorDrawable(0xFF343943);
+-    private static final int RAWS_TOOLBAR_GRAPHITE = 0xFF15181E;
++    private final ColorDrawable mRawSGraphiteTopEdge = new ColorDrawable(0xFF34383D);
++    private static final int RAWS_TOOLBAR_GRAPHITE = 0xFF141517;
+     private @Nullable Tab mRawSPageObservedTab;
+     private int mRawSPageWidth;
+     private boolean mRawSPageActionsActive;
+--- a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
++++ b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
+@@ -297,6 +297,11 @@
+                         BottomSheetContent content = mBottomSheet.getCurrentSheetContent();
+                         mScrimFollowsSheet =
+                                 content != null && content.followsSheetGeometryForScrim();
++                        if (mScrimFollowsSheet && !isLargeFormFactor()) {
++                            // Match Sandium Menu and Tabs at the fully open phone endpoint.
++                            // Other native sheets keep their original scrim policy.
++                            scrimProperties.set(ScrimProperties.BACKGROUND_COLOR, 0x90000000);
++                        }
+                         // In Lens, the immediately following offset callback supplies the alpha
+                         // before draw. Do not start an independent scrim animation to cancel.
+                         scrimManager.showScrim(scrimProperties, /* animate= */ !mScrimFollowsSheet);

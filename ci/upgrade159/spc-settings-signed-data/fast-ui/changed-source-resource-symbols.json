@@ -1,0 +1,58 @@
+{
+  "chrome/android/java/res/drawable/raws_frozen_shields_rim.xml": [
+    "drawable/raws_frozen_shields_rim"
+  ],
+  "chrome/android/java/res/values-night/raws_lens_palette.xml": [
+    "color/raws_lens_handle",
+    "color/raws_lens_inline_accent",
+    "color/raws_lens_section",
+    "color/raws_lens_section_edge",
+    "color/raws_lens_tile",
+    "color/raws_lens_tile_edge"
+  ],
+  "chrome/android/java/res/values-night/raws_main_settings_palette.xml": [
+    "color/raws_main_settings_surface",
+    "color/raws_shields_card",
+    "color/raws_shields_divider",
+    "color/raws_shields_panel",
+    "color/raws_shields_secondary",
+    "color/raws_shields_text"
+  ],
+  "chrome/android/java/res/values/raws_home_search_strings.xml": [
+    "string/raws_home_favorites",
+    "string/raws_home_favorites_collapse",
+    "string/raws_home_favorites_show_all",
+    "string/raws_home_first_shortcuts"
+  ],
+  "chrome/android/java/res/values/raws_main_settings_strings.xml": [
+    "string/raws_inline_help_transition_blur"
+  ],
+  "chrome/android/java/res/values/raws_welcome_palette.xml": [
+    "string/raws_first_start_chevron_title",
+    "string/raws_first_start_dismiss",
+    "string/raws_first_start_hold",
+    "string/raws_first_start_lens_hint",
+    "string/raws_first_start_lens_title",
+    "string/raws_first_start_swipe_down",
+    "string/raws_first_start_swipe_up",
+    "string/raws_first_start_tap"
+  ],
+  "chrome/android/java/res/xml/appearance_preferences.xml": [
+    "xml/appearance_preferences"
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml": [
+    "color/sandium_menu_accent",
+    "color/sandium_menu_group_surface",
+    "color/sandium_menu_header_action",
+    "color/sandium_menu_on_surface",
+    "color/sandium_menu_on_surface_variant",
+    "color/sandium_menu_outline_variant",
+    "color/sandium_menu_surface_container"
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml": [
+    "color/sandium_menu_group_surface"
+  ],
+  "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml": [
+    "layout/toolbar_phone"
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "actual_artifacts": {
+    "actual-post-master-renderer-materialization.json": {
+      "bytes": 631,
+      "sha256": "f4172338165e8f0e05cbc2daf89b95a5fd7af71bc8aae02904625fcad777c57b",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/actual-post-master-renderer-materialization.json"
+    },
+    "actual-source-postimages.json": {
+      "bytes": 459976,
+      "sha256": "67e280fdccf665e9825fa226b7755b7ed5d6c0acdcd9a016a8029a564722611f",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/actual-source-postimages.json"
+    },
+    "apk-receipt.json": {
+      "bytes": 18854,
+      "sha256": "c06f9f11b6d61ef0ca6bb66f43231d6163a73046a943e3e8b16cf72fdb7200d9",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/apk-receipt.json"
+    },
+    "art-profile-final-verified.json": {
+      "bytes": 1193,
+      "sha256": "caf73e47c2f545d9cdde95aeae355a21208f4328e0cd7d8e86cbf9b9f6f7db6d",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/art-profile-final-verified.json"
+    },
+    "candidate-resources-named.apk": {
+      "bytes": 36948107,
+      "sha256": "f620467f7b1ba19b1063cdf98b245113552755082cf9629d7d23f3af93ce6b2d",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/candidate-resources-named.apk"
+    },
+    "current-art/audit.tsv": {
+      "bytes": 697502,
+      "sha256": "d744f34c993fa4ce24aa593635613af7a26bc91792d329f8c741b97f88561a1b",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/audit.tsv"
+    },
+    "current-art/baseline.prof": {
+      "bytes": 1075,
+      "sha256": "0cd2d45345f3100bcc77b2c5e14f4cfcbcac814e2c623f2c51572ca228abf331",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/baseline.prof"
+    },
+    "current-art/derived-exact-dex.json": {
+      "bytes": 1009,
+      "sha256": "30da0ff3291eec192540784e2fa552ae68fddbcbb5ee946b1ad51ef7c78d8eda",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/derived-exact-dex.json"
+    },
+    "current-art/derived-profile.txt": {
+      "bytes": 22713,
+      "sha256": "70a77aba773a3125ed25a7f121c9ed5bfd3d6930e3bb3235f24920715d6fe56d",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/derived-profile.txt"
+    },
+    "current-art/dex-receipt.json": {
+      "bytes": 3979,
+      "sha256": "a4a25033ac063a07e423f7015263a6132e10f9c06477580e22b36053467f1a37",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/dex-receipt.json"
+    },
+    "current-art/equivalence-report.json": {
+      "bytes": 2656,
+      "sha256": "db8164836c87110842eed7a24cb4931cbcb6d7106cbf2e9718c28e98bb44a540",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/equivalence-report.json"
+    },
+    "current-art/profgen-final.json": {
+      "bytes": 1083,
+      "sha256": "15fa24a1b3ac2942d49ef4fd688cb3315ad857ae83e6022ab501aec03395be2b",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/profgen-final.json"
+    },
+    "current-art/profile-roundtrip.json": {
+      "bytes": 1028,
+      "sha256": "e101c957a91f5ef26260c27a70d6e00e36a25ba176edff58945b6c22c744521c",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/current-art/profile-roundtrip.json"
+    },
+    "dex-code.zip": {
+      "bytes": 13422372,
+      "sha256": "4e4301a7ae223d6545e193c96d68fc114074ca6a6027592b5a72a6709fabf796",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/dex-code.zip"
+    },
+    "dex-export-receipt.json": {
+      "bytes": 3979,
+      "sha256": "7f68691942715bb8495c5095d65fd1935ae75e3d22e87e9b682e9c7c13a99d68",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/dex-export-receipt.json"
+    },
+    "final-actual-source-postimages.json": {
+      "bytes": 459976,
+      "sha256": "0d0512a728d8e2b70f06e24669ef565b17df93c29315588f9a27722d0ebf9d22",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/final-actual-source-postimages.json"
+    },
+    "generated-after.json": {
+      "bytes": 4883,
+      "sha256": "13181c2f5cc8e9081441a4472fda6171e439b808b4ceae2fe1db1515eb26585c",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/generated-after.json"
+    },
+    "incremental-local-output-bytes.json": {
+      "bytes": 32069,
+      "sha256": "c37aee25c571417da3350b3af8609f4f38e404f9b4bec636ec32408f1affb8b2",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/incremental-local-output-bytes.json"
+    },
+    "incremental-root-actions.json": {
+      "bytes": 1400,
+      "sha256": "ad7cef57de6cc05efbe8711ef73c45656af2a99c921f5ba35362e95645d057f4",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/incremental-root-actions.json"
+    },
+    "master-incremental-reproduction.json": {
+      "bytes": 1636,
+      "sha256": "cd4c93ea7bd83019316d1d4576e21c3e9133fceded7b14642ff1c38421bf04d4",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/master-incremental-reproduction.json"
+    },
+    "native-object-postimages.json": {
+      "bytes": 2063,
+      "sha256": "7cb4ee6c96967111aa413e41ca1088e57d15250f99b30c2abfecc081b8580619",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/native-object-postimages.json"
+    },
+    "prior-2140-about-only-resource-delta.json": {
+      "bytes": 799,
+      "sha256": "f5a40e5e529044bdc64cc8b9f5141a68294c2ed50b303d15dd21921e9edb9dfb",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/prior-2140-about-only-resource-delta.json"
+    },
+    "prior-2140-exact-apk-delta.json": {
+      "bytes": 387,
+      "sha256": "21e9403201c9e50e51f6d0bde5c087233bcf9aff73d23a75c458562f3a23e1d5",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/prior-2140-exact-apk-delta.json"
+    },
+    "r8-mapping.txt": {
+      "bytes": 184774867,
+      "sha256": "3eabe01ecc203dcc331b54ce76a7bc47b69b5baf95e66dc76a81337aceec8fe5",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/r8-mapping.txt"
+    },
+    "resource-delta.json": {
+      "bytes": 816911,
+      "sha256": "652d4214f9bef830876df2ef06ad545e784d13e4741b1d4abeaa8cdc68c1b1d2",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/resource-delta.json"
+    },
+    "verified/Sandium-2150.apk": {
+      "bytes": 341011305,
+      "sha256": "d096d40725ae0f3868a96944a970111a7a8fb88a7ee536bf08a261bc5cd346d2",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/verified/Sandium-2150.apk"
+    },
+    "verified/candidate-receipt.json": {
+      "bytes": 1354,
+      "sha256": "4567b85f41461969c84e7c134e2e4cf907d26f3e99f5e0187e33442ca8e517a6",
+      "url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/verified/candidate-receipt.json"
+    }
+  },
+  "actual_renderer_full_post_sha256": "aabbaf1ccb770ec1dcbe94daa2ed629980cddb027b2e24f3087f26bf86f58fcb",
+  "apk_bytes": 341011305,
+  "apk_sha256": "d096d40725ae0f3868a96944a970111a7a8fb88a7ee536bf08a261bc5cd346d2",
+  "apk_url": "https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/verified/Sandium-2150.apk",
+  "art_profile_sha256": "0cd2d45345f3100bcc77b2c5e14f4cfcbcac814e2c623f2c51572ca228abf331",
+  "checkout": "c929bfa7bb221351c384b624c48f87b0c9637b42",
+  "exact_apk_delta": [
+    "lib/arm64-v8a/libchrome.so",
+    "res/ScI.xml"
+  ],
+  "exact_named_resource_delta": [
+    "res/xml/about_chrome_preferences.xml"
+  ],
+  "native_sha256": "095050893bc07a3d743f6dd7742136e075fff8481b1078b20fed079b57887d63",
+  "original_signer": "32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0",
+  "pipeline": 2150,
+  "runtime_verified": false,
+  "schema": "sandium-2150-independently-verified-actual-test-apk-v1",
+  "verified": true,
+  "verified_original_gate_ids": [
+    "all_reviewed_postimages",
+    "dynamic_about_source",
+    "original_67_native_markers_plus_he3_cookie",
+    "original_20_forbidden_markers_absent",
+    "original_3_omnibox_dex_markers",
+    "signed_ubo_exact_crx_mv2",
+    "original_2_crx_webui_markers",
+    "native_owner_edges",
+    "base64_exact_0_22_stock_0_23_and_native_graph",
+    "m159_controls_style_exact_body_relocation",
+    "m159_omnibox_scrim_exact_provider_correction",
+    "m159_extensions_menu_exact_nested_type",
+    "m159_sequence_token_exact_width",
+    "m159_sheet_back_exact_api",
+    "m159_client_hint_map_exact_api",
+    "m159_orderfile_link_and_apk",
+    "independent_signer_version_fresh_art"
+  ]
+}

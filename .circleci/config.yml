@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-spc-settings-combined-signed:
+  m159-fast-confident-ui:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -9,30 +9,33 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Verify exact held SPC and Lens admission
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
+          name: Verify exact Fast UI-only admission
+          command: |
+            date +%s > .spc-current-job-start
+            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
       - run:
           name: Prepare verified restore tools
           command: |
-            if ! command -v zstd; then
-              sudo apt-get update -qq
-              sudo apt-get install -y zstd
-            fi
+            if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
       - restore_cache:
-          name: Restore immutable verified M159 workspace
+          name: Restore fixed immutable verified M159 workspace
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Replay #2110 and #2123 plus SPC and reproduce combined fresh native and DEX then stock signed APK
-          command: timeout --kill-after=30s 230m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
+          name: Exact existing native reproduction, actual UI DEX/ART, stock verified APK only
+          command: timeout --kill-after=30s 58m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
           no_output_timeout: 50m
+      - run:
+          name: Publish only verified stock APK or compact safe failure receipt
+          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report
+          when: always
       - store_artifacts:
-          path: artifacts/spc-settings-combined-signed
+          path: spc-fast-ui-public-report
           destination: sandium-spc-settings-combined-signed
 workflows:
-  M159 unsigned SPC Lens proof:
+  M159 Fast confident existing-source UI only:
     jobs:
-      - m159-spc-settings-combined-signed:
+      - m159-fast-confident-ui:
           filters:
             branches:
-              only: experiment/sandium-m159-spc-settings-combined-signed-dec31
+              only: experiment/sandium-m159-fast-confident-ui-jan2
