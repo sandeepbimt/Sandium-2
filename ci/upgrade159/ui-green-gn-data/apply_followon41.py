@@ -22,18 +22,36 @@ def literal_pair(raw,row,overlap):
  previous=transform(raw,row['edits']);need(digest(previous)==row['post'] and transform(previous,row['edits'],True)==raw,'prior30 forward/inverse mismatch '+row['p'])
  if not overlap:return previous
  need(overlap['pre_common']==row['pre'] and overlap['pre_combined30']==row['post'],'wrong exact overlap lineage');result=transform(previous,overlap['edits']);need(digest(result)==overlap['post'] and transform(result,overlap['edits'],True)==previous,'exact overlap forward/inverse mismatch');return result
+def classify_source_rows(rows,before=None):
+ # Explicit JSON null is an actual-inventory row, never a stock pin.
+ need(isinstance(rows,list) and len(rows)==41,'exact current 41-row source schema')
+ actual={};stock={}
+ for r in rows:
+  need(isinstance(r,dict) and set(r) in ({'p','pre','post','mode_decimal','source'},{'p','pre','post','mode_decimal','source','stock_pin'}),'exact reviewed source row keys')
+  n=r['p'];need(isinstance(n,str) and n not in actual and n not in stock and Path(n).as_posix()==n and not Path(n).is_absolute() and '..' not in Path(n).parts and '\\' not in n and all(isinstance(r[k],str) and re.fullmatch(r'[0-9a-f]{64}',r[k]) for k in ('pre','post')) and r['pre']!=r['post'] and type(r['mode_decimal']) is int and r['mode_decimal'] in (384,420,436),'exact safe source row metadata')
+  pin=r.get('stock_pin')
+  if pin is not None:
+   need(r['source']=='pinned-stock-worker-mode-readback-required' and r['mode_decimal']==420 and isinstance(pin,dict) and set(pin)=={'git_blob','ref','sha256'} and re.fullmatch(r'[0-9a-f]{40}',pin['git_blob']) and pin['ref']=='159.0.8154.113' and pin['sha256']==r['pre'],'exact non-null stock source pin schema '+n)
+   if before is not None:need(n not in before,'stock pin wrongly overlaps actual baseline source '+n)
+   stock[n]=r
+  else:
+   need(r['source'] in ('actual #2179 Java & #2180 native inventory','actual-2179-roster','actual overlay exact hash'),'actual-inventory row source classification '+n)
+   if before is not None:need(before.get(n)==(r['pre'],r['mode_decimal']),'actual baseline source row metadata mismatch '+n)
+   actual[n]=r
+ need(len(actual)==35 and len(stock)==6,'exact 35 actual/6 non-null stock classification required')
+ return actual,stock
 def apply(src,inventory,spec,history_patch,report,expected_spec_sha,expected_history_sha):
  src=Path(src).resolve();report=Path(report);spec=Path(spec);history_patch=Path(history_patch)
  need(sha(spec)==expected_spec_sha and sha(history_patch)==expected_history_sha,'wrong exact held follow-on inputs');z=json.loads(spec.read_bytes());m=z['manifest'];prior=z['parts'];overlap={r['p']:r for r in z['overlap']};need(len(m)==41 and len(prior)==30 and len(overlap)==2 and sum(len(r['edits']) for r in prior)==158 and sum(len(r['edits']) for r in overlap.values())==3 and digest(canon(m))=='bf2085dde07a7818aaf7057ec3688583ad6be76cb04a13d53d02bcf9cc3f9942','wrong current exact 41 source specification')
  rows={r['p']:r for r in m};p30={r['p']:r for r in prior};need(len(rows)==41 and len(p30)==30 and set(p30)<=set(rows) and set(overlap)<=set(p30),'exact literal/overlap roster')
  hist=set(rows)-set(p30);before={n:(h,mode) for n,h,mode in inventory};need(len(before)==len(inventory)==2616 and digest((json.dumps(inventory,sort_keys=True,indent=2)+'\n').encode())=='3af1efa68e28e263becba289f8ee765bdc2ba0e9a80edeba93c2238146ba6572','wrong actual #2179 corrected base inventory')
- old={};modes={};stock={}
+ actual_rows,stock_rows=classify_source_rows(m,before);old={};modes={};stock={}
  for n,r in rows.items():
   q=safe(src,n);need(q.is_file() and not q.is_symlink(),'missing exact current source '+n);raw=q.read_bytes();mode=stat.S_IMODE(q.stat().st_mode);need(digest(raw)==r['pre'],'exact current source hash mismatch '+n);old[n]=raw;modes[n]=mode
-  if 'stock_pin' in r:
+  if r.get('stock_pin') is not None:
    pin=r['stock_pin'];blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest();need(n not in before and pin['sha256']==r['pre'] and pin['ref']=='159.0.8154.113' and blob==pin['git_blob'] and mode in (0o644,0o664),'exact stock Git/mode preimage mismatch '+n);stock[n]={'git_blob':blob,'sha256':r['pre'],'actual_mode':mode}
   else:need(before.get(n)==(r['pre'],r['mode_decimal']) and mode==r['mode_decimal'],'exact actual baseline inventory/mode mismatch '+n)
- need(len(stock)==6 and len(hist)==11,'exact six stock and eleven history-exclusive paths')
+ need(set(stock)==set(stock_rows) and len(actual_rows)==35 and len(hist)==11,'exact six stock and eleven history-exclusive paths')
  current={}
  for n,row in p30.items():
   need(row['pre']==rows[n]['pre'] and row['mode_decimal']==rows[n]['mode_decimal'],'exact prior30 common lineage')
