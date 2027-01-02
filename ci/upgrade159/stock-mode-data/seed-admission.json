@@ -1,0 +1,23 @@
+{
+  "actual_cache_save_verified": true,
+  "actual_job_number": 6351,
+  "actual_job_status": "success",
+  "actual_job_uuid": "f140c370-f922-4231-b73f-3a161772ebca",
+  "actual_producer_checkout": "5f286d4164498261aaa9f919511b0e6c785b6740",
+  "actual_producer_config_blob": "87d47835d0620dd3d640dcede7223d19b8fe67d3",
+  "actual_producer_pipeline_id": "0f76373f-1c8d-4cf4-a184-14569a4e1d23",
+  "actual_producer_tree": "d0b2eba1349279e882fcec1adfb5a20e4d96b423",
+  "actual_producer_workflow": "ff653d4d-3c13-4721-93b7-d84f1c885d29",
+  "actual_receipt_sha256": "75f38a1e7c0d3444b27749869f3c132c1fa0bc0a2a60ec2f9f5e09fee9e75945",
+  "actual_registered_apk_receipt_sha256": "6edfe3ca2b733438917b369f30fdcbce3caf336f7fc2e9421571693615616e91",
+  "actual_registered_receipt_url": "https://output.circle-artifacts.com/output/job/f140c370-f922-4231-b73f-3a161772ebca/artifacts/0/sandium-stock/completed-seed-receipt.json",
+  "actual_save_cache_action_elapsed_seconds": 26.929,
+  "actual_save_cache_action_status": "success",
+  "apk_sha256": "84f6d26d9a75056b96bafc93008b0f31d1403330c4f65aef24a1400f31935080",
+  "archive_bytes": 6349213512,
+  "archive_sha256": "4da35d9676eddb1150afd8794357ca98b75e991c84c5661b9978f6048841493f",
+  "independent_readback_completed": false,
+  "physical_key": "sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-5f286d4164498261aaa9f919511b0e6c785b6740-0f76373f-1c8d-4cf4-a184-14569a4e1d23-6351-end",
+  "schema": "sandium-stock-actual-completed-cache-admission-v1",
+  "source_sha256": "efc2e38d53d15bedc828d04347b780ec4a8d202a8bda6ccdd97fa87817f3b007"
+}

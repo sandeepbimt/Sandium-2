@@ -3,10 +3,10 @@ parameters:
   m159_mode:
     type: enum
     enum: [fast, full, restore]
-    default: full  # initial one-time seed recovery only; restore Fast default after verified seed
+    default: restore  # one exact no-compile completed seed readback/renewal; then Fast
   m159_seed_key:
     type: string
-    default: not-admitted
+    default: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-5f286d4164498261aaa9f919511b0e6c785b6740-0f76373f-1c8d-4cf4-a184-14569a4e1d23-6351-end
 jobs:
   m159-stock:
     parameters:
