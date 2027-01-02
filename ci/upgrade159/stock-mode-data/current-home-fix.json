@@ -1,0 +1,90 @@
+{
+  "base": "actual #2193 Home source exact combined postimages from admitted manifest",
+  "base_home_manifest_sha256": "a12b75416dc3aa77bed9a250576e30b4a211948de2bb66530d3399d14189fa65",
+  "relative_patch_sha256": "96866474c79ea4b41715130e1cb56be1bf211af6a053c47b03a0ca134184475b",
+  "paths": [
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java",
+      "pre_sha256": "99cb7c61ba62b3774fff5ca2bb492a18d2200baaec4a4387e9468d4d9d01fa80",
+      "post_sha256": "1657e43c80323734c1ab7f84d97517a3df6c03a54e2fb6fd578749b0e9713697",
+      "mode": 420
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java",
+      "pre_sha256": "07b8ab395d78213e7c03378c58cfad58cc17380b502eece5a4a3adaa4cfde146",
+      "post_sha256": "a7c71d6f8ecf06ea4a13823f8f091f74fd7e2731071dacac0a441af312d06836",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java",
+      "pre_sha256": "1f9b805f065197a1cba0a8b27ec8eed9dd240ebf5a6aa98990dea960b4c22b8d",
+      "post_sha256": "cabbe168c456832370d7e54c94bba5aac96479f1b708b0c30ca87811535bd584",
+      "mode": 436
+    }
+  ],
+  "direct_patch_sha256": "b6559c5bd989444fc571a4beeb1b2dd018762fb92ed72a94b2f70ae5c15e3373",
+  "direct_paths": [
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java",
+      "pre_sha256": "dd5d32eb182fcd992e7d36183ae820326a6458848ee4c09281bd549a01748e44",
+      "post_sha256": "cabbe168c456832370d7e54c94bba5aac96479f1b708b0c30ca87811535bd584",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java",
+      "pre_sha256": "423de0dbd050b5c9f50dd168f494dbd064b8807e407243ab379199b013e87358",
+      "post_sha256": "5d5fee73b1900f49ff0ae10ea6a2b2f26cc345e597612be1ccfc6256199e0fc7",
+      "mode": 420
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileInteractionDelegateImpl.java",
+      "pre_sha256": "18a185ed4465d2d46b7adaa13631ea17986e51a67bd4a76298b1987c0d058312",
+      "post_sha256": "a12ee2c953ac805f9b262ac5b286e54f31e1fa42f2655c90d056656a82abdb9c",
+      "mode": 420
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java",
+      "pre_sha256": "856abc8ae99dc80709a0d282503e28aefceb1270dacbe67854135524e239e261",
+      "post_sha256": "a7c71d6f8ecf06ea4a13823f8f091f74fd7e2731071dacac0a441af312d06836",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/res/values/raws_main_settings_strings.xml",
+      "pre_sha256": "237fc75233e21a057f957c6a32645576ea3e6f13b50fe4bb8095076ab5553e4c",
+      "post_sha256": "ee8f04b1fa3e436eb48e75fdd68ad2efdff2a7788e47ede87d9785e247a1b326",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java",
+      "pre_sha256": "7c32816833cb7d72e8e0f81e32e1cf1adb308d25df7ca4412ffb0c5853706541",
+      "post_sha256": "45436a5922b08d3a7a42df55ccbf219aa2d44e50ef268659e8211bcd3073b185",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java",
+      "pre_sha256": "aa988cfbca54cbf2ac97cbe825f166cf9428d712651d1697ae15c385aff05bea",
+      "post_sha256": "38665a49de52931ee565fe9e0352aa9ce5be161fcc6b457134ef2bac133427d8",
+      "mode": 436
+    },
+    {
+      "path": "chrome/android/java/res/values/raws_home_search_strings.xml",
+      "pre_sha256": "d1ea2a0433233672a17e7560f01c04dce43400720b3fb88898c51b6964dde1de",
+      "post_sha256": "2709e07d1db8917f1a7a9a3fcb2082f2a8aec885aaf916fae80c3b126d6a19a9",
+      "mode": 420
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/native_page/ContextMenuManager.java",
+      "pre_sha256": "64c6ff8210d7ec186727ead5916950c3d43ba56f097310db5d156660d71d8ef5",
+      "post_sha256": "d8f3a09770c193695df75f0c388940fe4ee8b74ff1a1e1355a52a691478f8988",
+      "mode": 420
+    },
+    {
+      "path": "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java",
+      "pre_sha256": "29e38130e8ca7b3168dfcc8f78d7fd811205725cf21f182b25a8a0758e50788f",
+      "mode": 420,
+      "post_sha256": "1657e43c80323734c1ab7f84d97517a3df6c03a54e2fb6fd578749b0e9713697"
+    }
+  ],
+  "scope": "8 actual javac errors only: TYPE_USE qualifier placement (7), fix actual declared/current-owned artwork boolean reference (1). No other behavior changes.",
+  "status": "Exact postimage correction and replay verified; actual Chromium Android compile pending."
+}

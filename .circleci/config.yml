@@ -1,77 +1,160 @@
 version: 2.1
+parameters:
+  m159_mode:
+    type: enum
+    enum: [fast, full, restore]
+    default: full  # initial one-time seed recovery only; restore Fast default after verified seed
+  m159_seed_key:
+    type: string
+    default: not-admitted
 jobs:
-  m159-spc-full-refresh:
+  m159-stock:
     parameters:
+      mode:
+        type: enum
+        enum: [fast, full, restore]
       slice:
         type: integer
     machine:
       image: ubuntu-2404:current
     resource_class: large
     environment:
+      M159_MODE: << parameters.mode >>
+      M159_SLICE: << parameters.slice >>
       M159_PIPELINE: << pipeline.number >>
       M159_PIPELINE_ID: << pipeline.id >>
-      M159_FULL_SLICE: << parameters.slice >>
+      M159_SEED_KEY: << pipeline.parameters.m159_seed_key >>
     steps:
       - checkout
       - run:
-          name: Admit exact one-time Full refresh and stock transport
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
+          name: Exact current stock source and mode admission before compiler
+          command: python3 -u ci/upgrade159/stock_modes.py preflight
       - when:
           condition:
-            not:
-              equal: [1, << parameters.slice >>]
+            and:
+              - equal: [full, << parameters.mode >>]
+              - not:
+                  equal: [1, << parameters.slice >>]
           steps:
             - attach_workspace:
-                at: .
+                at: .stock-slices
             - run:
-                name: Halt cleanly if this Full workflow already completed
-                command: python3 -u ci/upgrade159/spc_settings_combined_signed.py skip-if-done
+                name: Skip if earlier stock Full already produced verified APK
+                command: python3 -u ci/upgrade159/stock_modes.py skip-if-done
       - run:
-          name: Prepare verified restore tools
+          name: Prepare standard archive tools
           command: |
             if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
       - restore_cache:
-          name: Restore original immutable verified M159 workspace
+          name: Restore original verified M159 source only
           keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
+            - sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba
+      - when:
+          condition:
+            not:
+              equal: [full, << parameters.mode >>]
+          steps:
+            - restore_cache:
+                name: Restore exact actual completed current M159 seed
+                keys:
+                  - << pipeline.parameters.m159_seed_key >>
       - run:
-          name: Current stock Full compile or authenticated clean continuation and verified APK
-          command: timeout --kill-after=30s 58m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
+          name: Normal stock compile and APK or no-compile restore
+          command: timeout --kill-after=30s 58m python3 -u ci/upgrade159/stock_modes.py run
           no_output_timeout: 50m
-      - run:
-          name: Expose verified APK or compact scoped current Full receipt only
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-full
-          when: always
       - store_artifacts:
-          path: spc-java-public-report
-          destination: sandium-spc-settings-combined-signed
-      - persist_to_workspace:
-          root: .
-          paths:
-            - .spc-full-slices/stage-<< parameters.slice >>
+          path: stock-apk-public
+          destination: sandium-stock
+      - when:
+          condition:
+            equal: [full, << parameters.mode >>]
+          steps:
+            - when:
+                condition:
+                  not:
+                    equal: [4, << parameters.slice >>]
+                steps:
+                  - persist_to_workspace:
+                      root: .stock-slices
+                      paths:
+                        - stage-<< parameters.slice >>
+            - run:
+                name: Optional completed seed after APK upload; partial or deadline ends cleanly
+                command: |
+                  if ! timeout --kill-after=30s 17m python3 -u ci/upgrade159/stock_modes.py save-completed; then
+                    echo 'No completed seed published; any verified APK artifact already stored'
+                    circleci-agent step halt
+                  fi
+                no_output_timeout: 17m
+            - save_cache:
+                key: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}-<< pipeline.id >>-{{ .BuildNum }}-end
+                paths:
+                  - .stock-completed
+            - store_artifacts:
+                path: .stock-completed/receipt.json
+                destination: sandium-stock/completed-seed-receipt.json
+      - when:
+          condition:
+            equal: [restore, << parameters.mode >>]
+          steps:
+            - save_cache:
+                key: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}-<< pipeline.id >>-{{ .BuildNum }}-end
+                paths:
+                  - .stock-completed
+            - store_artifacts:
+                path: .stock-completed/renewal.json
+                destination: sandium-stock/renewal-receipt.json
 workflows:
-  M159 combined SPC and UI bounded Full fallback:
+  M159 routine Fast:
+    when:
+      and:
+        - equal: [fast, << pipeline.parameters.m159_mode >>]
+        - not:
+            equal: [not-admitted, << pipeline.parameters.m159_seed_key >>]
     jobs:
-      - m159-spc-full-refresh:
-          name: m159-spc-full-refresh-1
+      - m159-stock:
+          name: m159-fast
+          mode: fast
           slice: 1
-          filters: &signed-branch-only
+          filters: &stock-branch
             branches:
-              only: experiment/sandium-m159-spc-settings-combined-signed-dec31
-      - m159-spc-full-refresh:
-          name: m159-spc-full-refresh-2
+              only: experiment/sandium-m159-stock-full-fast-jan2
+  M159 explicit Full:
+    when:
+      equal: [full, << pipeline.parameters.m159_mode >>]
+    jobs:
+      - m159-stock:
+          name: m159-full-1
+          mode: full
+          slice: 1
+          filters: *stock-branch
+      - m159-stock:
+          name: m159-full-2
+          mode: full
           slice: 2
-          requires: [m159-spc-full-refresh-1]
-          filters: *signed-branch-only
-      - m159-spc-full-refresh:
-          name: m159-spc-full-refresh-3
+          requires: [m159-full-1]
+          filters: *stock-branch
+      - m159-stock:
+          name: m159-full-3
+          mode: full
           slice: 3
-          requires: [m159-spc-full-refresh-2]
-          filters: *signed-branch-only
-      - m159-spc-full-refresh:
-          name: m159-spc-full-refresh-4
+          requires: [m159-full-2]
+          filters: *stock-branch
+      - m159-stock:
+          name: m159-full-4
+          mode: full
           slice: 4
-          requires: [m159-spc-full-refresh-3]
-          filters: *signed-branch-only
+          requires: [m159-full-3]
+          filters: *stock-branch
+  M159 explicit restore no compile:
+    when:
+      and:
+        - equal: [restore, << pipeline.parameters.m159_mode >>]
+        - not:
+            equal: [not-admitted, << pipeline.parameters.m159_seed_key >>]
+    jobs:
+      - m159-stock:
+          name: m159-restore
+          mode: restore
+          slice: 1
+          filters: *stock-branch

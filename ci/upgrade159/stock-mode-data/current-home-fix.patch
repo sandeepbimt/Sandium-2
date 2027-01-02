@@ -1,0 +1,68 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java
+@@ -32,7 +32,7 @@
+     private @Nullable Drawable mIcon;
+     // Only actual exact-URL, regular-profile native favicon callbacks or the
+     // existing generation-owned manual cache may mark the current drawable.
+-    private @Nullable java.lang.ref.WeakReference<Profile> mRawSIconMasterProfile;
++    private java.lang.ref.@Nullable WeakReference<Profile> mRawSIconMasterProfile;
+     private String mRawSIconMasterTicket = "";
+ 
+     private @Nullable ColorStateList mIconTint;
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
+@@ -243,12 +243,12 @@
+ 
+     // A master record supplies only local decorative metadata for actual Sandium
+     // custom shortcuts. The exact 15 existing starter destinations stay unchanged.
+-    private static @Nullable SandiumIconMaster.Entry rawSIconMasterEntry(GURL url) {
++    private static SandiumIconMaster.@Nullable Entry rawSIconMasterEntry(GURL url) {
+         if (!url.isValid() || rawSBuiltInBrandName(url.getSpec()) != null) return null;
+         return SandiumIconMaster.lookup(url.getSpec());
+     }
+ 
+-    private @Nullable SandiumIconMaster.Entry rawSIconMasterForFavorite() {
++    private SandiumIconMaster.@Nullable Entry rawSIconMasterForFavorite() {
+         return mRawSFavoriteMode != 3 && mData != null && mData.isCustomLink()
+                         && !mData.isAiMode()
+                         && "io.github.sandeepbimt.raws".equals(getContext().getPackageName())
+@@ -275,7 +275,7 @@
+         String url = add || mData == null ? "" : mData.url.getSpec();
+         int starter = rawSStarterIndex(url);
+         @Nullable String brandName = rawSBuiltInBrandName(url);
+-        @Nullable SandiumIconMaster.Entry master = rawSIconMasterForFavorite();
++        SandiumIconMaster.@Nullable Entry master = rawSIconMasterForFavorite();
+         String label = getTitleView().getText().toString();
+         boolean canonicalLabel = brandName != null && brandName.equalsIgnoreCase(label);
+         // Only genuine existing bundled artwork or the native real favicon,
+@@ -288,7 +288,7 @@
+         if (master != null) {
+             // Never use the old starter composite, generated monogram or unrelated
+             // cache result for a newly catalogued site. Preserve original pixels.
+-            goodMark = source != null && rawSIconMasterOwnedArtwork
++            goodMark = source != null && mRawSIconMasterOwnedArtwork
+                     && rawSIconMasterUsable(source.getWidth(), source.getHeight(),
+                             favoriteDp(26), mRawSIconType == TileVisualType.ICON_REAL, true)
+                     && rawSShortcutTreatment(source) != RAWS_UNREADABLE_SHORTCUT;
+@@ -376,7 +376,7 @@
+         int second = 0;
+         int curatedColor = mRawSFavoriteMode == 3 || mData == null
+                 ? 0 : rawSBuiltInBrandBackground(mData.url.getSpec());
+-        @Nullable SandiumIconMaster.Entry master = rawSIconMasterForFavorite();
++        SandiumIconMaster.@Nullable Entry master = rawSIconMasterForFavorite();
+         if (curatedColor == 0 && master != null) curatedColor = master.background;
+         if (curatedColor != 0) {
+             color = curatedColor;
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -77,8 +77,8 @@
+             new java.util.ArrayList<>();
+     private @Nullable Profile mRawSSettingsProfile;
+     private @Nullable SharedPreferences mRawSSettingsPrefs;
+-    private @Nullable java.util.function.BooleanSupplier mRawSSettingsOwner;
+-    private @Nullable java.util.function.Consumer<String> mRawSSettingsRoute;
++    private java.util.function.@Nullable BooleanSupplier mRawSSettingsOwner;
++    private java.util.function.@Nullable Consumer<String> mRawSSettingsRoute;
+     private @Nullable RawSSettingDrag mRawSSettingDrag;
+     private boolean mRawSSettingsListening;
+     private @Nullable String mRawSFocusedSettingKey;
