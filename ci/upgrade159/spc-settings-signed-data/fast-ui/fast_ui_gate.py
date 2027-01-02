@@ -57,22 +57,58 @@ def symbols(n,raw):
    need(name and typ,'invalid named resource');keys.add(typ+'/'+name)
  else:keys.add(kind+'/'+Path(n).stem)
  keys|={'id/'+x.decode() for x in re.findall(rb'@\+id/([A-Za-z0-9_]+)',raw)};return keys
-def verify_owners(src,out,plan,metrics,data,b,report):
- m,ev,sy=admit(data);owners=plan['owners'];w={};proofs={}
+def owner_action_name(label):
+ return '__'+label.removeprefix('//').replace('/','_').replace(':','_')+'___build_toolchain_android_android_clang_arm64__rule'
+def owner_witness(r,label,d):
+ outs=r.get('outputs')
+ need(isinstance(outs,list) and all(isinstance(x,str) for x in outs) and len(outs)==len(set(outs)) and sorted(outs)==d['outputs'] and r.get('gn_target','').removeprefix('//').split('(',1)[0]==label.removeprefix('//') and r.get('action')==owner_action_name(label) and isinstance(r.get('cmdhash'),str) and re.fullmatch(r'[A-Za-z0-9+/]{43}=',r['cmdhash']) and isinstance(r.get('step_id'),str) and re.fullmatch(r'[0-9a-f-]{36}',r['step_id']) and r.get('no_exec') is not True and not any(r.get(k) is True for k in ('err','scandeps_err','deps_log_err')),'actual Fast owner witness identity/error '+label)
+ remote=r.get('is_remote') is True or r.get('cached') is True
+ if r.get('is_local') is True:
+  # Actual #2179 and #2150 prove 7 local javac and 3 local resource-prepare
+  # actions, whose rule is null (GN action), not android/compile_java.
+  kind=d['kind'];script=d['script'];rule='android/compile_java' if kind=='java' else None
+  need((kind,script) in (('java','//build/android/gyp/compile_java.py'),('resource','//build/android/gyp/prepare_resources.py')) and not remote and r.get('rule')==rule and r.get('exec_nanos',0)>0 and r.get('run_nanos',0)>0 and r.get('action_end_nanos',0)>r.get('action_start_nanos',0)>0,'actual Fast local producer type/timing invalid '+label)
+  spans=r.get('spans',[]);step='step:../../'+script.removeprefix('//')
+  need(any(x.get('name')==step and x.get('duration_ns',0)>0 for x in spans if isinstance(x,dict)) and any(x.get('name')=='exec-local-run' and x.get('duration_ns',0)>0 for x in spans if isinstance(x,dict)),'actual Fast local producer script/execution span invalid '+label)
+ else:
+  need(remote and re.fullmatch(r'[0-9a-f]{64}/[0-9]+',r.get('digest') or ''),'actual Fast remote/cache owner witness invalid '+label)
+ return True
+def safe_owner_summary(r,label,d):
+ # Only known exact producer metadata, booleans and timing; never raw command,
+ # input paths, environment, unadmitted Java/DEX bytes, or arbitrary log text.
+ spans=r.get('spans',[]);step='step:../../'+d['script'].removeprefix('//')
+ flags={k:r.get(k) is True for k in ('is_local','is_remote','cached','no_exec','err','scandeps_err','deps_log_err')}
+ timing={k:r.get(k) if type(r.get(k)) is int else None for k in ('exec_nanos','run_nanos','action_end_nanos','action_start_nanos')}
+ return {'expected_label':label,'expected_script':d['script'],'expected_kind':d['kind'],'expected_action':owner_action_name(label),'actual_action_matches':r.get('action')==owner_action_name(label),'actual_target_matches':isinstance(r.get('gn_target'),str) and r['gn_target'].removeprefix('//').split('(',1)[0]==label.removeprefix('//'),'actual_rule':r.get('rule') if r.get('rule') in (None,'android/compile_java') else 'other','actual_outputs_exact':isinstance(r.get('outputs'),list) and all(isinstance(x,str) for x in r['outputs']) and sorted(r['outputs'])==d['outputs'],'actual_output_count':len(r['outputs']) if isinstance(r.get('outputs'),list) else None,'actual_cmdhash':r.get('cmdhash') if isinstance(r.get('cmdhash'),str) and re.fullmatch(r'[A-Za-z0-9+/]{43}=',r['cmdhash']) else None,'actual_digest':r.get('digest') if isinstance(r.get('digest'),str) and re.fullmatch(r'[0-9a-f]{64}/[0-9]+',r['digest']) else None,'actual_step_id':r.get('step_id') if isinstance(r.get('step_id'),str) and re.fullmatch(r'[0-9a-f-]{36}',r['step_id']) else None,'flags':flags,'timing':timing,'script_span_nanos':[x['duration_ns'] for x in spans if isinstance(x,dict) and x.get('name')==step and type(x.get('duration_ns')) is int],'exec_local_run_nanos':[x['duration_ns'] for x in spans if isinstance(x,dict) and x.get('name')=='exec-local-run' and type(x.get('duration_ns')) is int]}
+def verify_owner_metrics(owners,metrics,out=None,b=None,report=None):
+ candidates={label:[] for label in owners};w={};summaries={label:[] for label in owners}
  for mp in metrics:
   for l in mp.open():
    if not l.strip():continue
    r=json.loads(l);outs=r.get('outputs')
-   if not isinstance(outs,list) or r.get('no_exec') is True:continue
+   if not isinstance(outs,list) or not all(isinstance(x,str) for x in outs):continue
    for label,d in owners.items():
     if not set(outs)&set(d['outputs']):continue
-    need(label not in w and len(outs)==len(set(outs)) and sorted(outs)==d['outputs'] and r.get('gn_target','').removeprefix('//').split('(',1)[0]==label.removeprefix('//') and r.get('cmdhash') and not any(r.get(k) is True for k in ('err','scandeps_err','deps_log_err')),'actual Fast owner witness identity/duplicate '+label)
-    remote=r.get('is_remote') is True or r.get('cached') is True
-    if r.get('is_local') is True:
-     need(not remote and d['kind']=='java' and r.get('rule')=='android/compile_java' and r.get('exec_nanos',0)>0 and r.get('run_nanos',0)>0 and r.get('action_end_nanos',0)>r.get('action_start_nanos',0)>0 and any(x.get('name')=='exec-local-run' and x.get('duration_ns',0)>0 for x in r.get('spans',[]) if isinstance(x,dict)),'actual Fast local javac witness invalid')
-    else:need(remote and re.fullmatch(r'[0-9a-f]{64}/[0-9]+',r.get('digest','')),'actual Fast remote/cache owner witness invalid')
-    w[label]={k:r.get(k) for k in ('step_id','gn_target','cmdhash','digest','is_remote','cached','is_local','outputs')}
- need(set(w)==set(owners),'missing actual Fast owner materialization')
+    summaries[label].append(safe_owner_summary(r,label,d))
+    if r.get('no_exec') is not True:candidates[label].append(r)
+ if report is not None:
+  evidence={}
+  for label,d in owners.items():
+   evidence[label]={}
+   for n in d['outputs']:
+    p=b.safe(out,n)
+    evidence[label][n]={'ordinary_file':p.is_file() and not p.is_symlink()}
+    if evidence[label][n]['ordinary_file']:evidence[label][n].update(bytes=p.stat().st_size,sha256=sha(p))
+  write(report/'fast-ui-owner-witness-summary.json',{'schema':'sandium-fast-ui-sanitized-owner-witness-v1','actual_raw_metrics_sha256':{p.name:sha(p) for p in metrics},'observed_owner_rows':summaries,'physical_owner_output_metadata':evidence,'owner_admission_not_yet_decided':True,'contains_raw_commands_inputs_or_binary_bytes':False})
+ for label,d in owners.items():
+  need(len(candidates[label])==1,'missing or duplicate actual Fast owner materialization '+label);r=candidates[label][0];owner_witness(r,label,d)
+  if out is not None:
+   need(all(b.safe(out,n).is_file() and not b.safe(out,n).is_symlink() for n in d['outputs']),'actual Fast owner output missing or unsafe '+label)
+  w[label]={k:r.get(k) for k in ('step_id','gn_target','cmdhash','digest','is_remote','cached','is_local','outputs')}
+ return w
+def verify_owners(src,out,plan,metrics,data,b,report):
+ m,ev,sy=admit(data);owners=plan['owners'];proofs={}
+ w=verify_owner_metrics(owners,metrics,out,b,report)
  for n,rows in ev.items():
   proofs[n]=[]
   for x in rows:
