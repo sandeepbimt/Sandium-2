@@ -1,0 +1,824 @@
+--- a/chrome/browser/history/history_tab_helper.cc
++++ b/chrome/browser/history/history_tab_helper.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/history/history_tab_helper.h"
+ 
++#include <algorithm>
+ #include <optional>
+ #include <string>
+ 
+@@ -81,7 +82,8 @@
+   auto* frame = weak_document.AsRenderFrameHostIfValid();
+   if (!contents || contents->IsBeingDestroyed() || !frame ||
+       frame != contents->GetPrimaryMainFrame() || !frame->IsActive() ||
+-      frame->IsErrorDocument() || !frame->GetPage().IsPrimary() ||
++      !frame->IsRenderFrameLive() || frame->IsErrorDocument() ||
++      !frame->GetPage().IsPrimary() ||
+       !url.SchemeIsHTTPOrHTTPS() || (url != actual_url && url != public_url) ||
+       url::Origin::Create(url) != own_origin ||
+       frame->GetLastCommittedURL() != actual_url ||
+@@ -92,11 +94,11 @@
+   if (!profile || !profile->IsRegularProfile() || profile->IsOffTheRecord())
+     return false;
+   auto* prefs_service = profile->GetPrefs();
+-  if (!prefs_service ||
+-      prefs_service->IsManagedPreference(prefs::kSavingBrowserHistoryDisabled) ||
++  if (!prefs_service || profile->ShutdownStarted() ||
++      !prefs_service->IsUserModifiablePreference(prefs::kSavingBrowserHistoryDisabled) ||
+       prefs_service->GetBoolean(prefs::kSavingBrowserHistoryDisabled) ||
+-      prefs_service->IsManagedPreference(prefs::kRawSNoHistoryAllSites) ||
+-      prefs_service->IsManagedPreference(prefs::kRawSNoHistoryHosts)) {
++      !prefs_service->IsUserModifiablePreference(prefs::kRawSNoHistoryAllSites) ||
++      !prefs_service->IsUserModifiablePreference(prefs::kRawSNoHistoryHosts)) {
+     return false;
+   }
+   auto* owner = raws::green::RawSGreenModeTabHelper::FromWebContents(contents);
+@@ -248,6 +250,165 @@
+ }
+ 
+ }  // namespace
++
++#if BUILDFLAG(IS_ANDROID)
++// Independent observer, not the existing CCT app-id observer. Only armed
++// immediately before a real eligible per-document history addition.
++class HistoryTabHelper::GreenVisitEvidence final
++    : public history::HistoryServiceObserver {
++ public:
++  GreenVisitEvidence(history::HistoryService& service,
++                     const history::HistoryAddPageArgs& args,
++                     content::WeakDocumentPtr document,
++                     raws::green::CapabilityStamp stamp);
++  ~GreenVisitEvidence() override;
++  std::optional<history::VisitID> Read(
++      const blink::DocumentToken& expected_document) const;
++  void RecordLanguage(const content::WeakDocumentPtr& source,
++                      const GURL& url, const std::string& language);
++  void FinishCurrentVisit();
++
++ private:
++  bool Current() const;
++  void OnURLVisitedWithNavigationId(
++      history::HistoryService* service,
++      const history::VisitedURLInfo& info) override;
++  void OnHistoryDeletions(history::HistoryService* service,
++                          const history::DeletionInfo& info) override;
++  void HistoryServiceBeingDeleted(history::HistoryService* service) override;
++
++  const content::WeakDocumentPtr document_;
++  const raws::green::CapabilityStamp stamp_;
++  const base::RepeatingCallback<bool(const GURL&)> proof_;
++  const int64_t navigation_id_;
++  const history::ContextID context_id_;
++  const int nav_entry_id_;
++  const GURL url_;
++  const base::Time time_;
++  std::optional<history::VisitID> visit_id_;
++  history::URLID url_id_ = 0;
++  bool language_sent_ = false;
++  bool finished_ = false;
++  bool invalid_ = false;
++  base::ScopedObservation<history::HistoryService,
++                          history::HistoryServiceObserver> observation_{this};
++};
++
++HistoryTabHelper::GreenVisitEvidence::GreenVisitEvidence(
++    history::HistoryService& service, const history::HistoryAddPageArgs& args,
++    content::WeakDocumentPtr document, raws::green::CapabilityStamp stamp)
++    : document_(std::move(document)), stamp_(stamp),
++      proof_(args.raws_green_local_visit_proof),
++      navigation_id_(args.local_navigation_id.value_or(0)),
++      context_id_(args.context_id), nav_entry_id_(args.nav_entry_id),
++      url_(args.url), time_(args.time) {
++  observation_.Observe(&service);
++}
++HistoryTabHelper::GreenVisitEvidence::~GreenVisitEvidence() = default;
++
++bool HistoryTabHelper::GreenVisitEvidence::Current() const {
++  if (invalid_ || finished_ || !observation_.IsObserving() || !proof_ ||
++      navigation_id_ <= 0 || !context_id_ || nav_entry_id_ <= 0)
++    return false;
++  auto* frame = document_.AsRenderFrameHostIfValid();
++  auto* contents = frame ? content::WebContents::FromRenderFrameHost(frame)
++                         : nullptr;
++  auto* owner = contents ? raws::green::RawSGreenModeTabHelper::FromWebContents(
++                               contents) : nullptr;
++  auto* entry = contents ? contents->GetController().GetLastCommittedEntry()
++                         : nullptr;
++  return frame && contents && frame == contents->GetPrimaryMainFrame() &&
++      entry && entry->GetUniqueID() == nav_entry_id_ &&
++      history::ContextIDForWebContents(contents) == context_id_ &&
++      owner && owner->CurrentOwnerEvidenceStamp(
++                   document_, raws::green::Gate::kNoHistoryOverride) == stamp_ &&
++      proof_.Run(url_);
++}
++
++void HistoryTabHelper::GreenVisitEvidence::OnURLVisitedWithNavigationId(
++    history::HistoryService* service, const history::VisitedURLInfo& info) {
++  // Stock backend includes navigation ID on every redirect. Only its final
++  // chain row, matching exact URL and timestamp, constitutes the witness.
++  if (!observation_.IsObservingSource(service) ||
++      info.local_navigation_id != navigation_id_ ||
++      info.url_row.url() != url_ || info.visit_row.visit_time != time_ ||
++      info.visit_row.visit_id <= history::kInvalidVisitID ||
++      !info.visit_row.url_id || info.visit_row.url_id != info.url_row.id() ||
++      info.visit_row.source != history::SOURCE_BROWSED ||
++      !info.visit_row.originator_cache_guid.empty() ||
++      !ui::PageTransitionIsMainFrame(info.visit_row.transition) ||
++      !(info.visit_row.transition & ui::PAGE_TRANSITION_CHAIN_END) ||
++      info.response_code_category == history::VisitResponseCodeCategory::k404 ||
++      !Current()) return;
++  if (visit_id_ && (*visit_id_ != info.visit_row.visit_id ||
++                    url_id_ != info.visit_row.url_id)) {
++    invalid_ = true;
++    visit_id_.reset();
++    return;
++  }
++  visit_id_ = info.visit_row.visit_id;
++  url_id_ = info.visit_row.url_id;
++}
++
++void HistoryTabHelper::GreenVisitEvidence::OnHistoryDeletions(
++    history::HistoryService* service, const history::DeletionInfo& info) {
++  // Conservative: any deletion invalidates this short-lived evidence.
++  if (observation_.IsObservingSource(service)) {
++    invalid_ = true;
++    visit_id_.reset();
++  }
++}
++
++void HistoryTabHelper::GreenVisitEvidence::HistoryServiceBeingDeleted(
++    history::HistoryService* service) {
++  if (observation_.IsObservingSource(service)) {
++    invalid_ = true;
++    visit_id_.reset();
++    observation_.Reset();
++  }
++}
++
++void HistoryTabHelper::GreenVisitEvidence::RecordLanguage(
++    const content::WeakDocumentPtr& source, const GURL& url,
++    const std::string& language) {
++  auto* frame = document_.AsRenderFrameHostIfValid();
++  if (!frame || source.AsRenderFrameHostIfValid() != frame ||
++      url != frame->GetLastCommittedURL() || url != url_ ||
++      !visit_id_ || !url_id_ || language_sent_ || !Current() ||
++      language.empty() || language.size() > 64 ||
++      !std::ranges::all_of(language, [](char c) {
++        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
++               (c >= '0' && c <= '9') || c == '-';
++      })) return;
++  observation_.GetSource()->UpdateRawSGreenRecordedVisitMetadata(
++      navigation_id_, context_id_, nav_entry_id_, *visit_id_, url_id_, time_,
++      url_, proof_, language, std::nullopt);
++  language_sent_ = true;
++}
++
++void HistoryTabHelper::GreenVisitEvidence::FinishCurrentVisit() {
++  if (visit_id_ && url_id_ && Current()) {
++    observation_.GetSource()->UpdateRawSGreenRecordedVisitMetadata(
++        navigation_id_, context_id_, nav_entry_id_, *visit_id_, url_id_, time_,
++        url_, proof_, std::nullopt, base::Time::Now());
++  }
++  finished_ = true;
++}
++
++std::optional<history::VisitID> HistoryTabHelper::GreenVisitEvidence::Read(
++    const blink::DocumentToken& expected_document) const {
++  auto* frame = document_.AsRenderFrameHostIfValid();
++  if (!frame || frame->GetDocumentToken() != expected_document || !Current())
++    return std::nullopt;
++  return visit_id_;
++}
++
++std::optional<history::VisitID> HistoryTabHelper::ObservedGreenHistoryVisit(
++    const blink::DocumentToken& expected_document) const {
++  return green_visit_evidence_ ? green_visit_evidence_->Read(expected_document)
++                               : std::nullopt;
++}
++#endif  // BUILDFLAG(IS_ANDROID)
+ 
+ HistoryTabHelper::HistoryTabHelper(WebContents* web_contents)
+     : content::WebContentsObserver(web_contents),
+@@ -537,6 +698,24 @@
+   }
+ }
+ 
++#if BUILDFLAG(IS_ANDROID)
++void HistoryTabHelper::DidStartNavigation(content::NavigationHandle* handle) {
++  if (handle && handle->IsInPrimaryMainFrame() && !handle->IsSameDocument() &&
++      green_visit_evidence_) {
++    green_visit_evidence_->FinishCurrentVisit();
++    raws_green_language_subscription_ = {};
++    green_visit_evidence_.reset();
++  }
++}
++
++void HistoryTabHelper::OnRawSGreenDocumentLanguage(
++    const content::WeakDocumentPtr& document, const GURL& url,
++    const std::string& language) {
++  if (green_visit_evidence_)
++    green_visit_evidence_->RecordLanguage(document, url, language);
++}
++#endif
++
+ void HistoryTabHelper::DidFinishNavigation(
+     content::NavigationHandle* navigation_handle) {
+   if (!navigation_handle->HasCommitted()) {
+@@ -544,6 +723,10 @@
+   }
+ 
+   if (navigation_handle->IsInPrimaryMainFrame()) {
++#if BUILDFLAG(IS_ANDROID)
++    raws_green_language_subscription_ = {};
++    green_visit_evidence_.reset();
++#endif
+     if (!navigation_handle->IsSameDocument()) {
+       local_history_blocked_for_document_ = false;
+     }
+@@ -620,7 +803,9 @@
+   if (navigation_handle->IsInPrimaryMainFrame() &&
+       !navigation_handle->IsSameDocument() && !navigation_handle->IsPageActivation() &&
+       navigation_handle->HasCommitted() &&
+-      add_page_args.visit_source == history::SOURCE_BROWSED) {
++      add_page_args.visit_source == history::SOURCE_BROWSED &&
++      add_page_args.url == navigation_handle->GetURL() && !add_page_args.hidden &&
++      add_page_args.response_code_category != history::VisitResponseCodeCategory::k404) {
+     auto* frame = navigation_handle->GetRenderFrameHost();
+     auto* contents = web_contents();
+     auto* owner = raws::green::RawSGreenModeTabHelper::FromWebContents(contents);
+@@ -657,6 +842,39 @@
+   if (navigation_handle->IsInPrimaryMainFrame()) {
+     local_history_blocked_for_document_ = false;
+   }
++#if BUILDFLAG(IS_ANDROID)
++  // Only actual eligible primary browsing ADD, not speculative cache or
++  // existing compatible policy. Observe before the asynchronous DB task.
++  if (navigation_handle->IsInPrimaryMainFrame() &&
++      add_page_args.raws_green_local_visit_proof &&
++      add_page_args.local_navigation_id &&
++      *add_page_args.local_navigation_id > 0 && !add_page_args.hidden &&
++      add_page_args.response_code_category != history::VisitResponseCodeCategory::k404) {
++    auto* service = GetHistoryService();
++    auto* frame = navigation_handle->GetRenderFrameHost();
++    auto* owner = raws::green::RawSGreenModeTabHelper::FromWebContents(
++        web_contents());
++    if (service && frame && owner &&
++        !service->CanRecordLocalVisit(add_page_args.url) &&
++        add_page_args.raws_green_local_visit_proof.Run(add_page_args.url)) {
++      const auto document = frame->GetWeakDocumentPtr();
++      const auto stamp = owner->CurrentOwnerEvidenceStamp(
++          document, raws::green::Gate::kNoHistoryOverride);
++      if (stamp) {
++        green_visit_evidence_ = std::make_unique<GreenVisitEvidence>(
++            *service, add_page_args, document, *stamp);
++        if (auto* client = ChromeTranslateClient::FromWebContents(web_contents())) {
++          if (auto* driver = client->translate_driver()) {
++            raws_green_language_subscription_ =
++                driver->RegisterDocumentLanguageDetectedCallback(
++                    base::BindRepeating(&HistoryTabHelper::OnRawSGreenDocumentLanguage,
++                                        base::Unretained(this)));
++          }
++        }
++      }
++    }
++  }
++#endif
+   UpdateHistoryForNavigation(add_page_args);
+ 
+   if (add_page_args.response_code_category ==
+@@ -760,6 +978,10 @@
+ }
+ 
+ void HistoryTabHelper::WebContentsDestroyed() {
++#if BUILDFLAG(IS_ANDROID)
++  raws_green_language_subscription_ = {};
++  green_visit_evidence_.reset();
++#endif
+   translate_observation_.Reset();
+ 
+   history::HistoryService* history_service = GetHistoryService();
+--- a/chrome/browser/history/history_tab_helper.h
++++ b/chrome/browser/history/history_tab_helper.h
+@@ -5,6 +5,7 @@
+ #ifndef CHROME_BROWSER_HISTORY_HISTORY_TAB_HELPER_H_
+ #define CHROME_BROWSER_HISTORY_HISTORY_TAB_HELPER_H_
+ 
++#include <memory>
+ #include <optional>
+ #include <string>
+ 
+@@ -21,6 +22,11 @@
+ #include "content/public/browser/web_contents_observer.h"
+ #include "content/public/browser/web_contents_user_data.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-forward.h"
++#if BUILDFLAG(IS_ANDROID)
++#include "third_party/blink/public/common/tokens/tokens.h"
++#endif
++
++namespace content { class WeakDocumentPtr; }
+ 
+ namespace history {
+ struct HistoryAddPageArgs;
+@@ -60,6 +66,13 @@
+   void OnPasswordStateUpdated(
+       sessions::SerializedNavigationEntry::PasswordState password_state);
+ 
++#if BUILDFLAG(IS_ANDROID)
++  // Observed actual database insertion for this exact current document only.
++  // Not proof of durable transaction commit or all history metadata routes.
++  std::optional<history::VisitID> ObservedGreenHistoryVisit(
++      const blink::DocumentToken& expected_document) const;
++#endif
++
+   // Fakes that the WebContents is a tab for testing purposes.
+   void SetForceEligibleTabForTesting(bool force) {
+     force_eligible_tab_for_testing_ = force;
+@@ -88,6 +101,11 @@
+       const history::HistoryAddPageArgs& add_page_args);
+ 
+   // content::WebContentsObserver implementation.
++#if BUILDFLAG(IS_ANDROID)
++  void DidStartNavigation(content::NavigationHandle* handle) override;
++  void OnRawSGreenDocumentLanguage(const content::WeakDocumentPtr& document,
++                                  const GURL& url, const std::string& language);
++#endif
+   void DidFinishNavigation(
+       content::NavigationHandle* navigation_handle) override;
+   void DidFinishLoad(content::RenderFrameHost* render_frame_host,
+@@ -144,6 +162,11 @@
+     GURL url;
+   };
+   std::optional<NavigationState> cached_navigation_state_;
++#if BUILDFLAG(IS_ANDROID)
++  class GreenVisitEvidence;
++  std::unique_ptr<GreenVisitEvidence> green_visit_evidence_;
++  base::CallbackListSubscription raws_green_language_subscription_;
++#endif
+ 
+   // The package name of an app that opens a Custom Tab and visits a URL.
+   std::optional<std::string> app_id_;
+--- a/chrome/browser/translate/BUILD.gn
++++ b/chrome/browser/translate/BUILD.gn
+@@ -67,6 +67,7 @@
+   if (is_android) {
+     deps += [
+       "//chrome/browser/android:resource_mapper",
++      "//chrome/browser:raws_green_mode_public_headers",
+       "//chrome/browser/translate/android",
+       "//components/translate/content/android",
+     ]
+--- a/chrome/browser/translate/translate_frame_binder.cc
++++ b/chrome/browser/translate/translate_frame_binder.cc
+@@ -7,6 +7,9 @@
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
+ #include "chrome/browser/translate/chrome_translate_client.h"
++#if BUILDFLAG(IS_ANDROID)
++#include "chrome/browser/raws/raws_green_mode_tab_helper.h"
++#endif
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/read_anything/read_anything_controller.h"
+ #endif
+@@ -55,6 +58,18 @@
+     return;
+   }
+ 
++#if BUILDFLAG(IS_ANDROID)
++  // Do not change the ordinary receiver or allocate an adapter unless the
++  // actual current document has authenticated local-history lease ownership.
++  auto* owner = raws::green::RawSGreenModeTabHelper::FromWebContents(web_contents);
++  const auto document = render_frame_host->GetWeakDocumentPtr();
++  if (owner && owner->CurrentOwnerEvidenceStamp(
++                   document, raws::green::Gate::kNoHistoryOverride)) {
++    translate_client->translate_driver()->AddDocumentReceiver(
++        document, std::move(receiver));
++    return;
++  }
++#endif
+   translate_client->translate_driver()->AddReceiver(std::move(receiver));
+ }
+ }  // namespace translate
+--- a/components/history/core/browser/history_backend.cc
++++ b/components/history/core/browser/history_backend.cc
+@@ -485,6 +485,7 @@
+ }
+ 
+ void HistoryBackend::Closing() {
++  raws_green_recorded_visits_.clear();
+   TRACE_EVENT0("browser", "HistoryBackend::Closing");
+   // The history system is shutting down. Cancel any pending/scheduled work.
+   CancelScheduledCommit();
+@@ -502,6 +503,10 @@
+ void HistoryBackend::ClearCachedDataForContextID(ContextID context_id) {
+   TRACE_EVENT0("browser", "HistoryBackend::ClearCachedDataForContextID");
+   tracker_.ClearCachedDataForContextID(context_id);
++  std::erase_if(raws_green_recorded_visits_,
++      [context_id](const auto& pair) {
++        return pair.second.context_id == context_id;
++      });
+ }
+ 
+ base::FilePath HistoryBackend::GetFaviconsFileName() const {
+@@ -708,6 +713,52 @@
+   SetPageLanguageForVisitByVisitID(visit_id, page_language);
+ }
+ 
++bool HistoryBackend::MatchesRawSGreenVisitRow(
++    VisitID visit_id, URLID url_id, base::Time visit_time,
++    const GURL& expected_url) {
++  if (!db_ || visit_id <= kInvalidVisitID || !url_id)
++    return false;
++  VisitRow visit;
++  URLRow url;
++  return db_->GetRowForVisit(visit_id, &visit) &&
++      visit.visit_id == visit_id && visit.url_id == url_id &&
++      visit.visit_time == visit_time &&
++      visit.originator_cache_guid.empty() &&
++      db_->GetVisitSource(visit_id) == SOURCE_BROWSED &&
++      db_->GetURLRow(url_id, &url) && url.id() == url_id &&
++      url.url() == expected_url && ui::PageTransitionIsMainFrame(visit.transition) &&
++      (ui::PageTransitionGetQualifier(visit.transition) &
++       ui::PAGE_TRANSITION_CHAIN_END);
++}
++
++void HistoryBackend::UpdateRawSGreenRecordedVisitMetadata(
++    int64_t navigation_id, ContextID context_id, int nav_entry_id,
++    VisitID visit_id, URLID url_id, base::Time visit_time,
++    const GURL& expected_url,
++    const std::optional<std::string>& language,
++    const std::optional<base::Time>& end_time) {
++  auto it = raws_green_recorded_visits_.find(navigation_id);
++  if (it == raws_green_recorded_visits_.end()) return;
++  const auto& receipt = it->second;
++  if (receipt.context_id != context_id || receipt.nav_entry_id != nav_entry_id ||
++      receipt.visit_id != visit_id || receipt.url_id != url_id ||
++      receipt.visit_time != visit_time ||
++      !MatchesRawSGreenVisitRow(visit_id, url_id, visit_time, expected_url))
++    return;
++  // No URLRow/title, password, referrer, opener, or inferred tracker writes.
++  if (language && !language->empty() && language->size() <= 64 &&
++      std::ranges::all_of(*language, [](char c) {
++        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
++               (c >= '0' && c <= '9') || c == '-';
++      })) {
++    SetPageLanguageForVisitByVisitID(visit_id, *language);
++  }
++  if (end_time && *end_time >= visit_time) {
++    UpdateVisitDuration(visit_id, *end_time);
++    raws_green_recorded_visits_.erase(it);
++  }
++}
++
+ void HistoryBackend::SetPageLanguageForVisitByVisitID(
+     VisitID visit_id,
+     const std::string& page_language) {
+@@ -994,6 +1045,18 @@
+ 
+   if (!db_) {
+     return;
++  }
++
++  // A repeated browser navigation ID must not replace an existing receipt.
++  bool duplicate_green_navigation = false;
++  if (request.local_navigation_id) {
++    auto existing = raws_green_recorded_visits_.find(*request.local_navigation_id);
++    if (existing != raws_green_recorded_visits_.end()) {
++      duplicate_green_navigation = true;
++      // Retain a bounded tombstone so a subsequent repeated ID cannot
++      // reacquire a receipt within this ledger generation.
++      existing->second.visit_id = kInvalidVisitID;
++    }
+   }
+ 
+   // Will be filled with the visit ID of the last addition.
+@@ -1266,6 +1329,27 @@
+                       last_visit_id);
+   }
+ 
++  // This runs on the same backend sequence after AddPageVisit returned
++  // the actual final insertion ID, before queued browser metadata can run.
++  if (request.raws_green_recorded_visit && !duplicate_green_navigation &&
++      request.local_navigation_id && *request.local_navigation_id > 0 &&
++      request.context_id && request.nav_entry_id > 0 &&
++      request.visit_source == SOURCE_BROWSED && !is_subframe_navigation &&
++      !is_keyword_generated && !request.hidden &&
++      request.response_code_category != VisitResponseCodeCategory::k404 &&
++      current_visit_was_successfully_added) {
++    VisitRow row;
++    if (db_->GetRowForVisit(last_visit_id, &row) &&
++        MatchesRawSGreenVisitRow(last_visit_id, row.url_id, request.time,
++                                 request.url)) {
++      if (raws_green_recorded_visits_.size() >= kMaxRawSGreenRecordedVisits)
++        raws_green_recorded_visits_.erase(raws_green_recorded_visits_.begin());
++      raws_green_recorded_visits_.emplace(*request.local_navigation_id,
++          RawSGreenRecordedVisit{request.context_id, request.nav_entry_id,
++                                 last_visit_id, row.url_id, request.time});
++    }
++  }
++
+   delegate_->NotifyVisitedLinksAdded(request);
+ 
+   ScheduleCommit();
+@@ -1375,6 +1459,7 @@
+ }
+ 
+ void HistoryBackend::CloseAllDatabases() {
++  raws_green_recorded_visits_.clear();
+   // Reset to avoid dangling pointers to the database.
+   history_sync_bridge_.reset();
+   journeys_sync_bridge_.reset();
+@@ -3959,6 +4044,7 @@
+ }
+ 
+ void HistoryBackend::NotifyDeletions(DeletionInfo deletion_info) {
++  raws_green_recorded_visits_.clear();
+   std::set<GURL> origins;
+   for (const URLRow& row : deletion_info.deleted_rows()) {
+     origins.insert(row.url().DeprecatedGetOriginAsURL());
+@@ -3985,6 +4071,7 @@
+ 
+ void HistoryBackend::NotifyVisitsDeleted(
+     const std::vector<DeletedVisit>& visits) {
++  if (!visits.empty()) raws_green_recorded_visits_.clear();
+   std::vector<DeletedVisitedLink> links;
+   for (const DeletedVisit& visit : visits) {
+     tracker_.RemoveVisitById(visit.visit_row.visit_id);
+@@ -4006,6 +4093,7 @@
+ // Deleting --------------------------------------------------------------------
+ 
+ void HistoryBackend::DeleteAllHistory() {
++  raws_green_recorded_visits_.clear();
+   // Our approach to deleting all history is:
+   //  1. Copy the pinned URLs and their dependencies to new tables with
+   //     temporary names.
+--- a/components/history/core/browser/history_backend.h
++++ b/components/history/core/browser/history_backend.h
+@@ -9,6 +9,7 @@
+ #include <stdint.h>
+ 
+ #include <list>
++#include <map>
+ #include <memory>
+ #include <optional>
+ #include <set>
+@@ -289,6 +290,13 @@
+                                const std::string& page_language);
+   void SetPageLanguageForVisitByVisitID(VisitID visit_id,
+                                         const std::string& page_language);
++  // Only actual successful compatibility-local insertion, never tracker fallback.
++  void UpdateRawSGreenRecordedVisitMetadata(
++      int64_t navigation_id, ContextID context_id, int nav_entry_id,
++      VisitID visit_id, URLID url_id, base::Time visit_time,
++      const GURL& expected_url,
++      const std::optional<std::string>& language,
++      const std::optional<base::Time>& end_time);
+   void SetPasswordStateForVisit(
+       ContextID context_id,
+       int nav_entry_id,
+@@ -1165,6 +1173,21 @@
+   // Tracks page transition types.
+   VisitTracker tracker_;
+ 
++  struct RawSGreenRecordedVisit {
++    ContextID context_id;
++    int nav_entry_id;
++    VisitID visit_id;
++    URLID url_id;
++    base::Time visit_time;
++  };
++  // Backend-sequence bounded insertion receipts only. No URL or document
++  // content retained. Cleared on deletion/database reset, and by context.
++  std::map<int64_t, RawSGreenRecordedVisit> raws_green_recorded_visits_;
++  static constexpr size_t kMaxRawSGreenRecordedVisits = 64;
++  bool MatchesRawSGreenVisitRow(VisitID visit_id, URLID url_id,
++                                 base::Time visit_time,
++                                 const GURL& expected_url);
++
+   // List of QueuedHistoryDBTasks to run.
+   std::list<std::unique_ptr<QueuedHistoryDBTask>> queued_history_db_tasks_;
+   // A single task, taken out of the above list, that has already been posted to
+--- a/components/history/core/browser/history_service.cc
++++ b/components/history/core/browser/history_service.cc
+@@ -721,6 +721,33 @@
+     return;
+   }
+ 
++  // Ignore a marker supplied by another caller. Recheck the ordinary
++  // decision using the full policy URLs/redirects, before removing them.
++  add_page_args.raws_green_recorded_visit = false;
++  if (add_page_args.raws_green_local_visit_proof) {
++    auto ordinary_args = add_page_args;
++    ordinary_args.raws_green_local_visit_proof.Reset();
++    if (!CanRecordLocalVisit(ordinary_args)) {
++      // Fail closed for ambiguous virtual URLs, protected/stale proof,
++      // or any non-primary/non-browsed compatibility-only attempt.
++      if (add_page_args.visit_source != SOURCE_BROWSED ||
++          !add_page_args.local_navigation_id ||
++          *add_page_args.local_navigation_id <= 0 || !add_page_args.context_id ||
++          add_page_args.nav_entry_id <= 0 ||
++          add_page_args.additional_local_policy_url ||
++          add_page_args.local_policy_primary_frame_url ||
++          CanRecordLocalVisit(add_page_args.url) ||
++          !CanRecordLocalVisit(add_page_args)) {
++        if (add_page_args.context_id)
++          ClearCachedDataForContextID(add_page_args.context_id);
++        return;
++      }
++      add_page_args.raws_green_recorded_visit = true;
++      // Never overwrite a shared URLRow title for this exceptional insert.
++      // Ordinary title and URL-global metadata routes are unchanged.
++      add_page_args.title.reset();
++    }
++  }
+   // Admission-only URLs must not reach the backend or visited-link delegate.
+   add_page_args.additional_local_policy_url.reset();
+   add_page_args.local_policy_primary_frame_url.reset();
+@@ -873,6 +900,25 @@
+       PRIORITY_NORMAL,
+       base::BindOnce(&HistoryBackend::UpdateWithPageEndTime, history_backend_,
+                      context_id, nav_entry_id, url, end_ts));
++}
++
++void HistoryService::UpdateRawSGreenRecordedVisitMetadata(
++    int64_t navigation_id, ContextID context_id, int nav_entry_id,
++    VisitID visit_id, URLID url_id, base::Time visit_time,
++    const GURL& expected_url,
++    const base::RepeatingCallback<bool(const GURL&)>& proof,
++    std::optional<std::string> language, std::optional<base::Time> end_time) {
++  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (!backend_runner_ || navigation_id <= 0 || !context_id ||
++      nav_entry_id <= 0 || visit_id <= kInvalidVisitID || !url_id ||
++      !CanAddURL(expected_url) || !proof || !proof.Run(expected_url) ||
++      (!language && !end_time)) return;
++  // Backend receives only exact row and navigation ID, never this proof.
++  ScheduleTask(PRIORITY_NORMAL,
++      base::BindOnce(&HistoryBackend::UpdateRawSGreenRecordedVisitMetadata,
++          history_backend_, navigation_id, context_id, nav_entry_id, visit_id,
++          url_id, visit_time, expected_url, std::move(language),
++          std::move(end_time)));
+ }
+ 
+ void HistoryService::SetPageLanguageForVisit(ContextID context_id,
+--- a/components/history/core/browser/history_service.h
++++ b/components/history/core/browser/history_service.h
+@@ -245,6 +245,14 @@
+                                int nav_entry_id,
+                                const GURL& url,
+                                const std::string& page_language);
++  // Exact observed current document proof; it is never sent to the backend.
++  void UpdateRawSGreenRecordedVisitMetadata(
++      int64_t navigation_id, ContextID context_id, int nav_entry_id,
++      VisitID visit_id, URLID url_id, base::Time visit_time,
++      const GURL& expected_url,
++      const base::RepeatingCallback<bool(const GURL&)>& proof,
++      std::optional<std::string> language,
++      std::optional<base::Time> end_time);
+ 
+   // Updates the history database by setting the "password state", i.e. whether
+   // a password form was found on the page.
+--- a/components/history/core/browser/history_types.h
++++ b/components/history/core/browser/history_types.h
+@@ -1418,6 +1418,9 @@
+   // Ephemeral browser-only proof; only a current exact document may allow a
+   // Sandium-local visit. Revalidated on every use, stripped before backend.
+   base::RepeatingCallback<bool(const GURL&)> raws_green_local_visit_proof;
++  // Set exclusively by HistoryService after actual compatibility-only
++  // admission. No browser callback or document pointer crosses the backend.
++  bool raws_green_recorded_visit = false;
+   std::optional<VisitContextAnnotations::OnVisitFields> context_annotations;
+   // `actor_task_id` represents the id of the acting actor task, if it exists.
+   // Id value generated at time of actor task creation.
+--- a/components/translate/content/browser/content_translate_driver.cc
++++ b/components/translate/content/browser/content_translate_driver.cc
+@@ -70,6 +70,37 @@
+          url.host() == kReadingModeSidePanelHost;
+ }
+ 
++class DocumentBoundTranslateReceiver final
++    : public translate::mojom::ContentTranslateDriver {
++ public:
++  DocumentBoundTranslateReceiver(base::WeakPtr<::translate::ContentTranslateDriver> driver,
++                                 content::WeakDocumentPtr document);
++  ~DocumentBoundTranslateReceiver() override;
++  void RegisterPage(
++      mojo::PendingRemote<translate::mojom::TranslateAgent> translate_agent,
++      const translate::LanguageDetectionDetails& details,
++      bool page_level_translation_criteria_met) override;
++ private:
++  base::WeakPtr<::translate::ContentTranslateDriver> driver_;
++  const content::WeakDocumentPtr document_;
++};
++
++DocumentBoundTranslateReceiver::DocumentBoundTranslateReceiver(
++    base::WeakPtr<::translate::ContentTranslateDriver> driver,
++    content::WeakDocumentPtr document)
++    : driver_(std::move(driver)), document_(std::move(document)) {}
++
++DocumentBoundTranslateReceiver::~DocumentBoundTranslateReceiver() = default;
++
++void DocumentBoundTranslateReceiver::RegisterPage(
++    mojo::PendingRemote<translate::mojom::TranslateAgent> translate_agent,
++    const translate::LanguageDetectionDetails& details,
++    bool page_level_translation_criteria_met) {
++  if (driver_)
++    driver_->RegisterPageForDocument(document_, std::move(translate_agent),
++        details, page_level_translation_criteria_met);
++}
++
+ class ContentTranslateDriverUserData : public base::SupportsUserData::Data {
+  public:
+   explicit ContentTranslateDriverUserData(base::WeakPtr<ContentTranslateDriver> driver) : driver_(driver) {}
+@@ -458,6 +489,40 @@
+   receivers_.Add(this, std::move(receiver));
+ }
+ 
++void ContentTranslateDriver::AddDocumentReceiver(
++    content::WeakDocumentPtr document,
++    mojo::PendingReceiver<translate::mojom::ContentTranslateDriver> receiver) {
++  document_receivers_.Add(std::make_unique<DocumentBoundTranslateReceiver>(
++      weak_pointer_factory_.GetWeakPtr(), std::move(document)),
++      std::move(receiver));
++}
++
++base::CallbackListSubscription ContentTranslateDriver::RegisterDocumentLanguageDetectedCallback(
++    DocumentLanguageCallback callback) {
++  return document_language_callbacks_.Add(std::move(callback));
++}
++
++void ContentTranslateDriver::RegisterPageForDocument(
++    const content::WeakDocumentPtr& document,
++    mojo::PendingRemote<translate::mojom::TranslateAgent> translate_agent,
++    const translate::LanguageDetectionDetails& details,
++    bool page_level_translation_criteria_met) {
++  const auto self = weak_pointer_factory_.GetWeakPtr();
++  auto* frame = document.AsRenderFrameHostIfValid();
++  if (frame && web_contents() && frame == web_contents()->GetPrimaryMainFrame() &&
++      frame->IsActive() && frame->IsRenderFrameLive() &&
++      !frame->IsErrorDocument() &&
++      frame->GetLastCommittedURL() == details.url) {
++    // Only language and URL, not the renderer's text/content, enter this
++    // separate authenticated metadata route.
++    document_language_callbacks_.Notify(document, details.url,
++                                         details.adopted_language);
++  }
++  // The stock translation pipeline and ordinary observers remain unchanged.
++  if (self) self->RegisterPage(std::move(translate_agent), details,
++                               page_level_translation_criteria_met);
++}
++
+ void ContentTranslateDriver::RegisterPage(
+     mojo::PendingRemote<translate::mojom::TranslateAgent> translate_agent,
+     const translate::LanguageDetectionDetails& details,
+--- a/components/translate/content/browser/content_translate_driver.h
++++ b/components/translate/content/browser/content_translate_driver.h
+@@ -11,6 +11,7 @@
+ #include <vector>
+ 
+ #include "base/gtest_prod_util.h"
++#include "base/callback_list.h"
+ #include "base/i18n/language_tag.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/weak_ptr.h"
+@@ -21,10 +22,12 @@
+ #include "components/translate/core/browser/translate_driver.h"
+ #include "components/translate/core/common/translate_errors.h"
+ #include "content/public/browser/web_contents_observer.h"
++#include "content/public/browser/weak_document_ptr.h"
+ #include "mojo/public/cpp/bindings/pending_receiver.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "mojo/public/cpp/bindings/receiver_set.h"
+ #include "mojo/public/cpp/bindings/remote.h"
++#include "mojo/public/cpp/bindings/unique_receiver_set.h"
+ #include "services/metrics/public/cpp/ukm_source_id.h"
+ 
+ namespace content {
+@@ -120,6 +123,18 @@
+   // Adds a receiver in |receivers_| for the passed |receiver|.
+   void AddReceiver(
+       mojo::PendingReceiver<translate::mojom::ContentTranslateDriver> receiver);
++  // Browser binder supplies an exact WeakDocumentPtr. Normal translation is
++  // unchanged; only the separate document metadata observation is qualified.
++  void AddDocumentReceiver(content::WeakDocumentPtr document,
++      mojo::PendingReceiver<translate::mojom::ContentTranslateDriver> receiver);
++  using DocumentLanguageCallback = base::RepeatingCallback<void(
++      const content::WeakDocumentPtr&, const GURL&, const std::string&)>;
++  base::CallbackListSubscription RegisterDocumentLanguageDetectedCallback(
++      DocumentLanguageCallback callback);
++  void RegisterPageForDocument(const content::WeakDocumentPtr& document,
++      mojo::PendingRemote<translate::mojom::TranslateAgent> translate_agent,
++      const translate::LanguageDetectionDetails& details,
++      bool page_level_translation_criteria_met);
+ 
+   // Called when a page has been loaded and can be potentially translated.
+   void RegisterPage(
+@@ -195,6 +210,9 @@
+   // frames may be contained in a single web contents. TranslateAgents get the
+   // other end of this receiver in the form of a ContentTranslateDriver.
+   mojo::ReceiverSet<translate::mojom::ContentTranslateDriver> receivers_;
++  mojo::UniqueReceiverSet<translate::mojom::ContentTranslateDriver> document_receivers_;
++  base::RepeatingCallbackList<void(const content::WeakDocumentPtr&, const GURL&,
++      const std::string&)> document_language_callbacks_;
+ 
+   // Time when the navigation was finished (i.e., DidFinishNavigation
+   // in the main frame). This is used to know a duration time to when the

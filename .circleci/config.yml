@@ -1,6 +1,6 @@
 version: 2.1
 jobs:
-  m159-green-dormant-java-resources:
+  m159-green-followon-direct-native:
     machine:
       image: ubuntu-2404:current
     resource_class: large
@@ -22,16 +22,16 @@ jobs:
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Exact current diagnostic java-resources
-          command: timeout --kill-after=30s 54m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py java-resources
+          name: Exact current follow-on direct native diagnostic
+          command: timeout --kill-after=30s 56m python3 -u ci/upgrade159/green_dormant_gn_diagnostic.py direct-followon
           no_output_timeout: 20m
       - store_artifacts:
           path: artifacts/green-dormant-gn-diagnostic
-          destination: sandium-green-current-java-resource-diagnostic
+          destination: sandium-green-followon-direct-native-diagnostic
 workflows:
-  green-dormant-java-only-nullable-correction:
+  green-followon-scoped-native-diagnostic:
     jobs:
-      - m159-green-dormant-java-resources:
+      - m159-green-followon-direct-native:
           filters:
             branches:
-              only: experiment/sandium-green-gn-graph-jan2
+              only: experiment/sandium-green-followon-direct-jan2
