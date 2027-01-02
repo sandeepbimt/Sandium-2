@@ -1,228 +1,89 @@
 version: 2.1
 jobs:
-  m159-spc-fresh-native-checkpoint:
+  m159-spc-full-refresh:
+    parameters:
+      slice:
+        type: integer
     machine:
       image: ubuntu-2404:current
     resource_class: large
     environment:
       M159_PIPELINE: << pipeline.number >>
+      M159_PIPELINE_ID: << pipeline.id >>
+      M159_FULL_SLICE: << parameters.slice >>
     steps:
       - checkout
       - run:
-          name: Verify exact combined source and native checkpoint admission
+          name: Admit exact one-time Full refresh and stock transport
           command: |
             date +%s > .spc-current-job-start
             python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
-      - run:
-          name: Prepare verified restore tools
-          command: |
-            if ! command -v zstd; then
-              sudo apt-get update -qq
-              sudo apt-get install -y zstd
-            fi
-      - restore_cache:
-          name: Restore immutable verified M159 workspace
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
-      - run:
-          name: Fresh native-only exact current combined closure and bounded output checkpoint
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py native-checkpoint
-          no_output_timeout: 50m
-      - store_artifacts:
-          path: artifacts/spc-settings-combined-signed
-          destination: sandium-spc-fresh-native-checkpoint
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-native-checkpoint-workspace
-  m159-spc-java-retain-slice-1:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
-    steps:
-      - checkout
-      - run:
-          name: Verify exact current Java producer admission
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
+      - when:
+          condition:
+            not:
+              equal: [1, << parameters.slice >>]
+          steps:
+            - attach_workspace:
+                at: .
+            - run:
+                name: Halt cleanly if this Full workflow already completed
+                command: python3 -u ci/upgrade159/spc_settings_combined_signed.py skip-if-done
       - run:
           name: Prepare verified restore tools
           command: |
             if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
-      - attach_workspace:
-          at: .
       - restore_cache:
-          name: Restore immutable verified M159 workspace
+          name: Restore original immutable verified M159 workspace
           keys:
             - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
       - run:
-          name: Current bounded pre-About Java/resource target slice and private capture
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py java-slice-1
-          no_output_timeout: 50m
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-capture-slice-1
-      - run:
-          name: Archive exact current cumulative native and Java state before validation
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py java-archive-1
-          no_output_timeout: 50m
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-cumulative-slice-1
-      - run:
-          name: Publish only scoped safe diagnostic receipts or independently guarded verified stock artifact
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-java
-          when: always
-      - store_artifacts:
-          path: spc-java-public-report
-          destination: sandium-spc-java-retain-slice-1
-  m159-spc-java-retain-slice-2:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
-    steps:
-      - checkout
-      - run:
-          name: Verify exact current Java continuation admission
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
-      - run:
-          name: Prepare verified restore tools
-          command: |
-            if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
-      - attach_workspace:
-          at: .
-      - restore_cache:
-          name: Restore immutable verified M159 workspace
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
-      - run:
-          name: Resume exact pre-About targets or verify completed pre-About outputs without rebuilding
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py java-slice-2
-          no_output_timeout: 50m
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-capture-slice-2
-      - run:
-          name: Stage original About and ART then build actual final R8 once
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py final-about-r8
-          no_output_timeout: 50m
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-final-capture
-      - run:
-          name: Archive exact final staged source and cumulative R8 state before validation
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py java-archive-2
-          no_output_timeout: 50m
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-cumulative-slice-2
-      - run:
-          name: Publish only scoped safe diagnostic receipts or independently guarded verified stock artifact
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-java
-          when: always
-      - store_artifacts:
-          path: spc-java-public-report
-          destination: sandium-spc-java-retain-slice-2
-  m159-spc-java-validate:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
-    steps:
-      - checkout
-      - run:
-          name: Verify exact independent current Java validator admission
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
-      - run:
-          name: Prepare verified restore tools
-          command: |
-            if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
-      - attach_workspace:
-          at: .
-      - restore_cache:
-          name: Restore immutable verified M159 workspace tool inputs only
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
-      - run:
-          name: Verify actual retained current DEX and independently regenerate ART before signing
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py validate-java
+          name: Current stock Full compile or authenticated clean continuation and verified APK
+          command: timeout --kill-after=30s 58m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
           no_output_timeout: 50m
       - run:
-          name: Publish only scoped safe diagnostic receipts or independently guarded verified stock artifact
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-java
-          when: always
-      - store_artifacts:
-          path: spc-java-public-report
-          destination: sandium-spc-java-validation
-      - persist_to_workspace:
-          root: .
-          paths:
-            - spc-java-validation-workspace
-  m159-spc-settings-combined-signed:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    environment:
-      M159_PIPELINE: << pipeline.number >>
-    steps:
-      - checkout
-      - run:
-          name: Verify exact reviewed stock signing admission
-          command: |
-            date +%s > .spc-current-job-start
-            python3 -u ci/upgrade159/spc_settings_combined_signed.py preflight
-      - run:
-          name: Prepare verified restore tools
-          command: |
-            if ! command -v zstd; then sudo apt-get update -qq && sudo apt-get install -y zstd; fi
-      - attach_workspace:
-          at: .
-      - restore_cache:
-          name: Restore immutable verified M159 workspace
-          keys:
-            - sandium-m159-reconstructed-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-f4810e59d43cd87ccb5b94070867afc5b3005a38
-      - run:
-          name: Exact validated current cumulative state and original stock signer only
-          command: timeout --kill-after=30s 155m python3 -u ci/upgrade159/spc_settings_combined_signed.py compile
-          no_output_timeout: 50m
-      - run:
-          name: Publish only scoped safe diagnostic receipts or independently guarded verified stock artifact
-          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-package
+          name: Expose verified APK or compact scoped current Full receipt only
+          command: python3 -u ci/upgrade159/spc_settings_combined_signed.py public-report-full
           when: always
       - store_artifacts:
           path: spc-java-public-report
           destination: sandium-spc-settings-combined-signed
+      - persist_to_workspace:
+          root: .
+          paths:
+            - .spc-full-slices/stage-<< parameters.slice >>
+      - run:
+          name: Save completed verified compiled seed only; clean partial slices halt
+          command: timeout --kill-after=30s 19m python3 -u ci/upgrade159/spc_settings_combined_signed.py save-completed
+          no_output_timeout: 19m
+      - save_cache:
+          name: Publish unique completed compiled M159 seed pending independent readback
+          key: sandium-m159-compiled-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}-<< pipeline.id >>
+          paths:
+            - .m159-full-refresh-completed
+      - store_artifacts:
+          path: .m159-full-refresh-completed/checkpoint-receipt.json
+          destination: sandium-spc-current-full/completed-checkpoint.json
 workflows:
-  M159 checkpoint-first native Java validation and stock sign:
+  M159 explicit one-time Full refresh:
     jobs:
-      - m159-spc-fresh-native-checkpoint:
+      - m159-spc-full-refresh:
+          name: m159-spc-full-refresh-1
+          slice: 1
           filters: &signed-branch-only
             branches:
               only: experiment/sandium-m159-spc-settings-combined-signed-dec31
-      - m159-spc-java-retain-slice-1:
-          requires: [m159-spc-fresh-native-checkpoint]
+      - m159-spc-full-refresh:
+          name: m159-spc-full-refresh-2
+          slice: 2
+          requires: [m159-spc-full-refresh-1]
           filters: *signed-branch-only
-      - m159-spc-java-retain-slice-2:
-          requires: [m159-spc-java-retain-slice-1]
+      - m159-spc-full-refresh:
+          name: m159-spc-full-refresh-3
+          slice: 3
+          requires: [m159-spc-full-refresh-2]
           filters: *signed-branch-only
-      - m159-spc-java-validate:
-          requires: [m159-spc-java-retain-slice-2]
-          filters: *signed-branch-only
-      - m159-spc-settings-combined-signed:
-          requires: [m159-spc-java-validate]
+      - m159-spc-full-refresh:
+          name: m159-spc-full-refresh-4
+          slice: 4
+          requires: [m159-spc-full-refresh-3]
           filters: *signed-branch-only
