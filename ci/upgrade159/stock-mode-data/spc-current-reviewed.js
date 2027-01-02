@@ -2689,7 +2689,7 @@ return createOwnedAcquisitionTransaction;})();
   const fallbackBlocked = 'form,input,textarea,select,fieldset,dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"],[aria-live],[contenteditable],[inert],[aria-current],[aria-controls],[aria-expanded],[data-state="open"],[data-state="active"],[data-loading],[aria-busy="true"],[data-placeholder],[data-skeleton]';
   const fallbackMedia = 'video,audio,iframe,object,embed,canvas,raws-video-pill';
   const fallbackAction = 'a[href],button,[role="button"]';
-  const fallbackAd = /(?:^| )(?:ad|ads|advertisement|advertising|gpt ad|adsbygoogle)(?: |$)/i;
+  const fallbackAd = /(?:^| )(?:ad|ads|advertisement|advertising|gpt ad|adsbygoogle|dfp)(?: |$)/i;
   const fallbackCampaign = /(?:^| )(?:promo|promotion|campaign|sponsored|offer|offers|marketing|ad image)(?: |$)/i;
   const fallbackCopy = /^(?:subscribe|go pro(?: now)?|upgrade to pro|get (?:the )?apps?|install (?:our )?app|download (?:the )?app|(?:read|watch) (?:in|on) (?:the )?app|open (?:the )?app)$/i;
   function fallbackVisible(e) {
@@ -2718,7 +2718,7 @@ return createOwnedAcquisitionTransaction;})();
     // Universal candidate qualification: no mandatory article, news, listing,
     // heading-count or paragraph gate. Only positive functional-purpose vetoes.
     if(appFunctionalPage(null)) return false;
-    const functionalSegments=/^(?:account|my account|login|log in|sign in|signin|register|checkout|billing|payment|subscriptions?|membership|help|support|settings|manage subscription|app help|app support|app download|verify|verification)$/;
+    const functionalSegments=/^(?:account|my account|login|log in|sign in|signin|register|checkout|billing|payment|subscriptions?|membership|help|support|settings|manage subscription|subscribe newsletter|newsletter signup|newsletter subscription|app help|app support|app download|verify|verification)$/;
     let parts;try{parts=location.pathname.split('/').filter(Boolean).map(x=>normalized(decodeURIComponent(x)));}catch{return false;}
     if(parts.some(x=>functionalSegments.test(x)))return false;
     const headings=document.getElementsByTagName('h1');
@@ -2727,16 +2727,25 @@ return createOwnedAcquisitionTransaction;})();
     }
     return true;
   }
+  const fallbackUtilityCursor=new WeakMap();
   function fallbackChrome(e) {
     const utility=/(?:^| )(?:search|menu|logo|home|login|log in|sign in|signin|account|profile)(?: |$)/;
     for (let a=e.parentElement,i=0;a&&a!==document.body&&i<7;a=a.parentElement,++i) {
-      if (!a.matches('header,nav,[role="navigation"],[role="banner"]') &&
-          !/(?:^| )(?:header|masthead|topbar|top bar|toolbar|fixed menu|bottom nav|bottom navigation)(?: |$)/.test(identity(a))) continue;
+      const ar=a.getBoundingClientRect(),as=getComputedStyle(a);
+      const topChrome=['fixed','sticky'].includes(as.position)&&ar.height>16&&ar.height<=190&&ar.top>=-16&&ar.top<120&&ar.bottom<=220&&ar.width>=Math.min(innerWidth*0.65,220);
+      if (!a.matches('header,nav,[role="navigation"],[role="banner"]') && !topChrome &&
+          !/(?:^| )(?:header|fixedheader|stickyheader|mobileheader|siteheader|masthead|topbar|top bar|toolbar|fixed menu|bottomnav|bottomnavigation|bottom nav|bottom navigation)(?: |$)/.test(identity(a))) continue;
       const controls=a.querySelectorAll(fallbackAction+', [aria-label], [id*="search" i], [class*="search" i], [id*="logo" i], [class*="logo" i], [class*="menu" i]');
-      for(let j=0;j<Math.min(controls.length,128);++j){
-        const c=controls[j];if(c===e||e.contains(c)||c.contains(e)||!fallbackVisible(c))continue;
-        if(utility.test(identity(c)+' '+normalized((c.innerText||'').slice(0,40))))return true;
+      const explicit=a.querySelectorAll('[aria-label*="search" i],[aria-label*="menu" i],[aria-label*="login" i],[aria-label*="sign in" i],[id*="search" i],[class*="search" i],[id*="logo" i],[class*="logo" i],[id*="menu" i],[class*="menu" i],a[href*="/search" i]');
+      for(let j=0;j<Math.min(explicit.length,32);++j){
+        const c=explicit[j];if(c!==e&&!e.contains(c)&&!c.contains(e)&&utility.test(identity(c)+' '+normalized((c.innerText||'').slice(0,40)))&&fallbackVisible(c))return true;
       }
+      const start=fallbackUtilityCursor.get(a)||0;
+      for(let j=0;j<Math.min(controls.length,128);++j){
+        const at=(start+j)%controls.length,c=controls[at];if(c===e||e.contains(c)||c.contains(e))continue;
+        if(utility.test(identity(c)+' '+normalized((c.innerText||'').slice(0,40)))&&fallbackVisible(c))return true;
+      }
+      if(controls.length)fallbackUtilityCursor.set(a,(start+Math.min(controls.length,128))%controls.length);
     }
     return false;
   }
@@ -2773,20 +2782,21 @@ return createOwnedAcquisitionTransaction;})();
     for (let e=seed,i=0;e&&i<5&&e!==document.body;e=e.parentElement,++i) {
       if (!e.isConnected||e.shadowRoot||touched.has(e)||e.contains(document.activeElement)||e.closest(fallbackBlocked)||e.querySelector(fallbackBlocked+','+fallbackMedia)||accessIdentity.test(identity(e))||e.matches('header,nav,footer,article,main') ||
           e.querySelector(fallbackAction+',img,svg,table,p,h1,h2,h3,[data-src],[data-lazy-src],[loading="lazy"],[data-ad-status="filled"],[data-state="loading"]')) break;
-      let ad=fallbackAd.test(identity(e)),terminal=false,bad=false,steps=0;
+      let ad=fallbackAd.test(identity(e)),terminal=false,scriptOnly=false,bad=false,steps=0;
       const walk=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
       while(walk.nextNode()) {
         const n=walk.currentNode;
         if(++steps>40){bad=true;break;}
         if(n.nodeType===3){const t=(n.nodeValue||'').trim();if(t&&!n.parentElement?.matches('script,style')&&!/^advertisement$/i.test(t)){bad=true;break;}}
-        else {if(!n.matches('div,aside,section,span,ins,script,style')){bad=true;break;}if(fallbackAd.test(identity(n)))ad=true;
+        else {if(!n.matches('div,aside,section,span,ins,script,style')){bad=true;break;}if(fallbackAd.test(identity(n)))ad=true;if(n.matches('script'))scriptOnly=true;
           if((/^(?:div-gpt-ad|gpt-ad)(?:-|$)/i.test(n.id||'')&&getComputedStyle(n).display==='none')||n.getAttribute('data-ad-status')==='unfilled')terminal=true;}
       }
       const r=e.getBoundingClientRect();
       const position=getComputedStyle(e).position;
       if(!bad&&ad&&fallbackVisible(e)&&r.width>=100&&r.height>=24&&r.height<=180){
         if(position==='fixed')return {owner:e,mode:'f'};
-        if(terminal&&document.readyState==='complete'&&['static','relative'].includes(position))return {owner:e,mode:'c'};
+        if(terminal&&document.readyState==='complete'&&['static','relative','sticky'].includes(position))return {owner:e,mode:'c'};
+        if(position==='sticky'&&scriptOnly&&document.readyState==='complete'&&/(?:^| )dfp(?: |$)/.test(identity(e)))return {owner:e,mode:'c'};
       }
       if (bad || !e.parentElement || Array.from(e.parentElement.children).filter(n=>!n.matches('script,style')).length!==1) break;
     }
@@ -2802,6 +2812,7 @@ return createOwnedAcquisitionTransaction;})();
       if(/^(?:credit|debit) cards?$/.test(x))return 'card';
       if(/^(?:insurance|life insurance|health insurance|car insurance)$/.test(x))return 'insurance';
       if(/^(?:trade|trading|brokerage|stock trading|demat|investment account)$/.test(x))return 'trade';
+      if(/^(?:gold|digital gold)$/.test(x))return 'gold';
       return '';
     };
     const page=segments(location.pathname);
@@ -2823,7 +2834,7 @@ return createOwnedAcquisitionTransaction;})();
         const u=new URL(a.href,document.baseURI);
         if(!/^https?:$/.test(u.protocol))continue;
         const p=segments(u.pathname);
-        if(p.some(x=>families.has(family(x)))&&p.some(x=>/^(?:apply|apply now|application|quote|get quote|trade|buy|invest|open account|check eligibility|purchase|checkout|payment|calculate|calculator)$/.test(x)))return true;
+        if(p.some(x=>families.has(family(x)))&&(u.origin===fallbackOrigin&&u.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')||p.some(x=>/^(?:apply|apply now|application|quote|get quote|trade|buy|invest|open account|check eligibility|purchase|checkout|payment|calculate|calculator)$/.test(x))))return true;
       }catch{}
     }
     return false;
@@ -2838,11 +2849,64 @@ return createOwnedAcquisitionTransaction;})();
       const images=Array.from(e.querySelectorAll('img'));if(images.length>3)return null;
       const copy=normalized(info.text+' '+images.map(n=>[n.alt,n.title].join(' ')).join(' '));
       const id=identity(e);
+      // Small explicit digital-gold acquisition artwork pair; preserve product route itself.
+      let goldArt=false;try{const a=e.matches('a[href]')?e:e.querySelector('a[href]');const u=a&&new URL(a.href,document.baseURI);goldArt=!!u&&u.origin===fallbackOrigin&&/(?:^|\/)digital-gold\/?$/i.test(u.pathname)&&r.width<=110&&r.height<=100&&images.length>=1&&images.length<=2&&images.every(n=>/\bdigital gold\b/i.test((n.alt||'')+' '+(n.title||'')))&&!(info.text||'').trim()&&/(?:^| )(?:loan|gold|promotion|promo)(?: |$)/.test(id);}catch{}
+      if(goldArt)return e;
       if ((fallbackCampaign.test(id)||fallbackAd.test(id)||(/(?:^| )(?:loan|gold)(?: |$)/.test(id)&&info.links<=1)) &&
           (/(?:new loan offers|loan offers unlocked|invest in gold|get daily market news|news on whatsapp|start small|download app|install app)/.test(copy)||
            (exact&&fallbackAd.test(id)&&info.links===1&&images.length>0)))return e;
     }
     return null;
+  }
+  function fallbackGraphicApp(seed) {
+    if(!seed?.matches('img[src]')||!fallbackVisible(seed)||!fallbackPageSafe())return null;
+    let name;try{name=decodeURIComponent(new URL(seed.src,document.baseURI).pathname.split('/').pop()).replace(/[+_-]+/g,' ').toLowerCase();}catch{return null;}
+    if(!/^(?:install|download|get|open) (?:the )?app(?: (?:unselected|selected|icon|button|mobile))*\.(?:svg|png|webp|gif|jpe?g)$/.test(name))return null;
+    const action=seed.parentElement;
+    if(!action?.matches('a,button,[role="button"]')||action.childElementCount!==1||action.firstElementChild!==seed||
+        (action.innerText||'').trim()||!fallbackLocal(action)||appFunctionalSurface(action,null))return null;
+    if(action.matches('a[href]')&&!appDestination(action)&&!compactGraphicDestination(action))return null;
+    let owner=action.parentElement;
+    for(let depth=0;owner&&depth<4;owner=owner.parentElement,depth++){
+      if(!owner.matches('div,aside,section')||!fallbackLocal(owner)||owner.querySelectorAll('a,button,[role="button"]').length!==1||
+         owner.querySelectorAll('img').length!==1||(owner.innerText||'').trim())return null;
+      const bar=owner.parentElement;if(!bar)break;
+      const r=bar.getBoundingClientRect(),st=getComputedStyle(bar);
+      const nearBottom=r.bottom>=innerHeight-85&&r.top>=innerHeight-140&&r.height>24&&r.height<=100&&r.width>=Math.min(innerWidth*.65,220);
+      if(nearBottom&&['fixed','sticky','absolute'].includes(st.position)){
+        const peers=Array.from(bar.children).filter(c=>c!==owner&&fallbackVisible(c)&&c.querySelector('a,button,[role="button"],img'));
+        if(peers.length>=2&&peers.length<=8)return {owner,peers};
+      }
+      if(bar.childElementCount!==1)break;
+    }
+    return null;
+  }
+  function fallbackGraphicApply(hit){
+    const before=hit.peers.map(e=>({e,r:e.getBoundingClientRect()}));
+    fallbackApply(hit.owner,'f');
+    const record=marked.get(hit.owner);if(!record)return;
+    requestAnimationFrame(()=>{
+      if(marked.get(hit.owner)!==record)return;
+      if(before.some(({e,r})=>!fallbackVisible(e)||Math.abs(e.getBoundingClientRect().height-r.height)>1)){
+        restore(hit.owner);fallbackApplied.delete(hit.owner);fallbackPrune();
+      }
+    });
+  }
+  function fallbackNewsletterImage(e) {
+    if(!e?.matches('a[href]')||!fallbackLocal(e)||!fallbackVisible(e)||!fallbackChrome(e)||
+       e.childElementCount!==1||!e.firstElementChild.matches('img')||(e.innerText||'').trim())return false;
+    const image=e.firstElementChild,r=e.getBoundingClientRect();
+    if(!/^(?:subscribe (?:to )?(?:our )?newsletter|newsletter signup|sign up (?:for )?(?:our )?newsletter)$/i.test((image.alt||'').trim())||r.width<35||r.width>220||r.height<16||r.height>85)return false;
+    try{const u=new URL(e.href,document.baseURI);return u.origin===fallbackOrigin&&/\/(?:subscribe-newsletter|newsletter-signup|newsletter\/subscribe)\/?$/i.test(u.pathname)&&!u.username&&!u.password;}catch{return false;}
+  }
+  function fallbackOpaqueApp(e) {
+    // A recorded, opaque acquisition art link may lack an accessible name.
+    // No generic admission from a deeplink host alone.
+    if(fallbackOrigin!=='https://www.ndtv.com'||!e?.matches('a.crs-stk[href]')||!fallbackLocal(e)||
+       !fallbackVisible(e)||!fallbackChrome(e)||appFunctionalSurface(e,null)||e.childElementCount!==1||
+       !e.firstElementChild.matches('svg')||e.querySelector('title,desc,a,button')||(e.innerText||'').trim())return false;
+    const r=e.getBoundingClientRect();if(r.width<55||r.width>130||r.height<22||r.height>65||r.top<-8||r.bottom>110)return false;
+    try{const u=new URL(e.href,document.baseURI);return u.protocol==='https:'&&u.hostname==='ndtv.sng.link'&&u.pathname.startsWith('/E2bsqi/');}catch{return false;}
   }
   function fallbackNotice(seed) {
     // Optional passive solicitation only, never browser permission interaction.
@@ -2853,10 +2917,10 @@ return createOwnedAcquisitionTransaction;})();
     if(/^(?:enable notifications|get news updates|turn on notifications)$/.test(label))return true;
     // Observed OneIndia mobile-only passive, unlabeled bell. Preserve its
     // ordinary header notification control and any active/preferences state.
-    if(fallbackOrigin!=='https://www.oneindia.com'||!seed.matches('div.sticky-notification')||
+    if(!seed.matches('div.sticky-notification')||
        seed.childElementCount!==1||!seed.firstElementChild.matches('span')||label||
-       seed.hasAttribute('role')||seed.hasAttribute('tabindex'))return false;
-    try{return Notification.permission==='default';}catch{return false;}
+       seed.hasAttribute('role')||seed.hasAttribute('tabindex')||seed.hasAttribute('aria-pressed')||!/(?:^| )(?:notf|notification|bell)(?: |$)/.test(identity(seed.firstElementChild)))return false;
+    return true; // visual passive widget only; no browser permission API action
   }
   let fallbackRoute=location.href, fallbackRevoker=null;
   function fallbackRestoreOwned() {
@@ -2924,26 +2988,50 @@ return createOwnedAcquisitionTransaction;})();
     });
   }
   let fallbackScans=0, fallbackMutationScans=0, fallbackTimer=0, fallbackObserver=null;
+  // Category priority and forward progress, independent of document type.
+  // Resume the same lane after a budget yield; never replay a fixed prefix.
+  const fallbackLanes=[
+    'a[class*="pro_promotion" i],a[class*="go-pro" i],a[href*="/subscribe" i],button[class*="subscribe" i],button[class*="subscription" i],a[aria-label*="app" i],button[aria-label*="app" i],a[href*="play.google.com/store/apps/details" i],a[href*="apps.apple.com/" i],a[href^="market:" i],a[href^="intent:" i],a[href*="onelink.me" i],a[href*="sng.link" i],a[href*="page.link" i],a[href*="/get-app" i],a[href*="/download-app" i],a[href*="/install-app" i],a[href*="/promo" i],a[href*="subscribe-newsletter" i],a[href*="newsletter-signup" i],a[href*="newsletter/subscribe" i],img[src*="install+app" i],img[src*="install-app" i],img[src*="install_app" i],img[src*="install%20app" i],img[src*="download+app" i],img[src*="get+app" i]',
+    '[id*="sticky" i][id*="dfp" i],[class*="sticky" i][class*="dfp" i],[id*="sticky" i][id*="ad" i],[class*="sticky-ad" i],[class*="ads-div" i],[id^="div-gpt-ad-" i],[class*="ad-slot" i]',
+    '[id*="adImage" i],[class*="floating-promo" i],[class*="promo-badge" i],[id*="loan-offer" i],[class*="loan-offer" i],[class*="slideshow" i],[class*="instant" i][class*="loan" i],[aria-label="Enable notifications" i],[aria-label="Get news updates" i],[aria-label="Turn on notifications" i],.sticky-notification',
+    '[id*="subscribe" i],[class*="subscribe" i],[id*="subscription" i],[class*="subscription" i],[class*="loan" i]'
+  ];
+  const fallbackCursors=[0,0,0,0,0];
+  let fallbackLaneStart=0;
+  function fallbackConsider(seed,exact) {
+    if(!seed?.isConnected||marked.has(seed)||touched.has(seed))return;
+    if(visited.has(seed)&&!fallbackOwn.has(seed))return;
+    const graphic=fallbackGraphicApp(seed);if(graphic){fallbackGraphicApply(graphic);return;}
+    const ad=fallbackAdOwner(seed);if(ad){fallbackApply(ad.owner,ad.mode);return;}
+    const action=seed.matches(fallbackAction)?seed:seed.closest(fallbackAction);
+    if(action&&(fallbackOpaqueApp(action)||fallbackNewsletterImage(action))){fallbackApply(action,'a');return;}
+    if(action&&fallbackCta(action,exact,true)){fallbackApply(action,'a');return;}
+    if(exact&&seed.childElementCount<=3){const actions=seed.querySelectorAll(fallbackAction);if(actions.length===1&&fallbackCta(actions[0],true,true)){fallbackApply(actions[0],'a');return;}}
+    if(fallbackNotice(seed)){fallbackApply(seed,'f');return;}
+    const promo=fallbackFloat(seed,exact,true);if(promo)fallbackApply(promo,'f');
+  }
   function fallbackScan() {
     fallbackTimer=0;
     fallbackRevalidate();
     if(++fallbackScans>10||performance.now()>fallbackDeadline||userClick||fallbackGuard()||!fallbackPageSafe())return;
-    const publicPage=true, candidates=new Map(), begin=performance.now();
-    const offer=(e,exact)=>{if(e&&candidates.size<48)candidates.set(e,exact||candidates.get(e)||false);};
-    // Exact origin candidates never leave their recorded scope.
+    const begin=performance.now(), lanes=fallbackLanes.map(q=>document.querySelectorAll(q));
+    const exact=[];
     for (const selector of shippedFallbacks[fallbackOrigin]||[]) {
-      try {const rows=document.querySelectorAll(selector);if(rows.length===1)offer(rows[0],true);} catch {}
+      try {const rows=document.querySelectorAll(selector);if(rows.length===1)exact.push(rows[0]);} catch {}
     }
-    const generic=document.querySelectorAll('[id*="subscribe" i],[class*="subscribe" i],[id*="subscription" i],[class*="subscription" i],a[aria-label*="app" i],button[aria-label*="app" i],a[href*="/subscribe" i],a[href*="onelink.me" i],a[href*="sng.link" i],a[href*="page.link" i],[class*="pro_promotion" i],[class*="go-pro" i],a[href*="/promo" i],[id*="adImage" i],[class*="ads-div" i],[id^="div-gpt-ad-" i],[class*="ad-slot" i],[class*="sticky-ad" i],[class*="floating-promo" i],[class*="promo-badge" i],[id*="loan-offer" i],[class*="loan-offer" i],[class*="loan" i],[class*="slideshow" i],[aria-label="Enable notifications" i],[aria-label="Get news updates" i],[aria-label="Turn on notifications" i],.sticky-notification');
-    for(let i=0;i<Math.min(generic.length,80)&&candidates.size<48;++i)offer(generic[i],false);
-    for(const [seed,exact] of candidates) {
-      if(performance.now()-begin>16)break;
-      const ad=fallbackAdOwner(seed);if(ad){fallbackApply(ad.owner,ad.mode);continue;}
-      const action=seed.matches(fallbackAction)?seed:seed.closest(fallbackAction);
-      if(action&&fallbackCta(action,exact,publicPage)){fallbackApply(action,'a');continue;}
-      if(exact&&seed.childElementCount<=3){const actions=seed.querySelectorAll(fallbackAction);if(actions.length===1&&fallbackCta(actions[0],true,publicPage)){fallbackApply(actions[0],'a');continue;}}
-      if(publicPage&&fallbackNotice(seed)){fallbackApply(seed,'f');continue;}
-      const promo=fallbackFloat(seed,exact,publicPage);if(promo)fallbackApply(promo,'f');
+    lanes.push(exact);const exactSet=new Set(exact);
+    const count=lanes.length, seen=new Set(),steps=[0,0,0,0,0];let done=0;
+    while(done<48){
+      let advanced=false;
+      for(let j=0;j<count;j++){
+        const i=(fallbackLaneStart+j)%count,rows=lanes[i];
+        if(!rows.length||steps[i]>=Math.min(rows.length,16))continue;
+        const index=fallbackCursors[i]%rows.length, e=rows[index];
+        fallbackCursors[i]=(index+1)%rows.length;steps[i]++;advanced=true;
+        if(!seen.has(e)){seen.add(e);fallbackConsider(e,exactSet.has(e));done++;}
+      }
+      fallbackLaneStart=(fallbackLaneStart+1)%count;
+      if(!advanced||done>=48||performance.now()-begin>16)break;
     }
   }
   function fallbackSchedule(){

@@ -1,0 +1,614 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -5597,6 +5597,18 @@
+             int x = clamp(center - width / 2, left, right - width);
+             return new int[] {x, width};
+         }
++        // Position a compact content-fit box toward the toolbar control rather
++        // than unnecessarily centering the entire card on the control.
++        static int @Nullable [] anchoredColumn(int left, int right, int center,
++                int minWidth, int desiredWidth, int edgeOffset) {
++            if (left >= right || center < left || center >= right || minWidth <= 0
++                    || desiredWidth < minWidth || right - left < minWidth
++                    || edgeOffset <= 0) return null;
++            int width = Math.min(desiredWidth, right - left);
++            int gap = Math.min(edgeOffset, width / 2);
++            int offset = center - left < right - center ? gap : width - gap;
++            return new int[] {clamp(center - offset, left, right - width), width};
++        }
+         static int arrow(int x, int width, int margin) {
+             return clamp(x, margin, width - margin);
+         }
+@@ -5704,92 +5716,146 @@
+         final android.widget.PopupWindow popup;
+         final View anchor;
+         final android.graphics.Rect anchorRect;
+-        final android.graphics.drawable.GradientDrawable outline;
+         final int x, y;
+         boolean closing;
+         RawSFirstStartGuideBox(android.widget.PopupWindow popup, View anchor,
+-                android.graphics.Rect anchorRect, android.graphics.drawable.GradientDrawable outline,
+-                int x, int y) {
++                android.graphics.Rect anchorRect, int x, int y) {
+             this.popup = popup;
+             this.anchor = anchor;
+             this.anchorRect = anchorRect;
+-            this.outline = outline;
+             this.x = x;
+             this.y = y;
+         }
+     }
+ 
+-    private static final int RAWS_GUIDE_ICON_DP = 20;
++    private static final int RAWS_GUIDE_ICON_DP = 14;
+     private static final int RAWS_GUIDE_TEXT_GAP_DP = 7;
+-    private static final int RAWS_GUIDE_CARD_START_DP = 12;
+-    private static final int RAWS_GUIDE_CARD_END_DP = 10;
++    private static final int RAWS_GUIDE_CARD_START_DP = 13;
++    private static final int RAWS_GUIDE_CARD_END_DP = 16;
+     private static final int RAWS_GUIDE_CLOSE_TARGET_DP = 48;
+-    private static final int RAWS_GUIDE_CARD_TOP_DP = 6;
+-    private static final int RAWS_GUIDE_HEADER_MIN_DP = 32;
++    private static final int RAWS_GUIDE_SHADOW_INSET_DP = 10;
++    private static final int RAWS_GUIDE_TOP_INSET_DP = 16;
++    private static final int RAWS_GUIDE_CORNER_DP = 19;
++    private static final int RAWS_GUIDE_ARROW_HEIGHT_DP = 8;
++    private static final float RAWS_GUIDE_TITLE_SP = 14.1f;
++    private static final float RAWS_GUIDE_BODY_SP = 13.1f;
++    private static final float RAWS_GUIDE_DETAIL_SP = 11.8f;
+ 
+     static int rawSGuideEndReserve(int closeTarget, int cardEnd) {
+         return Math.max(0, closeTarget - cardEnd);
+     }
+ 
+-    static int rawSGuideLensBodyIndent(int contentWidth, int iconColumn, int minTextWidth) {
+-        return contentWidth - iconColumn >= minTextWidth ? iconColumn : 0;
++    // The close target belongs to the complete popup (including the top
++    // shadow/pointer). Its last 32dp overlap the surface, not the body rows.
++    static int rawSGuideHeaderMin(int closeTarget, int topInset) {
++        return Math.max(0, closeTarget - topInset);
++    }
++
++    private android.widget.TextView rawSGuideText(int label, float sp, int color, boolean title) {
++        var view = new android.widget.TextView(this);
++        view.setText(label);
++        view.setTextSize(sp);
++        view.setTextColor(color);
++        view.setIncludeFontPadding(false);
++        if (title) {
++            view.setTypeface(android.graphics.Typeface.create(
++                    "sans-serif", android.graphics.Typeface.BOLD));
++        }
++        return view;
++    }
++
++    private static int rawSGuideTextWidth(android.widget.TextView view) {
++        // Use Android's own scaled and shaped text measurement, including
++        // newline-delimited details. No fixed character-width estimate or font shrink.
++        return (int) Math.ceil(android.text.Layout.getDesiredWidth(
++                view.getText(), view.getPaint())) + 1;
++    }
++
++    private int rawSGuideDesiredWidth(boolean lens, boolean topToolbar) {
++        int start = rawSGuideDp(16);
++        int end = rawSGuideDp(RAWS_GUIDE_CARD_END_DP);
++        int iconColumn = rawSGuideDp(RAWS_GUIDE_CARD_START_DP)
++                + rawSGuideDp(RAWS_GUIDE_ICON_DP) + rawSGuideDp(RAWS_GUIDE_TEXT_GAP_DP);
++        int titleId = lens ? R.string.raws_first_start_lens_title
++                : R.string.raws_first_start_chevron_title;
++        int color = android.graphics.Color.BLACK; // Measurement only.
++        int desired = Math.max(rawSGuideDp(lens ? 186 : 200),
++                start + rawSGuideTextWidth(rawSGuideText(titleId, RAWS_GUIDE_TITLE_SP,
++                        color, true)) + rawSGuideDp(RAWS_GUIDE_CLOSE_TARGET_DP));
++        if (lens) {
++            desired = Math.max(desired, start + end + rawSGuideTextWidth(
++                    rawSGuideText(R.string.raws_first_start_lens_primary, RAWS_GUIDE_BODY_SP,
++                            color, false)));
++            desired = Math.max(desired, start + end + rawSGuideTextWidth(
++                    rawSGuideText(R.string.raws_first_start_lens_detail, RAWS_GUIDE_DETAIL_SP,
++                            color, false)));
++        } else {
++            desired = Math.max(desired, iconColumn + end + rawSGuideTextWidth(
++                    rawSGuideText(R.string.raws_first_start_tap, RAWS_GUIDE_BODY_SP,
++                            color, false)));
++            if (isRawSChevronSwipeEnabled(this)) {
++                desired = Math.max(desired, iconColumn + end + rawSGuideTextWidth(
++                        rawSGuideText(topToolbar ? R.string.raws_first_start_swipe_down
++                                : R.string.raws_first_start_swipe_up, RAWS_GUIDE_BODY_SP,
++                                color, false)));
++            }
++            if (isRawSChevronHoldEnabled(this)) {
++                desired = Math.max(desired, iconColumn + end + rawSGuideTextWidth(
++                        rawSGuideText(R.string.raws_first_start_hold, RAWS_GUIDE_BODY_SP,
++                                color, false)));
++            }
++        }
++        return desired + 2 * rawSGuideDp(RAWS_GUIDE_SHADOW_INSET_DP);
+     }
+ 
+     private void addRawSFirstGestureRow(android.widget.LinearLayout card, int label,
+-            int kind, boolean topToolbar, int ink, int endReserve) {
++            int kind, boolean topToolbar, int ink, int muted, int edge, int accent) {
+         var row = new android.widget.LinearLayout(this);
+         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+-        row.setPaddingRelative(0, rawSGuideDp(2), endReserve, rawSGuideDp(2));
++        row.setMinimumHeight(rawSGuideDp(23));
++        row.setPaddingRelative(rawSGuideDp(RAWS_GUIDE_CARD_START_DP), rawSGuideDp(2),
++                rawSGuideDp(RAWS_GUIDE_CARD_END_DP), rawSGuideDp(2));
+         var glyph = new View(this) {
+             @Override protected void onDraw(android.graphics.Canvas canvas) {
+                 super.onDraw(canvas);
+-                float scale = Math.min(getWidth(), getHeight()) / 24f;
++                float scale = Math.min(getWidth(), getHeight()) / 14f;
+                 int save = canvas.save();
+-                canvas.translate((getWidth() - scale * 24f) / 2f,
+-                        (getHeight() - scale * 24f) / 2f);
++                canvas.translate((getWidth() - scale * 14f) / 2f,
++                        (getHeight() - scale * 14f) / 2f);
+                 canvas.scale(scale, scale);
+                 var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+-                paint.setColor(getColor(R.color.raws_shields_secondary));
+                 paint.setStyle(android.graphics.Paint.Style.STROKE);
+-                paint.setStrokeWidth(1.25f);
++                paint.setStrokeWidth(1.1f);
+                 paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                 paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+-                // One recognizable hand contour for all gestures, with separate cues.
+-                var hand = new android.graphics.Path();
+-                hand.moveTo(7.1f, 15.8f);
+-                hand.lineTo(7.1f, 8.4f);
+-                hand.cubicTo(7.1f, 6.7f, 9.7f, 6.7f, 9.7f, 8.4f);
+-                hand.lineTo(9.7f, 13f);
+-                hand.cubicTo(9.7f, 11.5f, 12.3f, 11.5f, 12.3f, 13f);
+-                hand.lineTo(12.3f, 14f);
+-                hand.cubicTo(12.3f, 12.7f, 14.9f, 12.7f, 14.9f, 14f);
+-                hand.lineTo(14.9f, 15f);
+-                hand.cubicTo(14.9f, 13.8f, 17.2f, 13.9f, 17.2f, 15.4f);
+-                hand.lineTo(17.2f, 17.5f);
+-                hand.quadTo(17.2f, 20f, 15.3f, 22f);
+-                hand.lineTo(9.1f, 22f);
+-                hand.quadTo(7.8f, 21f, 6.3f, 19.3f);
+-                hand.lineTo(3.6f, 16.6f);
+-                hand.cubicTo(2.4f, 15.2f, 4f, 13.7f, 5.4f, 14.7f);
+-                hand.close();
+-                canvas.drawPath(hand, paint);
++                // The frozen design uses small editorial marks, not buttons.
+                 if (kind == 0) {
+-                    // Two small arcs above the touching index finger.
+-                    canvas.drawArc(4.2f, 3.2f, 12.6f, 11.6f, 205f, 130f, false, paint);
+-                    canvas.drawArc(2f, 1f, 14.8f, 13.8f, 220f, 100f, false, paint);
++                    paint.setColor(edge);
++                    canvas.drawCircle(7f, 7f, 6.4f, paint);
++                    paint.setColor(muted);
++                    canvas.drawCircle(7f, 7f, 4.5f, paint);
++                    paint.setStyle(android.graphics.Paint.Style.FILL);
++                    paint.setColor(accent);
++                    canvas.drawCircle(7f, 7f, 1.8f, paint);
+                 } else if (kind == 1) {
+-                    // Swipe direction agrees with the actual position of the toolbar.
+-                    float tip = topToolbar ? 18f : 4f;
+-                    float tail = topToolbar ? 4f : 18f;
+-                    float wing = topToolbar ? 14f : 8f;
+-                    canvas.drawLine(20.5f, tail, 20.5f, tip, paint);
+-                    canvas.drawLine(20.5f, tip, 18.9f, wing, paint);
+-                    canvas.drawLine(20.5f, tip, 22.4f, wing, paint);
++                    float tip = topToolbar ? 12.5f : 1.5f;
++                    float tail = topToolbar ? 6.5f : 7.5f;
++                    float wing = topToolbar ? 9.1f : 4.9f;
++                    paint.setColor(accent);
++                    canvas.drawLine(7f, tail, 7f, tip, paint);
++                    canvas.drawLine(7f, tip, 3.6f, wing, paint);
++                    canvas.drawLine(7f, tip, 10.4f, wing, paint);
++                    paint.setStyle(android.graphics.Paint.Style.FILL);
++                    canvas.drawCircle(7f, topToolbar ? 2f : 12f, 1.7f, paint);
+                 } else {
+-                    // A small clock next to the same index finger signals a hold.
+-                    canvas.drawCircle(18.8f, 5.6f, 3.6f, paint);
+-                    canvas.drawLine(18.8f, 5.6f, 18.8f, 3.6f, paint);
+-                    canvas.drawLine(18.8f, 5.6f, 20.5f, 5.6f, paint);
++                    paint.setColor(accent);
++                    canvas.drawCircle(7f, 7f, 4.7f, paint);
++                    paint.setColor(muted);
++                    canvas.drawArc(0.6f, 0.6f, 13.4f, 13.4f,
++                            -90f, 270f, false, paint);
++                    paint.setColor(accent);
++                    paint.setStyle(android.graphics.Paint.Style.FILL);
++                    canvas.drawCircle(7f, 7f, 1.8f, paint);
+                 }
+                 canvas.restoreToCount(save);
+             }
+@@ -5797,10 +5863,7 @@
+         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+         row.addView(glyph, new android.widget.LinearLayout.LayoutParams(
+                 rawSGuideDp(RAWS_GUIDE_ICON_DP), rawSGuideDp(RAWS_GUIDE_ICON_DP)));
+-        var description = new android.widget.TextView(this);
+-        description.setText(label);
+-        description.setTextSize(13);
+-        description.setTextColor(ink);
++        var description = rawSGuideText(label, RAWS_GUIDE_BODY_SP, ink, false);
+         description.setPaddingRelative(rawSGuideDp(RAWS_GUIDE_TEXT_GAP_DP), 0, 0, 0);
+         row.addView(description, new android.widget.LinearLayout.LayoutParams(
+                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+@@ -5811,78 +5874,139 @@
+     private @Nullable RawSFirstStartGuideBox makeRawSFirstStartGuideBox(
+             View anchor, android.graphics.Rect anchorRect, int x, int width,
+             boolean topToolbar, int toolbarEdge, android.graphics.Rect frame,
+-            int titleId, CharSequence text, android.graphics.drawable.Drawable mark,
+-            float iconRotation, android.content.SharedPreferences prefs, String pendingKey) {
++            int titleId, android.content.SharedPreferences prefs, String pendingKey) {
+         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return null;
+-        int cardColor = getColor(R.color.raws_shields_card);
+-        int ink = getColor(R.color.raws_shields_text);
+-        int edge = getColor(R.color.raws_shields_secondary);
+-        // The transparent PopupWindow itself has no useful shadow outline. Elevate
+-        // the actual rounded Lens-colour card and reserve room for its native soft
+-        // shadow, without moving the pointing arrow away from the toolbar edge.
+-        int shadowInset = rawSGuideDp(6);
+-        var content = new android.widget.LinearLayout(this);
+-        content.setOrientation(android.widget.LinearLayout.VERTICAL);
++        // Select the frozen light/dark callout colors using the existing
++        // resolved Lens palette; do not infer a theme from the webpage.
++        boolean dark = android.graphics.Color.luminance(
++                getColor(R.color.raws_shields_card)) < .5f;
++        int cardColor = dark ? 0xFF25272B : 0xFFFCFCFD;
++        int ink = dark ? 0xFFF0F0F3 : 0xFF202329;
++        int muted = dark ? 0xFFB6B9C1 : 0xFF626771;
++        int sub = dark ? 0xFF9A9DA5 : 0xFF68717B;
++        int edge = dark ? 0xFF3D4148 : 0xFFD8DBE0;
++        int accent = dark ? 0xFFB7C6ED : 0xFF526A93;
++
++        int shadowInset = rawSGuideDp(RAWS_GUIDE_SHADOW_INSET_DP);
++        int arrowHeight = rawSGuideDp(RAWS_GUIDE_ARROW_HEIGHT_DP);
++        int topInset = Math.max(rawSGuideDp(RAWS_GUIDE_TOP_INSET_DP), arrowHeight);
++        int arrowOverlap = Math.max(1, rawSGuideDp(.7f));
++        int closeTarget = rawSGuideDp(RAWS_GUIDE_CLOSE_TARGET_DP);
++        int cardEnd = rawSGuideDp(RAWS_GUIDE_CARD_END_DP);
++        int cardStart = rawSGuideDp(16);
++        // Separate the elevated surface from its pointer and full close target.
++        // The top inset is also useful touch area, so the X does not crowd text.
++        var content = new android.widget.FrameLayout(this);
+         content.setClipChildren(false);
+         content.setClipToPadding(false);
+-        content.setPadding(shadowInset, topToolbar ? 0 : shadowInset,
++        var stack = new android.widget.LinearLayout(this);
++        stack.setOrientation(android.widget.LinearLayout.VERTICAL);
++        stack.setClipChildren(false);
++        stack.setClipToPadding(false);
++        stack.setPadding(shadowInset, topToolbar ? topInset - arrowHeight : topInset,
+                 shadowInset, topToolbar ? shadowInset : 0);
+-        // The actual rounded surface owns the 48dp close target as an overlay.
+-        // This reserves end space only where text could intersect its hit rect,
+-        // not a tall/wide close-button slot in the header.
++        content.addView(stack, new android.widget.FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
+         var surface = new android.widget.FrameLayout(this);
+         var card = new android.widget.LinearLayout(this);
+         card.setOrientation(android.widget.LinearLayout.VERTICAL);
+-        int cardStart = rawSGuideDp(RAWS_GUIDE_CARD_START_DP);
+-        int cardEnd = rawSGuideDp(RAWS_GUIDE_CARD_END_DP);
+-        int cardTop = rawSGuideDp(RAWS_GUIDE_CARD_TOP_DP);
+-        int headerMin = rawSGuideDp(RAWS_GUIDE_HEADER_MIN_DP);
+-        int closeTarget = rawSGuideDp(RAWS_GUIDE_CLOSE_TARGET_DP);
+-        int endReserve = rawSGuideEndReserve(closeTarget, cardEnd);
+-        int iconColumn = rawSGuideDp(RAWS_GUIDE_ICON_DP)
+-                + rawSGuideDp(RAWS_GUIDE_TEXT_GAP_DP);
+-        card.setPaddingRelative(cardStart, cardTop, cardEnd, rawSGuideDp(10));
++        card.setPadding(0, 0, 0, rawSGuideDp(
++                titleId == R.string.raws_first_start_lens_title ? 5 : 8));
+         var background = new android.graphics.drawable.GradientDrawable();
+         background.setColor(cardColor);
+-        background.setCornerRadius(rawSGuideDp(16));
+-        background.setStroke(rawSGuideDp(1), (edge & 0x00FFFFFF) | 0x40000000);
++        background.setCornerRadius(rawSGuideDp(RAWS_GUIDE_CORNER_DP));
++        background.setStroke(Math.max(1, rawSGuideDp(.7f)), edge);
+         surface.setBackground(background);
+-        surface.setElevation(rawSGuideDp(5));
++        surface.setElevation(rawSGuideDp(6));
+         surface.addView(card, new android.widget.FrameLayout.LayoutParams(
+                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+ 
+         var header = new android.widget.LinearLayout(this);
+         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+-        header.setMinimumHeight(headerMin);
+-        header.setPaddingRelative(0, 0, endReserve, 0);
+-        var icon = new android.widget.ImageView(this);
+-        icon.setImageDrawable(mark);
+-        icon.setRotation(iconRotation);
+-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+-        header.addView(icon, new android.widget.LinearLayout.LayoutParams(
+-                rawSGuideDp(RAWS_GUIDE_ICON_DP), rawSGuideDp(RAWS_GUIDE_ICON_DP)));
+-        var title = new android.widget.TextView(this);
+-        title.setText(titleId);
+-        title.setTextSize(14);
+-        title.setTextColor(ink);
+-        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
++        header.setMinimumHeight(rawSGuideHeaderMin(closeTarget, topInset));
++        header.setPaddingRelative(cardStart, 0,
++                cardEnd + rawSGuideEndReserve(closeTarget, cardEnd), 0);
++        var title = rawSGuideText(titleId, RAWS_GUIDE_TITLE_SP, ink, true);
+         title.setAccessibilityHeading(true);
+-        title.setPaddingRelative(rawSGuideDp(RAWS_GUIDE_TEXT_GAP_DP), 0, 0, 0);
+         header.addView(title, new android.widget.LinearLayout.LayoutParams(
+                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++        card.addView(header, new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        if (titleId == R.string.raws_first_start_lens_title) {
++            var primary = rawSGuideText(R.string.raws_first_start_lens_primary,
++                    RAWS_GUIDE_BODY_SP, ink, false);
++            primary.setPaddingRelative(cardStart, 0, cardEnd, 0);
++            card.addView(primary, new android.widget.LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++            var detail = rawSGuideText(R.string.raws_first_start_lens_detail,
++                    RAWS_GUIDE_DETAIL_SP, muted, false);
++            detail.setPaddingRelative(cardStart, rawSGuideDp(4), cardEnd, 0);
++            card.addView(detail, new android.widget.LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        } else {
++            addRawSFirstGestureRow(card, R.string.raws_first_start_tap, 0, topToolbar,
++                    ink, sub, edge, accent);
++            if (isRawSChevronSwipeEnabled(this)) {
++                addRawSFirstGestureRow(card, topToolbar ? R.string.raws_first_start_swipe_down
++                        : R.string.raws_first_start_swipe_up, 1, topToolbar,
++                        ink, sub, edge, accent);
++            }
++            if (isRawSChevronHoldEnabled(this)) {
++                addRawSFirstGestureRow(card, R.string.raws_first_start_hold, 2, topToolbar,
++                        ink, sub, edge, accent);
++            }
++        }
++
++        final int arrowX = RawSFirstStartGuideGeometry.arrow(
++                anchorRect.centerX() - x - shadowInset, width - 2 * shadowInset,
++                rawSGuideDp(RAWS_GUIDE_CORNER_DP + 7));
++        var arrow = new View(this) {
++            @Override protected void onDraw(android.graphics.Canvas canvas) {
++                var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++                int near = topToolbar ? getHeight() : 0;
++                float tip = topToolbar ? .5f : getHeight() - .5f;
++                var path = new android.graphics.Path();
++                path.moveTo(arrowX - rawSGuideDp(7), near);
++                path.lineTo(arrowX, tip);
++                path.lineTo(arrowX + rawSGuideDp(7), near);
++                paint.setStyle(android.graphics.Paint.Style.FILL);
++                paint.setColor(cardColor);
++                var fillPath = new android.graphics.Path(path);
++                fillPath.close();
++                canvas.drawPath(fillPath, paint);
++                paint.setStyle(android.graphics.Paint.Style.STROKE);
++                paint.setStrokeWidth(Math.max(1, rawSGuideDp(.7f)));
++                paint.setColor(edge);
++                canvas.drawPath(path, paint); // No border across the pointer base.
++            }
++        };
++        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
++        var arrowSize = new android.widget.LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, arrowHeight + arrowOverlap);
++        // Overlap only the one-pixel surface stroke so no seam crosses the tip.
++        if (topToolbar) arrowSize.bottomMargin = -arrowOverlap;
++        else arrowSize.topMargin = -arrowOverlap;
++        if (topToolbar) stack.addView(arrow, arrowSize);
++        stack.addView(surface);
++        if (!topToolbar) stack.addView(arrow, arrowSize);
++        // Keep the fill and pointed border above the surface elevation.
++        arrow.setTranslationZ(rawSGuideDp(7));
++
+         var close = new View(this) {
+             @Override protected void onDraw(android.graphics.Canvas canvas) {
+                 super.onDraw(canvas);
+-                // Compact 16dp visible X near the outer edge of its 48dp target.
+-                // Mirror the end inset in RTL; the graphic never scales with font size.
++                // Visually 10dp X inside a 48dp target. The target starts in
++                // the reserved inset and ends before any body row.
+                 float cx = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+-                        ? rawSGuideDp(15) : getWidth() - rawSGuideDp(15);
+-                float cy = rawSGuideDp(18);
+-                float half = rawSGuideDp(8);
++                        ? rawSGuideDp(19) : getWidth() - rawSGuideDp(19);
++                float cy = topInset + rawSGuideDp(18);
++                float half = rawSGuideDp(4.4f);
+                 var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+-                paint.setColor(ink);
++                paint.setColor(sub);
+                 paint.setStyle(android.graphics.Paint.Style.STROKE);
+-                paint.setStrokeWidth(rawSGuideDp(1.5f));
++                paint.setStrokeWidth(Math.max(1, rawSGuideDp(1.25f)));
+                 paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                 canvas.drawLine(cx - half, cy - half, cx + half, cy + half, paint);
+                 canvas.drawLine(cx - half, cy + half, cx + half, cy - half, paint);
+@@ -5894,79 +6018,23 @@
+         close.setContentDescription(getString(R.string.raws_first_start_dismiss, getString(titleId)));
+         close.setFocusable(true);
+         close.setClickable(true);
+-        surface.addView(close, new android.widget.FrameLayout.LayoutParams(
+-                closeTarget, closeTarget, android.view.Gravity.TOP | android.view.Gravity.END));
+-        card.addView(header, new android.widget.LinearLayout.LayoutParams(
+-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+-        android.widget.@Nullable TextView lensBody = null;
+-        if (titleId == R.string.raws_first_start_lens_title) {
+-            var body = new android.widget.TextView(this);
+-            body.setText(text);
+-            body.setTextSize(13);
+-            body.setTextColor(ink);
+-            int bodyIndent = rawSGuideLensBodyIndent(
+-                    width - 2 * shadowInset - cardStart - cardEnd, iconColumn, rawSGuideDp(148));
+-            // Align copy to the title at ordinary widths, or use a clean full
+-            // content column on constrained widths. Start below the X hit rect.
+-            body.setPaddingRelative(bodyIndent,
+-                    Math.max(0, closeTarget - cardTop - headerMin), 0, 0);
+-            lensBody = body;
+-            card.addView(body, new android.widget.LinearLayout.LayoutParams(
+-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+-        } else {
+-            // Only the first gesture can touch the bottom edge of the X target.
+-            // Later rows keep the full text column; all share the same icon/indent.
+-            addRawSFirstGestureRow(card, R.string.raws_first_start_tap, 0, topToolbar, ink,
+-                    endReserve);
+-            if (isRawSChevronSwipeEnabled(this)) {
+-                addRawSFirstGestureRow(card, topToolbar ? R.string.raws_first_start_swipe_down
+-                        : R.string.raws_first_start_swipe_up, 1, topToolbar, ink, 0);
+-            }
+-            if (isRawSChevronHoldEnabled(this)) {
+-                addRawSFirstGestureRow(card, R.string.raws_first_start_hold, 2, topToolbar, ink, 0);
+-            }
+-        }
+-
+-        final int arrowX = RawSFirstStartGuideGeometry.arrow(
+-                anchorRect.centerX() - x - shadowInset, width - 2 * shadowInset, rawSGuideDp(14));
+-        var arrow = new View(this) {
+-            @Override protected void onDraw(android.graphics.Canvas canvas) {
+-                var paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+-                paint.setColor(cardColor);
+-                var path = new android.graphics.Path();
+-                int near = topToolbar ? getHeight() : 0;
+-                int tip = topToolbar ? 0 : getHeight();
+-                path.moveTo(arrowX - rawSGuideDp(7), near);
+-                path.lineTo(arrowX, tip);
+-                path.lineTo(arrowX + rawSGuideDp(7), near);
+-                path.close();
+-                canvas.drawPath(path, paint);
+-            }
+-        };
+-        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+-        var arrowSize = new android.widget.LinearLayout.LayoutParams(
+-                ViewGroup.LayoutParams.MATCH_PARENT, rawSGuideDp(8));
+-        if (topToolbar) content.addView(arrow, arrowSize);
+-        content.addView(surface);
+-        if (!topToolbar) content.addView(arrow, arrowSize);
++        var closeParams = new android.widget.FrameLayout.LayoutParams(
++                closeTarget, closeTarget, android.view.Gravity.TOP | android.view.Gravity.END);
++        closeParams.setMarginEnd(shadowInset);
++        content.addView(close, closeParams);
++        close.setTranslationZ(rawSGuideDp(8));
++
+         content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+         int height = content.getMeasuredHeight();
+-        int lensHeightLimit = Math.min(rawSGuideDp(160), frame.height() / 4);
+-        if (lensBody != null && height > lensHeightLimit && lensBody.getPaddingStart() > 0) {
+-            // Do not shrink text or clip: use the full body column if real font
+-            // measurement at this width would exceed the existing safety cap.
+-            lensBody.setPaddingRelative(0, lensBody.getPaddingTop(), 0, 0);
+-            content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+-            height = content.getMeasuredHeight();
+-        }
+         int y = RawSFirstStartGuideGeometry.vertical(
+                 topToolbar, toolbarEdge, height, rawSGuideDp(4));
+         if (height <= 0 || x < frame.left || x + width > frame.right
+                 || y < frame.top || y + height > frame.bottom
+                 || (titleId == R.string.raws_first_start_lens_title
+-                        && height > Math.min(rawSGuideDp(160), frame.height() / 4))) return null;
++                        && height > Math.min(rawSGuideDp(160
++                                * Math.max(1f, getResources().getConfiguration().fontScale)),
++                                frame.height() / 4))) return null;
+ 
+         var popup = new android.widget.PopupWindow(content, width, height, false);
+         popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+@@ -5978,12 +6046,7 @@
+         popup.setIsLaidOutInScreen(true);
+         popup.setAnimationStyle(0);
+         popup.setElevation(0f); // The rounded card owns the shadow, not the transparent window.
+-        var outline = new android.graphics.drawable.GradientDrawable();
+-        outline.setColor(android.graphics.Color.TRANSPARENT);
+-        outline.setCornerRadius(rawSGuideDp(10));
+-        outline.setStroke(rawSGuideDp(2), edge);
+-        outline.setBounds(1, 1, anchor.getWidth() - 1, anchor.getHeight() - 1);
+-        var box = new RawSFirstStartGuideBox(popup, anchor, anchorRect, outline, x, y);
++        var box = new RawSFirstStartGuideBox(popup, anchor, anchorRect, x, y);
+         close.setOnClickListener(v -> acknowledgeRawSFirstStartGuide(prefs, pendingKey, box));
+         // A nonanimated initial state avoids a one-frame flash before the entrance.
+         if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+@@ -6022,39 +6085,35 @@
+         if (anchorRect == null || toolbarRect == null || !toolbarRect.contains(anchorRect)) {
+             return false;
+         }
+-        // The *actual enabled webpage mark*, never a Home search provider logo. Clone
+-        // the anchor drawable without mutating or replacing its live shared state.
+-        var liveMark = image.getDrawable();
+-        if (liveMark == null) return false;
+-        var state = liveMark.getConstantState();
+-        var mark = state != null ? state.newDrawable(getResources()).mutate()
+-                : androidx.core.content.ContextCompat.getDrawable(this, lens
+-                        ? R.drawable.raws_frozen_shields_mark
+-                        : org.chromium.chrome.browser.toolbar.R.drawable.raws_page_toolbar_forward);
+-        if (mark == null) return false;
+-        if (!lens) mark.setTint(getColor(R.color.raws_shields_text));
++        // The actual enabled mark must exist, but the pointer alone identifies
++        // the anchor; no duplicate icon or focus-like outline is drawn.
++        if (image.getDrawable() == null) return false;
+         var frame = new android.graphics.Rect();
+         decor.getWindowVisibleDisplayFrame(frame);
+         frame.inset(rawSGuideDp(8), rawSGuideDp(8));
+-        int[] column = RawSFirstStartGuideGeometry.column(frame.left, frame.right,
+-                anchorRect.centerX(), rawSGuideDp(148), rawSGuideDp(236));
+-        if (column == null) return false;
+         var controls = getBrowserControlsManager();
+         if (controls == null) return false;
+         boolean top = controls.getControlsPosition() == BrowserControlsStateProvider.ControlsPosition.TOP;
++        int shadowInset = rawSGuideDp(RAWS_GUIDE_SHADOW_INSET_DP);
++        int[] column = RawSFirstStartGuideGeometry.anchoredColumn(frame.left, frame.right,
++                anchorRect.centerX(), rawSGuideDp(148) + 2 * shadowInset,
++                rawSGuideDesiredWidth(lens, top),
++                shadowInset + rawSGuideDp(lens ? 42 : 30));
++        if (column == null) return false;
+         int toolbarEdge = top ? toolbarRect.bottom : toolbarRect.top;
+         int title = lens ? R.string.raws_first_start_lens_title : R.string.raws_first_start_chevron_title;
+         var text = new StringBuilder(getString(lens ? R.string.raws_first_start_lens_hint
+                 : R.string.raws_first_start_tap));
+         if (!lens && isRawSChevronSwipeEnabled(this)) {
+-            text.append(' ').append(getString(top ? R.string.raws_first_start_swipe_down
++            text.append(". ").append(getString(top ? R.string.raws_first_start_swipe_down
+                     : R.string.raws_first_start_swipe_up));
+         }
+         if (!lens && isRawSChevronHoldEnabled(this)) {
+-            text.append(' ').append(getString(R.string.raws_first_start_hold));
+-        }
++            text.append(". ").append(getString(R.string.raws_first_start_hold));
++        }
++        if (!lens) text.append('.');
+         var box = makeRawSFirstStartGuideBox(anchor, anchorRect, column[0], column[1], top,
+-                toolbarEdge, frame, title, text, mark, image.getRotation(), prefs, key);
++                toolbarEdge, frame, title, prefs, key);
+         if (box == null || getActivityTab() != tab || !canUseRawSChevronTabs()
+                 || !isRawSFirstGuideWindowClear()
+                 || (lens ? !isRawSLensGuidePageVisible() : !isRawSSetupHomeVisible())) return false;
+@@ -6067,7 +6126,6 @@
+         try {
+             box.popup.showAtLocation(box.anchor, android.view.Gravity.TOP | android.view.Gravity.LEFT,
+                     box.x, box.y);
+-            box.anchor.getOverlay().add(box.outline);
+             animateRawSFirstStartGuideEntrance(box);
+             var tree = decor.getViewTreeObserver();
+             if (!tree.isAlive()) {
+@@ -6143,7 +6201,6 @@
+ 
+     private void removeRawSFirstStartGuideBox(RawSFirstStartGuideBox box) {
+         box.popup.getContentView().animate().cancel();
+-        box.anchor.getOverlay().remove(box.outline);
+         mRawSFirstStartGuideBoxes.remove(box);
+         if (mRawSFirstStartGuideBoxes.isEmpty()) {
+             var tree = mRawSGuideTree;
+--- a/chrome/android/java/res/values/raws_welcome_palette.xml
++++ b/chrome/android/java/res/values/raws_welcome_palette.xml
+@@ -7,12 +7,14 @@
+     <string name="raws_setup_title">Welcome to Sandium</string>
+     <string name="raws_setup_choose">Make Sandium yours.</string>
+     <string name="raws_first_start_lens_title">Sandium Lens</string>
+-    <string name="raws_first_start_lens_hint">Tap for per-site controls. Manage ads, appearance, privacy, page cleanup and more.</string>
++    <string name="raws_first_start_lens_hint">Tap for per-site controls. Ads, privacy, appearance, page cleanup &amp; more.</string>
++    <string name="raws_first_start_lens_primary">Tap for per-site controls.</string>
++    <string name="raws_first_start_lens_detail">Ads, privacy, appearance,\npage cleanup &amp; more.</string>
+     <string name="raws_first_start_chevron_title">Chevron gestures</string>
+-    <string name="raws_first_start_swipe_up">Swipe up to see tabs.</string>
+-    <string name="raws_first_start_swipe_down">Swipe down to see tabs.</string>
+-    <string name="raws_first_start_hold">Hold to open a new tab.</string>
+-    <string name="raws_first_start_tap">Tap for more actions.</string>
++    <string name="raws_first_start_swipe_up">Swipe up to see tabs</string>
++    <string name="raws_first_start_swipe_down">Swipe down to see tabs</string>
++    <string name="raws_first_start_hold">Hold to open a new tab</string>
++    <string name="raws_first_start_tap">Tap for more actions</string>
+     <string name="raws_first_start_dismiss">Dismiss %1$s tip</string>
+     <string name="raws_setup_preparing">Preparing ad protection…</string>
+     <string name="raws_setup_ready">All %1$d enabled filter lists are ready.</string>

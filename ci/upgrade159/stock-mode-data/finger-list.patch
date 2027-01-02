@@ -1,0 +1,738 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -56,11 +56,9 @@
+     private boolean mRawSFavoritesExpanded;
+     private int mRawSFavoritesViewport;
+     private int mRawSPinnedHeight;
+-    private int mRawSTopPinnedHeight;
+     private boolean mRawSFavoritesSnapshotDirty;
+     private @Nullable TileView mRawSAddFavorite;
+     private @Nullable View mRawSFavoritesToggle;
+-    private boolean mRawSRevealNewExtras;
+     private @Nullable RawSHomeDrag mRawSHomeDrag;
+     // Typed, local-only shortcuts for the single persistent initial regular profile.
+     // Website URL/order/artwork stay entirely in the original native custom-links store.
+@@ -227,13 +225,11 @@
+             if (mRawSAddFavorite != null && rawSHomeItemCount() > 0
+                     && mRawSAddFavorite.hasFocus()) mRawSFavoritesToggle.requestFocus();
+         }
+-        mRawSRevealNewExtras = expanded && userAction
+-                && android.animation.ValueAnimator.areAnimatorsEnabled();
+         updateRawSFavoritesHeader();
+         // Layout always anchors the bottom. No animated resize of the native
+         // page, which would cause a snapshot-to-live position jump on Back.
+         if (mRawSGridHost != null) {
+-            mRawSGridHost.restoreDistanceFromBottom(0);
++            mRawSGridHost.restoreTop();
+             mRawSGridHost.requestLayout();
+         }
+         requestLayout();
+@@ -296,28 +292,18 @@
+         return heights;
+     }
+ 
+-    // Keep the authoritative native model/order, show the first six cells in
+-    // two bottom rows; Add is a presentation-only slot and never a saved link.
+-    static boolean favoriteHasTopAddRow(int count, boolean add, boolean expanded) {
++    // Presentation order is always the authoritative saved order. Add is a
++    // native presentation-only seventh tile (or first free slot if fewer).
++    static boolean favoriteAddVisible(int count, boolean add, boolean expanded) {
+         return add && (expanded || count == 0);
+     }
+ 
+-    static int favoriteTopExtraCount(int count, boolean add, boolean expanded) {
+-        if (!expanded || !favoriteHasTopAddRow(count, add, expanded)) return 0;
+-        return Math.max(0, count - RAWS_PINNED_COUNT) % RAWS_GRID_COLUMNS;
+-    }
+-
+-    static int favoriteExtraCount(int count, boolean add, boolean expanded) {
+-        if (!expanded) return 0;
+-        if (favoriteHasTopAddRow(count, add, expanded)) {
+-            return Math.max(0, count - RAWS_PINNED_COUNT
+-                    - favoriteTopExtraCount(count, add, expanded));
+-        }
+-        return add ? 0 : Math.max(0, count - RAWS_PINNED_COUNT);
++    static int favoriteVisibleCount(int count, boolean add, boolean expanded) {
++        return (expanded ? count : Math.min(count, RAWS_PINNED_COUNT))
++                + (favoriteAddVisible(count, add, expanded) ? 1 : 0);
+     }
+ 
+     static int favoritePinnedRows(int count, boolean add, boolean expanded) {
+-        // The compact bottom-six always consists entirely of real saved items.
+         int slots = Math.min(count, RAWS_PINNED_COUNT);
+         return (slots + RAWS_GRID_COLUMNS - 1) / RAWS_GRID_COLUMNS;
+     }
+@@ -326,36 +312,21 @@
+         return index >= 0 && index < Math.min(count, RAWS_PINNED_COUNT);
+     }
+ 
+-    static boolean favoriteIsTopPinned(int index, int count, boolean add, boolean expanded) {
+-        return favoriteHasTopAddRow(count, add, expanded) && (index == count
+-                || (index >= RAWS_PINNED_COUNT && index < count
+-                        && index < RAWS_PINNED_COUNT
+-                                + favoriteTopExtraCount(count, add, expanded)));
++    static int favoriteVisualSlot(int index, int count, boolean add, boolean expanded) {
++        int addSlot = Math.min(count, RAWS_PINNED_COUNT);
++        if (favoriteAddVisible(count, add, expanded)) {
++            if (index == count) return addSlot;
++            if (index >= addSlot) return index + 1;
++        }
++        return index;
+     }
+ 
+     static int favoriteRow(int index, int count, boolean add, boolean expanded) {
+-        boolean top = favoriteHasTopAddRow(count, add, expanded);
+-        int middleRows = (favoriteExtraCount(count, add, expanded) + RAWS_GRID_COLUMNS - 1)
+-                / RAWS_GRID_COLUMNS;
+-        if (favoriteIsTopPinned(index, count, add, expanded)) return 0;
+-        if (favoriteIsBottomPinned(index, count, add, expanded)) {
+-            return (top ? 1 : 0) + middleRows + index / RAWS_GRID_COLUMNS;
+-        }
+-        return top ? 1 + (index - RAWS_PINNED_COUNT
+-                        - favoriteTopExtraCount(count, add, expanded)) / RAWS_GRID_COLUMNS
+-                : (index - RAWS_PINNED_COUNT) / RAWS_GRID_COLUMNS;
++        return favoriteVisualSlot(index, count, add, expanded) / RAWS_GRID_COLUMNS;
+     }
+ 
+     static int favoriteColumn(int index, int count, boolean add, boolean expanded) {
+-        boolean top = favoriteHasTopAddRow(count, add, expanded);
+-        if (add && index == count) return RAWS_GRID_COLUMNS - 1;
+-        if (top && index >= RAWS_PINNED_COUNT) {
+-            int topExtras = favoriteTopExtraCount(count, add, expanded);
+-            return index < RAWS_PINNED_COUNT + topExtras
+-                    ? index - RAWS_PINNED_COUNT
+-                    : (index - RAWS_PINNED_COUNT - topExtras) % RAWS_GRID_COLUMNS;
+-        }
+-        return index % RAWS_GRID_COLUMNS;
++        return favoriteVisualSlot(index, count, add, expanded) % RAWS_GRID_COLUMNS;
+     }
+ 
+     static int rawSTileWidth(int available, int gutter, int column) {
+@@ -418,11 +389,6 @@
+                 mRawSFavoritesExpanded);
+     }
+ 
+-    private boolean isTopFavorite(int index) {
+-        return favoriteIsTopPinned(index, rawSHomeItemCount(), mRawSAddFavorite != null,
+-                mRawSFavoritesExpanded);
+-    }
+-
+     static int rawSReferenceSide(int width, int preferred, int gap, int minimum) {
+         return Math.min(preferred, Math.max(0, (width - 3 * minimum - 2 * gap) / 2));
+     }
+@@ -438,11 +404,8 @@
+         }
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+         int count = rawSHomeItemCount();
+-        int extras = favoriteExtraCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+-        int rows = (extras + RAWS_GRID_COLUMNS - 1) / RAWS_GRID_COLUMNS
+-                + favoritePinnedRows(count, mRawSAddFavorite != null, mRawSFavoritesExpanded)
+-                + (favoriteHasTopAddRow(count, mRawSAddFavorite != null,
+-                        mRawSFavoritesExpanded) ? 1 : 0);
++        int rows = (favoriteVisibleCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded)
++                + RAWS_GRID_COLUMNS - 1) / RAWS_GRID_COLUMNS;
+         mRawSGridHeights = resetRawSGridHeights(mRawSGridHeights, rows);
+         for (int i = 0; i < count; ++i) {
+             View tile = rawSHomeItemAt(i);
+@@ -452,14 +415,14 @@
+             if (tile instanceof SuggestionsTileView suggestion) {
+                 suggestion.useRawSFavoriteCard(pinned, false);
+             }
+-            measureFavorite(tile, i, count, extras, available, pinned);
++            measureFavorite(tile, i, count, available, pinned);
+         }
+         TileView add = mRawSAddFavorite;
+         if (add != null) {
+             boolean pinned = isPinnedFavorite(extraIndexForAdd());
+-            add.setVisibility(isTopFavorite(extraIndexForAdd()) ? VISIBLE : GONE);
++            add.setVisibility(favoriteAddVisible(count, true, mRawSFavoritesExpanded) ? VISIBLE : GONE);
+             if (add.getVisibility() != GONE) {
+-                measureFavorite(add, extraIndexForAdd(), count, extras, available, pinned);
++                measureFavorite(add, extraIndexForAdd(), count, available, pinned);
+             }
+         }
+         int gridHeight = rows == 0 ? 0 : getPaddingTop() + getPaddingBottom();
+@@ -468,7 +431,7 @@
+         setMeasuredDimension(width, gridHeight);
+     }
+ 
+-    private void measureFavorite(View tile, int index, int count, int extras,
++    private void measureFavorite(View tile, int index, int count,
+             int available, boolean pinned) {
+         int row = favoriteRow(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         int column = favoriteColumn(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+@@ -547,32 +510,23 @@
+         int rows = mRawSGridHeights.length;
+         if (rows == 0) {
+             mRawSPinnedHeight = 0;
+-            mRawSTopPinnedHeight = 0;
+             return 0;
+         }
+         int pinnedRows = favoritePinnedRows(rawSHomeItemCount(), mRawSAddFavorite != null,
+                 mRawSFavoritesExpanded);
+-        int topRows = favoriteHasTopAddRow(rawSHomeItemCount(), mRawSAddFavorite != null,
+-                mRawSFavoritesExpanded) ? 1 : 0;
+         mRawSPinnedHeight = Math.max(0, pinnedRows - 1) * dp(RAWS_ROW_GAP_DP);
+-        for (int i = rows - pinnedRows; i < rows; ++i) mRawSPinnedHeight += mRawSGridHeights[i];
+-        mRawSTopPinnedHeight = topRows == 1
+-                ? mRawSGridHeights[0] + (rows > 1 ? dp(RAWS_ROW_GAP_DP) : 0) : 0;
+-        int middleRows = rows - pinnedRows - topRows;
+-        int extraHeight = Math.max(0, middleRows) * dp(RAWS_ROW_GAP_DP);
+-        for (int i = topRows; i < rows - pinnedRows; ++i) extraHeight += mRawSGridHeights[i];
++        for (int i = 0; i < pinnedRows; ++i) mRawSPinnedHeight += mRawSGridHeights[i];
+         int padding = getPaddingTop() + getPaddingBottom();
+-        int fixed = padding + mRawSPinnedHeight + mRawSTopPinnedHeight;
+-        int desired = fixed + extraHeight;
++        int desired = padding + Math.max(0, rows - 1) * dp(RAWS_ROW_GAP_DP);
++        for (int height : mRawSGridHeights) desired += height;
++        int compact = padding + mRawSPinnedHeight;
+         if (mRawSFavoritesViewport > 0) {
+-            int compact = padding + mRawSPinnedHeight;
+             desired = Math.min(desired, rawSGridVisibleCap(mRawSFavoritesViewport,
+                     Math.max(dp(48), compact), dp(RAWS_GRIP_HEIGHT_DP), dp(32)));
+-        } else if (middleRows > 0) {
+-            // During IME/landscape/unmeasured geometry retain a bounded viewport.
+-            // The enclosing native page can scroll rather than measuring every saved row.
+-            desired = Math.min(desired, fixed
+-                    + mRawSGridHeights[rows - pinnedRows - 1] + dp(RAWS_ROW_GAP_DP));
++        } else if (rows > pinnedRows) {
++            // Unknown/IME viewport is bounded to the compact rows plus one.
++            desired = Math.min(desired, compact + mRawSGridHeights[pinnedRows]
++                    + (pinnedRows > 0 ? dp(RAWS_ROW_GAP_DP) : 0));
+         }
+         return desired;
+     }
+@@ -580,20 +534,19 @@
+     private void layoutRawSGrid(int width) {
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+         int count = rawSHomeItemCount();
+-        int extras = favoriteExtraCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         for (int i = 0; i < count; ++i) {
+             View tile = rawSHomeItemAt(i);
+             if (tile.getVisibility() != GONE) {
+-                layoutFavorite(tile, i, count, extras, available, isPinnedFavorite(i));
++                layoutFavorite(tile, i, count, available, isPinnedFavorite(i));
+             }
+         }
+         if (mRawSAddFavorite != null && mRawSAddFavorite.getVisibility() != GONE) {
+-            layoutFavorite(mRawSAddFavorite, extraIndexForAdd(), count, extras, available,
++            layoutFavorite(mRawSAddFavorite, extraIndexForAdd(), count, available,
+                     isPinnedFavorite(extraIndexForAdd()));
+         }
+     }
+ 
+-    private void layoutFavorite(View tile, int index, int count, int extras,
++    private void layoutFavorite(View tile, int index, int count,
+             int available, boolean pinned) {
+         int row = favoriteRow(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         int column = favoriteColumn(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+@@ -700,6 +653,40 @@
+         return Math.round(start + (target - start) * Math.max(0f, Math.min(1f, fraction)));
+     }
+ 
++    static int rawSHomeDragScroll(float travel, int compact, int expanded, int range) {
++        return Math.max(0, Math.min(range,
++                Math.round(Math.max(0f, travel - Math.max(0, expanded - compact)))));
++    }
++
++    static boolean rawSHomeQuickFlick(float upwardVelocity, int threshold) {
++        return Float.isFinite(upwardVelocity) && upwardVelocity >= Math.max(1, threshold);
++    }
++
++    static int rawSHomeFlingDuration(int distance, float speed) {
++        return Math.max(180, Math.min(720,
++                Math.round(1800f * Math.max(0, distance) / Math.max(1f, speed))));
++    }
++
++    // Sign follows actual content screen motion, not the pointer alone.
++    static float rawSHomeFadeGain(float speed, float reference) {
++        float x = Math.max(0f, Math.min(1f, Math.abs(speed) / Math.max(1f, reference)));
++        return x * x * (3f - 2f * x);
++    }
++
++    static int rawSHomeDepartingEdge(int direction, int top, int visible, int content,
++            boolean expanded) {
++        if (!expanded || visible <= 0) return 0;
++        if (direction < 0 && top > 0) return -1;
++        if (direction > 0 && (long)top + visible < content) return 1;
++        return 0;
++    }
++
++    static int rawSHomeFadeAlpha(float gain, float position) {
++        float x = Math.max(0f, Math.min(1f, position));
++        float smooth = x * x * (3f - 2f * x);
++        return Math.round(255f * (1f - Math.max(0f, Math.min(1f, gain)) * (1f - smooth)));
++    }
++
+     private static final class RawSHomeGesturePanel extends LinearLayout {
+         private final MostVisitedTilesLayout mGrid;
+         private final RawSGridScrollView mHost;
+@@ -709,6 +696,8 @@
+         private int mStartBottom, mStartWidth, mStartViewport, mSavedAccessibility;
+         private boolean mPreparingReveal, mRevealReady, mRevealUnsupported, mAccessibilityPaused;
+         private boolean mInternalRevealScroll;
++        private float mDragTravel, mFlickVelocity;
++        private android.view.@Nullable VelocityTracker mVelocityTracker;
+         private int mPendingSettle = -1;
+         private boolean mTracking, mClaimed, mOriginalExpanded, mCollapseAllowed;
+         private boolean mSuppressRemainder, mAwaitFreshLayout;
+@@ -758,9 +747,49 @@
+             mDesiredHeight = Math.max(mCompactHeight, Math.min(expandedHeight(), height));
+             if (!mRevealReady || mRevealUnsupported) return;
+             int reveal = rawSHomeRevealTop(mHost.getHeight(), mCompactHeight, mDesiredHeight);
++            // Expanded first row starts at the compact first-row coordinate
++            // until reveal advances. Translate the real scroll owner, not tiles.
++            float oldTranslation = mHost.getTranslationY();
++            mHost.setTranslationY(reveal);
+             setClipBounds(new Rect(0, reveal, getWidth(), getHeight()));
++            mHost.updateRevealHeight(mDesiredHeight, reveal - oldTranslation);
+             var grip = mGrid.mRawSFavoritesToggle;
+             if (grip != null) grip.setTranslationY(reveal);
++        }
++
++        private void scrollReveal(int y) {
++            mInternalRevealScroll = true;
++            try { mHost.scrollTo(0, Math.max(0, Math.min(mHost.mLaidOutRange, y))); }
++            finally { mInternalRevealScroll = false; }
++        }
++
++        private void applyDrag(float travel) {
++            mDragTravel = Math.max(0f, travel);
++            height(rawSHomeGestureHeight(mStartHeight, mDirection, mDragTravel,
++                    mCompactHeight, expandedHeight()));
++            if (mRevealReady && !mOriginalExpanded && mDirection > 0) {
++                scrollReveal(rawSHomeDragScroll(mDragTravel, mCompactHeight,
++                        expandedHeight(), mHost.mLaidOutRange));
++            }
++        }
++
++        private void trackRawVelocity(MotionEvent event) {
++            var tracker = mVelocityTracker;
++            if (tracker == null) return;
++            MotionEvent copy = MotionEvent.obtain(event);
++            try {
++                // Panel origin moves once when preparing the real owner; use
++                // screen coordinates so this is not counted as finger velocity.
++                copy.offsetLocation(event.getRawX() - event.getX(), event.getRawY() - event.getY());
++                tracker.addMovement(copy);
++            } finally { copy.recycle(); }
++        }
++
++        private void clearVelocity() {
++            if (mVelocityTracker != null) {
++                mVelocityTracker.recycle();
++                mVelocityTracker = null;
++            }
+         }
+ 
+         private void pauseAccessibility() {
+@@ -772,6 +801,8 @@
+ 
+         private void clearReveal() {
+             setClipBounds(null);
++            mHost.setTranslationY(0f);
++            mHost.clearRevealFade();
+             var grip = mGrid.mRawSFavoritesToggle;
+             if (grip != null) grip.setTranslationY(0f);
+             if (mAccessibilityPaused) {
+@@ -797,12 +828,14 @@
+             if (grip != null) grip.animate().cancel();
+             mRevealReady = true;
+             pauseAccessibility();
+-            height(mDesiredHeight);
++            applyDrag(mDragTravel);
+         }
+ 
+         private void finish(boolean expanded) {
+             boolean wasPreparing = mPreparingReveal;
+             mPendingSettle = -1;
++            mFlickVelocity = 0f;
++            clearVelocity();
+             mPreparingReveal = false;
+             mRevealReady = false;
+             mRevealUnsupported = false;
+@@ -848,7 +881,11 @@
+             int start = mDesiredHeight;
+             int target = expanded ? expandedHeight() : mCompactHeight;
+             int scrollStart = mHost.getScrollY();
+-            int scrollTarget = expanded ? scrollStart : mHost.mLaidOutRange;
++            boolean flick = expanded && !mOriginalExpanded && mFlickVelocity > 0f;
++            int scrollTarget = expanded ? (flick ? mHost.mLaidOutRange : scrollStart) : 0;
++            int revealDistance = Math.abs(target - start);
++            int scrollDistance = Math.abs(scrollTarget - scrollStart);
++            int totalDistance = revealDistance + scrollDistance;
+             if (!mRevealReady || mRevealUnsupported
+                     || !android.animation.ValueAnimator.areAnimatorsEnabled()
+                     || start == target && scrollStart == scrollTarget
+@@ -859,23 +896,30 @@
+             mSettleTarget = expanded;
+             var animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+             mSettle = animator;
+-            animator.setDuration(200);
++            animator.setDuration(flick ? rawSHomeFlingDuration(totalDistance, mFlickVelocity) : 200);
+             animator.setInterpolator(
+                     org.chromium.ui.interpolators.Interpolators.EMPHASIZED_DECELERATE);
+             animator.addUpdateListener(a -> {
+                 if (mSettle != animator) return;
+                 float fraction = (Float) a.getAnimatedValue();
+-                if (scrollStart != scrollTarget) {
+-                    // Only the committed collapse intentionally returns to the
+-                    // original six. This is actual native scroll interpolation,
+-                    // not a per-frame layout or reset-to-bottom during drag.
+-                    mInternalRevealScroll = true;
+-                    try {
+-                        mHost.scrollTo(0, rawSHomeSettleInterpolate(
+-                                scrollStart, scrollTarget, fraction));
+-                    } finally { mInternalRevealScroll = false; }
++                if (flick && totalDistance > 0) {
++                    // Continue the same finger travel: finish opening first,
++                    // then coast through the real native scroll content.
++                    float travel = totalDistance * fraction;
++                    float revealFraction = revealDistance == 0 ? 1f
++                            : Math.min(1f, travel / revealDistance);
++                    float scrollFraction = scrollDistance == 0 ? 0f
++                            : Math.max(0f, (travel - revealDistance) / scrollDistance);
++                    height(rawSHomeSettleInterpolate(start, target, revealFraction));
++                    scrollReveal(rawSHomeSettleInterpolate(scrollStart, scrollTarget, scrollFraction));
++                } else {
++                    // Collapse from any expanded position interpolates to the
++                    // first six while translating/revealing, never snaps.
++                    if (scrollStart != scrollTarget) {
++                        scrollReveal(rawSHomeSettleInterpolate(scrollStart, scrollTarget, fraction));
++                    }
++                    height(rawSHomeSettleInterpolate(start, target, fraction));
+                 }
+-                height(rawSHomeSettleInterpolate(start, target, fraction));
+             });
+             animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                 @Override public void onAnimationEnd(android.animation.Animator a) {
+@@ -918,6 +962,11 @@
+                 mStartWidth = getWidth();
+                 mStartViewport = mGrid.mRawSFavoritesViewport;
+                 mRevealUnsupported = false;
++                mDragTravel = 0f;
++                mFlickVelocity = 0f;
++                clearVelocity();
++                mVelocityTracker = android.view.VelocityTracker.obtain();
++                trackRawVelocity(event);
+                 mDirection = 0;
+                 mClaimed = false;
+                 mSuppressRemainder = false;
+@@ -929,6 +978,7 @@
+                 super.dispatchTouchEvent(event);
+                 return true;
+             }
++            trackRawVelocity(event);
+             if (mSuppressRemainder) {
+                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                     mSuppressRemainder = false;
+@@ -939,15 +989,26 @@
+             if (mClaimed) {
+                 if (action == MotionEvent.ACTION_MOVE) {
+                     float travel = (mDownY - event.getRawY()) * mDirection;
+-                    height(rawSHomeGestureHeight(mStartHeight, mDirection, travel,
+-                            mCompactHeight, expandedHeight()));
++                    applyDrag(travel);
+                 } else if (action == MotionEvent.ACTION_UP
+                         || action == MotionEvent.ACTION_CANCEL
+                         || action == MotionEvent.ACTION_POINTER_DOWN) {
+                     float travel = (mDownY - event.getRawY()) * mDirection;
++                    boolean fast = false;
++                    if (action == MotionEvent.ACTION_UP && !mOriginalExpanded
++                            && mDirection > 0 && mVelocityTracker != null) {
++                        var configuration = ViewConfiguration.get(getContext());
++                        mVelocityTracker.computeCurrentVelocity(1000,
++                                configuration.getScaledMaximumFlingVelocity());
++                        float upward = -mVelocityTracker.getYVelocity();
++                        fast = rawSHomeQuickFlick(upward, Math.max(mGrid.dp(500),
++                                configuration.getScaledMinimumFlingVelocity() * 4));
++                        if (fast) mFlickVelocity = upward;
++                    }
++                    clearVelocity();
+                     boolean commit = action == MotionEvent.ACTION_UP
+-                            && rawSHomeGestureCommit(travel, slop,
+-                                    Math.max(0, expandedHeight() - mCompactHeight));
++                            && (fast || rawSHomeGestureCommit(travel, slop,
++                                    Math.max(0, expandedHeight() - mCompactHeight)));
+                     mClaimed = false;
+                     mTracking = false;
+                     mSuppressRemainder = action == MotionEvent.ACTION_POINTER_DOWN;
+@@ -965,6 +1026,7 @@
+                     mTracking = false;
+                 } else if (direction == 1 || direction == -1) {
+                     mDirection = direction;
++                    mDragTravel = Math.max(0f, up * direction);
+                     mClaimed = true;
+                     mTracking = false;
+                     MotionEvent cancel = MotionEvent.obtain(event);
+@@ -984,8 +1046,7 @@
+                         mPreparingReveal = true;
+                         mGrid.setRawSFavoritesExpanded(true, false);
+                     }
+-                    height(rawSHomeGestureHeight(mStartHeight, direction, up * direction,
+-                            mCompactHeight, expandedHeight()));
++                    applyDrag(up * direction);
+                     return true;
+                 } else if (direction == 0) {
+                     mTracking = false;
+@@ -994,7 +1055,10 @@
+                 }
+             }
+             if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL
+-                    || action == MotionEvent.ACTION_UP) mTracking = false;
++                    || action == MotionEvent.ACTION_UP) {
++                mTracking = false;
++                clearVelocity();
++            }
+             boolean handled = super.dispatchTouchEvent(event);
+             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                     || action == MotionEvent.ACTION_POINTER_DOWN) disallow(false);
+@@ -1053,6 +1117,7 @@
+             stopSettle();
+             if (mClaimed || mPreparingReveal || mPendingSettle >= 0) finish(mOriginalExpanded);
+             clearReveal();
++            clearVelocity();
+             mClaimed = false;
+             mTracking = false;
+             mSuppressRemainder = false;
+@@ -1067,7 +1132,20 @@
+         private int mLaidOutRange;
+         private boolean mLaidOutGrid;
+         private int mPendingDistance = -1;
++        private boolean mPendingTop;
+         private int mNaturalHeight;
++        private int mRevealVisibleHeight = -1;
++        private float mFadeGain;
++        private int mFadeDirection;
++        private long mLastMotion;
++        private float mPendingMotionDelta;
++        private boolean mMotionPosted;
++        private final Runnable mFadeMotionFrame = this::flushEdgeMotion;
++        private final Paint mFadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final android.graphics.PorterDuffXfermode mFadeMode =
++                new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN);
++        private android.animation.@Nullable ValueAnimator mFadeSettle;
++        private final Runnable mFadeRest = this::easeFadeOff;
+ 
+         RawSGridScrollView(Context context, MostVisitedTilesLayout grid) {
+             super(context);
+@@ -1075,13 +1153,153 @@
+             setFillViewport(false);
+             setHorizontalScrollBarEnabled(false);
+             setVerticalScrollBarEnabled(false);
++            setVerticalFadingEdgeEnabled(false); // One owned directional edge, never stock dual fades.
+             setNestedScrollingEnabled(false);
+             setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
++        }
++
++        void updateRevealHeight(int visible, float screenDelta) {
++            mRevealVisibleHeight = visible;
++            recordEdgeMotion(screenDelta);
++        }
++
++        void clearRevealFade() {
++            mRevealVisibleHeight = -1;
++            if (!mGrid.mRawSFavoritesExpanded) resetFade();
++            else {
++                removeCallbacks(mFadeRest);
++                postDelayed(mFadeRest, 40);
++            }
++        }
++
++        private void resetFade() {
++            removeCallbacks(mFadeRest);
++            removeCallbacks(mFadeMotionFrame);
++            mPendingMotionDelta = 0f;
++            mMotionPosted = false;
++            if (mFadeSettle != null) {
++                mFadeSettle.cancel();
++                mFadeSettle = null;
++            }
++            mFadeGain = 0f;
++            mFadeDirection = 0;
++            mLastMotion = 0;
++            invalidate();
++        }
++
++        private void recordEdgeMotion(float screenDelta) {
++            if (!mGrid.mRawSFavoritesExpanded
++                    || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
++                if (mFadeGain > 0f || mFadeSettle != null) resetFade();
++                return;
++            }
++            if (screenDelta == 0f) return;
++            // Coalesce native scroll plus host translation in the same frame:
++            // their signed sum is the tile's true screen motion direction.
++            mPendingMotionDelta += screenDelta;
++            if (!mMotionPosted) {
++                mMotionPosted = true;
++                postOnAnimation(mFadeMotionFrame);
++            }
++        }
++
++        private void flushEdgeMotion() {
++            mMotionPosted = false;
++            float screenDelta = mPendingMotionDelta;
++            mPendingMotionDelta = 0f;
++            if (!mGrid.mRawSFavoritesExpanded || screenDelta == 0f) return;
++            removeCallbacks(mFadeRest);
++            if (mFadeSettle != null) {
++                mFadeSettle.cancel();
++                mFadeSettle = null;
++            }
++            long now = android.os.SystemClock.uptimeMillis();
++            long dt = mLastMotion == 0 ? 16 : Math.max(4, Math.min(64, now - mLastMotion));
++            mLastMotion = now;
++            mFadeDirection = screenDelta < 0f ? -1 : 1;
++            mFadeGain = rawSHomeFadeGain(screenDelta * 1000f / dt, mGrid.dp(85));
++            invalidate();
++            postDelayed(mFadeRest, 40);
++        }
++
++        private void easeFadeOff() {
++            if (mFadeGain <= 0f) return;
++            if (!isAttachedToWindow() || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
++                resetFade();
++                return;
++            }
++            var animator = android.animation.ValueAnimator.ofFloat(mFadeGain, 0f);
++            mFadeSettle = animator;
++            animator.setDuration(120);
++            animator.addUpdateListener(a -> {
++                if (mFadeSettle != animator) return;
++                mFadeGain = (Float)a.getAnimatedValue();
++                invalidate();
++            });
++            animator.addListener(new android.animation.AnimatorListenerAdapter() {
++                @Override public void onAnimationEnd(android.animation.Animator a) {
++                    if (mFadeSettle != animator) return;
++                    mFadeSettle = null;
++                    mFadeGain = 0f;
++                    mFadeDirection = 0;
++                    invalidate();
++                }
++            });
++            animator.start();
++        }
++
++        @Override protected void dispatchDraw(Canvas canvas) {
++            int top = getScrollY();
++            int visible = mRevealVisibleHeight >= 0
++                    ? Math.min(getHeight(), mRevealVisibleHeight) : getHeight();
++            int bottom = top + visible;
++            int edge = rawSHomeDepartingEdge(mFadeDirection, top, visible,
++                    mGrid.getHeight(), mGrid.mRawSFavoritesExpanded);
++            boolean topFade = edge < 0;
++            boolean bottomFade = edge > 0;
++            int fade = Math.min(mGrid.dp(24), visible / 2);
++            if (!mGrid.mRawSFavoritesExpanded || mFadeGain <= 0f || fade <= 0
++                    || (!topFade && !bottomFade)
++                    || mRevealVisibleHeight >= 0 && visible <= mGrid.mRawSPinnedHeight) {
++                super.dispatchDraw(canvas);
++                return;
++            }
++            // Bounded GPU layer of only the visible native host. Alpha mask
++            // affects tiles/shadows, never wallpaper, grip or toolbar.
++            float left = getScrollX(), right = left + getWidth();
++            int outer = canvas.save();
++            canvas.clipRect(left, top, right, bottom);
++            int save = canvas.saveLayer(left, top, right, bottom, null);
++            try {
++                super.dispatchDraw(canvas);
++                int[] colors = new int[5];
++                for (int i = 0; i < colors.length; i++) {
++                    float p = (topFade ? i : colors.length - 1 - i) / 4f;
++                    colors[i] = Color.argb(rawSHomeFadeAlpha(mFadeGain, p),255,255,255);
++                }
++                float start = topFade ? top : bottom - fade;
++                float end = topFade ? top + fade : bottom;
++                mFadePaint.setXfermode(mFadeMode);
++                mFadePaint.setShader(new android.graphics.LinearGradient(0f, start, 0f, end,
++                        colors, null, android.graphics.Shader.TileMode.CLAMP));
++                canvas.drawRect(left, start, right, end, mFadePaint);
++                mFadePaint.setShader(null);
++                mFadePaint.setXfermode(null);
++            } finally {
++                canvas.restoreToCount(save);
++                canvas.restoreToCount(outer);
++            }
++        }
++
++        @Override protected void onDetachedFromWindow() {
++            resetFade();
++            super.onDetachedFromWindow();
+         }
+ 
+         @Override
+         protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+             super.onScrollChanged(l, t, oldl, oldt);
++            if (mLaidOutGrid && t != oldt) recordEdgeMotion(oldt - t);
+             if (mLaidOutGrid && t != oldt) mGrid.mRawSFavoritesSnapshotDirty = true;
+             mGrid.positionFavoriteViewport(t, mLaidOutRange,
+                     getHeight() - getPaddingTop() - getPaddingBottom());
+@@ -1115,15 +1333,23 @@
+         }
+ 
+         void restoreDistanceFromBottom(int pixels) {
++            mPendingTop = false;
+             mPendingDistance = Math.max(0, pixels);
++            requestLayout();
++        }
++
++        void restoreTop() {
++            mPendingTop = true;
++            mPendingDistance = -1;
+             requestLayout();
+         }
+ 
+         @Override
+         protected void onLayout(boolean changed, int l, int t, int r, int b) {
+             // Read the previous geometry before super can clamp scrollY on resize.
+-            boolean restoring = mPendingDistance >= 0;
+-            int fromBottom = restoring ? mPendingDistance : distanceFromBottom();
++            boolean restoreTop = mPendingTop;
++            boolean restoring = restoreTop || mPendingDistance >= 0;
++            int fromBottom = mPendingDistance >= 0 ? mPendingDistance : distanceFromBottom();
+             int oldRange = mLaidOutRange;
+             super.onLayout(changed, l, t, r, b);
+             int count = mGrid.getTileCount();
+@@ -1134,6 +1360,7 @@
+                 return;
+             }
+             mPendingDistance = -1;
++            mPendingTop = false;
+             Integer reveal = mGrid.mTileToMoveInViewIdx;
+             mGrid.mTileToMoveInViewIdx = null;
+             boolean fresh = !mLaidOutGrid;
+@@ -1145,7 +1372,7 @@
+                         getHeight() - getPaddingTop() - getPaddingBottom());
+                 return;
+             }
+-            int y = rawSGridScrollY(mLaidOutRange, fromBottom);
++            int y = restoreTop ? 0 : rawSGridScrollY(mLaidOutRange, fromBottom);
+             if (reveal != null && reveal >= 0 && reveal < count
+                     && mGrid.getTileAt(reveal).getVisibility() != GONE) {
+                 TileView tile = mGrid.getTileAt(reveal);
+@@ -1157,22 +1384,6 @@
+             scrollTo(0, Math.max(0, Math.min(y, mLaidOutRange)));
+             mGrid.positionFavoriteViewport(getScrollY(), mLaidOutRange,
+                     getHeight() - getPaddingTop() - getPaddingBottom());
+-            if (mGrid.mRawSRevealNewExtras) {
+-                mGrid.mRawSRevealNewExtras = false;
+-                for (int i = RAWS_PINNED_COUNT; i < mGrid.rawSHomeItemCount(); i++) {
+-                    View tile = mGrid.rawSHomeItemAt(i);
+-                    var clip = tile.getClipBounds();
+-                    if (tile.getVisibility() == VISIBLE && clip != null && !clip.isEmpty()) {
+-                        tile.animate().cancel();
+-                        // An alpha reveal cannot move artwork across the fixed
+-                        // row clip boundary as the previous translation did.
+-                        tile.setAlpha(0f);
+-                        tile.animate().alpha(1f).setDuration(160)
+-                                .setInterpolator(org.chromium.ui.interpolators.Interpolators.EMPHASIZED_DECELERATE)
+-                                .start();
+-                    }
+-                }
+-            }
+         }
+     }
+ 

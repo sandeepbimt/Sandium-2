@@ -32,13 +32,78 @@
       },
       "patch": "home2194-artwork-clip.patch",
       "patch_sha256": "3caefe459b66ba04b6408d7511eb3c995b105f1575802b7197e8a03bdc961c6f"
+    },
+    {
+      "files": {
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+          "mode": 436,
+          "post_sha256": "b38f92567ad8713e42f370087ff1dcea3870be9450f1d371da98b900b88c6099",
+          "pre_sha256": "2092f89b4977c8819f1da3953a065ef3ccafb89d60ad62895cf58b1e641146b1"
+        },
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+          "mode": 436,
+          "post_sha256": "80d2c515abead5e18ac93b184c9fb6dd3b0c175bf34a38b21b9410892e6801b6",
+          "pre_sha256": "59a1ba81b1acb536828de240bcbe279ba99394179a0776ab9f82b618737f9971"
+        }
+      },
+      "patch": "home-all-scroll.patch",
+      "patch_sha256": "4987a1757253ce5d7650e476beadbb3a6ec162e2154a2cab007e28aa5b07b22c"
+    },
+    {
+      "files": {
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+          "mode": 436,
+          "post_sha256": "6f75fac0e3e615a0f61f008633f887ebb0e076c43a3d5a2c936fbc5b3395a073",
+          "pre_sha256": "80d2c515abead5e18ac93b184c9fb6dd3b0c175bf34a38b21b9410892e6801b6"
+        }
+      },
+      "patch": "home-artwork.patch",
+      "patch_sha256": "b0ebc669913eb821e1e0cf0febddab5625317169a9ee59374256af2b67108928"
+    },
+    {
+      "files": {
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+          "mode": 436,
+          "post_sha256": "d0317038ca64fd0e28c027040e0f1964cb2abc508b557ba965c1e6e9704a642d",
+          "pre_sha256": "b38f92567ad8713e42f370087ff1dcea3870be9450f1d371da98b900b88c6099"
+        }
+      },
+      "patch": "finger-list.patch",
+      "patch_sha256": "a2bcad0ce5f09074d196a1a9de5b99ed440dc7aef995ca1f48550287ac342dff"
+    },
+    {
+      "files": {
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+          "mode": 436,
+          "post_sha256": "40308acebf371b8af003e34d71149c474ff540fc1ec5a733ef47b21a6ec60c4e",
+          "pre_sha256": "6f75fac0e3e615a0f61f008633f887ebb0e076c43a3d5a2c936fbc5b3395a073"
+        }
+      },
+      "patch": "smart-wordmarks.patch",
+      "patch_sha256": "b51c77d2801ac8868be83a69012a5bff472eb57cef731f916796c3ba6606a345"
+    },
+    {
+      "files": {
+        "chrome/android/java/res/values/raws_welcome_palette.xml": {
+          "mode": 436,
+          "post_sha256": "70c06bf8b4fcc00d18d067cff543841ddbbbfd055bfce4b1a7294cf4d1ac5aaa",
+          "pre_sha256": "657eddf8447e1aa637f3b1bf8d76da5f39c28be57bbe8420a8c21ff1f5e0d4e5"
+        },
+        "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+          "mode": 436,
+          "post_sha256": "1a883e7948268e1860b2a2cc30a1b93914e651b65d845a1797ba6c41ad508166",
+          "pre_sha256": "422c934ab5a2512dc883ca1802968046bcfba1727c37183b4372d2282681ef49"
+        }
+      },
+      "patch": "help-frozen-direct.patch",
+      "patch_sha256": "add312352a2c050ab0f9386b0b7c02a602e4f1d4ff0f0d3b3281acb510a57a5a"
     }
   ],
   "renderer_literal": {
-    "expected_post_sha256": null,
+    "expected_post_sha256": "7706cad24c87cc64055f890acb3d406288f69a43773710c236b05f5ba788e863",
     "mode": 384,
     "new_js_file": "spc-current-reviewed.js",
-    "new_js_sha256": "2a34541bd57580821390f7de714ae4be5c5fe79925d84cf8e8084c34dbfedd18",
+    "new_js_sha256": "d5c410f7ee908cf43686cc84b0e9f62ed4fa0989d6c145e7d5e052ec53760ca7",
     "old_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
     "path": "chrome/renderer/chrome_render_frame_observer.cc",
     "pre_sha256": "2412154ccd0dfbc8d7d59ca6274d84b29422d7c155cdc6189ddeb77e8a908d62"

@@ -1,0 +1,913 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -51,11 +51,10 @@
+     private static final int RAWS_GRID_COLUMNS = 3;
+     private static final int RAWS_PINNED_COUNT = 6;
+     private static final int RAWS_GRIP_HEIGHT_DP = 24;
+-    private static final int RAWS_ROW_GAP_DP = 9;
++    private static final int RAWS_ROW_GAP_DP = 8;
+     private @Nullable RawSHomeShadowClipping mRawSShadowClipping;
+     private boolean mRawSFavoritesExpanded;
+     private int mRawSFavoritesViewport;
+-    private int mRawSGestureHeight = -1;
+     private int mRawSPinnedHeight;
+     private int mRawSTopPinnedHeight;
+     private boolean mRawSFavoritesSnapshotDirty;
+@@ -129,7 +128,7 @@
+         var host = new RawSGridScrollView(getContext(), this);
+         var parentParams = old.getLayoutParams();
+         if (parentParams instanceof ViewGroup.MarginLayoutParams margins) {
+-            // Dedicated Home grid owns its 18dp edges and 32dp bottom spacing.
++            // Dedicated Home grid owns its 17dp edges and 32dp bottom spacing.
+             // Remove the old stock MVT stub's lateral/bottom margins only here.
+             margins.leftMargin = 0;
+             margins.rightMargin = 0;
+@@ -146,7 +145,7 @@
+         panel.setVisibility(old.getVisibility());
+         // The wallpaper is the surface. Only the tiles carry brand color.
+         panel.setPadding(0, 0, 0, 0);
+-        setPadding(dp(18), 0, dp(18), 0);
++        setPadding(dp(17), 0, dp(17), 0);
+         // Record the dedicated grid's original clip policy. Only relax it
+         // when the actual laid-out viewport can contain every pinned row.
+         mRawSShadowClipping = new RawSHomeShadowClipping(this, host, panel);
+@@ -303,10 +302,16 @@
+         return add && (expanded || count == 0);
+     }
+ 
++    static int favoriteTopExtraCount(int count, boolean add, boolean expanded) {
++        if (!expanded || !favoriteHasTopAddRow(count, add, expanded)) return 0;
++        return Math.max(0, count - RAWS_PINNED_COUNT) % RAWS_GRID_COLUMNS;
++    }
++
+     static int favoriteExtraCount(int count, boolean add, boolean expanded) {
+         if (!expanded) return 0;
+         if (favoriteHasTopAddRow(count, add, expanded)) {
+-            return Math.max(0, count - RAWS_PINNED_COUNT - (RAWS_GRID_COLUMNS - 1));
++            return Math.max(0, count - RAWS_PINNED_COUNT
++                    - favoriteTopExtraCount(count, add, expanded));
+         }
+         return add ? 0 : Math.max(0, count - RAWS_PINNED_COUNT);
+     }
+@@ -324,7 +329,8 @@
+     static boolean favoriteIsTopPinned(int index, int count, boolean add, boolean expanded) {
+         return favoriteHasTopAddRow(count, add, expanded) && (index == count
+                 || (index >= RAWS_PINNED_COUNT && index < count
+-                        && index < RAWS_PINNED_COUNT + RAWS_GRID_COLUMNS - 1));
++                        && index < RAWS_PINNED_COUNT
++                                + favoriteTopExtraCount(count, add, expanded)));
+     }
+ 
+     static int favoriteRow(int index, int count, boolean add, boolean expanded) {
+@@ -335,7 +341,8 @@
+         if (favoriteIsBottomPinned(index, count, add, expanded)) {
+             return (top ? 1 : 0) + middleRows + index / RAWS_GRID_COLUMNS;
+         }
+-        return top ? 1 + (index - RAWS_PINNED_COUNT - RAWS_GRID_COLUMNS + 1) / RAWS_GRID_COLUMNS
++        return top ? 1 + (index - RAWS_PINNED_COUNT
++                        - favoriteTopExtraCount(count, add, expanded)) / RAWS_GRID_COLUMNS
+                 : (index - RAWS_PINNED_COUNT) / RAWS_GRID_COLUMNS;
+     }
+ 
+@@ -343,9 +350,10 @@
+         boolean top = favoriteHasTopAddRow(count, add, expanded);
+         if (add && index == count) return RAWS_GRID_COLUMNS - 1;
+         if (top && index >= RAWS_PINNED_COUNT) {
+-            return index < RAWS_PINNED_COUNT + RAWS_GRID_COLUMNS - 1
++            int topExtras = favoriteTopExtraCount(count, add, expanded);
++            return index < RAWS_PINNED_COUNT + topExtras
+                     ? index - RAWS_PINNED_COUNT
+-                    : (index - RAWS_PINNED_COUNT - RAWS_GRID_COLUMNS + 1) % RAWS_GRID_COLUMNS;
++                    : (index - RAWS_PINNED_COUNT - topExtras) % RAWS_GRID_COLUMNS;
+         }
+         return index % RAWS_GRID_COLUMNS;
+     }
+@@ -415,7 +423,19 @@
+                 mRawSFavoritesExpanded);
+     }
+ 
++    static int rawSReferenceSide(int width, int preferred, int gap, int minimum) {
++        return Math.min(preferred, Math.max(0, (width - 3 * minimum - 2 * gap) / 2));
++    }
++
++    static int rawSReferenceGutter(int available, int preferred, int minimum) {
++        return Math.min(preferred, Math.max(0, (available - 3 * minimum) / 2));
++    }
++
+     private void measureRawSGrid(int width) {
++        int side = rawSReferenceSide(width, dp(17), dp(10), dp(48));
++        if (getPaddingLeft() != side || getPaddingRight() != side) {
++            setPadding(side, getPaddingTop(), side, getPaddingBottom());
++        }
+         int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+         int count = rawSHomeItemCount();
+         int extras = favoriteExtraCount(count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+@@ -452,11 +472,12 @@
+             int available, boolean pinned) {
+         int row = favoriteRow(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         int column = favoriteColumn(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+-        int gutter = Math.min(dp(10), available / 4);
++        int gutter = rawSReferenceGutter(available, dp(10), dp(48));
+         int widthHere = Math.max(1, rawSTileWidth(available, gutter, column));
+         float fontScale = getResources().getConfiguration().fontScale;
+-        // Yandex-style aspect, while allowing large text and 48dp touch targets.
+-        int height = Math.max(dp(48), Math.round(widthHere * 7f / 12f))
++        // Reference aspect: 102×59dp at 360dp width, while retaining
++        // large-text expansion and the existing 48dp minimum touch height.
++        int height = Math.max(dp(48), Math.round(widthHere * 155f / 267f))
+                 + dp((int)(Math.max(0f, fontScale - 1f) * 32));
+         prepareRawSHomeTileShadow(tile);
+         tile.measure(MeasureSpec.makeMeasureSpec(widthHere, MeasureSpec.EXACTLY),
+@@ -490,16 +511,6 @@
+                 parents[i].setClipToPadding(allow ? false : clipPadding[i]);
+             }
+         }
+-    }
+-
+-    static boolean rawSHomeShadowViewportFits(
+-            int height, int pinnedHeight, int padding, int range, int minMiddleHeight) {
+-        // Pin both ends only if every scrollable middle row can pass through
+-        // a usable touch-sized strip. Otherwise let the entire grid scroll.
+-        long free = (long) height - pinnedHeight - padding;
+-        return height > 0 && pinnedHeight >= 0 && padding >= 0 && range >= 0
+-                && minMiddleHeight > 0 && free >= 0
+-                && (range == 0 || free >= minMiddleHeight);
+     }
+ 
+     // The tile's existing rounded native background owns the outline. No
+@@ -554,8 +565,9 @@
+         int fixed = padding + mRawSPinnedHeight + mRawSTopPinnedHeight;
+         int desired = fixed + extraHeight;
+         if (mRawSFavoritesViewport > 0) {
++            int compact = padding + mRawSPinnedHeight;
+             desired = Math.min(desired, rawSGridVisibleCap(mRawSFavoritesViewport,
+-                    fixed, dp(RAWS_GRIP_HEIGHT_DP), dp(32)));
++                    Math.max(dp(48), compact), dp(RAWS_GRIP_HEIGHT_DP), dp(32)));
+         } else if (middleRows > 0) {
+             // During IME/landscape/unmeasured geometry retain a bounded viewport.
+             // The enclosing native page can scroll rather than measuring every saved row.
+@@ -587,7 +599,7 @@
+         int column = favoriteColumn(index, count, mRawSAddFavorite != null, mRawSFavoritesExpanded);
+         int rowTop = getPaddingTop();
+         for (int i = 0; i < row; ++i) rowTop += mRawSGridHeights[i] + dp(RAWS_ROW_GAP_DP);
+-        int gutter = Math.min(dp(10), available / 4);
++        int gutter = rawSReferenceGutter(available, dp(10), dp(48));
+         int x = rawSTileStart(available, gutter, column);
+         if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
+             x = available - x - rawSTileWidth(available, gutter, column);
+@@ -596,57 +608,43 @@
+         tile.layout(x, rowTop, x + tile.getMeasuredWidth(), rowTop + tile.getMeasuredHeight());
+     }
+ 
+-    // Require enough middle strip for full tiles between fixed bands. A strip
+-    // that cannot retain a whole middle row at every scroll phase instead uses
+-    // ordinary clipped scrolling (keyboard/rotation/very large accessibility text).
+-    private int rawSMinimumWholeMiddleHeight() {
+-        int rows = mRawSGridHeights.length;
+-        int pinnedRows = favoritePinnedRows(rawSHomeItemCount(), mRawSAddFavorite != null,
+-                mRawSFavoritesExpanded);
+-        int topRows = favoriteHasTopAddRow(rawSHomeItemCount(), mRawSAddFavorite != null,
+-                mRawSFavoritesExpanded) ? 1 : 0;
+-        int maximum = 0;
+-        for (int i = topRows; i < rows - pinnedRows; i++) {
+-            maximum = Math.max(maximum, mRawSGridHeights[i]);
+-        }
+-        return rawSWholeMiddleMinimum(dp(48), maximum, dp(RAWS_ROW_GAP_DP));
+-    }
+-
+-    static int rawSWholeMiddleMinimum(int floor, int maxRow, int gap) {
+-        if (maxRow <= 0) return Math.max(1, floor);
+-        // Any intermediate scroll phase can straddle two rows, so reserve
+-        // enough height for a whole row to remain visible between them.
+-        return (int)Math.min(Integer.MAX_VALUE,
+-                Math.max((long)Math.max(1, floor), 2L * maxRow + 2L * Math.max(0, gap)));
+-    }
+-
+-    static boolean rawSWholeTileInside(int tileTop, int height, int top, int bottom) {
+-        return height > 0 && tileTop >= top && (long)tileTop + height <= bottom;
+-    }
+-
+-    // Pin the first four visual rows to the bottom even when scrolling only
+-    // the upper extras. Logical children, native click/long-click and model
+-    // order remain unchanged. Clip/hit-test extras outside their own viewport.
++    static boolean rawSHomeClipFull(@Nullable Rect clip, int width, int height) {
++        return clip == null || clip.left == 0 && clip.top == 0
++                && clip.right == width && clip.bottom == height;
++    }
++
++    static boolean rawSHomeClipTouchable(@Nullable Rect clip, int width, int height,
++            int minimum, float x, float y) {
++        if (x < 0f || y < 0f || x >= width || y >= height
++                || !Float.isFinite(x) || !Float.isFinite(y)) return false;
++        if (rawSHomeClipFull(clip, width, height)) return true;
++        // A decorative sliver is not an undersized touch target. Preserve
++        // ordinary full compact targets even in extremely narrow viewports.
++        return clip != null && clip.width() >= minimum && clip.height() >= minimum
++                && x >= clip.left && x < clip.right && y >= clip.top && y < clip.bottom;
++    }
++
++    static int rawSHomeClipStart(int tileTop, int height, int top) {
++        return (int)Math.max(0L, Math.min(Math.max(0, height), (long)top - tileTop));
++    }
++
++    static int rawSHomeClipEnd(int tileTop, int height, int start, int bottom) {
++        return (int)Math.max(start, Math.min(Math.max(0, height), (long)bottom - tileTop));
++    }
++
++    // Expanded Home is one ordinary continuous scroll owner, including the
++    // first six and Add. Compact alone may relax shadow clipping at range zero.
+     private void positionFavoriteViewport(int scrollY, int range, int viewportHeight) {
+-        // Fixed Add/top row and bottom favorites must both fit. Fall back to a
+-        // normally clipped scroll viewport in a constrained keyboard/rotation layout.
+-        boolean fixed = rawSHomeShadowViewportFits(viewportHeight,
+-                mRawSPinnedHeight + mRawSTopPinnedHeight, getPaddingTop() + getPaddingBottom(),
+-                range, rawSMinimumWholeMiddleHeight());
+         var shadowClips = mRawSShadowClipping;
+-        if (shadowClips != null) shadowClips.update(fixed);
+-        int top = scrollY + (fixed ? getPaddingTop() + mRawSTopPinnedHeight : 0);
+-        int bottom = scrollY + viewportHeight - getPaddingBottom()
+-                - (fixed ? mRawSPinnedHeight
+-                        + (mRawSPinnedHeight > 0 ? dp(RAWS_ROW_GAP_DP) : 0) : 0);
++        if (shadowClips != null) shadowClips.update(!mRawSFavoritesExpanded && range == 0);
++        int top = scrollY;
++        int bottom = scrollY + viewportHeight - getPaddingBottom();
+         for (int i = 0; i < rawSHomeItemCount(); ++i) {
+             View tile = rawSHomeItemAt(i);
+             if (tile.getVisibility() == GONE) continue;
+-            boolean pinned = fixed && isPinnedFavorite(i);
+-            boolean topPinned = fixed && isTopFavorite(i);
+-            tile.setTranslationY(pinned ? scrollY - range : topPinned ? scrollY : 0f);
+-            tile.setTranslationZ(pinned || topPinned ? 1f : 0f);
+-            @Nullable Rect clip = pinned || topPinned ? null : favoriteClip(tile, top, bottom, fixed);
++            tile.setTranslationY(0f);
++            tile.setTranslationZ(0f);
++            Rect clip = favoriteClip(tile, top, bottom);
+             if (tile instanceof SuggestionsTileView suggestion) {
+                 suggestion.clipRawSFavorite(clip);
+             } else if (tile instanceof RawSHomeSettingTile setting) {
+@@ -656,24 +654,20 @@
+         }
+         if (mRawSAddFavorite instanceof SuggestionsTileView add
+                 && add.getVisibility() != GONE) {
+-            boolean pinned = fixed && isPinnedFavorite(extraIndexForAdd());
+-            boolean topPinned = fixed && isTopFavorite(extraIndexForAdd());
+-            add.setTranslationY(pinned ? scrollY - range : topPinned ? scrollY : 0f);
+-            add.setTranslationZ(pinned || topPinned ? 1f : 0f);
+-            @Nullable Rect clip = pinned || topPinned ? null : favoriteClip(add, top, bottom, fixed);
++            add.setTranslationY(0f);
++            add.setTranslationZ(0f);
++            Rect clip = favoriteClip(add, top, bottom);
+             add.clipRawSFavorite(clip);
+             updateRawSHomeTileShadow(add, clip);
+         }
+     }
+ 
+-    private Rect favoriteClip(View tile, int top, int bottom, boolean fixed) {
+-        // In dedicated pinned mode partially visible middle cards are wholly
+-        // omitted, including their touch/a11y/shadow at fixed headers/rows.
+-        if (fixed && !rawSWholeTileInside(tile.getTop(), tile.getHeight(), top, bottom)) {
+-            return new Rect(0, 0, 0, 0);
+-        }
+-        int start = Math.max(0, Math.min(tile.getHeight(), top - tile.getTop()));
+-        int end = Math.max(start, Math.min(tile.getHeight(), bottom - tile.getTop()));
++    private Rect favoriteClip(View tile, int top, int bottom) {
++        // Real continuous intersection with the middle viewport. No partial
++        // row disappears at a one-pixel boundary; shadow and input still use
++        // the same exact clip, never overlap the pinned top/bottom rows.
++        int start = rawSHomeClipStart(tile.getTop(), tile.getHeight(), top);
++        int end = rawSHomeClipEnd(tile.getTop(), tile.getHeight(), start, bottom);
+         return new Rect(0, start, tile.getWidth(), end);
+     }
+ 
+@@ -697,11 +691,25 @@
+         return travel >= Math.max(slop, Math.min(3 * slop, Math.max(slop, maxDistance / 3)));
+     }
+ 
++    static int rawSHomeRevealTop(int expanded, int compact, int desired) {
++        int low = Math.max(0, Math.min(expanded, compact));
++        return Math.max(0, expanded - Math.max(low, Math.min(expanded, desired)));
++    }
++
++    static int rawSHomeSettleInterpolate(int start, int target, float fraction) {
++        return Math.round(start + (target - start) * Math.max(0f, Math.min(1f, fraction)));
++    }
++
+     private static final class RawSHomeGesturePanel extends LinearLayout {
+         private final MostVisitedTilesLayout mGrid;
+         private final RawSGridScrollView mHost;
+         private float mDownX, mDownY;
+-        private int mStartHeight, mDirection, mOriginalDistance;
++        private int mStartHeight, mDirection;
++        private int mCompactHeight, mExpandedHeight, mDesiredHeight;
++        private int mStartBottom, mStartWidth, mStartViewport, mSavedAccessibility;
++        private boolean mPreparingReveal, mRevealReady, mRevealUnsupported, mAccessibilityPaused;
++        private boolean mInternalRevealScroll;
++        private int mPendingSettle = -1;
+         private boolean mTracking, mClaimed, mOriginalExpanded, mCollapseAllowed;
+         private boolean mSuppressRemainder, mAwaitFreshLayout;
+         private android.animation.@Nullable ValueAnimator mSettle;
+@@ -724,26 +732,82 @@
+         }
+ 
+         private int expandedHeight() {
+-            // While expansion is preparing the first synchronous measurement,
+-            // retain the known viewport cap; subsequent actual measures narrow it.
++            if (mExpandedHeight > 0) return mExpandedHeight;
+             int cap = mGrid.mRawSFavoritesViewport > 0
+-                    ? rawSGridVisibleCap(mGrid.mRawSFavoritesViewport, compactHeight(),
++                    ? rawSGridVisibleCap(mGrid.mRawSFavoritesViewport, mCompactHeight,
+                             mGrid.dp(RAWS_GRIP_HEIGHT_DP), mGrid.dp(32))
+                     : Math.max(mStartHeight, mHost.mNaturalHeight);
+-            return Math.max(compactHeight(), Math.min(cap,
+-                    mHost.mNaturalHeight > compactHeight() ? mHost.mNaturalHeight : cap));
+-        }
+-
++            return Math.max(mCompactHeight, cap);
++        }
++
++        private int screenBottom() {
++            int[] xy = new int[2];
++            getLocationOnScreen(xy);
++            return xy[1] + getHeight();
++        }
++
++        private boolean touchExploration() {
++            var manager = getContext().getSystemService(
++                    android.view.accessibility.AccessibilityManager.class);
++            return manager != null && manager.isTouchExplorationEnabled();
++        }
++
++        // The once-measured expanded owner changes its clip during drag.
++        // A committed settle may intentionally interpolate native scroll.
+         private void height(int height) {
+-            mGrid.mRawSGestureHeight = Math.max(0, height);
+-            mHost.restoreDistanceFromBottom(0);
+-            requestLayout();
++            mDesiredHeight = Math.max(mCompactHeight, Math.min(expandedHeight(), height));
++            if (!mRevealReady || mRevealUnsupported) return;
++            int reveal = rawSHomeRevealTop(mHost.getHeight(), mCompactHeight, mDesiredHeight);
++            setClipBounds(new Rect(0, reveal, getWidth(), getHeight()));
++            var grip = mGrid.mRawSFavoritesToggle;
++            if (grip != null) grip.setTranslationY(reveal);
++        }
++
++        private void pauseAccessibility() {
++            if (mAccessibilityPaused) return;
++            mSavedAccessibility = getImportantForAccessibility();
++            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
++            mAccessibilityPaused = true;
++        }
++
++        private void clearReveal() {
++            setClipBounds(null);
++            var grip = mGrid.mRawSFavoritesToggle;
++            if (grip != null) grip.setTranslationY(0f);
++            if (mAccessibilityPaused) {
++                setImportantForAccessibility(mSavedAccessibility);
++                mAccessibilityPaused = false;
++            }
++        }
++
++        private boolean stableExpandedGeometry() {
++            return mStartViewport > 0 && mGrid.mRawSFavoritesViewport == mStartViewport
++                    && getWidth() == mStartWidth && Math.abs(screenBottom() - mStartBottom) <= 1
++                    && mHost.getHeight() > mCompactHeight;
++        }
++
++        private void prepareReveal() {
++            if (!stableExpandedGeometry()) {
++                mRevealUnsupported = true;
++                mRevealReady = false;
++                return;
++            }
++            mExpandedHeight = mHost.getHeight();
++            var grip = mGrid.mRawSFavoritesToggle;
++            if (grip != null) grip.animate().cancel();
++            mRevealReady = true;
++            pauseAccessibility();
++            height(mDesiredHeight);
+         }
+ 
+         private void finish(boolean expanded) {
+-            mGrid.mRawSGestureHeight = -1;
++            boolean wasPreparing = mPreparingReveal;
++            mPendingSettle = -1;
++            mPreparingReveal = false;
++            mRevealReady = false;
++            mRevealUnsupported = false;
+             if (!expanded && mGrid.mRawSFavoritesToggle != null) {
+-                // Transfer keyboard/a11y focus before hiding an extra or Add.
++                // Transfer keyboard focus before hiding an extra or Add.
+                 for (int i = RAWS_PINNED_COUNT; i < mGrid.rawSHomeItemCount(); ++i) {
+                     if (mGrid.rawSHomeItemAt(i).hasFocus()) mGrid.mRawSFavoritesToggle.requestFocus();
+                 }
+@@ -752,10 +816,18 @@
+                     mGrid.mRawSFavoritesToggle.requestFocus();
+                 }
+             }
+-            mGrid.setRawSFavoritesExpanded(expanded, false);
+-            mAwaitFreshLayout = true;
+-            mHost.restoreDistanceFromBottom(expanded && mOriginalExpanded ? mOriginalDistance : 0);
+-            requestLayout();
++            boolean changed = mGrid.mRawSFavoritesExpanded != expanded;
++            if (changed) {
++                // Compact is committed once, retaining the clip until its
++                // first regular layout. Expansion was already measured once.
++                mAwaitFreshLayout = true;
++                mGrid.setRawSFavoritesExpanded(expanded, false);
++            } else {
++                clearReveal();
++                mAwaitFreshLayout = wasPreparing;
++            }
++            // For a cancelled collapse the expanded native host was never
++            // resized or scrolled; preserve its exact original position.
+         }
+ 
+         private void stopSettle() {
+@@ -768,22 +840,42 @@
+         }
+ 
+         private void settle(boolean expanded) {
++            if (mPreparingReveal) {
++                mPendingSettle = expanded ? 1 : 0;
++                return;
++            }
+             stopSettle();
+-            int start = Math.max(0, mGrid.mRawSGestureHeight);
+-            int target = expanded ? expandedHeight() : compactHeight();
+-            if (!android.animation.ValueAnimator.areAnimatorsEnabled() || start == target
++            int start = mDesiredHeight;
++            int target = expanded ? expandedHeight() : mCompactHeight;
++            int scrollStart = mHost.getScrollY();
++            int scrollTarget = expanded ? scrollStart : mHost.mLaidOutRange;
++            if (!mRevealReady || mRevealUnsupported
++                    || !android.animation.ValueAnimator.areAnimatorsEnabled()
++                    || start == target && scrollStart == scrollTarget
+                     || !isAttachedToWindow()) {
+                 finish(expanded);
+                 return;
+             }
+             mSettleTarget = expanded;
+-            var animator = android.animation.ValueAnimator.ofInt(start, target);
++            var animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+             mSettle = animator;
+             animator.setDuration(200);
+             animator.setInterpolator(
+                     org.chromium.ui.interpolators.Interpolators.EMPHASIZED_DECELERATE);
+             animator.addUpdateListener(a -> {
+-                if (mSettle == animator) height((Integer) a.getAnimatedValue());
++                if (mSettle != animator) return;
++                float fraction = (Float) a.getAnimatedValue();
++                if (scrollStart != scrollTarget) {
++                    // Only the committed collapse intentionally returns to the
++                    // original six. This is actual native scroll interpolation,
++                    // not a per-frame layout or reset-to-bottom during drag.
++                    mInternalRevealScroll = true;
++                    try {
++                        mHost.scrollTo(0, rawSHomeSettleInterpolate(
++                                scrollStart, scrollTarget, fraction));
++                    } finally { mInternalRevealScroll = false; }
++                }
++                height(rawSHomeSettleInterpolate(start, target, fraction));
+             });
+             animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                 @Override public void onAnimationEnd(android.animation.Animator a) {
+@@ -795,16 +887,6 @@
+             animator.start();
+         }
+ 
+-        private boolean fixedBottomStart(float panelY) {
+-            int viewport = mHost.getHeight() - mHost.getPaddingTop() - mHost.getPaddingBottom();
+-            boolean fixed = rawSHomeShadowViewportFits(viewport,
+-                    mGrid.mRawSPinnedHeight + mGrid.mRawSTopPinnedHeight,
+-                    mGrid.getPaddingTop() + mGrid.getPaddingBottom(), mHost.mLaidOutRange,
+-                    mGrid.rawSMinimumWholeMiddleHeight());
+-            return fixed && panelY >= mHost.getBottom() - compactHeight()
+-                    && panelY < mHost.getBottom();
+-        }
+-
+         private void disallow(boolean value) {
+             var parent = getParent();
+             if (parent != null) parent.requestDisallowInterceptTouchEvent(value);
+@@ -814,11 +896,12 @@
+             int action = event.getActionMasked();
+             int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+             if (action == MotionEvent.ACTION_DOWN) {
+-                if (mSettle != null || mAwaitFreshLayout) {
++                if (mSettle != null || mAwaitFreshLayout || mPreparingReveal || mPendingSettle >= 0 || mRevealReady) {
+                     // A snap to the target requests layout; never hit-test old
+                     // transient child geometry on that same DOWN. Consume only
+                     // this stream; a later freshly laid-out DOWN is normal.
+-                    stopSettle();
++                    // Let the short current transition finish normally. Never
++                    // navigate a child using stale moving geometry.
+                     mClaimed = false;
+                     mTracking = false;
+                     mSuppressRemainder = true;
+@@ -828,13 +911,18 @@
+                 mOriginalExpanded = mGrid.mRawSFavoritesExpanded;
+                 mDownX = event.getRawX(); mDownY = event.getRawY();
+                 mStartHeight = mHost.getHeight();
+-                mOriginalDistance = mHost.distanceFromBottom();
++                mCompactHeight = compactHeight();
++                mExpandedHeight = mOriginalExpanded ? mStartHeight : 0;
++                mDesiredHeight = mStartHeight;
++                mStartBottom = screenBottom();
++                mStartWidth = getWidth();
++                mStartViewport = mGrid.mRawSFavoritesViewport;
++                mRevealUnsupported = false;
+                 mDirection = 0;
+                 mClaimed = false;
+                 mSuppressRemainder = false;
+-                mTracking = !hasReorder() && mGrid.rawSHomeItemCount() > 0;
+-                mCollapseAllowed = event.getY() < mHost.getTop()
+-                        || fixedBottomStart(event.getY()) || !mHost.canScrollVertically(-1);
++                mTracking = !hasReorder() && !touchExploration() && mGrid.rawSHomeItemCount() > 0;
++                mCollapseAllowed = event.getY() < mHost.getTop();
+                 // Hold the enclosing NTP recycler until direction is decided.
+                 // Child ScrollView remains free to handle expanded middle scrolling.
+                 disallow(true);
+@@ -852,14 +940,14 @@
+                 if (action == MotionEvent.ACTION_MOVE) {
+                     float travel = (mDownY - event.getRawY()) * mDirection;
+                     height(rawSHomeGestureHeight(mStartHeight, mDirection, travel,
+-                            compactHeight(), expandedHeight()));
++                            mCompactHeight, expandedHeight()));
+                 } else if (action == MotionEvent.ACTION_UP
+                         || action == MotionEvent.ACTION_CANCEL
+                         || action == MotionEvent.ACTION_POINTER_DOWN) {
+                     float travel = (mDownY - event.getRawY()) * mDirection;
+                     boolean commit = action == MotionEvent.ACTION_UP
+                             && rawSHomeGestureCommit(travel, slop,
+-                                    Math.max(0, expandedHeight() - compactHeight()));
++                                    Math.max(0, expandedHeight() - mCompactHeight));
+                     mClaimed = false;
+                     mTracking = false;
+                     mSuppressRemainder = action == MotionEvent.ACTION_POINTER_DOWN;
+@@ -884,12 +972,20 @@
+                     super.dispatchTouchEvent(cancel);
+                     cancel.recycle();
+                     disallow(true);
+-                    height(mStartHeight);
+-                    // Build real expanded tiles only after cancelling the tapped
+-                    // descendant. Height is still compact until actual drag.
+-                    if (!mOriginalExpanded) mGrid.setRawSFavoritesExpanded(true, false);
++                    // Prepare the expanded owner exactly once after cancelling
++                    // the original child. Reduced-motion/constrained geometry
++                    // uses the existing immediate endpoint, not a forced reveal.
++                    if (mStartViewport <= 0
++                            || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
++                        mRevealUnsupported = true;
++                    } else if (mOriginalExpanded) {
++                        prepareReveal();
++                    } else {
++                        mPreparingReveal = true;
++                        mGrid.setRawSFavoritesExpanded(true, false);
++                    }
+                     height(rawSHomeGestureHeight(mStartHeight, direction, up * direction,
+-                            compactHeight(), expandedHeight()));
++                            mCompactHeight, expandedHeight()));
+                     return true;
+                 } else if (direction == 0) {
+                     mTracking = false;
+@@ -907,12 +1003,56 @@
+ 
+         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+             super.onLayout(changed, l, t, r, b);
+-            mAwaitFreshLayout = false;
++            if (mAwaitFreshLayout) {
++                clearReveal();
++                mAwaitFreshLayout = false;
++            }
++            if (mPreparingReveal) {
++                mPreparingReveal = false;
++                prepareReveal();
++                if (mRevealUnsupported) {
++                    // Geometry was not the same anchored owner. Do not animate.
++                    int target = mPendingSettle < 0 ? (mOriginalExpanded ? 1 : 0) : mPendingSettle;
++                    mPendingSettle = target;
++                    post(() -> {
++                        if (mRevealUnsupported && mPendingSettle == target) finish(target == 1);
++                    });
++                } else if (mPendingSettle >= 0) {
++                    int target = mPendingSettle;
++                    post(() -> {
++                        if (mRevealReady && mPendingSettle == target) {
++                            mPendingSettle = -1;
++                            settle(target == 1);
++                        }
++                    });
++                }
++            } else if (mRevealReady && (!stableExpandedGeometry()
++                    || mHost.getHeight() != mExpandedHeight)) {
++                // Rotation/IME/authoritative viewport or scroll changes revoke
++                // this presentation lease; do not hit-test stale geometry.
++                revokeReveal();
++            }
++        }
++
++        private void revokeReveal() {
++            if (!mRevealReady || mInternalRevealScroll) return;
++            var animator = mSettle;
++            mSettle = null;
++            if (animator != null) animator.cancel();
++            mRevealReady = false;
++            mRevealUnsupported = true;
++            int target = mOriginalExpanded ? 1 : 0;
++            mPendingSettle = target;
++            clearReveal();
++            post(() -> {
++                if (mRevealUnsupported && mPendingSettle == target) finish(target == 1);
++            });
+         }
+ 
+         @Override protected void onDetachedFromWindow() {
+             stopSettle();
+-            if (mClaimed) finish(mOriginalExpanded);
++            if (mClaimed || mPreparingReveal || mPendingSettle >= 0) finish(mOriginalExpanded);
++            clearReveal();
+             mClaimed = false;
+             mTracking = false;
+             mSuppressRemainder = false;
+@@ -945,6 +1085,11 @@
+             if (mLaidOutGrid && t != oldt) mGrid.mRawSFavoritesSnapshotDirty = true;
+             mGrid.positionFavoriteViewport(t, mLaidOutRange,
+                     getHeight() - getPaddingTop() - getPaddingBottom());
++            // A surviving native fling or independent focus scroll revokes
++            // the reveal instead of repeatedly forcing scroll to an old value.
++            if (t != oldt && getParent() instanceof RawSHomeGesturePanel panel) {
++                panel.revokeReveal();
++            }
+         }
+ 
+         @Override
+@@ -962,8 +1107,6 @@
+                 desired = Math.min(desired, MeasureSpec.getSize(heightSpec));
+             }
+             mNaturalHeight = desired;
+-            int gesture = mGrid.mRawSGestureHeight;
+-            if (gesture >= 0) desired = Math.min(desired, gesture);
+             setMeasuredDimension(getMeasuredWidth(), desired);
+         }
+ 
+@@ -1003,44 +1146,12 @@
+                 return;
+             }
+             int y = rawSGridScrollY(mLaidOutRange, fromBottom);
+-            if (fresh && !restoring && mGrid.mRawSAddFavorite != null
+-                    && mGrid.mRawSAddFavorite.getVisibility() != GONE) {
+-                // For a too-small fresh viewport only, expose the Add row first.
+-                // Explicit Back/scroll restoration retains the saved distance.
+-                int viewport = getHeight() - getPaddingTop() - getPaddingBottom();
+-                if (!rawSHomeShadowViewportFits(viewport,
+-                        mGrid.mRawSPinnedHeight + mGrid.mRawSTopPinnedHeight,
+-                        mGrid.getPaddingTop() + mGrid.getPaddingBottom(), mLaidOutRange,
+-                        mGrid.rawSMinimumWholeMiddleHeight())) {
+-                    y = Math.min(mLaidOutRange, Math.max(0, mGrid.mRawSAddFavorite.getTop()));
+-                }
+-            }
+             if (reveal != null && reveal >= 0 && reveal < count
+                     && mGrid.getTileAt(reveal).getVisibility() != GONE) {
+                 TileView tile = mGrid.getTileAt(reveal);
+                 int viewport = getHeight() - getPaddingTop() - getPaddingBottom();
+-                boolean fixed = rawSHomeShadowViewportFits(viewport,
+-                        mGrid.mRawSPinnedHeight + mGrid.mRawSTopPinnedHeight,
+-                        mGrid.getPaddingTop() + mGrid.getPaddingBottom(), mLaidOutRange,
+-                        mGrid.rawSMinimumWholeMiddleHeight());
+-                int displayIndex = mGrid.rawSHomeIndexOf(tile);
+-                if (!fixed || (!mGrid.isPinnedFavorite(displayIndex)
+-                        && !mGrid.isTopFavorite(displayIndex))) {
+-                    // Reveal against the same exact whole-card strip used in
+-                    // positionFavoriteViewport, including grid padding/gaps.
+-                    int topPinned = fixed
+-                            ? mGrid.getPaddingTop() + mGrid.mRawSTopPinnedHeight : 0;
+-                    int bottomPinned = fixed
+-                            ? mGrid.getPaddingBottom() + mGrid.mRawSPinnedHeight
+-                                    + (mGrid.mRawSPinnedHeight > 0
+-                                            ? mGrid.dp(RAWS_ROW_GAP_DP) : 0)
+-                            : 0;
+-                    int height = Math.max(0, viewport - topPinned - bottomPinned);
+-                    if (tile.getTop() < y + topPinned) y = tile.getTop() - topPinned;
+-                    if (tile.getBottom() > y + topPinned + height) {
+-                        y = tile.getBottom() - topPinned - height;
+-                    }
+-                }
++                if (tile.getTop() < y) y = tile.getTop();
++                if (tile.getBottom() > y + viewport) y = tile.getBottom() - viewport;
+             }
+             // No smooth scroll/posted jump on first display or Back.
+             scrollTo(0, Math.max(0, Math.min(y, mLaidOutRange)));
+@@ -1309,7 +1420,8 @@
+     private final class RawSHomeSettingTile extends TextView {
+         final String key;
+         int anchor;
+-        private boolean mPhysicalTouch;
++        private boolean mPhysicalTouch, mClipTouchActive, mClipTouchCancelled;
++        private float mClipTouchX, mClipTouchY;
+         RawSHomeSettingTile(String key, int anchor, String title) {
+             super(MostVisitedTilesLayout.this.getContext());
+             this.key = key;
+@@ -1326,7 +1438,7 @@
+             setClickable(true);
+             setLongClickable(true);
+             var background = new GradientDrawable();
+-            background.setCornerRadius(dp(19));
++            background.setCornerRadius(dp(16));
+             background.setColor(0xFF30343B);
+             background.setStroke(dp(1), 0x607F8790);
+             setBackground(background);
+@@ -1340,23 +1452,65 @@
+             setOnLongClickListener(v -> (mPhysicalTouch && startRawSSettingDrag(this))
+                     || showRawSSettingMenu(this));
+         }
++        private boolean clipTouchable(@Nullable Rect clip, float x, float y) {
++            return rawSHomeClipTouchable(clip, getWidth(), getHeight(), dp(48), x, y);
++        }
++
++        private void cancelClipTouch() {
++            if (!mClipTouchActive) return;
++            mClipTouchActive = false;
++            mClipTouchCancelled = true;
++            mPhysicalTouch = false;
++            cancelLongPress();
++            cancelPendingInputEvents();
++            long now = android.os.SystemClock.uptimeMillis();
++            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL,
++                    mClipTouchX, mClipTouchY, 0);
++            try { super.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
++            setPressed(false);
++        }
++
+         void clipToFavoriteViewport(@Nullable Rect clip) {
+-            setClipBounds(clip);
+-            setImportantForAccessibility(clip != null && clip.isEmpty()
+-                    ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+-                    : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
++            if (!java.util.Objects.equals(getClipBounds(), clip)) setClipBounds(clip);
++            // Only a completely visible tile exposes its full semantic target.
++            // Recheck even on an identical clip after font/viewport resizing.
++            int importance = rawSHomeClipFull(clip, getWidth(), getHeight())
++                    ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
++                    : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
++            if (getImportantForAccessibility() != importance) setImportantForAccessibility(importance);
++            if (mClipTouchActive && !clipTouchable(clip, mClipTouchX, mClipTouchY)) {
++                cancelClipTouch();
++            }
+         }
+         @Override public boolean dispatchTouchEvent(MotionEvent event) {
+             var clip = getClipBounds();
+             int action = event.getActionMasked();
+             if (action == MotionEvent.ACTION_DOWN) {
+                 mPhysicalTouch = false;
+-                if (clip != null && !clip.contains((int)event.getX(), (int)event.getY())) return false;
++                mClipTouchCancelled = false;
++                mClipTouchActive = false;
++                if (!clipTouchable(clip, event.getX(), event.getY())) return false;
++                mClipTouchX = event.getX(); mClipTouchY = event.getY();
++                mClipTouchActive = true;
+                 mPhysicalTouch = event.getPointerCount() == 1
+                         && event.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
++            } else if (mClipTouchActive && (action == MotionEvent.ACTION_MOVE
++                    || action == MotionEvent.ACTION_UP)) {
++                mClipTouchX = event.getX(); mClipTouchY = event.getY();
++                if (!clipTouchable(clip, mClipTouchX, mClipTouchY)) cancelClipTouch();
++            }
++            if (mClipTouchCancelled) {
++                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++                    mClipTouchCancelled = false;
++                }
++                return true;
++            }
++            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                     || action == MotionEvent.ACTION_POINTER_DOWN) mPhysicalTouch = false;
+-            return super.dispatchTouchEvent(event);
++            boolean handled = super.dispatchTouchEvent(event);
++            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
++                    || action == MotionEvent.ACTION_DOWN && !handled) mClipTouchActive = false;
++            return handled;
+         }
+     }
+ 
+@@ -1409,7 +1563,7 @@
+     }
+ 
+     private @Nullable View rawSHomeAnyDropTarget(float x, float y) {
+-        // Pinned cells have first hit priority over clipped scrolled extras.
++        // All expanded cards share the same clipped native scroll coordinates.
+         for (int i = 0; i < rawSHomeItemCount(); i++) {
+             View tile = rawSHomeItemAt(i);
+             if (tile.getParent() != this || tile.getVisibility() != VISIBLE) continue;
+@@ -1418,8 +1572,8 @@
+             float dx = x - tile.getLeft() - tile.getTranslationX();
+             float dy = y - tile.getTop() - tile.getTranslationY();
+             var clip = tile.getClipBounds();
+-            if (dx >= 0 && dy >= 0 && dx < tile.getWidth() && dy < tile.getHeight()
+-                    && (clip == null || clip.contains((int)dx, (int)dy))) return tile;
++            if (rawSHomeClipTouchable(clip, tile.getWidth(), tile.getHeight(),
++                    dp(48), dx, dy)) return tile;
+         }
+         return null;
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java
+@@ -57,6 +57,8 @@
+     private int mRawSFavoriteSecondColor;
+     private int mRawSFavoriteOriginalImportance;
+     private @Nullable Rect mRawSFavoriteClip;
++    private boolean mRawSClipTouchActive, mRawSClipTouchCancelled;
++    private float mRawSClipTouchX, mRawSClipTouchY;
+ 
+     /** Constructor for inflating from XML. */
+     public SuggestionsTileView(Context context, AttributeSet attrs) {
+@@ -169,22 +171,61 @@
+ 
+     void clipRawSFavorite(@Nullable Rect clip) {
+         if (mRawSFavoriteMode == 0) return;
+-        if (java.util.Objects.equals(mRawSFavoriteClip, clip)) return;
+-        mRawSFavoriteClip = clip;
+-        setClipBounds(clip);
+-        setImportantForAccessibility(clip != null && clip.isEmpty()
+-                ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+-                : mRawSFavoriteOriginalImportance);
++        if (!java.util.Objects.equals(mRawSFavoriteClip, clip)) {
++            mRawSFavoriteClip = clip;
++            setClipBounds(clip);
++        }
++        int importance = MostVisitedTilesLayout.rawSHomeClipFull(clip, getWidth(), getHeight())
++                ? mRawSFavoriteOriginalImportance : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
++        if (getImportantForAccessibility() != importance) setImportantForAccessibility(importance);
++        if (mRawSClipTouchActive && !rawSClipTouchable(mRawSClipTouchX, mRawSClipTouchY)) {
++            cancelRawSClipTouch();
++        }
++    }
++
++    private boolean rawSClipTouchable(float x, float y) {
++        return MostVisitedTilesLayout.rawSHomeClipTouchable(mRawSFavoriteClip,
++                getWidth(), getHeight(), favoriteDp(48), x, y);
++    }
++
++    private void cancelRawSClipTouch() {
++        if (!mRawSClipTouchActive) return;
++        mRawSClipTouchActive = false;
++        mRawSClipTouchCancelled = true;
++        cancelLongPress();
++        cancelPendingInputEvents();
++        long now = android.os.SystemClock.uptimeMillis();
++        MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL,
++                mRawSClipTouchX, mRawSClipTouchY, 0);
++        try { super.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
++        setPressed(false);
+     }
+ 
+     @Override
+     public boolean dispatchTouchEvent(MotionEvent event) {
+-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+-                && mRawSFavoriteClip != null
+-                && !mRawSFavoriteClip.contains((int)event.getX(), (int)event.getY())) {
+-            return false;
++        if (mRawSFavoriteMode == 0) return super.dispatchTouchEvent(event);
++        int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) {
++            mRawSClipTouchCancelled = false;
++            mRawSClipTouchActive = false;
++            if (!rawSClipTouchable(event.getX(), event.getY())) return false;
++            mRawSClipTouchX = event.getX(); mRawSClipTouchY = event.getY();
++            mRawSClipTouchActive = true;
++        } else if (mRawSClipTouchActive && (action == MotionEvent.ACTION_MOVE
++                || action == MotionEvent.ACTION_UP)) {
++            mRawSClipTouchX = event.getX(); mRawSClipTouchY = event.getY();
++            if (!rawSClipTouchable(mRawSClipTouchX, mRawSClipTouchY)) cancelRawSClipTouch();
+         }
+-        return super.dispatchTouchEvent(event);
++        if (mRawSClipTouchCancelled) {
++            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
++                mRawSClipTouchCancelled = false;
++            }
++            return true;
++        }
++        boolean handled = super.dispatchTouchEvent(event);
++        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
++                || action == MotionEvent.ACTION_DOWN && !handled) mRawSClipTouchActive = false;
++        return handled;
+     }
+ 
+     private int favoriteDp(int value) {
+@@ -474,7 +515,7 @@
+                         : GradientDrawable.Orientation.TL_BR);
+                 card.setColors(new int[]{color, second});
+             }
+-            card.setCornerRadius(favoriteDp(19));
++            card.setCornerRadius(favoriteDp(16));
+             if (mRawSFavoriteMode == 3) card.setStroke(favoriteDp(1), 0x287F8790);
+             setBackground(card);
+         }
+@@ -483,7 +524,7 @@
+         if (highlight != null) {
+             var mask = new GradientDrawable();
+             mask.setColor(Color.WHITE);
+-            mask.setCornerRadius(favoriteDp(19));
++            mask.setCornerRadius(favoriteDp(16));
+             highlight.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null,
+                     mask));
+         }
