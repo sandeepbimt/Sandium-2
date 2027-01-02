@@ -1,0 +1,160 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -667,18 +667,26 @@
+                 Math.round(1800f * Math.max(0, distance) / Math.max(1f, speed))));
+     }
+ 
+-    // Sign follows actual content screen motion, not the pointer alone.
+-    static float rawSHomeFadeGain(float speed, float reference) {
+-        float x = Math.max(0f, Math.min(1f, Math.abs(speed) / Math.max(1f, reference)));
+-        return x * x * (3f - 2f * x);
+-    }
+-
+-    static int rawSHomeDepartingEdge(int direction, int top, int visible, int content,
+-            boolean expanded) {
+-        if (!expanded || visible <= 0) return 0;
+-        if (direction < 0 && top > 0) return -1;
+-        if (direction > 0 && (long)top + visible < content) return 1;
+-        return 0;
++    // The alpha mask is determined by actual clipped tile geometry, not
++    // velocity. At rest only a partially visible row is softened; at an exact
++    // row boundary or a fully visible endpoint there is no mask.
++    static boolean rawSHomePartialEdge(int boundary, int paddingTop, int gap, int[] heights) {
++        long row = paddingTop;
++        for (int height : heights) {
++            long end = row + Math.max(0, height);
++            if (boundary <= row) return false;
++            if (boundary < end) return true;
++            row = end + Math.max(0, gap);
++        }
++        return false;
++    }
++
++    static float rawSHomeEdgeGain(boolean partial, boolean departing, float motion) {
++        if (!partial) return 0f;
++        float f = Math.max(0f, Math.min(1f, motion));
++        // The departing edge remains clearly soft even on a slow finger drag.
++        // The opposite edge eases to its resting partial-row mask, not a hard cut.
++        return departing ? 0.90f + 0.10f * f : 0.90f * (1f - f);
+     }
+ 
+     static int rawSHomeFadeAlpha(float gain, float position) {
+@@ -1137,7 +1145,6 @@
+         private int mRevealVisibleHeight = -1;
+         private float mFadeGain;
+         private int mFadeDirection;
+-        private long mLastMotion;
+         private float mPendingMotionDelta;
+         private boolean mMotionPosted;
+         private final Runnable mFadeMotionFrame = this::flushEdgeMotion;
+@@ -1146,6 +1153,8 @@
+                 new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN);
+         private android.animation.@Nullable ValueAnimator mFadeSettle;
+         private final Runnable mFadeRest = this::easeFadeOff;
++        private final int[] mFadeColors = new int[10];
++        private final float[] mFadeStops = new float[10];
+ 
+         RawSGridScrollView(Context context, MostVisitedTilesLayout grid) {
+             super(context);
+@@ -1161,10 +1170,12 @@
+         void updateRevealHeight(int visible, float screenDelta) {
+             mRevealVisibleHeight = visible;
+             recordEdgeMotion(screenDelta);
++            invalidate();
+         }
+ 
+         void clearRevealFade() {
+             mRevealVisibleHeight = -1;
++            invalidate();
+             if (!mGrid.mRawSFavoritesExpanded) resetFade();
+             else {
+                 removeCallbacks(mFadeRest);
+@@ -1183,7 +1194,6 @@
+             }
+             mFadeGain = 0f;
+             mFadeDirection = 0;
+-            mLastMotion = 0;
+             invalidate();
+         }
+ 
+@@ -1213,11 +1223,8 @@
+                 mFadeSettle.cancel();
+                 mFadeSettle = null;
+             }
+-            long now = android.os.SystemClock.uptimeMillis();
+-            long dt = mLastMotion == 0 ? 16 : Math.max(4, Math.min(64, now - mLastMotion));
+-            mLastMotion = now;
+             mFadeDirection = screenDelta < 0f ? -1 : 1;
+-            mFadeGain = rawSHomeFadeGain(screenDelta * 1000f / dt, mGrid.dp(85));
++            mFadeGain = 1f;
+             invalidate();
+             postDelayed(mFadeRest, 40);
+         }
+@@ -1252,40 +1259,45 @@
+             int top = getScrollY();
+             int visible = mRevealVisibleHeight >= 0
+                     ? Math.min(getHeight(), mRevealVisibleHeight) : getHeight();
+-            int bottom = top + visible;
+-            int edge = rawSHomeDepartingEdge(mFadeDirection, top, visible,
+-                    mGrid.getHeight(), mGrid.mRawSFavoritesExpanded);
+-            boolean topFade = edge < 0;
+-            boolean bottomFade = edge > 0;
+-            int fade = Math.min(mGrid.dp(24), visible / 2);
+-            if (!mGrid.mRawSFavoritesExpanded || mFadeGain <= 0f || fade <= 0
+-                    || (!topFade && !bottomFade)
+-                    || mRevealVisibleHeight >= 0 && visible <= mGrid.mRawSPinnedHeight) {
++            // Match the actual per-tile native clip and transient reveal.
++            int bottom = top + Math.min(visible, getHeight() - mGrid.getPaddingBottom());
++            int gap = mGrid.dp(RAWS_ROW_GAP_DP);
++            boolean topPartial = rawSHomePartialEdge(top, mGrid.getPaddingTop(), gap,
++                    mGrid.mRawSGridHeights);
++            boolean bottomPartial = rawSHomePartialEdge(bottom, mGrid.getPaddingTop(), gap,
++                    mGrid.mRawSGridHeights);
++            float topGain = rawSHomeEdgeGain(topPartial, mFadeDirection < 0, mFadeGain);
++            float bottomGain = rawSHomeEdgeGain(bottomPartial, mFadeDirection > 0, mFadeGain);
++            int fade = Math.min(mGrid.dp(24), (bottom - top) / 2);
++            if (!mGrid.mRawSFavoritesExpanded || fade <= 0
++                    || (topGain <= 0f && bottomGain <= 0f)) {
+                 super.dispatchDraw(canvas);
+                 return;
+             }
+-            // Bounded GPU layer of only the visible native host. Alpha mask
+-            // affects tiles/shadows, never wallpaper, grip or toolbar.
++            // Use one full-viewport DST_IN mask, opaque between the two edges.
++            // This avoids separate draw/coverage boundaries and never paints
++            // wallpaper, grip, toolbar, or pixels outside the actual tile clip.
+             float left = getScrollX(), right = left + getWidth();
++            float fraction = (float)fade / (bottom - top);
++            for (int i = 0; i < 5; i++) {
++                float p = i / 4f;
++                mFadeStops[i] = fraction * p;
++                mFadeStops[i + 5] = 1f - fraction * (1f - p);
++                mFadeColors[i] = Color.argb(rawSHomeFadeAlpha(topGain, p),255,255,255);
++                mFadeColors[i + 5] = Color.argb(rawSHomeFadeAlpha(bottomGain, 1f - p),255,255,255);
++            }
+             int outer = canvas.save();
+             canvas.clipRect(left, top, right, bottom);
+             int save = canvas.saveLayer(left, top, right, bottom, null);
+             try {
+                 super.dispatchDraw(canvas);
+-                int[] colors = new int[5];
+-                for (int i = 0; i < colors.length; i++) {
+-                    float p = (topFade ? i : colors.length - 1 - i) / 4f;
+-                    colors[i] = Color.argb(rawSHomeFadeAlpha(mFadeGain, p),255,255,255);
+-                }
+-                float start = topFade ? top : bottom - fade;
+-                float end = topFade ? top + fade : bottom;
+                 mFadePaint.setXfermode(mFadeMode);
+-                mFadePaint.setShader(new android.graphics.LinearGradient(0f, start, 0f, end,
+-                        colors, null, android.graphics.Shader.TileMode.CLAMP));
+-                canvas.drawRect(left, start, right, end, mFadePaint);
++                mFadePaint.setShader(new android.graphics.LinearGradient(0f, top, 0f, bottom,
++                        mFadeColors, mFadeStops, android.graphics.Shader.TileMode.CLAMP));
++                canvas.drawRect(left, top, right, bottom, mFadePaint);
++            } finally {
+                 mFadePaint.setShader(null);
+                 mFadePaint.setXfermode(null);
+-            } finally {
+                 canvas.restoreToCount(save);
+                 canvas.restoreToCount(outer);
+             }

@@ -1,0 +1,62 @@
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -256,11 +256,11 @@
+     // Current native state classifier is intentionally independent of UI state.
+     // State numbers belong to the bridge contract (not the C++ enum ordinal).
+     static final int GREEN_UNAVAILABLE = 0, GREEN_OFF = 1, GREEN_ENTER_RELOAD = 2,
+-            GREEN_APPLYING = 3, GREEN_ACTIVE = 4, GREEN_EXIT_RELOAD = 5, GREEN_PARTIAL = 6;
++            GREEN_APPLYING = 3, GREEN_ACTIVE = 4, GREEN_EXIT_RELOAD = 5, GREEN_PARTIAL = 6, GREEN_OTHER_SITE_ACTIVE = 7;
+ 
+     static boolean validGreenSnapshot(@Nullable GreenSnapshot v, String document) {
+         return v != null && !document.isEmpty() && document.equals(v.document())
+-                && v.state() >= GREEN_UNAVAILABLE && v.state() <= GREEN_PARTIAL
++                && v.state() >= GREEN_UNAVAILABLE && v.state() <= GREEN_OTHER_SITE_ACTIVE
+                 && ((v.supported() | v.applied() | v.unavailable()) & ~GREEN_ALL_GATES) == 0
+                 && (v.applied() & ~v.supported()) == 0
+                 && (v.applied() & v.unavailable()) == 0
+@@ -388,6 +388,7 @@
+                         : R.string.raws_green_mode_unavailable)
+                 : actual.state() == GREEN_ENTER_RELOAD ? R.string.raws_green_mode_reload
+                 : actual.state() == GREEN_APPLYING ? R.string.raws_green_mode_applying
++                : actual.state() == GREEN_OTHER_SITE_ACTIVE ? R.string.raws_green_mode_other_site
+                 : actual.state() == GREEN_EXIT_RELOAD ? R.string.raws_green_mode_exit_reload
+                 : off && eligible ? R.string.raws_green_mode_off
+                 : lock ? R.string.raws_green_mode_unverified : R.string.raws_green_mode_unavailable;
+@@ -411,7 +412,7 @@
+                 + ". " + state.getText());
+         // Re-read an admitted backend only while this native sheet is alive.
+         // No timer is installed for the current unavailable implementation.
+-        if (eligible || lock) {
++        if (eligible || lock || (actual != null && actual.state() == GREEN_OTHER_SITE_ACTIVE)) {
+             mContent.postDelayed(mGreenRefresh, 250);
+         }
+     }
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsProtectionCopy.java
+@@ -170,7 +170,7 @@
+     static @Nullable RawsGlobalShieldSheet.GreenSnapshot decodeGreenModeSnapshot(
+             long[] wire, String document) {
+         // Version, explicit state, supported/applied/unavailable masks, requested, epoch.
+-        if (wire.length != 7 || wire[0] != 1 || wire[1] < 0 || wire[1] > 6
++        if (wire.length != 7 || wire[0] != 1 || wire[1] < 0 || wire[1] > 7
+                 || wire[2] < 0 || wire[2] > 0xffff || wire[3] < 0 || wire[3] > 0xffff
+                 || wire[4] < 0 || wire[4] > 0xffff || (wire[5] != 0 && wire[5] != 1)
+                 || wire[6] < 0 || document.isEmpty()) return null;
+--- a/chrome/android/java/res/values/raws_lens_strings.xml
++++ b/chrome/android/java/res/values/raws_lens_strings.xml
+@@ -55,12 +55,13 @@
+     <string name="raws_lens_color_reset_unavailable">Could not reset site corrections</string>
+     <string name="raws_lens_color_editor_title">Correct element color</string>
+     <string name="raws_green_mode_title">Green Mode</string>
+-    <string name="raws_green_mode_off">Off · this visit</string>
+-    <string name="raws_green_mode_on">On · this visit</string>
++    <string name="raws_green_mode_off">Off · this site</string>
++    <string name="raws_green_mode_on">On · this site</string>
+     <string name="raws_green_mode_reload">Reload to apply</string>
+     <string name="raws_green_mode_applying">Applying…</string>
+     <string name="raws_green_mode_exit_reload">Reload to restore</string>
+     <string name="raws_green_mode_unavailable">Unavailable</string>
++    <string name="raws_green_mode_other_site">Turn off Green Mode on the other site first</string>
+     <string name="raws_green_mode_unverified">Not verified</string>
+     <string name="raws_green_mode_provider">Current provider</string>
+     <string name="raws_green_mode_request_failed">Green Mode not changed</string>

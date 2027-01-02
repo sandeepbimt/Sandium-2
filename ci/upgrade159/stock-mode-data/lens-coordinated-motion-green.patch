@@ -1,0 +1,492 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/RawsGlobalShieldSheet.java
+@@ -32,6 +32,7 @@
+ import android.widget.ScrollView;
+ import android.widget.TextView;
+ import android.widget.Toast;
++import android.widget.ViewAnimator;
+ 
+ import androidx.activity.ComponentActivity;
+ import androidx.activity.OnBackPressedCallback;
+@@ -154,6 +155,7 @@
+                 }
+             };
+     private final LensScrollView mContent;
++    private final LensSections mLensSections;
+     private boolean mExpanded;
+     private boolean mLensNativeAvailable;
+     private boolean mLensNativeEnabled;
+@@ -182,6 +184,7 @@
+         mContent = (LensScrollView) LayoutInflater.from(context).inflate(
+                 R.layout.raws_global_shield_sheet, null);
+         adaptLensTileRows(context);
++        mLensSections = createLensSections(context);
+         mContent.setCompactDismissAction(this::dismissCompactLens);
+         mContent.setSectionSwipe(this::expandLens, true);
+         mContent.findViewById(R.id.raws_lens_more).setOnClickListener(view -> expandLens());
+@@ -512,65 +515,159 @@
+         if (!mExpanded && isCurrent()) close(true);
+     }
+ 
+-    private static final float LENS_SECTION_TRAVEL_DP = 8f;
+-    private static final int LENS_SECTION_MS = 220;
++    /**
++     * Keep the two secondary states in one measured slot. The native bottom sheet owns
++     * the single surface travel (including intermediate clipping at the viewport).
++     * No independent child translations or alpha animations can compete with its settle.
++     *
++     * All original controls, margins and text metrics stay intact. Do this after the
++     * existing narrow-screen/font-scale adaptation so its original children are preserved.
++     */
++    private LensSections createLensSections(Context context) {
++        LinearLayout body = (LinearLayout) mContent.getChildAt(0);
++        View hint = mContent.findViewById(R.id.raws_lens_more);
++        View cookies = mContent.findViewById(R.id.raws_group_cookies);
++        View dns = mContent.findViewById(R.id.raws_group_dns);
++        int index = body.indexOfChild(hint);
++        LinearLayout.LayoutParams cookieParams =
++                (LinearLayout.LayoutParams) cookies.getLayoutParams();
++        LinearLayout.LayoutParams dnsParams = (LinearLayout.LayoutParams) dns.getLayoutParams();
++        LinearLayout.LayoutParams hintParams = (LinearLayout.LayoutParams) hint.getLayoutParams();
++        // Prepared off the attached window: preserve original row bounds and ordering.
++        body.removeView(hint);
++        body.removeView(cookies);
++        body.removeView(dns);
++
++        LensSections sections = new LensSections(context);
++        sections.setMeasureAllChildren(false);
++        sections.setAnimateFirstView(false);
++        sections.setInAnimation(null);
++        sections.setOutAnimation(null);
++        FrameLayout.LayoutParams hintFrameParams = new FrameLayout.LayoutParams(hintParams);
++        sections.addView(hint, hintFrameParams);
++
++        LinearLayout expanded = new LinearLayout(context);
++        expanded.setOrientation(LinearLayout.VERTICAL);
++        expanded.setBaselineAligned(false);
++        cookies.setVisibility(View.VISIBLE);
++        dns.setVisibility(View.VISIBLE);
++        expanded.addView(cookies, cookieParams);
++        expanded.addView(dns, dnsParams);
++        sections.addView(expanded, new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        sections.setDisplayedChild(0);
++        body.addView(sections, index, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        return sections;
++    }
++
++    /**
++     * Keep one real expanded surface while collapsing, including its rounded rim. It is
++     * pushed out of the viewport by the native settle; do not shrink its measured visual
++     * content before the target height is reached. No bitmap/snapshot or per-frame layout.
++     */
++    private static final class LensSections extends ViewAnimator {
++        private boolean mRetainingOutgoing;
++        private int mPreviousImportantForAccessibility;
++        private int mPreviousDescendantFocusability;
++
++        LensSections(Context context) {
++            super(context);
++        }
++
++        void retainOutgoing(boolean retain) {
++            if (retain == mRetainingOutgoing) return;
++            mRetainingOutgoing = retain;
++            ViewGroup expanded = (ViewGroup) getChildAt(1);
++            if (retain) {
++                mPreviousImportantForAccessibility = expanded.getImportantForAccessibility();
++                mPreviousDescendantFocusability = expanded.getDescendantFocusability();
++                expanded.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
++                expanded.clearFocus();
++                expanded.setImportantForAccessibility(
++                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
++            } else {
++                expanded.setImportantForAccessibility(mPreviousImportantForAccessibility);
++                expanded.setDescendantFocusability(mPreviousDescendantFocusability);
++            }
++        }
++
++        boolean retainsOutgoing() {
++            return mRetainingOutgoing;
++        }
++
++        @Override
++        public boolean dispatchTouchEvent(MotionEvent event) {
++            // Outgoing controls stay visual only; primary rows and the outer swipe
++            // detector remain functional, including a rapid expand reversal.
++            return mRetainingOutgoing || super.dispatchTouchEvent(event);
++        }
++
++        int measureCompactHeight() {
++            int width = getMeasuredWidth();
++            if (width <= 0) return -1;
++            View hint = getChildAt(0);
++            hint.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
++                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
++            return hint.getMeasuredHeight();
++        }
++    }
+ 
+     private void expandLens() {
+-        if (mExpanded || !isCurrent()) return;
+-        View hint = mContent.findViewById(R.id.raws_lens_more);
+-        // If a collapse is still settling, reuse its current visual position.
+-        float start = sectionStart(hint, LENS_SECTION_TRAVEL_DP);
++        if (mExpanded || !isCurrent() || mController.isSheetHiding()) return;
++        boolean reversingCollapse = mLensSections.retainsOutgoing();
+         mExpanded = true;
+         mContent.setSectionSwipe(this::collapseLens, false);
+-        hideLensSection(hint);
+-        revealLensSection(mContent.findViewById(R.id.raws_group_cookies), start);
+-        revealLensSection(mContent.findViewById(R.id.raws_group_dns), start);
++        mLensSections.retainOutgoing(false);
++        mLensSections.setDisplayedChild(1);
++        if (!mController.requestCoordinatedContentResize(this) && isCurrent()) {
++            // Restore the prior mode if the native owner cannot accept this request.
++            mExpanded = false;
++            mContent.setSectionSwipe(this::expandLens, true);
++            if (reversingCollapse) mLensSections.retainOutgoing(true);
++            else mLensSections.setDisplayedChild(0);
++        }
+     }
+ 
+     private void collapseLens() {
+-        if (!mExpanded || !isCurrent()) return;
+-        View cookies = mContent.findViewById(R.id.raws_group_cookies);
+-        float start = sectionStart(cookies, -LENS_SECTION_TRAVEL_DP);
++        if (!mExpanded || !isCurrent() || mController.isSheetHiding()) return;
+         mExpanded = false;
+         mContent.setSectionSwipe(this::expandLens, true);
+-        hideLensSection(cookies);
+-        hideLensSection(mContent.findViewById(R.id.raws_group_dns));
+         mContent.scrollTo(0, 0);
+-        revealLensSection(mContent.findViewById(R.id.raws_lens_more), start);
+-    }
+-
+-    private static float sectionStart(View outgoing, float freshDp) {
+-        float current = outgoing.getTranslationY();
+-        if (current != 0f) return current;
+-        return freshDp * outgoing.getResources().getDisplayMetrics().density;
+-    }
+-
+-    private static void hideLensSection(View section) {
+-        section.animate().cancel();
+-        section.setTranslationY(0f);
+-        section.setVisibility(View.GONE);
+-    }
+-
+-    private static void revealLensSection(View section, float start) {
+-        section.animate().cancel();
+-        boolean animate = section.isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled();
+-        // Set the starting transform before exposing the new section. Keep it
+-        // opaque so a rapid reversal doesn't produce a transparent first frame.
+-        section.setTranslationY(animate ? start : 0f);
+-        section.setVisibility(View.VISIBLE);
+-        if (!animate || start == 0f) return;
+-        float distance = LENS_SECTION_TRAVEL_DP
+-                * section.getResources().getDisplayMetrics().density;
+-        long duration = Math.max(56L, Math.round(
+-                Math.min(1f, Math.abs(start) / distance) * LENS_SECTION_MS));
+-        section.animate().translationY(0f).setDuration(duration)
+-                .setInterpolator(Interpolators.EMPHASIZED_DECELERATE).start();
+-    }
+-
+-    private void settleLensSection(int id) {
+-        View section = mContent.findViewById(id);
+-        section.animate().cancel();
+-        section.setTranslationY(0f);
++        // Do not cut the custom rim short while the surface is still traveling.
++        mLensSections.retainOutgoing(true);
++        if (!mController.requestCoordinatedContentResize(this) && isCurrent()) {
++            // Keep the expanded surface if a competing native owner refused the resize.
++            mExpanded = true;
++            mContent.setSectionSwipe(this::collapseLens, false);
++            mLensSections.retainOutgoing(false);
++        }
++    }
++
++    private void finishLensCollapse() {
++        if (!isCurrent() || mExpanded || !mLensSections.retainsOutgoing()) return;
++        mLensSections.retainOutgoing(false);
++        mLensSections.setDisplayedChild(0);
++    }
++
++    @Override
++    public int getCoordinatedWrapContentTargetHeight() {
++        if (mExpanded || !mLensSections.retainsOutgoing()) return -1;
++        int compactHeight = mLensSections.measureCompactHeight();
++        if (compactHeight < 0) return -1;
++        // ScrollView measures its sole body child using UNSPECIFIED vertical bounds.
++        // Use that intrinsic height (not the viewport cap) to remove exactly the
++        // expanded slot and add the original compact hint.
++        int bodyHeight = mContent.getChildAt(0).getMeasuredHeight();
++        int sectionHeight = mLensSections.getMeasuredHeight();
++        if (bodyHeight <= 0 || sectionHeight <= 0) return -1;
++        return Math.max(0, bodyHeight - sectionHeight + compactHeight
++                + mContent.getPaddingTop() + mContent.getPaddingBottom());
++    }
++
++    @Override
++    public void onCoordinatedContentResizeSettled() {
++        finishLensCollapse();
+     }
+ 
+     /** Switches sheet modes without consuming taps or scrolling within the expanded sheet. */
+@@ -2632,6 +2729,7 @@
+     @Override public boolean drawsOwnStandardSheetSurface() { return true; }
+     @Override public boolean useDistanceAwareSettleAnimation() { return true; }
+     @Override public boolean followsSheetGeometryForScrim() { return true; }
++    @Override public boolean usesCoordinatedWrapContentMotion() { return true; }
+     @Override public float getFullHeightRatio() { return HeightMode.WRAP_CONTENT; }
+     @Override public int getSheetHalfHeightAccessibilityStringId() {
+         return R.string.raws_ui_protection;
+@@ -2664,9 +2762,6 @@
+         var cookieDialog = mCookieDialog;
+         mCookieDialog = null;
+         if (cookieDialog != null) cookieDialog.dismiss();
+-        settleLensSection(R.id.raws_lens_more);
+-        settleLensSection(R.id.raws_group_cookies);
+-        settleLensSection(R.id.raws_group_dns);
+         mContent.setSectionSwipe(null, true);
+         mContent.setCompactDismissAction(null);
+         mContent.removeOnAttachStateChangeListener(mHeaderLifetime);
+diff --git a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
+--- a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
++++ b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetCoordinator.java
+@@ -106,6 +106,9 @@
+ 
+     /** The animator used to move the sheet to a fixed state when released by the user. */
+     private @Nullable ValueAnimator mSettleAnimator;
++    private @SheetState int mSettleAnimationTargetState = SheetState.NONE;
++    private @StateChangeReason int mSettleAnimationReason = StateChangeReason.NONE;
++    private float mSettleAnimationTargetOffsetPx;
+ 
+     /** The desired height of the current content view. */
+     private float mContentDesiredHeight = HEIGHT_UNSPECIFIED;
+@@ -611,6 +614,9 @@
+         mMediator.setTargetSheetState(targetState);
+         float start = getCurrentOffsetPx();
+         float target = getSheetHeightForState(targetState);
++        mSettleAnimationTargetState = targetState;
++        mSettleAnimationReason = reason;
++        mSettleAnimationTargetOffsetPx = target;
+         mSettleAnimator = ValueAnimator.ofFloat(start, target);
+         long duration = mMediator.getSettleDuration(targetState);
+         BottomSheetContent content = getCurrentSheetContent();
+@@ -642,6 +648,7 @@
+                             setSheetOffsetFromBottom(getSheetHeightForState(targetState), reason);
+                         }
+                         resetTargetSheetStateIfSettled();
++                        notifyCoordinatedContentResizeSettled(targetState);
+                     }
+                 });
+ 
+@@ -997,6 +1004,7 @@
+             setSheetOffsetFromBottom(getSheetHeightForState(state), reason);
+             setInternalCurrentState(getTargetSheetState(), reason);
+             resetTargetSheetStateIfSettled();
++            notifyCoordinatedContentResizeSettled(state);
+         }
+     }
+ 
+@@ -1193,8 +1201,8 @@
+         if (mContentDesiredHeight != HEIGHT_UNSPECIFIED) {
+             return;
+         }
+-        BottomSheetContent content = getCurrentSheetContent();
+-        View contentView = assumeNonNull(content).getContentView();
++        BottomSheetContent content = assumeNonNull(getCurrentSheetContent());
++        View contentView = content.getContentView();
+         @Px int handlebarHeight = getHandlebarHeight();
+         @Px int bottomPadding = getContentBottomPadding();
+         @Px
+@@ -1202,8 +1210,13 @@
+         contentView.measure(
+                 MeasureSpec.makeMeasureSpec(getMaxSheetWidth(), MeasureSpec.EXACTLY),
+                 MeasureSpec.makeMeasureSpec(maxContentHeight, MeasureSpec.AT_MOST));
++        int measuredContentHeight = contentView.getMeasuredHeight();
++        if (content.usesCoordinatedWrapContentMotion()) {
++            int target = content.getCoordinatedWrapContentTargetHeight();
++            if (target >= 0) measuredContentHeight = Math.min(maxContentHeight, target);
++        }
+         mContentDesiredHeight =
+-                Math.min(getMaxSheetHeight(), contentView.getMeasuredHeight() + handlebarHeight);
++                Math.min(getMaxSheetHeight(), measuredContentHeight + handlebarHeight);
+     }
+ 
+     private int getHandlebarHeight() {
+@@ -1394,10 +1407,30 @@
+         if (isRunningSettleAnimation() && isFullHeightWrapContent() && oldHeight != newHeight) {
+             @SheetState int target = getTargetSheetState();
+             if (target != SheetState.NONE) {
++                BottomSheetContent content = getCurrentSheetContent();
++                if (content != null && content.usesCoordinatedWrapContentMotion()
++                        && hasUnchangedSettleTarget(target)) {
++                    // A layout callback can report the already pre-measured target.
++                    // Restarting identical travel discards velocity and can stutter.
++                    return;
++                }
+                 cancelAnimation();
+                 setSheetState(target, /* animate= */ true);
+             }
+         }
++    }
++
++    /** Native programmatic FULL settle only; a released drag uses SWIPE, not NONE. */
++    boolean isModalResizeSettle() {
++        return mSettleAnimator != null && mSettleAnimationTargetState == SheetState.FULL
++                && mSettleAnimationReason == StateChangeReason.NONE;
++    }
++
++    /** Only keep the running animator when its exact endpoint and state still match. */
++    private boolean hasUnchangedSettleTarget(@SheetState int target) {
++        if (mSettleAnimationTargetState != target) return false;
++        float newOffset = getSheetHeightForState(target);
++        return Float.isFinite(newOffset) && newOffset == mSettleAnimationTargetOffsetPx;
+     }
+ 
+     /**
+@@ -1463,6 +1496,28 @@
+         mMediator.setBackgroundColor(mSheetBgColor);
+     }
+ 
++    boolean requestCoordinatedContentResize(BottomSheetContent content) {
++        if (getCurrentSheetContent() != content || !content.usesCoordinatedWrapContentMotion()
++                || !isFullHeightWrapContent()) return false;
++        if (getSheetState() != SheetState.FULL
++                && (!isRunningSettleAnimation() || getTargetSheetState() != SheetState.FULL)) {
++            return false;
++        }
++        invalidateContentDesiredHeight();
++        if (isRunningSettleAnimation() && hasUnchangedSettleTarget(SheetState.FULL)) return true;
++        setSheetState(SheetState.FULL, /* animate= */ true);
++        return true;
++    }
++
++    private void notifyCoordinatedContentResizeSettled(@SheetState int state) {
++        if (state != SheetState.FULL || getSheetState() != SheetState.FULL
++                || isRunningSettleAnimation()) return;
++        BottomSheetContent content = getCurrentSheetContent();
++        if (content != null && content.usesCoordinatedWrapContentMotion()) {
++            content.onCoordinatedContentResizeSettled();
++        }
++    }
++
+     private void ensureContentIsWrapped(boolean animate) {
+         invalidateContentDesiredHeight();
+         @SheetState int currentState = getSheetState();
+diff --git a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
+--- a/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
++++ b/components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java
+@@ -268,6 +268,8 @@
+                      */
+                     private boolean mScrimShown;
+                     private boolean mScrimFollowsSheet;
++                    private boolean mScrimStableDuringResize;
++                    private boolean mScrimReachedFull;
+ 
+                     @Override
+                     public void onSheetOpened(@StateChangeReason int reason) {
+@@ -297,6 +299,9 @@
+                         BottomSheetContent content = mBottomSheet.getCurrentSheetContent();
+                         mScrimFollowsSheet =
+                                 content != null && content.followsSheetGeometryForScrim();
++                        mScrimStableDuringResize = mScrimFollowsSheet && content != null
++                                && content.usesCoordinatedWrapContentMotion();
++                        mScrimReachedFull = false;
+                         if (mScrimFollowsSheet && !isLargeFormFactor()) {
+                             // Match Sandium Menu and Tabs at the fully open phone endpoint.
+                             // Other native sheets keep their original scrim policy.
+@@ -317,8 +322,17 @@
+                         }
+                         ScrimManager scrimManager = mScrimManagerSupplier.get();
+                         assumeNonNull(scrimManager);
+-                        scrimManager.setAlpha(Math.max(0f, Math.min(1f, heightFraction)),
+-                                scrimProperties);
++                        float alpha = Math.max(0f, Math.min(1f, heightFraction));
++                        // A compact/expanded FULL-to-FULL resize changes the denominator
++                        // (full height), not the modality. Preserve the established dim.
++                        // Genuine drag (NONE), first entry and close (HIDDEN) still follow travel.
++                        if (mScrimStableDuringResize && mScrimReachedFull
++                                && mBottomSheet.isModalResizeSettle()) {
++                            alpha = 1f;
++                        }
++                        // Ratio division can yield the adjacent float below 1 at the endpoint.
++                        mScrimReachedFull = alpha >= 0.999f;
++                        scrimManager.setAlpha(alpha, scrimProperties);
+                     }
+ 
+                     @Override
+@@ -332,6 +346,8 @@
+                                     scrimProperties, /* animate= */ !mScrimFollowsSheet);
+                             mScrimShown = false;
+                             mScrimFollowsSheet = false;
++                            mScrimStableDuringResize = false;
++                            mScrimReachedFull = false;
+                         }
+ 
+                         // Reset property to default correctly for any future sheets.
+@@ -787,6 +803,17 @@
+     }
+ 
+     @Override
++    public boolean requestCoordinatedContentResize(BottomSheetContent content) {
++        if (mBottomSheet == null || mSuppressionManager.isSuppressed()
++                || mBottomSheet.isHiding() || mHasPendingContentSwap
++                || mBottomSheet.getCurrentSheetContent() != content
++                || !content.usesCoordinatedWrapContentMotion()) {
++            return false;
++        }
++        return mBottomSheet.requestCoordinatedContentResize(content);
++    }
++
++    @Override
+     public boolean collapseSheet(boolean animate) {
+         if (mBottomSheet == null
+                 || mSuppressionManager.isSuppressed()
+diff --git a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
+--- a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
++++ b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetContent.java
+@@ -207,6 +207,25 @@
+     }
+ 
+     /**
++     * Opt into coordinated wrap-content motion: keep the established modal dim on internal
++     * height changes and avoid restarting a settle that already has its exact target.
++     */
++    default boolean usesCoordinatedWrapContentMotion() {
++        return false;
++    }
++
++    /**
++     * Optional intrinsic target that differs from the currently presented content height.
++     * Negative means the normal measured wrap-content height. Only opt-in content is queried.
++     */
++    default int getCoordinatedWrapContentTargetHeight() {
++        return -1;
++    }
++
++    /** Notifies opt-in content only after the native FULL settle actually completes. */
++    default void onCoordinatedContentResizeSettled() {}
++
++    /**
+      * Whether to shorten a settle when this sheet has already traveled part of its height.
+      * The default retains the standard sheet timing.
+      */
+diff --git a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetController.java b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetController.java
+--- a/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetController.java
++++ b/components/browser_ui/bottomsheet/android/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetController.java
+@@ -156,6 +156,11 @@
+      */
+     void expandSheet(boolean animate);
+ 
++    /** Resize an opt-in wrap-content sheet with native settling, while preserving ownership. */
++    default boolean requestCoordinatedContentResize(BottomSheetContent content) {
++        return false;
++    }
++
+     /**
+      * Collapse the current sheet to peek state. Sheet may not change the state if the state is not
+      * allowed.

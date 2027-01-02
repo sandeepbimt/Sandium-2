@@ -81,7 +81,7 @@
         accessIdentity.test(identity(body)) || accessIdentity.test(identity(root)))
       return true;
     // Preserve active gates. A display:none modal template is not active.
-    const guards = document.querySelectorAll('dialog[open],[aria-modal="true"],[role="alertdialog"]');
+    const guards = document.querySelectorAll('dialog[open],[aria-modal="true"],[role="alertdialog"],[data-paywall="true" i],[data-paywall="required" i],[data-paywall="active" i]');
     if (guards.length > 16) return true;
     for (const gate of guards) {
       if (gate.matches('dialog[open]')) return true;
@@ -1249,6 +1249,8 @@
     // Do not collapse toolbar/menu/tab destinations, reading links, forms,
     // access gates, pricing/checkouts, or a user-opened control.
     if(appCopy(e)&&appFunctionalSurface(e,article))return false;
+    if(/^(?:subscribe|go pro(?: now)?|upgrade to pro)$/.test(ctaCopy(e))&&
+       (fallbackPaidPrimary()||fallbackGuard()))return false;
     const nav=e.closest('nav,[role="navigation"]');
     const navApp=!!nav && isolatedNavAppCTA(e,nav,article);
     if (nav && !navApp) return false;
@@ -1555,9 +1557,13 @@
     const watch = new MutationObserver(() => restore(e));
     const video = k === 'video' ? e.querySelector('video') : null;
     const restoreFn = () => restore(e);
+    // Capture actual legacy app/paid role before the marker changes layout.
+    // A same-document route may reuse this node as a primary acquisition control.
+    const legacyApp=k!=='shipped-fallback'&&appOfferCandidate(k,e);
+    const legacyPaid=k==='cta'&&/^(?:subscribe|go pro(?: now)?|upgrade to pro)$/.test(ctaCopy(e));
     visited.add(e);
     e.setAttribute(marker, value);
-    marked.set(e, {value, watch, video, restore: restoreFn});
+    marked.set(e, {value, watch, video, restore: restoreFn, legacyApp, legacyPaid});
     watch.observe(e, {attributes:true, childList:true, characterData:true, subtree:true});
     if (video) {
       video.addEventListener('volumechange', restoreFn, {once:true});
@@ -2436,7 +2442,7 @@ return createOwnedAcquisitionTransaction;})();
       const k = kind(e);
       if (!k || !article && !['appBanner','storePair','navImageApp'].includes(k) && !(k==='cta'&&appCopy(e))) continue;
       try {
-        if(appOfferCandidate(k,e)&&appFunctionalSurface(e,context))continue;
+        if(appOfferCandidate(k,e)&&(fallbackAcquisitionPrimary()||appFunctionalSurface(e,context)))continue;
         if(k==='cta'&&article&&appCopy(e)&&e.parentElement?.childElementCount>=2&&e.parentElement.childElementCount<=3&&getComputedStyle(e.parentElement).position==='fixed'&&extensionAppClose(e.parentElement,article))continue;
         if (k === 'cta') {
           if(article&&strictOfficialHeaderAppCTA(e,article))collapseCompactGraphicCTA(e,article,allowCards,true);
@@ -2718,7 +2724,7 @@ return createOwnedAcquisitionTransaction;})();
     // Universal candidate qualification: no mandatory article, news, listing,
     // heading-count or paragraph gate. Only positive functional-purpose vetoes.
     if(appFunctionalPage(null)) return false;
-    const functionalSegments=/^(?:account|my account|login|log in|sign in|signin|register|checkout|billing|payment|subscriptions?|membership|help|support|settings|manage subscription|subscribe newsletter|newsletter signup|newsletter subscription|app help|app support|app download|verify|verification)$/;
+    const functionalSegments=/^(?:account|my account|login|log in|sign in|signin|register|checkout|billing|payment|subscribe|subscriptions?|membership|help|support|settings|manage subscription|subscribe newsletter|newsletter signup|newsletter subscription|app help|app support|app download|verify|verification)$/;
     let parts;try{parts=location.pathname.split('/').filter(Boolean).map(x=>normalized(decodeURIComponent(x)));}catch{return false;}
     if(parts.some(x=>functionalSegments.test(x)))return false;
     const headings=document.getElementsByTagName('h1');
@@ -2728,6 +2734,18 @@ return createOwnedAcquisitionTransaction;})();
     return true;
   }
   const fallbackUtilityCursor=new WeakMap();
+  // A true independent rendered home-logo anchor is a header utility
+  // even when the publisher's SVG has no accessible name or class metadata.
+  function fallbackHomeLogoUtility(c,e){
+    if(!c?.matches('a[href]')||c===e||e.contains(c)||c.contains(e)||c.querySelector(fallbackAction))return false;
+    try{
+      const u=new URL(c.href,document.baseURI);
+      if(u.origin!==fallbackOrigin||u.pathname!=='/'||u.search||u.hash)return false;
+    }catch{return false;}
+    const r=c.getBoundingClientRect();
+    return fallbackVisible(c)&&r.width>=24&&r.width<=200&&r.height>=16&&r.height<=100&&r.top>=-8&&r.bottom<=180&&
+      c.querySelectorAll('svg,img').length===1;
+  }
   function fallbackChrome(e) {
     const utility=/(?:^| )(?:search|menu|logo|home|login|log in|sign in|signin|account|profile)(?: |$)/;
     for (let a=e.parentElement,i=0;a&&a!==document.body&&i<7;a=a.parentElement,++i) {
@@ -2740,6 +2758,13 @@ return createOwnedAcquisitionTransaction;})();
       for(let j=0;j<Math.min(explicit.length,32);++j){
         const c=explicit[j];if(c!==e&&!e.contains(c)&&!c.contains(e)&&utility.test(identity(c)+' '+normalized((c.innerText||'').slice(0,40)))&&fallbackVisible(c))return true;
       }
+      // Only exact homepage anchors, bounded head/tail, after the ordinary
+      // utility witnesses. Never classify a generic unlabeled sibling.
+      const homes=a.querySelectorAll('a[href="/"],a[href="'+fallbackOrigin+'/"],a[href="'+fallbackOrigin+'"]');
+      for(let j=0;j<Math.min(homes.length,8);++j){
+        const at=j%2===0?Math.floor(j/2):homes.length-1-Math.floor(j/2);
+        if(fallbackHomeLogoUtility(homes[at],e))return true;
+      }
       const start=fallbackUtilityCursor.get(a)||0;
       for(let j=0;j<Math.min(controls.length,128);++j){
         const at=(start+j)%controls.length,c=controls[at];if(c===e||e.contains(c)||c.contains(e))continue;
@@ -2748,6 +2773,84 @@ return createOwnedAcquisitionTransaction;})();
       if(controls.length)fallbackUtilityCursor.set(a,(start+Math.min(controls.length,128))%controls.length);
     }
     return false;
+  }
+  // Paid-header acquisition only: exact visible Subscribe, exact offer
+  // destination, independent compact button presentation and public chrome.
+  // Ordinary subscription navigation / account or purchase surfaces are vetoes.
+  function fallbackPaidPrimary(){
+    let parts;try{parts=location.pathname.split('/').filter(Boolean).map(x=>normalized(decodeURIComponent(x)));}catch{return true;}
+    if(parts.some(x=>/^(?:subscribe|subscriptions?|subscription cart|membership|account|billing|payment|checkout|cart|pricing|plans?|products?)$/.test(x)))return true;
+    const hs=document.getElementsByTagName('h1');
+    for(let i=0;i<Math.min(hs.length,6);++i){
+      const h=hs.item(i);if(!fallbackVisible(h)||h.closest('header,nav,footer,form'))continue;
+      const t=normalized((h.innerText||'').slice(0,120));
+      if(/^(?:subscribe(?: now| today)?|subscriptions?|subscription plans?|membership(?: plans?| options)?|pricing|(?:select|choose) (?:your |a |the )?(?:subscription|membership|plan)|manage (?:your )?subscription)$/.test(t))return true;
+    }
+    return false;
+  }
+  function fallbackPaidOfferDestination(a,nested){
+    if(!a?.matches('a[href]')||a.hasAttribute('download'))return '';
+    try{
+      const u=new URL(a.href,document.baseURI);
+      if(u.protocol!=='https:'||u.username||u.password||
+         Array.from(u.searchParams.keys()).some(k=>/^(?:auth|token|login|payment|checkout|verify|access_token)$/i.test(k)))return '';
+      const p=decodeURIComponent(u.pathname).replace(/\/$/,'').toLowerCase();
+      if(u.origin===fallbackOrigin){
+        if(/^\/(?:subscribe|subscription|subscriptions)(?:\/(?:offer|offers|plan|plans))?$/.test(p))return /\/(?:offer|offers|plan|plans)$/.test(p)?'offer':'subscribe';
+        if(p==='/account/subscribe/offer')return 'offer';
+        if(nested&&p==='/subscription-cart/product')return 'offer';
+        return '';
+      }
+      // Explicit publisher acquisition subdomain, exact nav acquisition leaf.
+      // No general account/product/external URL exception.
+      const host=location.hostname.toLowerCase();
+      if(host.startsWith('www.')&&u.hostname==='subscribe.'+host.slice(4)&&p==='/rr/navsub')return 'offer';
+    }catch{}
+    return '';
+  }
+  function fallbackPaidButtonLike(e,a,offer,nested){
+    const id=identity(e)+' '+identity(a);
+    const name=/(?:^| )(?:subscribe|subscription|subscriptions|subscribbtn|subscribebtn)(?: |$)/.test(id);
+    const button=e.matches('button')||/(?:^| )(?:btn|button|cta|pill|subscribbtn|subscribebtn)(?: |$)/.test(id);
+    const style=getComputedStyle(e),parent=e.parentElement&&getComputedStyle(e.parentElement);
+    const fill=style.backgroundColor!=='rgba(0, 0, 0, 0)'&&style.backgroundColor!=='transparent'&&
+      (!parent||style.backgroundColor!==parent.backgroundColor);
+    const border=style.borderTopStyle!=='none'&&parseFloat(style.borderTopWidth)>0;
+    const rounded=parseFloat(style.borderTopLeftRadius)>=3;
+    const accent=fill&&(rounded||button)||border&&rounded&&(button||name);
+    // Nested invalid interactive markup is accepted only as one explicitly
+    // named subscribe button and its sole exact destination. Never a generic
+    // wrapper or detached visual text.
+    if(nested)return button&&name;
+    return button&&name||accent||offer==='offer'&&button;
+  }
+  function fallbackPaidOffer(seed){
+    if(!seed?.matches('a[href],button'))return null;
+    let a=seed,owner=seed,nested=false;
+    if(seed.matches('button')){
+      if(seed.childElementCount!==1||!seed.firstElementChild.matches('a[href]'))return null;
+      a=seed.firstElementChild;owner=seed;nested=true;
+    }else if(seed.parentElement?.matches('button')){
+      owner=seed.parentElement;
+      if(owner.childElementCount!==1||owner.firstElementChild!==seed)return null;
+      nested=true;
+    }
+    const copy=ctaCopy(a)||normalized((a.innerText||a.getAttribute('aria-label')||'').trim());
+    if(copy!=='subscribe'||fallbackPaidPrimary()||!fallbackLocal(owner)||!fallbackLocal(a)||
+       !fallbackVisible(owner)||!fallbackVisible(a)||!fallbackChrome(owner))return null;
+    if(owner.matches('[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]')||
+       a.matches('[aria-current],[aria-haspopup],[aria-controls],[aria-expanded],[aria-pressed],[disabled],[hidden],[tabindex],[role="menuitem"],[role="tab"]'))return null;
+    if(owner.closest('form,dialog,footer,[role="menu"],[role="tablist"],[aria-modal="true"]')||
+       owner.hasAttribute('form')||/^(?:submit|reset)$/i.test(owner.getAttribute('type')||''))return null;
+    if(nested){
+      const rows=owner.querySelectorAll(fallbackAction);
+      if(rows.length!==1||rows[0]!==a||normalized((owner.innerText||'').trim())!==normalized((a.innerText||'').trim()))return null;
+    }else if(owner.querySelector(fallbackAction))return null;
+    const r=owner.getBoundingClientRect();
+    if(r.width<30||r.width>190||r.height<15||r.height>75||r.top<-8||r.bottom>180)return null;
+    const offer=fallbackPaidOfferDestination(a,nested);
+    if(!offer||!fallbackPaidButtonLike(owner,a,offer,nested))return null;
+    return owner;
   }
   function fallbackCta(e, exact, publicPage) {
     if (!publicPage || !e?.matches(fallbackAction) || !fallbackLocal(e) || !fallbackVisible(e) ||
@@ -2759,6 +2862,7 @@ return createOwnedAcquisitionTransaction;})();
     if (!fallbackCopy.test(c)) return false;
     const id=identity(e);
     if (c==='subscribe'||/^(?:go pro|upgrade to pro)/.test(c)) {
+      if(fallbackPaidPrimary())return false;
       if (!/(?:^| )(?:subscribe|subscription|pro|premium)(?: |$)/.test(id) && !exact) return false;
       // On a generic page, require explicit independently marketed CTA, not
       // ordinary primary navigation. Exact picker seed still needs own copy.
@@ -2773,7 +2877,7 @@ return createOwnedAcquisitionTransaction;})();
       return exact || fallbackCampaign.test(id) ||
           (/(?:^| )(?:subscribe|subscription)(?: |$)/.test(id) && /(?:^| )(?:btn primary|subscribe btn|subscription btn)(?: |$)/.test(id));
     }
-    if (appFunctionalSurface(e,null)) return false;
+    if (fallbackAcquisitionPrimary()||appFunctionalSurface(e,null)) return false;
     return appDestination(e) || compactGraphicDestination(e) || (exact && /(?:^| )(?:app install|app download|install app|download app|get app|open app)(?: |$)/.test(id));
   }
   function fallbackAdOwner(seed) {
@@ -2849,6 +2953,7 @@ return createOwnedAcquisitionTransaction;})();
       const images=Array.from(e.querySelectorAll('img'));if(images.length>3)return null;
       const copy=normalized(info.text+' '+images.map(n=>[n.alt,n.title].join(' ')).join(' '));
       const id=identity(e);
+      if(/(?:download app|install app)/.test(copy)&&fallbackAcquisitionPrimary())return null;
       // Small explicit digital-gold acquisition artwork pair; preserve product route itself.
       let goldArt=false;try{const a=e.matches('a[href]')?e:e.querySelector('a[href]');const u=a&&new URL(a.href,document.baseURI);goldArt=!!u&&u.origin===fallbackOrigin&&/(?:^|\/)digital-gold\/?$/i.test(u.pathname)&&r.width<=110&&r.height<=100&&images.length>=1&&images.length<=2&&images.every(n=>/\bdigital gold\b/i.test((n.alt||'')+' '+(n.title||'')))&&!(info.text||'').trim()&&/(?:^| )(?:loan|gold|promotion|promo)(?: |$)/.test(id);}catch{}
       if(goldArt)return e;
@@ -2859,13 +2964,25 @@ return createOwnedAcquisitionTransaction;})();
     return null;
   }
   function fallbackGraphicApp(seed) {
-    if(!seed?.matches('img[src]')||!fallbackVisible(seed)||!fallbackPageSafe())return null;
-    let name;try{name=decodeURIComponent(new URL(seed.src,document.baseURI).pathname.split('/').pop()).replace(/[+_-]+/g,' ').toLowerCase();}catch{return null;}
-    if(!/^(?:install|download|get|open) (?:the )?app(?: (?:unselected|selected|icon|button|mobile))*\.(?:svg|png|webp|gif|jpe?g)$/.test(name))return null;
+    if(!seed?.matches('img[src]')||!fallbackVisible(seed)||!fallbackPageSafe()||fallbackAcquisitionPrimary())return null;
+    let name,u;try{u=new URL(seed.src,document.baseURI);name=decodeURIComponent(u.pathname.split('/').pop()).replace(/[+_-]+/g,' ').toLowerCase();}catch{return null;}
+    const opaqueMint=fallbackOrigin==='https://www.livemint.com'&&u.origin===fallbackOrigin&&
+      u.pathname==='/lm-img/cdp/Storefront_Images/178660303893995.png'&&seed.alt==='Nav5';
+    const semanticAlt=/^(?:install|download|get|open) (?:the )?app$/i.test((seed.alt||'').trim())&&
+      seed.parentElement?.matches('a[href]')&&externalAppDestination(seed.parentElement)&&!fallbackAcquisitionPrimary();
+    if(!opaqueMint&&!semanticAlt&&!/^(?:install|download|get|open) (?:the )?app(?: (?:unselected|selected|icon|button|mobile))*\.(?:svg|png|webp|gif|jpe?g)$/.test(name))return null;
     const action=seed.parentElement;
     if(!action?.matches('a,button,[role="button"]')||action.childElementCount!==1||action.firstElementChild!==seed||
         (action.innerText||'').trim()||!fallbackLocal(action)||appFunctionalSurface(action,null))return null;
     if(action.matches('a[href]')&&!appDestination(action)&&!compactGraphicDestination(action))return null;
+    if(semanticAlt){
+      const bar=action.parentElement,br=bar?.getBoundingClientRect(),st=bar&&getComputedStyle(bar);
+      if(bar&&br&&st&&br.bottom>=innerHeight-85&&br.top>=innerHeight-140&&br.height>24&&br.height<=100&&br.width>=Math.min(innerWidth*.65,220)&&
+         ['fixed','sticky','absolute'].includes(st.position)){
+        const peers=Array.from(bar.children).filter(c=>c!==action&&fallbackVisible(c)&&(c.matches('a,button,[role="button"],img')||c.querySelector('a,button,[role="button"],img')));
+        if(peers.length>=2&&peers.length<=8)return {owner:action,peers};
+      }
+    }
     let owner=action.parentElement;
     for(let depth=0;owner&&depth<4;owner=owner.parentElement,depth++){
       if(!owner.matches('div,aside,section')||!fallbackLocal(owner)||owner.querySelectorAll('a,button,[role="button"]').length!==1||
@@ -2875,6 +2992,9 @@ return createOwnedAcquisitionTransaction;})();
       const nearBottom=r.bottom>=innerHeight-85&&r.top>=innerHeight-140&&r.height>24&&r.height<=100&&r.width>=Math.min(innerWidth*.65,220);
       if(nearBottom&&['fixed','sticky','absolute'].includes(st.position)){
         const peers=Array.from(bar.children).filter(c=>c!==owner&&fallbackVisible(c)&&c.querySelector('a,button,[role="button"],img'));
+        if(opaqueMint&&(!bar.matches('div.btmMenu')||bar.childElementCount!==5||peers.length<3||peers.length>4||
+           owner.id!=='ECH_LM_MWEB_ALL_BUT_ATF5'||!owner.querySelector('div#parentBottomNavigationButton5Of5')||
+           !action.matches('a:not([href])')))return null;
         if(peers.length>=2&&peers.length<=8)return {owner,peers};
       }
       if(bar.childElementCount!==1)break;
@@ -2903,10 +3023,141 @@ return createOwnedAcquisitionTransaction;})();
     // A recorded, opaque acquisition art link may lack an accessible name.
     // No generic admission from a deeplink host alone.
     if(fallbackOrigin!=='https://www.ndtv.com'||!e?.matches('a.crs-stk[href]')||!fallbackLocal(e)||
-       !fallbackVisible(e)||!fallbackChrome(e)||appFunctionalSurface(e,null)||e.childElementCount!==1||
+       !fallbackVisible(e)||!fallbackChrome(e)||fallbackAcquisitionPrimary()||appFunctionalSurface(e,null)||e.childElementCount!==1||
        !e.firstElementChild.matches('svg')||e.querySelector('title,desc,a,button')||(e.innerText||'').trim())return false;
     const r=e.getBoundingClientRect();if(r.width<55||r.width>130||r.height<22||r.height>65||r.top<-8||r.bottom>110)return false;
     try{const u=new URL(e.href,document.baseURI);return u.protocol==='https:'&&u.hostname==='ndtv.sng.link'&&u.pathname.startsWith('/E2bsqi/');}catch{return false;}
+  }
+  // Independently witnessed app/channel acquisition owners. Positive local
+  // intent plus destination and geometry; no generic text-only or modal hide.
+  function fallbackAcquisitionPrimary(){
+    let parts;try{parts=location.pathname.split('/').filter(Boolean).map(x=>normalized(decodeURIComponent(x)));}catch{return true;}
+    if(parts.some(x=>/^(?:app|apps|app store|mobile app|install app|download app|get app|open app|app install|app download|app onboarding|channel|channels)$/.test(x)))return true;
+    if(/^(?:www\.)?whatsapp\.com$/i.test(location.hostname))return true;
+    const hs=document.getElementsByTagName('h1');
+    for(let i=0;i<Math.min(hs.length,6);++i){
+      const h=hs.item(i);if(!fallbackVisible(h)||h.closest('header,nav,footer,form'))continue;
+      if(/^(?:download|install|get|open) (?:the |our )?(?:[a-z0-9]+ ){0,4}app(?: now)?$/.test(normalized((h.innerText||'').slice(0,100))))return true;
+    }
+    return false;
+  }
+  function fallbackAppCampaignLink(a){
+    if(!a?.matches('a[href]')||appFunctionalURL(a))return false;
+    if(appDestination(a)||compactGraphicDestination(a))return true;
+    try{
+      const u=new URL(a.href,document.baseURI),host=location.hostname.toLowerCase();
+      // A known acquisition-specific leaf, also supported on a same-brand
+      // subdomain of the ordinary www site; never arbitrary external URLs.
+      const base=host.startsWith('www.')?host.slice(4):host;
+      const sameBrand=u.origin===fallbackOrigin||host.startsWith('www.')&&
+        u.hostname!==base&&u.hostname.endsWith('.'+base);
+      return u.protocol==='https:'&&sameBrand&&!u.username&&!u.password&&
+        /\/(?:get-app-header|install-app-header|download-app-header)\/?$/i.test(u.pathname)&&
+        !Array.from(u.searchParams.keys()).some(k=>/^(?:auth|token|login|payment|checkout|verify|access_token)$/i.test(k));
+    }catch{return false;}
+  }
+  function fallbackExactAppAction(a){
+    const raw=(a?.getAttribute('aria-label')||'').trim();
+    const c=ctaCopy(a)||normalized(raw);
+    return /^(?:get (?:the )?apps?|install (?:our )?app|download (?:the )?app|open (?:the )?app|read (?:in|on) (?:the )?app|watch on (?:the )?app)$/.test(c);
+  }
+  function fallbackCompactAppPromo(e){
+    if(!e?.matches('a[href]')||!fallbackAppCampaignLink(e)||!fallbackExactAppAction(e)||
+       !fallbackLocal(e)||!fallbackVisible(e)||fallbackAcquisitionPrimary()||appFunctionalSurface(e,null)||
+       e.querySelector(fallbackAction))return null;
+    const r=e.getBoundingClientRect();if(r.width<24||r.width>220||r.height<12||r.height>84||r.top<-8||r.bottom>180)return null;
+    if(fallbackChrome(e))return e;
+    // Actual isolated top strip: explicit app link + own download icon,
+    // sole local action, and rendered compact fixed/sticky chrome. Do not
+    // require unrelated search/logo to be inside that separate app strip.
+    if(!externalAppDestination(e)||e.querySelectorAll('img').length!==1||
+       !e.parentElement||e.parentElement.childElementCount!==1)return null;
+    const img=e.querySelector('img');
+    if(!/^(?:download icon|download app|app download|install app|app icon)$/i.test((img.alt||img.title||'').trim()))return null;
+    for(let a=e.parentElement,i=0;a&&a!==document.body&&i<5;a=a.parentElement,++i){
+      const b=a.getBoundingClientRect(),p=getComputedStyle(a).position;
+      if(['fixed','sticky'].includes(p)&&b.width>=Math.min(innerWidth*.65,220)&&b.height>=20&&b.height<=80&&b.top>=-8&&b.bottom<=160)return e;
+    }
+    return null;
+  }
+  const fallbackAppOwnerId=/(?:^| )(?:app (?:download|install|promotion|promo|sticky popup|banner)|(?:download|install) app (?:banner|strip)|top download banner|push to app strip)(?: |$)/;
+  function fallbackAppOwnerEvidence(e){
+    return e?.matches('div,section,aside')&&
+      (/^app download banner$/i.test((e.getAttribute('aria-label')||'').trim())||fallbackAppOwnerId.test(identity(e)));
+  }
+  function fallbackOwnDismiss(e){
+    if(!e?.matches('button,[role="button"],a[href="#"]'))return false;
+    const r=e.getBoundingClientRect(),copy=normalized((e.innerText||e.getAttribute('aria-label')||'').trim());
+    return r.width<=56&&r.height<=56&&
+      (/^(?:x|close|dismiss|not now|no thanks|maybe later)$/.test(copy)||
+       /(?:^| )(?:close|dismiss)(?: |$)/.test(identity(e)));
+  }
+  function fallbackAppGroup(seed){
+    for(let e=seed,i=0;e&&e!==document.body&&i<5;e=e.parentElement,++i){
+      if(!fallbackAppOwnerEvidence(e))continue;
+      if(!fallbackLocal(e)||!fallbackVisible(e)||fallbackAcquisitionPrimary()||appFunctionalSurface(e,null)||
+         e.matches('header,nav,footer,article,main')||e.querySelector('header,nav,footer,article,main,table,h1,form,input,video,audio,iframe'))return null;
+      const r=e.getBoundingClientRect(),p=getComputedStyle(e).position;
+      const popup=p==='fixed'&&r.height>140;
+      if(r.width<100||r.width>innerWidth+4||r.height<24||
+         (popup?r.height>Math.min(420,innerHeight*.65):r.height>140))return null;
+      if(!popup&&(r.width<Math.min(innerWidth*.65,220)||r.top<-8||r.bottom>260))return null;
+      const info=inspect(e);if(!info||info.text.length>240||info.links>3||info.buttons>2)return null;
+      const actions=Array.from(e.querySelectorAll(fallbackAction));
+      if(actions.length<1||actions.length>4||actions.some(a=>actions.some(b=>a!==b&&a.contains(b))))return null;
+      const dismiss=actions.filter(fallbackOwnDismiss),acq=actions.filter(a=>!dismiss.includes(a));
+      const explicitBanner=/^app download banner$/i.test((e.getAttribute('aria-label')||'').trim())&&fallbackAppOwnerId.test(identity(e));
+      const selfFragment=a=>{try{const u=new URL(a.href,document.baseURI);return a.matches('a[href="#"]')&&
+        u.origin===fallbackOrigin&&u.pathname===location.pathname&&fallbackAppOwnerId.test(identity(a));}catch{return false;}};
+      const appBrandIcon=a=>!fallbackExactAppAction(a)&&a.childElementCount===1&&
+        !a.querySelector(fallbackAction)&&!(a.innerText||'').trim()&&
+        /^(?:[a-z0-9]+ ){1,5}app$/.test(normalized(a.getAttribute('aria-label')||''));
+      // Explicit owner with precisely two independently authored app-only
+      // fragments: localized install CTA and its named app-brand icon.
+      // Neither arbitrary self-links nor a third/mixed action is permitted.
+      const dualSelf=!popup&&explicitBanner&&acq.length===2&&acq.every(selfFragment)&&
+        acq.filter(fallbackExactAppAction).length===1&&acq.filter(appBrandIcon).length===1;
+      if(!acq.length||dismiss.length>1||(!popup&&acq.length!==1&&!dualSelf)||popup&&!dismiss.length&&!info.dismiss)return null;
+      const copy=normalized((info.text||'')+' '+(e.getAttribute('aria-label')||''));
+      const appCopy=/(?:^| )(?:download|install|get|open) (?:the |our )?(?:[a-z0-9]+ ){0,2}app(?: |$)/.test(copy)||acq.some(fallbackExactAppAction);
+      if(!appCopy&&!explicitBanner)return null;
+      // Self-route is exceptional only for an explicitly labeled app-banner
+      // owner with a sole exact accessible app action. No generic self link.
+      const selfExplicit=a=>{try{const u=new URL(a.href,document.baseURI);return explicitBanner&&acq.length===1&&
+        fallbackExactAppAction(a)&&a.matches('a[href]')&&u.origin===fallbackOrigin&&u.pathname===location.pathname;}catch{return false;}};
+      if(!dualSelf&&!acq.every(a=>fallbackAppCampaignLink(a)||selfExplicit(a)))return null;
+      if(popup&&!acq.some(externalAppDestination))return null;
+      return {owner:e,mode:p==='fixed'?'f':'c'};
+    }
+    return null;
+  }
+  function fallbackChannelLink(a){
+    if(!a?.matches('a[href]'))return false;
+    try{const u=new URL(a.href,document.baseURI);return u.protocol==='https:'&&!u.username&&!u.password&&
+      /^(?:www\.)?whatsapp\.com$/i.test(u.hostname)&&/^\/channel\/[A-Za-z0-9_-]{6,}\/?$/.test(u.pathname);}catch{return false;}
+  }
+  function fallbackChannelPromo(seed){
+    const a=seed?.matches('a[href]')?seed:seed?.closest('a[href]');
+    // Compact publisher channel acquisition is distinct from ordinary social
+    // sharing, contact and in-article cited links.
+    if(a&&fallbackChannelLink(a)&&fallbackLocal(a)&&fallbackVisible(a)&&!fallbackAcquisitionPrimary()){
+      const r=a.getBoundingClientRect(),copy=normalized((a.innerText||a.getAttribute('aria-label')||'').trim());
+      if(/^(?:channel|join (?:our )?whats ?app channel|follow (?:our )?whats ?app channel)$/.test(copy)&&
+         r.width>=24&&r.width<=180&&r.height>=12&&r.height<=80&&r.top>=-8&&r.bottom<=180&&fallbackChrome(a))
+        return {owner:a,mode:'a'};
+    }
+    for(let e=seed,i=0;e&&e!==document.body&&i<4;e=e.parentElement,++i){
+      if(!e.matches('div,section,aside')||!/(?:^| )(?:promo|promotion|prmo|channel|follow)(?: |$)/.test(identity(e)))continue;
+      if(!fallbackVisible(e))continue;
+      const r=e.getBoundingClientRect();if(r.width<100||r.height<20||r.height>140||e.childElementCount>8)continue;
+      if(!e.querySelector('a[href*="whatsapp.com/channel/" i]'))continue;
+      if(!fallbackLocal(e)||fallbackAcquisitionPrimary()||e.querySelector('header,nav,footer,article,main,table,h1,form,input,video,audio,iframe'))return null;
+      const info=inspect(e),actions=Array.from(e.querySelectorAll(fallbackAction));
+      if(!info||info.text.length>180||actions.length!==1||!fallbackChannelLink(actions[0])||
+         !/(?:^| )(?:join|follow) (?:our |the )?whats ?app channel(?: |$)/.test(normalized(info.text)))return null;
+      return {owner:e,mode:getComputedStyle(e).position==='fixed'?'f':'c'};
+    }
+    return null;
   }
   function fallbackNotice(seed) {
     // Optional passive solicitation only, never browser permission interaction.
@@ -2922,6 +3173,35 @@ return createOwnedAcquisitionTransaction;})();
        seed.hasAttribute('role')||seed.hasAttribute('tabindex')||seed.hasAttribute('aria-pressed')||!/(?:^| )(?:notf|notification|bell)(?: |$)/.test(identity(seed.firstElementChild)))return false;
     return true; // visual passive widget only; no browser permission API action
   }
+  // Separate, bounded interaction-aware lane (held experimental V11).
+  // Existing legacy userClick remains unchanged.
+  let fallbackLifecycleStopped=false, fallbackLastInteraction=-Infinity, fallbackIntentNodes=[], fallbackIntentIds=[];
+  function fallbackRecentlyInteracted(){return performance.now()-fallbackLastInteraction<1200;}
+  function fallbackIntentProtect(e){
+    if(!e||touched.has(e)||e.contains(document.activeElement))return true;
+    for(const target of fallbackIntentNodes)if(target.isConnected&&(e.contains(target)||target.contains(e)))return true;
+    for(const id of fallbackIntentIds){
+      const target=document.getElementById(id);if(target&&(e.contains(target)||target.contains(e)))return true;
+    }
+    return false;
+  }
+  function fallbackTrackInteraction(ev){
+    if(fallbackLifecycleStopped||!ev.isTrusted)return;
+    fallbackLastInteraction=performance.now();
+    const node=ev.target instanceof Element?ev.target:null;
+    const fallbackIntent=node?.closest('a,button,[role="button"],[aria-controls],[data-target]')||null;
+    if(fallbackIntent){
+      fallbackIntentNodes=fallbackIntentNodes.filter(e=>e.isConnected&&e!==fallbackIntent);
+      fallbackIntentNodes.push(fallbackIntent);
+      if(fallbackIntentNodes.length>8)fallbackIntentNodes.shift();
+      const values=[(fallbackIntent.getAttribute('aria-controls')||'').split(/\s+/),[fallbackIntent.getAttribute('data-target')||'',fallbackIntent.getAttribute('href')||'']].flat();
+      for(const value of values){
+        const id=value.startsWith('#')?value.slice(1):value;
+        if(/^[A-Za-z_][A-Za-z0-9_-]{0,80}$/.test(id)&&!fallbackIntentIds.includes(id)){fallbackIntentIds.push(id);if(fallbackIntentIds.length>8)fallbackIntentIds.shift();}
+      }
+    }
+  }
+  for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,fallbackTrackInteraction,{capture:true,passive:true});
   let fallbackRoute=location.href, fallbackRevoker=null;
   function fallbackRestoreOwned() {
     for(const [e,record] of fallbackApplied)if(marked.get(e)===record)restore(e);
@@ -2932,10 +3212,24 @@ return createOwnedAcquisitionTransaction;})();
     for(const [e,record] of fallbackApplied)if(marked.get(e)!==record)fallbackApplied.delete(e);
     if(!fallbackApplied.size){fallbackRevoker?.disconnect();fallbackRevoker=null;}
   }
+  function fallbackRestoreLegacyPurpose(access=null){
+    if(!Array.from(marked.values()).some(r=>r.legacyApp||r.legacyPaid))return;
+    if(access===null)access=fallbackGuard();
+    const app=access||fallbackAcquisitionPrimary(),paid=access||fallbackPaidPrimary();
+    if(!app&&!paid)return;
+    for(const [e,r] of Array.from(marked.entries()))
+      if(app&&r.legacyApp||paid&&r.legacyPaid)restore(e);
+  }
   function fallbackRevalidate() {
-    if(location.href!==fallbackRoute){fallbackRoute=location.href;fallbackRestoreOwned();return;}
+    if(location.href!==fallbackRoute){
+      fallbackRoute=location.href;fallbackRestoreOwned();
+      fallbackRestoreLegacyPurpose();return;
+    }
     fallbackPrune();
-    if(fallbackApplied.size&&(fallbackGuard()||!fallbackPageSafe()))fallbackRestoreOwned();
+    if(fallbackApplied.size){
+      const access=fallbackGuard();
+      if(access||!fallbackPageSafe()){fallbackRestoreOwned();fallbackRestoreLegacyPurpose(access);}
+    }
   }
   function fallbackWatch() {
     if(fallbackRevoker||!fallbackApplied.size)return;
@@ -2969,10 +3263,10 @@ return createOwnedAcquisitionTransaction;})();
     return null;
   }
   function fallbackApply(e,mode) {
-    if(!e||touched.has(e)||marked.has(e)||e.hasAttribute(marker)||
+    if(!e||fallbackIntentProtect(e)||marked.has(e)||e.hasAttribute(marker)||
        (mode==='a'?!e.matches(fallbackAction):!e.matches('div,aside,section,footer,a[href]')))return;
     const prior=fallbackOwn.get(e)||0;
-    if(visited.has(e)){if(prior!==1||userClick)return;visited.delete(e);}
+    if(visited.has(e)){if(prior!==1||fallbackIntentProtect(e))return;visited.delete(e);}
     if(prior>=2)return;
     const anchor=mode==='c'?fallbackFlowAnchor(e):null;
     if(mode==='c'&&!anchor&&scrollY>0)return;
@@ -2996,12 +3290,78 @@ return createOwnedAcquisitionTransaction;})();
     '[id*="adImage" i],[class*="floating-promo" i],[class*="promo-badge" i],[id*="loan-offer" i],[class*="loan-offer" i],[class*="slideshow" i],[class*="instant" i][class*="loan" i],[aria-label="Enable notifications" i],[aria-label="Get news updates" i],[aria-label="Turn on notifications" i],.sticky-notification',
     '[id*="subscribe" i],[class*="subscribe" i],[id*="subscription" i],[class*="subscription" i],[class*="loan" i]'
   ];
+  // Independent high-specificity acquisition discovery lanes. The ordinary
+  // large combined selector lane is DOM ordered, not selector-list ordered.
+  // A hidden desktop/navigation prefix must not starve a rendered mobile
+  // paid promo before the original 16ms budget ends. No classifier exemption.
+  const fallbackPaidPriority=[
+    'a[class*="pro_promotion" i],a[class*="pro-promotion" i],a[class*="go-pro" i],a[class*="go_pro" i],button[class*="go-pro" i],button[class*="pro_promotion" i],a[class*="upgrade" i][class*="promo" i]',
+    'a[href*="/subscribe" i][href*="ref=" i],a[href*="/subscription" i][href*="ref=" i],a[href*="/subscribe" i][href*="utm_" i],a[href*="/subscription" i][href*="utm_" i],button[class*="subscribe" i][class*="promo" i],a[href="/subscribe" i],a[href="/subscribe/" i],a[href="/subscription" i],a[href="/subscription/" i],a[href="/subscriptions" i],a[href="/subscriptions/" i],a[href$="/subscription/" i][class*="subscrib" i],a[href$="/subscribe/" i][class*="subscrib" i],a[href$="/subscriptions" i][class*="subscrib" i],a[href*="/account/subscribe/offer" i],a[href*="/subscription-cart/product" i],a[href*="/subscribe/plan" i],a[href*="/subscribe/offer" i],a[href*="/subscription/plan" i],a[href*="/subscription/offer" i],button[class*="subscrib" i],a[href*="subscribe." i][href*="/rr/navsub" i]',
+    'a[href*="/get-app-header" i],a[href*="/install-app-header" i],a[href*="/download-app-header" i],a[href*=".page.link/" i],a[href*="whatsapp.com/channel/" i],img[alt="Install App" i],img[alt="Download App" i],img[alt="Get App" i],img[src*="/lm-img/cdp/Storefront_Images/178660303893995.png"]',
+    '[aria-label="App download banner" i],[id*="appStickyPopup" i],[class*="appStickyPopup" i],[class*="pushToAppStrip" i],[class*="cmp-premium-prmo" i]'
+  ];
+  const fallbackPaidCursor=new Array(fallbackPaidPriority.length).fill(0);
+  function fallbackPriorityVisibility(e){
+    if(!e?.isConnected)return 0;
+    const s=getComputedStyle(e),r=e.getBoundingClientRect();
+    if(s.display==='none'||s.visibility!=='visible'||r.width<=0||r.height<=0)return 0;
+    return r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight?2:1;
+  }
+  function fallbackPaidVisibleLanes(){
+    return fallbackPaidPriority.map((q,i)=>{
+      const rows=document.querySelectorAll(q),out=[],seen=new Set();
+      if(!rows.length)return out;
+      const start=fallbackPaidCursor[i]%rows.length,cap=Math.min(rows.length,10);
+      let first=-1,offscreen=null;
+      // Advance past the FIRST actually offered onscreen candidate, not a
+      // fixed modulo stride. Previously length2/5/10 and offscreen head/tail
+      // duplicates could starve the visible middle CTA forever.
+      for(let j=0;j<cap&&out.length<2;++j){
+        const at=(start+j)%rows.length;seen.add(at);
+        const e=rows[at],v=fallbackPriorityVisibility(e);
+        if(v===1){if(!offscreen)offscreen=e;continue;}
+        if(v!==2)continue;
+        if(first<0)first=at;
+        out.push(e);
+      }
+      fallbackPaidCursor[i]=(first>=0?first+1:start+cap)%rows.length;
+      // Preserve a small head/tail opportunity when the forward window is
+      // entirely hidden, without converting the cursor back to a fixed prefix.
+      if(!out.length)for(const at of [0,rows.length-1]){
+        if(seen.has(at))continue;seen.add(at);
+        const e=rows[at],v=fallbackPriorityVisibility(e);
+        if(v===2)out.push(e);else if(v===1&&!offscreen)offscreen=e;
+      }
+      // Retain original bounded non-viewport admission when no onscreen role
+      // candidate was found. Subsequent scroll/addition processing is unchanged.
+      if(!out.length&&offscreen)out.push(offscreen);
+      return out;
+    });
+  }
+  function fallbackPaidPass(){
+    const begin=performance.now(),lanes=fallbackPaidVisibleLanes(),seen=new Set();
+    // One rendered candidate per role has an independent slot before broad
+    // document queries consume the ordinary budget. At most four role checks and two extras.
+    for(const rows of lanes){
+      const e=rows[0];if(e&&!seen.has(e)){seen.add(e);fallbackConsider(e,false);}
+    }
+    let extra=0;
+    if(performance.now()-begin<5)for(const rows of lanes){
+      const e=rows[1];if(e&&!seen.has(e)){seen.add(e);fallbackConsider(e,false);}
+      if(++extra>=2||performance.now()-begin>=5)break;
+    }
+    return seen;
+  }
   const fallbackCursors=[0,0,0,0,0];
   let fallbackLaneStart=0;
   function fallbackConsider(seed,exact) {
-    if(!seed?.isConnected||marked.has(seed)||touched.has(seed))return;
+    if(!seed?.isConnected||marked.has(seed)||fallbackIntentProtect(seed))return;
     if(visited.has(seed)&&!fallbackOwn.has(seed))return;
     const graphic=fallbackGraphicApp(seed);if(graphic){fallbackGraphicApply(graphic);return;}
+    const compact=fallbackCompactAppPromo(seed);if(compact){fallbackApply(compact,'a');return;}
+    const appGroup=fallbackAppGroup(seed);if(appGroup){fallbackApply(appGroup.owner,appGroup.mode);return;}
+    const channel=fallbackChannelPromo(seed);if(channel){fallbackApply(channel.owner,channel.mode);return;}
+    const paid=fallbackPaidOffer(seed);if(paid){fallbackApply(paid,'a');return;}
     const ad=fallbackAdOwner(seed);if(ad){fallbackApply(ad.owner,ad.mode);return;}
     const action=seed.matches(fallbackAction)?seed:seed.closest(fallbackAction);
     if(action&&(fallbackOpaqueApp(action)||fallbackNewsletterImage(action))){fallbackApply(action,'a');return;}
@@ -3012,15 +3372,17 @@ return createOwnedAcquisitionTransaction;})();
   }
   function fallbackScan() {
     fallbackTimer=0;
+    if(fallbackLifecycleStopped)return;
     fallbackRevalidate();
-    if(++fallbackScans>10||performance.now()>fallbackDeadline||userClick||fallbackGuard()||!fallbackPageSafe())return;
+    if(++fallbackScans>10||performance.now()>fallbackDeadline||fallbackRecentlyInteracted()||fallbackGuard()||!fallbackPageSafe())return;
+    const prioritySeen=fallbackPaidPass();
     const begin=performance.now(), lanes=fallbackLanes.map(q=>document.querySelectorAll(q));
     const exact=[];
     for (const selector of shippedFallbacks[fallbackOrigin]||[]) {
       try {const rows=document.querySelectorAll(selector);if(rows.length===1)exact.push(rows[0]);} catch {}
     }
     lanes.push(exact);const exactSet=new Set(exact);
-    const count=lanes.length, seen=new Set(),steps=[0,0,0,0,0];let done=0;
+    const count=lanes.length, seen=new Set(prioritySeen),steps=[0,0,0,0,0];let done=0;
     while(done<48){
       let advanced=false;
       for(let j=0;j<count;j++){
@@ -3035,12 +3397,196 @@ return createOwnedAcquisitionTransaction;})();
     }
   }
   function fallbackSchedule(){
-    if(fallbackTimer||fallbackMutationScans>=4||userClick||performance.now()>fallbackDeadline)return;
+    if(fallbackLifecycleStopped||fallbackTimer||fallbackMutationScans>=4||fallbackRecentlyInteracted()||performance.now()>fallbackDeadline)return;
     ++fallbackMutationScans;fallbackTimer=setTimeout(fallbackScan,200);
   }
   for(const delay of [400,1800,4500,9000,15000])setTimeout(fallbackScan,delay);
   fallbackObserver=new MutationObserver(rows=>{if(rows.some(r=>r.addedNodes.length))fallbackSchedule();});
   fallbackObserver.observe(document,{childList:true,subtree:true});
   setTimeout(()=>{fallbackObserver.disconnect();if(fallbackTimer)clearTimeout(fallbackTimer);},20000);
+  // V12 lifetime lane. No whole-document scan or descendant selector query
+  // is performed by discovery. Mutation intake and zero-result slices spend
+  // credits too; direct semantic candidates have their own qualification budget.
+  const fallbackLateSelector=[...fallbackLanes,...fallbackPaidPriority].join(',');
+  const fallbackLateRoots=[], fallbackLateQueue=new Set();
+  const fallbackLateQueuedRoots=new WeakSet(),fallbackLateSeen=new WeakMap();
+  let fallbackLateObserver=null,fallbackLateTimer=0,fallbackLateRoute=location.href;
+  let fallbackLateWindow=performance.now(),fallbackLateNextIntake=0;
+  const fallbackLateStart=fallbackLateWindow+1000;
+  let fallbackLateIntakes=0,fallbackLateProbes=0,fallbackLateSlices=0,fallbackLateChecks=0;
+  const fallbackLateStats={intakes:0,probes:0,slices:0,nodes:0,checks:0,callbacks:0,matched:0,dropped:0,
+                           maxIntakeMs:0,maxDiscoveryMs:0,maxCheckMs:0};
+  function fallbackLateRefill(){
+    const now=performance.now();
+    if(now-fallbackLateWindow>=60000){
+      fallbackLateWindow=now;fallbackLateIntakes=0;fallbackLateProbes=0;fallbackLateSlices=0;fallbackLateChecks=0;
+    }
+  }
+  function fallbackLateCanIntake(){
+    return fallbackLateIntakes<24&&fallbackLateStats.intakes<192;
+  }
+  function fallbackLateCanProbe(){
+    return fallbackLateProbes<60&&fallbackLateStats.probes<360;
+  }
+  function fallbackLateCanDiscover(){
+    return fallbackLateSlices<8&&fallbackLateStats.slices<96;
+  }
+  function fallbackLateCanCheck(){
+    return fallbackLateChecks<24&&fallbackLateStats.checks<128;
+  }
+  function fallbackLateClearRoots(){
+    for(const job of fallbackLateRoots)fallbackLateQueuedRoots.delete(job.root);
+    fallbackLateRoots.length=0;
+  }
+  function fallbackLateClear(){
+    fallbackLateClearRoots();fallbackLateQueue.clear();
+  }
+  function fallbackLateSyncRoute(){
+    if(location.href===fallbackLateRoute)return false;
+    fallbackLateRoute=location.href;
+    fallbackLateClear();
+    fallbackIntentNodes=[];fallbackIntentIds=[];
+    fallbackRevalidate();
+    return true;
+  }
+  function fallbackLateOffer(e,changed=false){
+    if(!(e instanceof Element)||!e.isConnected||fallbackLateQueue.size>=24||
+       !fallbackLateCanCheck()||!e.matches(fallbackLateSelector)||fallbackIntentProtect(e))return;
+    if(visited.has(e)&&!fallbackOwn.has(e))return;
+    const now=performance.now(),last=fallbackLateSeen.get(e);
+    if(last!==undefined&&now-last<(changed?300:1000))return;
+    fallbackLateSeen.set(e,now);fallbackLateQueue.add(e);++fallbackLateStats.matched;
+  }
+  function fallbackLatePushRoot(e){
+    if(!(e instanceof Element)||!e.isConnected)return;
+    // Direct exact semantic hints do not depend on the subtree discovery quota.
+    for(let a=e,i=0;a&&a!==document.body&&a!==document.documentElement&&i<4;a=a.parentElement,++i)
+      fallbackLateOffer(a);
+    if(!fallbackLateCanDiscover()||fallbackLateRoots.length>=12||
+       fallbackLateQueuedRoots.has(e)||!e.firstChild)return;
+    fallbackLateQueuedRoots.add(e);fallbackLateRoots.push({root:e,walker:null,count:0});
+  }
+  function fallbackLateDiscover(){
+    if(!fallbackLateRoots.length||!fallbackLateCanDiscover())return;
+    ++fallbackLateSlices;++fallbackLateStats.slices;
+    const begin=performance.now();let nodes=0;
+    // Every traversed node (including text/comment) spends a credit, unlike
+    // querySelectorAll with an ineffective result-count limit. Rotate roots.
+    while(fallbackLateRoots.length&&nodes<128&&performance.now()-begin<6&&fallbackLateQueue.size<24){
+      const job=fallbackLateRoots.shift(),root=job.root;
+      if(!root.isConnected){fallbackLateQueuedRoots.delete(root);continue;}
+      if(!job.walker)job.walker=document.createTreeWalker(root,NodeFilter.SHOW_ALL);
+      if(!root.contains(job.walker.currentNode)){fallbackLateQueuedRoots.delete(root);continue;}
+      let n=null,step=0;
+      while(step<16&&nodes<128&&job.count<256&&performance.now()-begin<6&&fallbackLateQueue.size<24){
+        n=job.walker.nextNode();if(!n)break;
+        ++step;++nodes;++job.count;++fallbackLateStats.nodes;
+        if(n instanceof Element)fallbackLateOffer(n);
+      }
+      if(n&&job.count<256)fallbackLateRoots.push(job);
+      else fallbackLateQueuedRoots.delete(root);
+    }
+    fallbackLateStats.maxDiscoveryMs=Math.max(fallbackLateStats.maxDiscoveryMs,performance.now()-begin);
+    if(!fallbackLateCanDiscover())fallbackLateClearRoots();
+  }
+  function fallbackLateSmall(e){
+    // Do not hand enormous class-matching wrappers to local owner predicates.
+    const walk=document.createTreeWalker(e,NodeFilter.SHOW_ALL);let count=0;
+    while(walk.nextNode())if(++count>120)return false;
+    return true;
+  }
+  function fallbackLateSchedule(){
+    fallbackLateRefill();
+    if(fallbackLifecycleStopped||fallbackLateTimer||document.hidden||
+       (!fallbackLateQueue.size&&!fallbackLateRoots.length))return;
+    if(!fallbackLateCanCheck())fallbackLateQueue.clear();
+    if(!fallbackLateCanDiscover())fallbackLateClearRoots();
+    if(!fallbackLateQueue.size&&!fallbackLateRoots.length)return;
+    const wait=Math.max(220,1200-(performance.now()-fallbackLastInteraction)+50);
+    fallbackLateTimer=setTimeout(fallbackLateFlush,wait);
+  }
+  function fallbackLateFlush(){
+    fallbackLateTimer=0;
+    if(fallbackLifecycleStopped||document.hidden){fallbackLateClear();return;}
+    fallbackLateSyncRoute();fallbackLateRefill();
+    if(fallbackRecentlyInteracted()){fallbackLateSchedule();return;}
+    fallbackLateDiscover();
+    if(fallbackLateQueue.size&&fallbackLateCanCheck()){
+      // Only plausible candidates pay the shared document guard/layout costs.
+      // Zero-match feed churn never calls these predicates.
+      const begin=performance.now();
+      if(fallbackGuard()||!fallbackPageSafe()){fallbackLateClear();return;}
+      let checks=0;
+      for(const e of fallbackLateQueue){
+        fallbackLateQueue.delete(e);
+        if(!fallbackLateCanCheck())break;
+        ++checks;++fallbackLateChecks;++fallbackLateStats.checks;
+        if(e.isConnected&&!fallbackIntentProtect(e)&&fallbackLateSmall(e)){
+          // Exact shipped selectors remain an initial-pass admission lane.
+          // Avoid whole-document uniqueness queries on late generic matches.
+          fallbackConsider(e,false);
+        }
+        if(checks>=4||performance.now()-begin>8)break;
+      }
+      fallbackLateStats.maxCheckMs=Math.max(fallbackLateStats.maxCheckMs,performance.now()-begin);
+    }
+    fallbackLateSchedule();
+  }
+  function fallbackLateIntake(records){
+    ++fallbackLateStats.callbacks;
+    if(fallbackLifecycleStopped||document.hidden||performance.now()<fallbackLateStart)return;
+    fallbackLateSyncRoute();fallbackLateRefill();
+    const begin=performance.now();
+    if(begin<fallbackLateNextIntake||(!fallbackLateCanDiscover()&&!fallbackLateCanCheck())){++fallbackLateStats.dropped;return;}
+    fallbackLateNextIntake=begin+120;
+    // Initial construction uses direct-only probes; the existing bounded V10
+    // intake still handles initial broad discovery. When subtree intake is
+    // exhausted, reserve separate small direct probes for genuine late changes.
+    const directOnly=performance.now()<fallbackDeadline&&!userClick&&!fallbackRecentlyInteracted()||!fallbackLateCanIntake();
+    if(directOnly){if(!fallbackLateCanProbe()){++fallbackLateStats.dropped;return;}++fallbackLateProbes;++fallbackLateStats.probes;}
+    else {++fallbackLateIntakes;++fallbackLateStats.intakes;}
+    let roots=0;
+    // Head/tail sampling bounds callback work even for one very large fragment
+    // or thousands of MutationRecords. No retention of MutationRecord objects.
+    for(let i=0;i<Math.min(records.length,directOnly?4:12)&&roots<(directOnly?4:12)&&performance.now()-begin<4;++i){
+      const at=i%2===0?Math.floor(i/2):records.length-1-Math.floor(i/2),row=records[at];
+      if(!row)continue;
+      const target=row.target instanceof Element?row.target:row.target.parentElement;
+      if(target){
+        for(let a=target,j=0;a&&a!==document.body&&a!==document.documentElement&&j<3;a=a.parentElement,++j)
+          fallbackLateOffer(a,row.type!=='childList');
+      }
+      for(let j=0;j<Math.min(row.addedNodes.length,directOnly?2:4)&&roots<(directOnly?4:12)&&performance.now()-begin<4;++j){
+        const k=j%2===0?Math.floor(j/2):row.addedNodes.length-1-Math.floor(j/2);
+        const e=row.addedNodes[k];if(!(e instanceof Element))continue;
+        ++roots;
+        if(directOnly){for(let a=e,j=0;a&&a!==document.body&&a!==document.documentElement&&j<3;a=a.parentElement,++j)fallbackLateOffer(a,true);}
+        else fallbackLatePushRoot(e);
+      }
+    }
+    fallbackLateStats.maxIntakeMs=Math.max(fallbackLateStats.maxIntakeMs,performance.now()-begin);
+    fallbackLateSchedule();
+  }
+  function fallbackLateOnRoute(){
+    if(fallbackLifecycleStopped||!fallbackLateSyncRoute()||document.hidden)return;
+    fallbackLateRefill();
+    // Sparse route-change discovery only; not an unbounded new page scan.
+    if(fallbackLateCanDiscover()&&document.body)fallbackLatePushRoot(document.body);
+    fallbackLateSchedule();
+  }
+  fallbackLateObserver=new MutationObserver(fallbackLateIntake);
+  fallbackLateObserver.observe(document,{childList:true,characterData:true,subtree:true,attributes:true,
+    attributeFilter:['class','id','href','src','aria-label','hidden','style']});
+  window.addEventListener('popstate',fallbackLateOnRoute);
+  window.addEventListener('hashchange',fallbackLateOnRoute);
+  window.addEventListener('pageshow',fallbackLateOnRoute);
+  try{window.navigation?.addEventListener('currententrychange',fallbackLateOnRoute);}catch{}
+  function fallbackStopLifecycle(){
+    fallbackLifecycleStopped=true;
+    fallbackObserver?.disconnect();fallbackLateObserver?.disconnect();
+    if(fallbackTimer)clearTimeout(fallbackTimer);
+    if(fallbackLateTimer)clearTimeout(fallbackLateTimer);
+    fallbackLateClear();fallbackRestoreOwned();
+  }
 
 })

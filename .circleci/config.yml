@@ -3,7 +3,7 @@ parameters:
   m159_mode:
     type: enum
     enum: [fast, full, restore]
-    default: fast  # ordinary APK-only worker from independently read back current seed
+    default: full  # explicitly requested one-off Green Mode Full compile
   m159_seed_key:
     type: string
     default: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-22c01d0c1e62e8975d0611a1001db51e85073b49-89d95da6-fc4e-42ef-b9d4-1031dd4b4767-6354-end
