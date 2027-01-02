@@ -28,7 +28,10 @@ def apply(src,data,inventory,b,exact_patch):
   p=b.safe(src,n);need(p.is_file() and not p.is_symlink() and sha(p)==r['pre_sha256'] and stat.S_IMODE(p.stat().st_mode)==r['mode'],'Fast exact preimage '+n)
  exact_patch(src,data/'fast-confident-ui.patch')
  for n,r in m['files'].items():
-  p=b.safe(src,n);need(sha(p)==r['post_sha256'] and stat.S_IMODE(p.stat().st_mode)==r['mode'],'Fast exact postimage '+n)
+  p=b.safe(src,n);need(p.is_file() and not p.is_symlink() and sha(p)==r['post_sha256'],'Fast exact postimage content mismatch '+n)
+  # git apply rewrites ordinary modes according to the worker umask.
+  if stat.S_IMODE(p.stat().st_mode)!=r['mode']:p.chmod(r['mode'])
+  need(stat.S_IMODE(p.stat().st_mode)==r['mode'] and sha(p)==r['post_sha256'],'Fast exact restored postimage mode/content mismatch '+n)
  return [[n,m['files'][n]['post_sha256'] if n in m['files'] else h,mode] for n,h,mode in inventory],m['files']
 def plan(src,out,env,gn_desc,single,data,report):
  m,ev,sy=admit(data);prefix='//out/'+out.name+'/';groups={};art=report/'fast-ui-graph';art.mkdir()
