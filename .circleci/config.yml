@@ -51,20 +51,8 @@ jobs:
           root: .
           paths:
             - .spc-full-slices/stage-<< parameters.slice >>
-      - run:
-          name: Save completed verified compiled seed only; clean partial slices halt
-          command: timeout --kill-after=30s 19m python3 -u ci/upgrade159/spc_settings_combined_signed.py save-completed
-          no_output_timeout: 19m
-      - save_cache:
-          name: Publish unique completed compiled M159 seed pending independent readback
-          key: sandium-m159-compiled-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-{{ .Revision }}-<< pipeline.id >>
-          paths:
-            - .m159-full-refresh-completed
-      - store_artifacts:
-          path: .m159-full-refresh-completed/checkpoint-receipt.json
-          destination: sandium-spc-current-full/completed-checkpoint.json
 workflows:
-  M159 explicit one-time Full refresh:
+  M159 combined SPC and UI bounded Full fallback:
     jobs:
       - m159-spc-full-refresh:
           name: m159-spc-full-refresh-1

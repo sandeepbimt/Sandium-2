@@ -1,0 +1,25 @@
+{
+  "base": "#2190 actual signed source; compare current SPC source roster before composing",
+  "source_receipt_sha256": "5c1f33a17d2d59e38f483dc6b6eb951e20b96b5307d7d0e59341282a31a7a4c7",
+  "paths": [
+    {
+      "path": "chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc",
+      "pre_sha256": "7ec4396151530e701df98a9003c6f39e6dd0019e5bd10080bf27f6d11f11b2f7",
+      "post_sha256": "9520b75d29c7d0b9eb5ab980c7085a3b5fd648463aaaf8b37c6e6d533dd95fc7",
+      "mode": 436
+    },
+    {
+      "path": "components/ntp_tiles/custom_links_manager_impl.cc",
+      "pre_sha256": "65eaf4ff88bdaab25e5765944128bb5c50a665f583ad7df852f2cc975078963d",
+      "post_sha256": "eba0eaca55beb55c954dd39d9d4fb01c2b34eea59b82e3882bef262bc46fe8cf",
+      "mode": 436
+    }
+  ],
+  "patch_sha256": "6bade357069779303cd8f8aa7d8e5be4f5e169bd4c2b14e70a4879367bf698c4",
+  "defaults_sha256": "34f6b11881965c4a6322e4ffe0a7bceebb62b19656f5165e290278156430605b",
+  "native_object_owners": [
+    "obj/chrome/browser/ntp_tiles/impl/chrome_custom_links_manager_factory.o",
+    "obj/components/ntp_tiles/ntp_tiles/custom_links_manager_impl.o"
+  ],
+  "scope": "Existing mobile starter initializer/factory only; 15 HTTPS canonical defaults, retain virgin guard, additionally honor existing marker. Never reseed existing user list or explicit reset. No new prefs/headers/GN/ABI/network."
+}

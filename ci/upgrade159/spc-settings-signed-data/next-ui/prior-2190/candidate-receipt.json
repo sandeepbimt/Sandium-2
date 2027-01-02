@@ -1,0 +1,20 @@
+{
+  "apk_bytes": 341015605,
+  "apk_sha256": "c2e636aab5891a68d8fdc6019ac71164533c49eae565c7acaa3b311112a4e15c",
+  "checkout": "9a9f28ccd0f542160d99989d42d6fef4a1174333",
+  "combined_art_proof_sha256": "63e0b88ded52f2b3c386c5831dcc9818c426ac5611d5c0115e860755536a077d",
+  "compatibility_projection_sha256": "732f8f24e54db24308c638228f0a9424deab51b33e86aaa57bb7899eeb00a545",
+  "final_apk_receipt_sha256": "16a424f457e399c49e8d5e1099ed6920d72f8be85486e840d6b2f5594e71685d",
+  "fresh_full_graph_replayed_here": false,
+  "historical_apk_resource_or_path_comparison_performed": false,
+  "independent_fresh_abi_pipeline": 2139,
+  "master_incremental_reproduction_sha256": "8e899f85f9b1461f13c85839ce9362069a0451370cf6fef2713b7e17293e4a84",
+  "native_link_sha256": "095050893bc07a3d743f6dd7742136e075fff8481b1078b20fed079b57887d63",
+  "pipeline_number": 2190,
+  "quality_gate_complete": false,
+  "resource_delta_sha256": "367d4469c3efbbc7b74a9cfbc3507eebc5504d102688506cb7ce75fe00aa99fa",
+  "runtime_verified": false,
+  "schema": "sandium-m159-spc-settings-full-isolated-test-apk-v1",
+  "test_only": true,
+  "unsigned_proof_sha256": "75dd76377031cc8cdcf5362605ab7f82e06d8f49fa9b45042044b8a7319f737c"
+}

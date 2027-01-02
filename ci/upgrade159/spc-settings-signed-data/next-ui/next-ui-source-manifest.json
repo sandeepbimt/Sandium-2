@@ -1,0 +1,118 @@
+{
+  "approved_packages": [
+    {
+      "manifest_sha256": "52f14da8c453f1d8eddf61aa6de8cc9e34b3a15b316fbdb2a40f0991c40f99d3",
+      "package": "sandium-first-guides-ack-2190-held"
+    },
+    {
+      "manifest_sha256": "0285a4a50a19b0b4ec733315cb5b79842c72cde3bee07f1152dc5fa37bbcc5ba",
+      "package": "sandium-tabs-rounded-2190-held"
+    },
+    {
+      "manifest_sha256": "f819acccac4dce79e5671502517ad5496ceef7951092b4cba88cbe29064090e4",
+      "package": "sandium-home-curated15-gap32-2190-held"
+    },
+    {
+      "manifest_sha256": "6fa69a492daacfa2e8362df9f278f43024d360aa6f74bf4a10ad3258800fbd3b",
+      "package": "fast"
+    },
+    {
+      "manifest_sha256": "000a8a877d212a67ca3af57f65a9560931b529344d6df0b551c14015bc00ce2a",
+      "package": "sandium-icon-master-native-integration-held"
+    }
+  ],
+  "base_checkout": "9a9f28ccd0f542160d99989d42d6fef4a1174333",
+  "base_final_source_sha256": "5c1f33a17d2d59e38f483dc6b6eb951e20b96b5307d7d0e59341282a31a7a4c7",
+  "base_pre_about_source_sha256": "5901cbb03a185adb3d4c57b5ffb1c559ebe22c20d8c6087db8a43a54912645e6",
+  "exact_direct_forward_inverse_and_modes_host_verified": true,
+  "files": {
+    "chrome/android/java/res/values/raws_home_search_strings.xml": {
+      "mode": 420,
+      "post_sha256": "2709e07d1db8917f1a7a9a3fcb2082f2a8aec885aaf916fae80c3b126d6a19a9",
+      "pre_sha256": "d1ea2a0433233672a17e7560f01c04dce43400720b3fb88898c51b6964dde1de"
+    },
+    "chrome/android/java/res/values/raws_main_settings_strings.xml": {
+      "mode": 436,
+      "post_sha256": "ee8f04b1fa3e436eb48e75fdd68ad2efdff2a7788e47ede87d9785e247a1b326",
+      "pre_sha256": "237fc75233e21a057f957c6a32645576ea3e6f13b50fe4bb8095076ab5553e4c"
+    },
+    "chrome/android/java/res/values/raws_welcome_palette.xml": {
+      "mode": 436,
+      "post_sha256": "444a8dcbf20b08e85eb7c05adb0efb5c7e6412f828b3faade747c95a8d3a3e07",
+      "pre_sha256": "52dd635675a9ac6d8fdc834559485c719bc571ee23eb29d7f79d8426187bbb77"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+      "mode": 436,
+      "post_sha256": "79cbf6d235cbe727f4816ada939ecc44ae9e23dc5ab7cba5ee3f32ad2d8c0888",
+      "pre_sha256": "0a296700ae3b53f146496ae00058dea5b7654c8275601f5591e47dedee8e5498"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": {
+      "mode": 436,
+      "post_sha256": "708c73d3f95f10833149c90844fc9705d211aa16502779769f169462d4e6b84c",
+      "pre_sha256": "603702c67fb0fad58adbe236c87e70595d1545133e230300e5b2c8dee1070ed7"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/native_page/ContextMenuManager.java": {
+      "mode": 420,
+      "post_sha256": "d8f3a09770c193695df75f0c388940fe4ee8b74ff1a1e1355a52a691478f8988",
+      "pre_sha256": "64c6ff8210d7ec186727ead5916950c3d43ba56f097310db5d156660d71d8ef5"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": {
+      "mode": 436,
+      "post_sha256": "38665a49de52931ee565fe9e0352aa9ce5be161fcc6b457134ef2bac133427d8",
+      "pre_sha256": "aa988cfbca54cbf2ac97cbe825f166cf9428d712651d1697ae15c385aff05bea"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java": {
+      "mode": 420,
+      "post_sha256": "5d5fee73b1900f49ff0ae10ea6a2b2f26cc345e597612be1ccfc6256199e0fc7",
+      "pre_sha256": "423de0dbd050b5c9f50dd168f494dbd064b8807e407243ab379199b013e87358"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+      "mode": 436,
+      "post_sha256": "1f9b805f065197a1cba0a8b27ec8eed9dd240ebf5a6aa98990dea960b4c22b8d",
+      "pre_sha256": "dd5d32eb182fcd992e7d36183ae820326a6458848ee4c09281bd549a01748e44"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+      "mode": 436,
+      "post_sha256": "07b8ab395d78213e7c03378c58cfad58cc17380b502eece5a4a3adaa4cfde146",
+      "pre_sha256": "856abc8ae99dc80709a0d282503e28aefceb1270dacbe67854135524e239e261"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java": {
+      "mode": 420,
+      "post_sha256": "99cb7c61ba62b3774fff5ca2bb492a18d2200baaec4a4387e9468d4d9d01fa80",
+      "pre_sha256": "29e38130e8ca7b3168dfcc8f78d7fd811205725cf21f182b25a8a0758e50788f"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileInteractionDelegateImpl.java": {
+      "mode": 420,
+      "post_sha256": "a12ee2c953ac805f9b262ac5b286e54f31e1fa42f2655c90d056656a82abdb9c",
+      "pre_sha256": "18a185ed4465d2d46b7adaa13631ea17986e51a67bd4a76298b1987c0d058312"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java": {
+      "mode": 436,
+      "post_sha256": "45436a5922b08d3a7a42df55ccbf219aa2d44e50ef268659e8211bcd3073b185",
+      "pre_sha256": "7c32816833cb7d72e8e0f81e32e1cf1adb308d25df7ca4412ffb0c5853706541"
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarControlContainer.java": {
+      "mode": 420,
+      "post_sha256": "365998c12ea7e17952ee00bef12a7a68eebbef33fbfba502ba0b2fdb7dcdbd52",
+      "pre_sha256": "f3a1a83b2cbbd43345e756c4f528bc27bfe1df3c062d0708306a34b0c9dca17e"
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java": {
+      "mode": 436,
+      "post_sha256": "0cf45ab0a06563c15579607a54b5ad9306fd3ef5d2acf86e078c92706edbb6be",
+      "pre_sha256": "6c58a681107c5122a266c17fc24aae2de23206c8f2910b21df2214667ccb8ff3"
+    }
+  },
+  "patch_sha256": "1766da81c0057ea862edafc9e4725365cc716e519ab6c4fae511082b184c8411",
+  "schema": "sandium-next-fast-confident-ui-source-v1",
+  "stock_existing_source": {
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/Tile.java": {
+      "allowed_worker_modes": [
+        420,
+        436
+      ],
+      "chromium_tag": "159.0.8154.113",
+      "git_blob": "e4831a1b9583fcd94a2c7dbd0c8f83692d71735c",
+      "pre_sha256": "29e38130e8ca7b3168dfcc8f78d7fd811205725cf21f182b25a8a0758e50788f"
+    }
+  }
+}

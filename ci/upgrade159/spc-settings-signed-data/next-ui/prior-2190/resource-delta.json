@@ -1,0 +1,778 @@
+{
+  "actual_current_native_dex_art_bytes_verified": true,
+  "actual_link_emitted_ids_sha256": "93e82921be3637a096462b9e4d5b8566ba2209bff409f587a31e06d9b8b6fc90",
+  "actual_link_rtxt_sha256": "bdf492b55d9efbb1bb47e582a138a5a386b13ff2a57c2978666e3f4dba4f2208",
+  "actual_linked_symbol_bindings": [
+    {
+      "emitted_count": 25005,
+      "emitted_ids_sha256": "93e82921be3637a096462b9e4d5b8566ba2209bff409f587a31e06d9b8b6fc90",
+      "generated_named_count": 188,
+      "generated_named_ids": [
+        {
+          "id": "0x7f090000",
+          "name": "drawable/$$circular_progress_bar_indeterminate_large__1__0"
+        },
+        {
+          "id": "0x7f090001",
+          "name": "drawable/$$circular_progress_bar_indeterminate_large__1__1"
+        },
+        {
+          "id": "0x7f090002",
+          "name": "drawable/$$circular_progress_bar_indeterminate_small__1__0"
+        },
+        {
+          "id": "0x7f090003",
+          "name": "drawable/$$circular_progress_bar_indeterminate_small__1__1"
+        },
+        {
+          "id": "0x7f090004",
+          "name": "drawable/$address_bar_placement_promo_logo__0"
+        },
+        {
+          "id": "0x7f090005",
+          "name": "drawable/$async_image_view_waiting__0"
+        },
+        {
+          "id": "0x7f090006",
+          "name": "drawable/$async_image_view_waiting__1"
+        },
+        {
+          "id": "0x7f090007",
+          "name": "drawable/$async_image_view_waiting__2"
+        },
+        {
+          "id": "0x7f090008",
+          "name": "drawable/$at_memory_illustration_card_illustration__0"
+        },
+        {
+          "id": "0x7f090009",
+          "name": "drawable/$autofill_payments_churned_users_convenience_illustration__0"
+        },
+        {
+          "id": "0x7f09000a",
+          "name": "drawable/$autofill_payments_churned_users_convenience_illustration__1"
+        },
+        {
+          "id": "0x7f09000b",
+          "name": "drawable/$autofill_payments_churned_users_security_illustration__0"
+        },
+        {
+          "id": "0x7f09000c",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__0"
+        },
+        {
+          "id": "0x7f09000d",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__1"
+        },
+        {
+          "id": "0x7f09000e",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__10"
+        },
+        {
+          "id": "0x7f09000f",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__11"
+        },
+        {
+          "id": "0x7f090010",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__2"
+        },
+        {
+          "id": "0x7f090011",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__3"
+        },
+        {
+          "id": "0x7f090012",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__4"
+        },
+        {
+          "id": "0x7f090013",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__5"
+        },
+        {
+          "id": "0x7f090014",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__6"
+        },
+        {
+          "id": "0x7f090015",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__7"
+        },
+        {
+          "id": "0x7f090016",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__8"
+        },
+        {
+          "id": "0x7f090017",
+          "name": "drawable/$autofill_wallet_reminder_notice_illustration__9"
+        },
+        {
+          "id": "0x7f090018",
+          "name": "drawable/$avd_hide_password__0"
+        },
+        {
+          "id": "0x7f090019",
+          "name": "drawable/$avd_hide_password__1"
+        },
+        {
+          "id": "0x7f09001a",
+          "name": "drawable/$avd_hide_password__2"
+        },
+        {
+          "id": "0x7f09001b",
+          "name": "drawable/$avd_show_password__0"
+        },
+        {
+          "id": "0x7f09001c",
+          "name": "drawable/$avd_show_password__1"
+        },
+        {
+          "id": "0x7f09001d",
+          "name": "drawable/$avd_show_password__2"
+        },
+        {
+          "id": "0x7f09001e",
+          "name": "drawable/$bottom_bar_education_illustration_ergonomics__0"
+        },
+        {
+          "id": "0x7f09001f",
+          "name": "drawable/$bottom_bar_education_illustration_ergonomics__1"
+        },
+        {
+          "id": "0x7f090020",
+          "name": "drawable/$bottom_bar_education_illustration_ergonomics__2"
+        },
+        {
+          "id": "0x7f090021",
+          "name": "drawable/$bottom_bar_education_illustration_ergonomics__3"
+        },
+        {
+          "id": "0x7f090022",
+          "name": "drawable/$bottom_bar_education_illustration_ergonomics__4"
+        },
+        {
+          "id": "0x7f090023",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__0"
+        },
+        {
+          "id": "0x7f090024",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__1"
+        },
+        {
+          "id": "0x7f090025",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__10"
+        },
+        {
+          "id": "0x7f090026",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__11"
+        },
+        {
+          "id": "0x7f090027",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__2"
+        },
+        {
+          "id": "0x7f090028",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__3"
+        },
+        {
+          "id": "0x7f090029",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__4"
+        },
+        {
+          "id": "0x7f09002a",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__5"
+        },
+        {
+          "id": "0x7f09002b",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__6"
+        },
+        {
+          "id": "0x7f09002c",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__7"
+        },
+        {
+          "id": "0x7f09002d",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__8"
+        },
+        {
+          "id": "0x7f09002e",
+          "name": "drawable/$bottom_bar_education_illustration_gemini__9"
+        },
+        {
+          "id": "0x7f09002f",
+          "name": "drawable/$chrome_logo_24dp__0"
+        },
+        {
+          "id": "0x7f090030",
+          "name": "drawable/$chrome_logo_24dp__1"
+        },
+        {
+          "id": "0x7f090031",
+          "name": "drawable/$chrome_logo_24dp__2"
+        },
+        {
+          "id": "0x7f090032",
+          "name": "drawable/$chrome_logo_on_circular_background__0"
+        },
+        {
+          "id": "0x7f090033",
+          "name": "drawable/$chrome_logo_on_circular_background__1"
+        },
+        {
+          "id": "0x7f090034",
+          "name": "drawable/$chrome_logo_on_circular_background__2"
+        },
+        {
+          "id": "0x7f090035",
+          "name": "drawable/$chrome_sync_logo__0"
+        },
+        {
+          "id": "0x7f090036",
+          "name": "drawable/$chrome_sync_logo__1"
+        },
+        {
+          "id": "0x7f090037",
+          "name": "drawable/$chrome_sync_logo__2"
+        },
+        {
+          "id": "0x7f090038",
+          "name": "drawable/$circular_progress_bar_indeterminate_large__0"
+        },
+        {
+          "id": "0x7f090039",
+          "name": "drawable/$circular_progress_bar_indeterminate_large__1"
+        },
+        {
+          "id": "0x7f09003a",
+          "name": "drawable/$circular_progress_bar_indeterminate_large__2"
+        },
+        {
+          "id": "0x7f09003b",
+          "name": "drawable/$circular_progress_bar_indeterminate_small__0"
+        },
+        {
+          "id": "0x7f09003c",
+          "name": "drawable/$circular_progress_bar_indeterminate_small__1"
+        },
+        {
+          "id": "0x7f09003d",
+          "name": "drawable/$circular_progress_bar_indeterminate_small__2"
+        },
+        {
+          "id": "0x7f09003e",
+          "name": "drawable/$default_browser_promo_fre_logo_illustration__0"
+        },
+        {
+          "id": "0x7f09003f",
+          "name": "drawable/$default_browser_promo_fre_logo_illustration__1"
+        },
+        {
+          "id": "0x7f090040",
+          "name": "drawable/$default_browser_promo_fre_logo_illustration__2"
+        },
+        {
+          "id": "0x7f090041",
+          "name": "drawable/$download_interstitial_icon__0"
+        },
+        {
+          "id": "0x7f090042",
+          "name": "drawable/$downloading_fill_animation_24dp__0"
+        },
+        {
+          "id": "0x7f090043",
+          "name": "drawable/$downloading_fill_animation_24dp__1"
+        },
+        {
+          "id": "0x7f090044",
+          "name": "drawable/$downloading_fill_animation_24dp__2"
+        },
+        {
+          "id": "0x7f090045",
+          "name": "drawable/$downloading_fill_animation_24dp__3"
+        },
+        {
+          "id": "0x7f090046",
+          "name": "drawable/$extensions_zero_state__0"
+        },
+        {
+          "id": "0x7f090047",
+          "name": "drawable/$glic_mic_permission_dialog_illustration__0"
+        },
+        {
+          "id": "0x7f090048",
+          "name": "drawable/$glic_mic_permission_dialog_illustration__1"
+        },
+        {
+          "id": "0x7f090049",
+          "name": "drawable/$glic_promo_logo__0"
+        },
+        {
+          "id": "0x7f09004a",
+          "name": "drawable/$glic_promo_logo__1"
+        },
+        {
+          "id": "0x7f09004b",
+          "name": "drawable/$glic_promo_logo__2"
+        },
+        {
+          "id": "0x7f09004c",
+          "name": "drawable/$glic_promo_logo__3"
+        },
+        {
+          "id": "0x7f09004d",
+          "name": "drawable/$glic_promo_logo__4"
+        },
+        {
+          "id": "0x7f09004e",
+          "name": "drawable/$glic_promo_logo__5"
+        },
+        {
+          "id": "0x7f09004f",
+          "name": "drawable/$ic_check_googblue_20dp_animated__0"
+        },
+        {
+          "id": "0x7f090050",
+          "name": "drawable/$ic_check_googblue_20dp_animated__1"
+        },
+        {
+          "id": "0x7f090051",
+          "name": "drawable/$ic_check_googblue_24dp_animated__0"
+        },
+        {
+          "id": "0x7f090052",
+          "name": "drawable/$ic_check_googblue_24dp_animated__1"
+        },
+        {
+          "id": "0x7f090053",
+          "name": "drawable/$ic_download_done_24dp_anim__0"
+        },
+        {
+          "id": "0x7f090054",
+          "name": "drawable/$ic_spark_blue_16dp__0"
+        },
+        {
+          "id": "0x7f090055",
+          "name": "drawable/$m3_avd_hide_password__0"
+        },
+        {
+          "id": "0x7f090056",
+          "name": "drawable/$m3_avd_hide_password__1"
+        },
+        {
+          "id": "0x7f090057",
+          "name": "drawable/$m3_avd_hide_password__2"
+        },
+        {
+          "id": "0x7f090058",
+          "name": "drawable/$m3_avd_show_password__0"
+        },
+        {
+          "id": "0x7f090059",
+          "name": "drawable/$m3_avd_show_password__1"
+        },
+        {
+          "id": "0x7f09005a",
+          "name": "drawable/$m3_avd_show_password__2"
+        },
+        {
+          "id": "0x7f09005b",
+          "name": "drawable/$mr_group_collapse__0"
+        },
+        {
+          "id": "0x7f09005c",
+          "name": "drawable/$mr_group_collapse__1"
+        },
+        {
+          "id": "0x7f09005d",
+          "name": "drawable/$mr_group_expand__0"
+        },
+        {
+          "id": "0x7f09005e",
+          "name": "drawable/$mr_group_expand__1"
+        },
+        {
+          "id": "0x7f09005f",
+          "name": "drawable/$mtrl_checkbox_button_checked_unchecked__0"
+        },
+        {
+          "id": "0x7f090060",
+          "name": "drawable/$mtrl_checkbox_button_checked_unchecked__1"
+        },
+        {
+          "id": "0x7f090061",
+          "name": "drawable/$mtrl_checkbox_button_checked_unchecked__2"
+        },
+        {
+          "id": "0x7f090062",
+          "name": "drawable/$mtrl_checkbox_button_icon_checked_indeterminate__0"
+        },
+        {
+          "id": "0x7f090063",
+          "name": "drawable/$mtrl_checkbox_button_icon_checked_unchecked__0"
+        },
+        {
+          "id": "0x7f090064",
+          "name": "drawable/$mtrl_checkbox_button_icon_checked_unchecked__1"
+        },
+        {
+          "id": "0x7f090065",
+          "name": "drawable/$mtrl_checkbox_button_icon_checked_unchecked__2"
+        },
+        {
+          "id": "0x7f090066",
+          "name": "drawable/$mtrl_checkbox_button_icon_indeterminate_checked__0"
+        },
+        {
+          "id": "0x7f090067",
+          "name": "drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__0"
+        },
+        {
+          "id": "0x7f090068",
+          "name": "drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__1"
+        },
+        {
+          "id": "0x7f090069",
+          "name": "drawable/$mtrl_checkbox_button_icon_indeterminate_unchecked__2"
+        },
+        {
+          "id": "0x7f09006a",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_checked__0"
+        },
+        {
+          "id": "0x7f09006b",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_checked__1"
+        },
+        {
+          "id": "0x7f09006c",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_checked__2"
+        },
+        {
+          "id": "0x7f09006d",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__0"
+        },
+        {
+          "id": "0x7f09006e",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__1"
+        },
+        {
+          "id": "0x7f09006f",
+          "name": "drawable/$mtrl_checkbox_button_icon_unchecked_indeterminate__2"
+        },
+        {
+          "id": "0x7f090070",
+          "name": "drawable/$mtrl_checkbox_button_unchecked_checked__0"
+        },
+        {
+          "id": "0x7f090071",
+          "name": "drawable/$mtrl_checkbox_button_unchecked_checked__1"
+        },
+        {
+          "id": "0x7f090072",
+          "name": "drawable/$mtrl_checkbox_button_unchecked_checked__2"
+        },
+        {
+          "id": "0x7f090073",
+          "name": "drawable/$mtrl_switch_thumb_checked_pressed__0"
+        },
+        {
+          "id": "0x7f090074",
+          "name": "drawable/$mtrl_switch_thumb_checked_unchecked__0"
+        },
+        {
+          "id": "0x7f090075",
+          "name": "drawable/$mtrl_switch_thumb_checked_unchecked__1"
+        },
+        {
+          "id": "0x7f090076",
+          "name": "drawable/$mtrl_switch_thumb_pressed_checked__0"
+        },
+        {
+          "id": "0x7f090077",
+          "name": "drawable/$mtrl_switch_thumb_pressed_unchecked__0"
+        },
+        {
+          "id": "0x7f090078",
+          "name": "drawable/$mtrl_switch_thumb_unchecked_checked__0"
+        },
+        {
+          "id": "0x7f090079",
+          "name": "drawable/$mtrl_switch_thumb_unchecked_checked__1"
+        },
+        {
+          "id": "0x7f09007a",
+          "name": "drawable/$mtrl_switch_thumb_unchecked_pressed__0"
+        },
+        {
+          "id": "0x7f09007b",
+          "name": "drawable/$privacy_guide_done_image__0"
+        },
+        {
+          "id": "0x7f09007c",
+          "name": "drawable/$privacy_guide_done_image__1"
+        },
+        {
+          "id": "0x7f09007d",
+          "name": "drawable/$privacy_guide_welcome_image__0"
+        },
+        {
+          "id": "0x7f09007e",
+          "name": "drawable/$privacy_guide_welcome_image__1"
+        },
+        {
+          "id": "0x7f09007f",
+          "name": "drawable/$privacy_guide_welcome_image__2"
+        },
+        {
+          "id": "0x7f090080",
+          "name": "drawable/$safety_promo_history_quick_delete_carousel_illustration__0"
+        },
+        {
+          "id": "0x7f090081",
+          "name": "drawable/$safety_promo_password_manager_carousel_illustration__0"
+        },
+        {
+          "id": "0x7f090082",
+          "name": "drawable/$search_spark_rainbow_background__0"
+        },
+        {
+          "id": "0x7f090083",
+          "name": "drawable/$setup_list_celebratory_promo_logo__0"
+        },
+        {
+          "id": "0x7f090084",
+          "name": "drawable/$setup_list_celebratory_promo_logo__1"
+        },
+        {
+          "id": "0x7f090085",
+          "name": "drawable/$setup_list_default_browser_promo_logo__0"
+        },
+        {
+          "id": "0x7f090086",
+          "name": "drawable/$setup_list_history_sync_promo_logo__0"
+        },
+        {
+          "id": "0x7f090087",
+          "name": "drawable/$setup_list_history_sync_promo_logo__1"
+        },
+        {
+          "id": "0x7f090088",
+          "name": "drawable/$signin_logo__0"
+        },
+        {
+          "id": "0x7f090089",
+          "name": "drawable/$signin_logo__1"
+        },
+        {
+          "id": "0x7f09008a",
+          "name": "drawable/$signin_logo__2"
+        },
+        {
+          "id": "0x7f09008b",
+          "name": "drawable/$tips_opt_in_logo__0"
+        },
+        {
+          "id": "0x7f09008c",
+          "name": "drawable/$tips_promo_bottom_omnibox_logo__0"
+        },
+        {
+          "id": "0x7f09008d",
+          "name": "drawable/$tips_promo_create_tab_groups_logo__0"
+        },
+        {
+          "id": "0x7f09008e",
+          "name": "drawable/$tips_promo_create_tab_groups_logo__1"
+        },
+        {
+          "id": "0x7f09008f",
+          "name": "drawable/$tips_promo_create_tab_groups_logo__2"
+        },
+        {
+          "id": "0x7f090090",
+          "name": "drawable/$tips_promo_esb_logo__0"
+        },
+        {
+          "id": "0x7f090091",
+          "name": "drawable/$tips_promo_esb_logo__1"
+        },
+        {
+          "id": "0x7f090092",
+          "name": "drawable/$tips_promo_esb_logo__2"
+        },
+        {
+          "id": "0x7f090093",
+          "name": "drawable/$tips_promo_esb_logo__3"
+        },
+        {
+          "id": "0x7f090094",
+          "name": "drawable/$tips_promo_esb_logo__4"
+        },
+        {
+          "id": "0x7f090095",
+          "name": "drawable/$tips_promo_lens_logo__0"
+        },
+        {
+          "id": "0x7f090096",
+          "name": "drawable/$tips_promo_lens_logo__1"
+        },
+        {
+          "id": "0x7f090097",
+          "name": "drawable/$tips_promo_lens_logo__2"
+        },
+        {
+          "id": "0x7f090098",
+          "name": "drawable/$tips_promo_lens_logo__3"
+        },
+        {
+          "id": "0x7f090099",
+          "name": "drawable/$tips_promo_lens_logo__4"
+        },
+        {
+          "id": "0x7f09009a",
+          "name": "drawable/$tips_promo_password_autofill_logo__0"
+        },
+        {
+          "id": "0x7f09009b",
+          "name": "drawable/$tips_promo_password_autofill_logo__1"
+        },
+        {
+          "id": "0x7f09009c",
+          "name": "drawable/$tips_promo_password_autofill_logo__2"
+        },
+        {
+          "id": "0x7f09009d",
+          "name": "drawable/$tips_promo_recent_tabs_logo__0"
+        },
+        {
+          "id": "0x7f09009e",
+          "name": "drawable/$tips_promo_recent_tabs_logo__1"
+        },
+        {
+          "id": "0x7f09009f",
+          "name": "drawable/$tips_promo_recent_tabs_logo__2"
+        },
+        {
+          "id": "0x7f0900a0",
+          "name": "drawable/$tips_promo_recent_tabs_logo__3"
+        },
+        {
+          "id": "0x7f0900a1",
+          "name": "drawable/$tips_promo_recent_tabs_logo__4"
+        },
+        {
+          "id": "0x7f0900a2",
+          "name": "drawable/$tips_promo_recent_tabs_logo__5"
+        },
+        {
+          "id": "0x7f0900a3",
+          "name": "drawable/$tips_promo_recent_tabs_logo__6"
+        },
+        {
+          "id": "0x7f0900a4",
+          "name": "drawable/$tips_promo_signin_logo__0"
+        },
+        {
+          "id": "0x7f0900a5",
+          "name": "drawable/$tips_promo_signin_logo__1"
+        },
+        {
+          "id": "0x7f0900a6",
+          "name": "drawable/$tips_promo_signin_logo__2"
+        },
+        {
+          "id": "0x7f0900a7",
+          "name": "drawable/$tips_promo_signin_logo__3"
+        },
+        {
+          "id": "0x7f0900a8",
+          "name": "drawable/$tips_promo_signin_logo__4"
+        },
+        {
+          "id": "0x7f0900a9",
+          "name": "drawable/$tips_promo_signin_logo__5"
+        },
+        {
+          "id": "0x7f0900aa",
+          "name": "drawable/$tips_promo_signin_logo__6"
+        },
+        {
+          "id": "0x7f0900ab",
+          "name": "drawable/$tips_promo_signin_logo__7"
+        },
+        {
+          "id": "0x7f0900ac",
+          "name": "drawable/$toolbar_position_bottom_to_top__0"
+        },
+        {
+          "id": "0x7f0900ad",
+          "name": "drawable/$toolbar_position_bottom_to_top__1"
+        },
+        {
+          "id": "0x7f0900ae",
+          "name": "drawable/$toolbar_position_bottom_to_top__2"
+        },
+        {
+          "id": "0x7f0900af",
+          "name": "drawable/$toolbar_position_top_to_bottom__0"
+        },
+        {
+          "id": "0x7f0900b0",
+          "name": "drawable/$toolbar_position_top_to_bottom__1"
+        },
+        {
+          "id": "0x7f0900b1",
+          "name": "drawable/$toolbar_position_top_to_bottom__2"
+        },
+        {
+          "id": "0x7f0900b2",
+          "name": "drawable/$transition_expand_less_expand_more_black_24dp__0"
+        },
+        {
+          "id": "0x7f0900b3",
+          "name": "drawable/$transition_expand_less_expand_more_black_24dp__1"
+        },
+        {
+          "id": "0x7f0900b4",
+          "name": "drawable/$transition_expand_more_expand_less_black_24dp__0"
+        },
+        {
+          "id": "0x7f0900b5",
+          "name": "drawable/$transition_expand_more_expand_less_black_24dp__1"
+        },
+        {
+          "id": "0x7f0900b6",
+          "name": "drawable/$zoom_bloom_barbet__0"
+        },
+        {
+          "id": "0x7f0900b7",
+          "name": "drawable/$zoom_bloom_barbet__1"
+        },
+        {
+          "id": "0x7f0900b8",
+          "name": "drawable/$zoom_bloom_barbet__2"
+        },
+        {
+          "id": "0x7f0900b9",
+          "name": "drawable/$zoom_bloom_barbet__3"
+        },
+        {
+          "id": "0x7f0900ba",
+          "name": "drawable/$zoom_bloom_barbet__4"
+        },
+        {
+          "id": "0x7f0900bb",
+          "name": "drawable/$zoom_bloom_barbet__5"
+        }
+      ],
+      "java_count": 23917,
+      "java_rtxt_sha256": "bdf492b55d9efbb1bb47e582a138a5a386b13ff2a57c2978666e3f4dba4f2208",
+      "named_count": 21101,
+      "named_table_sha256": "4ffbd7170ac6256ce43e74631990ec5cdaf0b0626956bdae93e747d7ffe90cb0",
+      "package": "io.github.sandeepbimt.raws"
+    }
+  ],
+  "actual_optimizer_output_sha256": "5dbdb8f3cb2eb60bdac0c9faa42ac330f06806370781d07f409a048ecaa54c1d",
+  "actual_optimizer_proto_sha256": "5905c53b53c2f61ada921c715712c839503ae00f7b04b0e22dbe9f42038fe19b",
+  "actual_resource_pathmap_sha256": "bcba899b70d88868d21a446f5cffe899c49d6ba2fbd05bdc9398f557fe6cf106",
+  "actual_signed_manifest_matches_current_named_archive": true,
+  "actual_signed_resources_match_current_optimizer": true,
+  "historical_apk_comparison_performed": false,
+  "schema": "sandium-fast-current-linked-resource-proof-v1"
+}

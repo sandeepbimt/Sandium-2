@@ -1,0 +1,909 @@
+{
+  "chrome/android/java/res/drawable/raws_frozen_shields_rim.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "drawable/raws_frozen_shields_rim"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/values-night/raws_lens_palette.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "color/raws_lens_danger",
+        "color/raws_lens_danger_edge",
+        "color/raws_lens_danger_fill",
+        "color/raws_lens_handle",
+        "color/raws_lens_inline_accent",
+        "color/raws_lens_section",
+        "color/raws_lens_section_edge",
+        "color/raws_lens_tile",
+        "color/raws_lens_tile_edge"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/values-night/raws_main_settings_palette.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "color/raws_main_settings_surface",
+        "color/raws_shields_card",
+        "color/raws_shields_disabled",
+        "color/raws_shields_divider",
+        "color/raws_shields_panel",
+        "color/raws_shields_secondary",
+        "color/raws_shields_text"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/values/raws_home_search_strings.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "string/raws_home_favorites",
+        "string/raws_home_favorites_collapse",
+        "string/raws_home_favorites_show_all",
+        "string/raws_home_filters_applying",
+        "string/raws_home_filters_loading",
+        "string/raws_home_first_shortcuts",
+        "string/raws_home_google_search_hint",
+        "string/raws_home_more_shortcuts",
+        "string/raws_home_open_lens_app"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/values/raws_main_settings_strings.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "array/raws_settings_blur_entries",
+        "array/raws_settings_blur_values",
+        "array/sandium_open_links_modes",
+        "array/sandium_open_links_values",
+        "id/raws_exit_menu_id",
+        "id/raws_home_toggle_shortcuts",
+        "id/raws_home_upload_image",
+        "id/raws_save_page_pdf_menu_id",
+        "id/sandium_add_home_shortcut",
+        "string/raws_add_current_page_to_sandium_home",
+        "string/raws_add_current_page_to_sandium_home_ok",
+        "string/raws_add_current_page_to_sandium_home_unavailable",
+        "string/raws_autofill_addresses_row",
+        "string/raws_autofill_passwords_row",
+        "string/raws_autofill_payments_row",
+        "string/raws_blur_relaunch_message",
+        "string/raws_blur_relaunch_now",
+        "string/raws_chevron_navigation_long_press",
+        "string/raws_chevron_navigation_new_tab",
+        "string/raws_chevron_navigation_swipe_down",
+        "string/raws_chevron_navigation_swipe_up",
+        "string/raws_chevron_navigation_switch_tabs",
+        "string/raws_chevron_navigation_title",
+        "string/raws_chevron_swipe_bottom",
+        "string/raws_chevron_swipe_done",
+        "string/raws_chevron_swipe_preview_hint",
+        "string/raws_chevron_swipe_title",
+        "string/raws_chevron_swipe_toggle",
+        "string/raws_chevron_swipe_top",
+        "string/raws_dark_pages_next_load",
+        "string/raws_dynamic_colors_later",
+        "string/raws_dynamic_colors_restart",
+        "string/raws_dynamic_colors_restart_now",
+        "string/raws_dynamic_colors_summary",
+        "string/raws_exit_menu_title",
+        "string/raws_home_hide_shortcuts",
+        "string/raws_home_show_shortcuts",
+        "string/raws_home_upload_image",
+        "string/raws_inline_help_transition_blur",
+        "string/raws_page_text_auto_fallback",
+        "string/raws_page_text_justify",
+        "string/raws_page_text_next_load",
+        "string/raws_page_text_private",
+        "string/raws_page_text_sample",
+        "string/raws_page_text_save",
+        "string/raws_page_text_save_error",
+        "string/raws_page_text_scale_label",
+        "string/raws_page_text_size_default",
+        "string/raws_page_text_size_value",
+        "string/raws_page_text_summary",
+        "string/raws_page_text_title",
+        "string/raws_save_page_pdf_menu_title",
+        "string/raws_save_page_pdf_unavailable",
+        "string/raws_settings_about",
+        "string/raws_settings_autofill",
+        "string/raws_settings_close_all",
+        "string/raws_settings_display",
+        "string/raws_settings_dynamic_colors",
+        "string/raws_settings_features",
+        "string/raws_settings_general",
+        "string/raws_settings_group_links_action",
+        "string/raws_settings_home_widget",
+        "string/raws_settings_media",
+        "string/raws_settings_multiple_windows",
+        "string/raws_settings_native_options",
+        "string/raws_settings_nav_toolbar",
+        "string/raws_settings_navigation",
+        "string/raws_settings_night_mode",
+        "string/raws_settings_not_available",
+        "string/raws_settings_open_group",
+        "string/raws_settings_rate",
+        "string/raws_settings_search_engines",
+        "string/raws_settings_sharing_hub",
+        "string/raws_settings_sharing_hub_action",
+        "string/raws_settings_support",
+        "string/raws_settings_transition_blur",
+        "string/raws_settings_undo_tabs",
+        "string/raws_settings_undo_tabs_action",
+        "string/raws_setup_terms_consent",
+        "string/raws_shields_ublock_may_still_block",
+        "string/raws_shields_ublock_site_controls",
+        "string/raws_transition_blur_restart_value",
+        "string/raws_transition_restart",
+        "string/raws_ui_address_bar_colors",
+        "string/raws_ui_address_bar_colors_summary",
+        "string/raws_ui_customize_menu",
+        "string/raws_ui_customize_menu_from_browser",
+        "string/raws_ui_galaxy_wallpaper",
+        "string/raws_ui_galaxy_wallpaper_summary",
+        "string/raws_ui_settings_section",
+        "string/raws_windows_active_message",
+        "string/raws_windows_active_title",
+        "string/raws_windows_allow_summary",
+        "string/raws_windows_review",
+        "string/raws_windows_review_fallback",
+        "string/sandium_app_link_prompt_body",
+        "string/sandium_app_link_prompt_open",
+        "string/sandium_app_link_prompt_stay",
+        "string/sandium_app_link_prompt_title",
+        "string/sandium_auto_typography_summary",
+        "string/sandium_auto_typography_title",
+        "string/sandium_open_links_title"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/values/raws_welcome_palette.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "color/raws_welcome_field",
+        "color/raws_welcome_ink",
+        "string/raws_first_start_chevron_title",
+        "string/raws_first_start_dismiss",
+        "string/raws_first_start_hold",
+        "string/raws_first_start_lens_hint",
+        "string/raws_first_start_lens_title",
+        "string/raws_first_start_swipe_down",
+        "string/raws_first_start_swipe_up",
+        "string/raws_first_start_tap",
+        "string/raws_setup_ads",
+        "string/raws_setup_ads_summary",
+        "string/raws_setup_agree_restart",
+        "string/raws_setup_agree_start",
+        "string/raws_setup_blur",
+        "string/raws_setup_blur_high",
+        "string/raws_setup_blur_low",
+        "string/raws_setup_blur_medium",
+        "string/raws_setup_blur_off",
+        "string/raws_setup_blur_value",
+        "string/raws_setup_bundled_failed",
+        "string/raws_setup_bundled_ubo_unavailable",
+        "string/raws_setup_choose",
+        "string/raws_setup_cookie_block",
+        "string/raws_setup_cookie_summary",
+        "string/raws_setup_counts",
+        "string/raws_setup_dns",
+        "string/raws_setup_dns_custom",
+        "string/raws_setup_dns_failed",
+        "string/raws_setup_dns_global",
+        "string/raws_setup_dns_selected",
+        "string/raws_setup_failed",
+        "string/raws_setup_install_ublock_and_start",
+        "string/raws_setup_later",
+        "string/raws_setup_lists_ready_ads_off",
+        "string/raws_setup_needs_restart",
+        "string/raws_setup_night",
+        "string/raws_setup_night_summary",
+        "string/raws_setup_notifications",
+        "string/raws_setup_notifications_summary",
+        "string/raws_setup_offline",
+        "string/raws_setup_offline_unknown",
+        "string/raws_setup_opening_browser",
+        "string/raws_setup_preparing",
+        "string/raws_setup_preparing_button",
+        "string/raws_setup_preparing_dots",
+        "string/raws_setup_ready",
+        "string/raws_setup_refresh_background",
+        "string/raws_setup_refresh_when_online",
+        "string/raws_setup_relaunching_browser",
+        "string/raws_setup_restart",
+        "string/raws_setup_restarting",
+        "string/raws_setup_retry",
+        "string/raws_setup_retry_unavailable",
+        "string/raws_setup_save_failed",
+        "string/raws_setup_saving_ads",
+        "string/raws_setup_section_ad_blocking",
+        "string/raws_setup_section_appearance",
+        "string/raws_setup_section_connection",
+        "string/raws_setup_section_privacy",
+        "string/raws_setup_start",
+        "string/raws_setup_starting",
+        "string/raws_setup_terms_link",
+        "string/raws_setup_title",
+        "string/raws_setup_ublock_access_disclosure",
+        "string/raws_setup_ublock_install",
+        "string/raws_setup_ublock_installed",
+        "string/raws_setup_ublock_installing",
+        "string/raws_setup_ublock_queued",
+        "string/raws_setup_ublock_queued_details",
+        "string/raws_setup_ublock_restart_disclosure",
+        "string/raws_setup_ublock_retry",
+        "string/raws_setup_ublock_short_summary",
+        "string/raws_setup_ublock_title",
+        "string/raws_setup_wait_title",
+        "string/raws_video_use_site_sound_control",
+        "string/raws_welcome_title",
+        "style/RawSWelcomeDropdownText",
+        "style/RawSWelcomeDropdownTextLight",
+        "style/RawSWelcomeDropdownTheme",
+        "style/RawSWelcomeDropdownThemeLight",
+        "style/RawSWelcomeDropdownWindow",
+        "style/RawSWelcomeDropdownWindowLight"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/res/xml/appearance_preferences.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/android/chrome_app_java_resources_R.txt": {
+          "bytes": 127711,
+          "sha256": "e2a28d5c8a183ec31eb021de8b6b28dbd45fac38fa4f827977196dfce1f53b18"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip": {
+          "bytes": 1932904,
+          "sha256": "87737ac6a83f896287986e7475e2c101a3197c48aefba68ee0f7a2b05fa49de9"
+        },
+        "obj/chrome/android/chrome_app_java_resources.resources.zip.info": {
+          "bytes": 80534,
+          "sha256": "17504747e3e755780073182fd58827ad5e10da66f5d69fdbc3918bbad3f8d9a5"
+        }
+      },
+      "actual_resource_symbols": [
+        "xml/appearance_preferences"
+      ],
+      "actual_resource_zip": "obj/chrome/android/chrome_app_java_resources.resources.zip",
+      "actual_resource_zip_entries": 815,
+      "actual_rtxt": "gen/chrome/android/chrome_app_java_resources_R.txt",
+      "label": "//chrome/android:chrome_app_java_resources__prepare"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/ChromeTabbedActivity.class",
+      "actual_class_sha256": "97877b3076a9a73315cecc04f16003d2e7d5e470f4f2e9d48ad71358337c956f",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/SandiumFrostedTabsDrawer.class",
+      "actual_class_sha256": "da62423e11901060fcafd921efa7f23c32958f34f97aceacdfa6390f60cf0743",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.class",
+      "actual_class_sha256": "64b4b6f40a16a299c64593e941a1155ada9343057bf21d33240fc8f7a72ac9f9",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/base/RawSNavigationAppearance.class",
+      "actual_class_sha256": "cb9051da031db4038aa6e8bf0f76ee672e1fd315fe6cdb0ffc7bcc0749add8e8",
+      "actual_jar": "obj/chrome/android/base_module_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/base_module_java.compliment.jar": {
+          "bytes": 590,
+          "sha256": "ad07d1daa13dfd8da875d7504e20e99fc55c756d332e5e4d4ce649d2ac7b97ef"
+        },
+        "obj/chrome/android/base_module_java.javac.jar": {
+          "bytes": 157383,
+          "sha256": "e03f3eff8e9e09d60041f59bf79528179c44bd6eba1cea9a34a940f0b0b04002"
+        },
+        "obj/chrome/android/base_module_java.javac.jar.info": {
+          "bytes": 7496,
+          "sha256": "43a5efdb2d5be0b41be11c8837956b00f8d57ece17710b96f78d917a73750d9a"
+        }
+      },
+      "label": "//chrome/android:base_module_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/firstrun/FirstRunActivity.class",
+      "actual_class_sha256": "6e6b19f3d8403292eb1f8c63fdb744ef9aaf17343a8b2ba745d2a158ab5b568c",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.class",
+      "actual_class_sha256": "49ce269af58f4a47a300cd7eea26495c82ed7ce90a10f6cb3156304ee7e132e2",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/ntp/NewTabPage.class",
+      "actual_class_sha256": "62902653307baa51f975c960256116f64243761c4c50343aee82550c0cabcae7",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/ntp/NewTabPageLayout.class",
+      "actual_class_sha256": "f5d4e0d50928955ac9da703f28da6b91a2c2ca2d8865da2490ad0a7cc28f1fdc",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.class",
+      "actual_class_sha256": "656188d744f0b577f6afdf1b5312978f2486fbbe55ffb2ecd3112a2cfef7eca3",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.class",
+      "actual_class_sha256": "464d90d57553cad2bd6a4e76b2ded073312aa35028e699b3efb3186cde23bd61",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/suggestions/tile/TileRenderer.class",
+      "actual_class_sha256": "e5f3c157e4283ca7c900f997a00a82f033e7b471ec66038d2c8714ef41af6f25",
+      "actual_jar": "obj/chrome/android/chrome_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/android/chrome_java.compliment.jar": {
+          "bytes": 94138,
+          "sha256": "127dae02992113caa29a4145a9e9fd90b3d12a7bb5f685c6e1ccc64fac8f5dce"
+        },
+        "obj/chrome/android/chrome_java.javac.jar": {
+          "bytes": 23294457,
+          "sha256": "70d90083e69f8414da3d614838d4cc6dd20bd4939fe1cb588375a768cc7e7691"
+        },
+        "obj/chrome/android/chrome_java.javac.jar.info": {
+          "bytes": 349119,
+          "sha256": "4284565f9af4e12cb8a2934548920e5ab3666aff4b2fecc1e663e1585100d0f1"
+        }
+      },
+      "label": "//chrome/android:chrome_java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/browser/ui/android/appmenu/internal/java_resources_R.txt": {
+          "bytes": 7147,
+          "sha256": "fdef17649f11e39368516017f3b31787ba90da7de22e1637e3db940d0b87d882"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip": {
+          "bytes": 86674,
+          "sha256": "b7a347152705c97cc7e602240f2c194bb23aa04f66afb8d52aeba4e5160a5853"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip.info": {
+          "bytes": 4926,
+          "sha256": "ff3ef72ea6d0ebf36a9a7a6d55f5587e1e7151104e937a4d142e5f88eef6ec29"
+        }
+      },
+      "actual_resource_symbols": [
+        "color/sandium_menu_accent",
+        "color/sandium_menu_group_surface",
+        "color/sandium_menu_header_action",
+        "color/sandium_menu_icon_amber",
+        "color/sandium_menu_icon_blue",
+        "color/sandium_menu_icon_coral",
+        "color/sandium_menu_icon_mint",
+        "color/sandium_menu_icon_violet",
+        "color/sandium_menu_on_surface",
+        "color/sandium_menu_on_surface_variant",
+        "color/sandium_menu_outline_variant",
+        "color/sandium_menu_surface_container"
+      ],
+      "actual_resource_zip": "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip",
+      "actual_resource_zip_entries": 45,
+      "actual_rtxt": "gen/chrome/browser/ui/android/appmenu/internal/java_resources_R.txt",
+      "label": "//chrome/browser/ui/android/appmenu/internal:java_resources__prepare"
+    }
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/browser/ui/android/appmenu/internal/java_resources_R.txt": {
+          "bytes": 7147,
+          "sha256": "fdef17649f11e39368516017f3b31787ba90da7de22e1637e3db940d0b87d882"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip": {
+          "bytes": 86674,
+          "sha256": "b7a347152705c97cc7e602240f2c194bb23aa04f66afb8d52aeba4e5160a5853"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip.info": {
+          "bytes": 4926,
+          "sha256": "ff3ef72ea6d0ebf36a9a7a6d55f5587e1e7151104e937a4d142e5f88eef6ec29"
+        }
+      },
+      "actual_resource_symbols": [
+        "color/sandium_menu_accent",
+        "color/sandium_menu_group_surface",
+        "color/sandium_menu_header_action",
+        "color/sandium_menu_icon_amber",
+        "color/sandium_menu_icon_blue",
+        "color/sandium_menu_icon_coral",
+        "color/sandium_menu_icon_mint",
+        "color/sandium_menu_icon_violet",
+        "color/sandium_menu_on_surface",
+        "color/sandium_menu_on_surface_variant",
+        "color/sandium_menu_outline_variant",
+        "color/sandium_menu_surface_container"
+      ],
+      "actual_resource_zip": "obj/chrome/browser/ui/android/appmenu/internal/java_resources.resources.zip",
+      "actual_resource_zip_entries": 45,
+      "actual_rtxt": "gen/chrome/browser/ui/android/appmenu/internal/java_resources_R.txt",
+      "label": "//chrome/browser/ui/android/appmenu/internal:java_resources__prepare"
+    }
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/ui/appmenu/AppMenu.class",
+      "actual_class_sha256": "ac3b755f295eccb66036ea406dbd634d651453a4276606f670c445b8652d4fb8",
+      "actual_jar": "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/appmenu/internal/java.compliment.jar": {
+          "bytes": 22,
+          "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar": {
+          "bytes": 352055,
+          "sha256": "ac954ceeb2d38b9fafa7b2c7e445712491d83c7ebce1c079eef6163efc6b8d42"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar.info": {
+          "bytes": 2878,
+          "sha256": "0b101a5d8076806c8c83225ebf8d9bba94283cd4425e4669d99d97f97c04bffe"
+        }
+      },
+      "label": "//chrome/browser/ui/android/appmenu/internal:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.class",
+      "actual_class_sha256": "04d5da7e4cce1974427397b71d9ec07b0353981e00f9542d717b4a5046695b02",
+      "actual_jar": "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/appmenu/internal/java.compliment.jar": {
+          "bytes": 22,
+          "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar": {
+          "bytes": 352055,
+          "sha256": "ac954ceeb2d38b9fafa7b2c7e445712491d83c7ebce1c079eef6163efc6b8d42"
+        },
+        "obj/chrome/browser/ui/android/appmenu/internal/java.javac.jar.info": {
+          "bytes": 2878,
+          "sha256": "0b101a5d8076806c8c83225ebf8d9bba94283cd4425e4669d99d97f97c04bffe"
+        }
+      },
+      "label": "//chrome/browser/ui/android/appmenu/internal:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/omnibox/LocationBarPhone.class",
+      "actual_class_sha256": "b1e70bf36379147554ca2bbfbcaf387d3e0bd284bc43bfc3c705a0b2f89ac4ef",
+      "actual_jar": "obj/chrome/browser/ui/android/omnibox/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/omnibox/java.compliment.jar": {
+          "bytes": 7949,
+          "sha256": "2ae9075a47a007218f59cf23a694f84c430adc1b4639ad5dbc4494aeafbfa973"
+        },
+        "obj/chrome/browser/ui/android/omnibox/java.javac.jar": {
+          "bytes": 2161397,
+          "sha256": "48dd10bac9cc2452b69be96648d645fc665700bd5522bb4e2f98576d7f5530a2"
+        },
+        "obj/chrome/browser/ui/android/omnibox/java.javac.jar.info": {
+          "bytes": 41088,
+          "sha256": "f98cb65042d772804018a36b07bd0a5c724d111c64e1bd4f294553a508b01e73"
+        }
+      },
+      "label": "//chrome/browser/ui/android/omnibox:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/omnibox/UrlBar.class",
+      "actual_class_sha256": "7ef396385e413e90a10f1a7ab661565be5a6a9e1da22afebd0585e19767e6163",
+      "actual_jar": "obj/chrome/browser/ui/android/omnibox/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/omnibox/java.compliment.jar": {
+          "bytes": 7949,
+          "sha256": "2ae9075a47a007218f59cf23a694f84c430adc1b4639ad5dbc4494aeafbfa973"
+        },
+        "obj/chrome/browser/ui/android/omnibox/java.javac.jar": {
+          "bytes": 2161397,
+          "sha256": "48dd10bac9cc2452b69be96648d645fc665700bd5522bb4e2f98576d7f5530a2"
+        },
+        "obj/chrome/browser/ui/android/omnibox/java.javac.jar.info": {
+          "bytes": 41088,
+          "sha256": "f98cb65042d772804018a36b07bd0a5c724d111c64e1bd4f294553a508b01e73"
+        }
+      },
+      "label": "//chrome/browser/ui/android/omnibox:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml": [
+    {
+      "actual_owner_output_bytes": {
+        "gen/chrome/browser/ui/android/toolbar/java_resources_R.txt": {
+          "bytes": 14381,
+          "sha256": "d88ac91c932a545f0121a7a59b1d84b797d71e34940a7bc3b347a78030d5d57e"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java_resources.resources.zip": {
+          "bytes": 172312,
+          "sha256": "76d98d1441eda8eec011ef3910880198c2f9fbb7745b8677be996c5f12ceba19"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java_resources.resources.zip.info": {
+          "bytes": 9059,
+          "sha256": "18648a4a22bee0e3117a0671b5c364c6e10c4b4c514db0cc712449da1989ae66"
+        }
+      },
+      "actual_resource_symbols": [
+        "id/back_button",
+        "id/home_button",
+        "id/location_bar",
+        "id/location_bar_background_view",
+        "id/optional_button_stub",
+        "id/optional_toolbar_button_container",
+        "id/raws_address_shield",
+        "id/raws_page_toolbar_quick_actions",
+        "id/signin_button_stub",
+        "id/tab_switcher_button",
+        "id/toolbar",
+        "id/toolbar_buttons",
+        "layout/toolbar_phone"
+      ],
+      "actual_resource_zip": "obj/chrome/browser/ui/android/toolbar/java_resources.resources.zip",
+      "actual_resource_zip_entries": 81,
+      "actual_rtxt": "gen/chrome/browser/ui/android/toolbar/java_resources_R.txt",
+      "label": "//chrome/browser/ui/android/toolbar:java_resources__prepare"
+    }
+  ],
+  "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.class",
+      "actual_class_sha256": "c334b1b8e96e130ab1aa6063b1b71517e9aba8d8dddf769f2e5b2423492b18c3",
+      "actual_jar": "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.compliment.jar": {
+          "bytes": 22,
+          "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar": {
+          "bytes": 440026,
+          "sha256": "d963ba7a7ad69b83d3cd8ba97d6af5df1e7fd8c0188c821c16577d7abdbd8178"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar.info": {
+          "bytes": 5848,
+          "sha256": "dafb883fb12fdeea91379557fd1300fcad3574d4d9be551d24ccf1fc9435fa37"
+        }
+      },
+      "label": "//chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.class",
+      "actual_class_sha256": "ccdac01ddcfb8a6a6709b8372bf0cff9f34c937fe736a136925ed994d69ac95d",
+      "actual_jar": "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.compliment.jar": {
+          "bytes": 22,
+          "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar": {
+          "bytes": 440026,
+          "sha256": "d963ba7a7ad69b83d3cd8ba97d6af5df1e7fd8c0188c821c16577d7abdbd8178"
+        },
+        "obj/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/java.javac.jar.info": {
+          "bytes": 5848,
+          "sha256": "dafb883fb12fdeea91379557fd1300fcad3574d4d9be551d24ccf1fc9435fa37"
+        }
+      },
+      "label": "//chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions:java__compile_java"
+    }
+  ],
+  "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java": [
+    {
+      "actual_class": "org/chromium/chrome/browser/toolbar/top/ToolbarPhone.class",
+      "actual_class_sha256": "9a853d2d65146f05922322219dce2d4f80f71deaa5e5beb4132e243086f3689a",
+      "actual_jar": "obj/chrome/browser/ui/android/toolbar/core_java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/chrome/browser/ui/android/toolbar/core_java.compliment.jar": {
+          "bytes": 3199,
+          "sha256": "0de5ab0f24445e015ce94eb6968db8d434984400e11ef79a73a9682589292198"
+        },
+        "obj/chrome/browser/ui/android/toolbar/core_java.javac.jar": {
+          "bytes": 1403160,
+          "sha256": "53f1d92a0e0bad4b5c712a01e8e8b315c7efaf7e42214403ccfcc57459e5fffd"
+        },
+        "obj/chrome/browser/ui/android/toolbar/core_java.javac.jar.info": {
+          "bytes": 21246,
+          "sha256": "161326d8e3e1a7d9ffc522ac82d51dd0a4ba02146b8267d8faf56a3a88bfe9af"
+        }
+      },
+      "label": "//chrome/browser/ui/android/toolbar:core_java__compile_java"
+    }
+  ],
+  "components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java": [
+    {
+      "actual_class": "org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.class",
+      "actual_class_sha256": "02d2a3fb71f879cc819c8835b8c94a3ad8c555deb5a7532e816f61375286d015",
+      "actual_jar": "obj/components/browser_ui/bottomsheet/android/internal/java.javac.jar",
+      "actual_owner_output_bytes": {
+        "obj/components/browser_ui/bottomsheet/android/internal/java.compliment.jar": {
+          "bytes": 22,
+          "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+        },
+        "obj/components/browser_ui/bottomsheet/android/internal/java.javac.jar": {
+          "bytes": 177269,
+          "sha256": "2c786b66d09b39a8933d150322d5d94bca8795c451e692186a4a6fb8df578e72"
+        },
+        "obj/components/browser_ui/bottomsheet/android/internal/java.javac.jar.info": {
+          "bytes": 1907,
+          "sha256": "5b30a290d8524690e7d32fafc3320964ee237ddca8a6ed02f44d6fdb194cbc0c"
+        }
+      },
+      "label": "//components/browser_ui/bottomsheet/android/internal:java__compile_java"
+    }
+  ]
+}

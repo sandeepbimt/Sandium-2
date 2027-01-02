@@ -1,0 +1,50 @@
+--- a/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
++++ b/chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc
+@@ -52,11 +52,22 @@
+   if (raws_native_home && scope == ntp_tiles::CustomLinksScope::kMobile &&
+       max_links == 200 && !profile->IsOffTheRecord()) {
+     manager->InitializeStarterLinks(
+-        {{GURL("https://www.facebook.com/"), u"Facebook", false},
++        {{GURL("https://www.youtube.com/"), u"YouTube", false},
++         {GURL("https://mail.google.com/"), u"Gmail", false},
++         {GURL("https://www.google.com/maps"), u"Google Maps", false},
++         {GURL("https://www.amazon.in/"), u"Amazon", false},
++         {GURL("https://www.wikipedia.org/"), u"Wikipedia", false},
++         {GURL("https://chromewebstore.google.com/category/extensions"),
++          u"Chrome Extensions", false},
++         {GURL("https://chatgpt.com/"), u"ChatGPT", false},
++         {GURL("https://www.facebook.com/"), u"Facebook", false},
+          {GURL("https://www.instagram.com/"), u"Instagram", false},
+          {GURL("https://x.com/"), u"X", false},
+-         {GURL("https://chromewebstore.google.com/category/extensions"),
+-          u"Chrome Extensions", false}});
++         {GURL("https://www.linkedin.com/"), u"LinkedIn", false},
++         {GURL("https://www.reddit.com/"), u"Reddit", false},
++         {GURL("https://www.bbc.com/news"), u"BBC News", false},
++         {GURL("https://www.ndtv.com/"), u"NDTV", false},
++         {GURL("https://www.moneycontrol.com/"), u"Moneycontrol", false}});
+   }
+ #endif
+   return manager;
+--- a/components/ntp_tiles/custom_links_manager_impl.cc
++++ b/components/ntp_tiles/custom_links_manager_impl.cc
+@@ -75,14 +75,15 @@
+   const bool initialized = IsInitialized();
+   // A stored list, even an empty one, belongs to the user. An explicit false
+   // without a list is the existing Reset/Undo-first-add shape; leave it alone.
+-  if (prefs_->FindPreference(store_.list_pref_name())->HasUserSetting() ||
++  if (prefs_->FindPreference(kSandiumStarterGridV2)->HasUserSetting() ||
++      prefs_->FindPreference(store_.list_pref_name())->HasUserSetting() ||
+       (!initialized &&
+        prefs_->FindPreference(custom_links_initialized_pref_)->HasUserSetting())) {
+     return false;
+   }
+-  // A legacy marker is not evidence that tiles were saved: older code
+-  // could set it without persisting the row. An absent list is recoverable,
+-  // including a profile with only a true initialization flag.
++  // Never re-seed an already processed Home, including an empty/removed
++  // list. A virgin Android shortcut store may have only a true
++  // initialization flag from startup, before any explicit shortcut edit.
+   current_links_ = std::move(links);
+   previous_links_.reset();
+   StoreLinks();

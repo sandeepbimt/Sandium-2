@@ -8,14 +8,14 @@ import hashlib,json,os,re,stat,shutil,subprocess,sys,time,runpy
 GIB=1024**3
 STOCK_SHA='69b852fd495113ded52095439ff0e621f288ca5bd9ddf73b998e91d806910e2e'
 CUMULATIVE_SHA='53d95a57e0511488709548686b2e517872dc68fc1ab68652b3e3ea4a8ac3ba68'
-SOURCE='f7155829a03cdc366d46ded06e8f10e9e3d953fb9308835c533b5e9bfd51134a'
+SOURCE='e644a76b2e920f246bf6d9a5a9e3c64813057987c9f6adc6d75a03540c464338'
 ARGS='a507108637e45b5ca1043ba7b006b6f332e5c13ecc60065067c8ed351765d640'
 SIGNER='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0'
 LAST=4
 ARCHIVE_RESERVE=19*60
 COMPLETED_PUBLICATION_RESERVE=2*60
 UPLOAD_RESERVE=4*60
-BASE={'actual-source-postimages.json','native-production-reachable.json','direct-action-graph.json','dex-graph.json','actual-native-owner-edges.json','fresh-output-proof.json','fresh-native-absent-before.json','generated-before.json','fresh-forced-output-roster.json','source-mtime-proof.json','checkpoint-literal-path-preflight.json','standard-transport-log-admission.json','full-refresh-status.json','canonical-partial-budget-proof.json','remote-audits.json'}
+BASE={'spc-pre-ui-source-postimages.json','next-ui-merged-owner-plan.json','actual-source-postimages.json','native-production-reachable.json','direct-action-graph.json','dex-graph.json','actual-native-owner-edges.json','fresh-output-proof.json','fresh-native-absent-before.json','generated-before.json','fresh-forced-output-roster.json','source-mtime-proof.json','checkpoint-literal-path-preflight.json','standard-transport-log-admission.json','full-refresh-status.json','canonical-partial-budget-proof.json','remote-audits.json'}
 def need(v,m):
  if not v:raise ValueError(m)
 def sha(p):

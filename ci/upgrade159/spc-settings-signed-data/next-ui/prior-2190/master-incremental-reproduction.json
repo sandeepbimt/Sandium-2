@@ -1,0 +1,28 @@
+{
+  "actual_incremental_stock_link_and_r8_materialized": true,
+  "actual_local_output_bytes_sha256": "c37aee25c571417da3350b3af8609f4f38e404f9b4bec636ec32408f1affb8b2",
+  "actual_reachable_output_count": 39720,
+  "apk_produced": false,
+  "checkout": "9a9f28ccd0f542160d99989d42d6fef4a1174333",
+  "current_root_action_receipt_sha256": "6c63859bb8a1f9bc05770ead9af098f6d8fa659ece06d15280dccc2f793b8b29",
+  "dex_export_receipt_sha256": "fef16151d756255b50e1926bc4584b303f44991d10af9d9c1fba6689361a53eb",
+  "dex_sha256": {
+    "classes.dex": "9b481d5de32458bb181ffa760fc9c9df71f8df75f4f5a17714efe5a6f68861bf",
+    "classes2.dex": "1e6d99635365938153bf6d90000d6e61008191dd1c580d45d2ba525b7c49ddf9"
+  },
+  "fresh_full_graph_replayed_here": false,
+  "independent_fresh_abi_proof_checkout": "d669ea31da73052253e1e8064ff5b8473e6d4a18",
+  "independent_fresh_abi_proof_sha256": "4b943d29ad198293dee34c68f6c9429f1c4b2b72d07ee26aa093903488e4f1f7",
+  "independent_fresh_unsigned_proof_sha256": "75dd76377031cc8cdcf5362605ab7f82e06d8f49fa9b45042044b8a7319f737c",
+  "native_link_sha256": "095050893bc07a3d743f6dd7742136e075fff8481b1078b20fed079b57887d63",
+  "original_apk_unchanged": true,
+  "parent": "7e64bc1b3f0f28f074e3028f671d18c84d6ef53e",
+  "pipeline": "2190",
+  "post_master_renderer_body_change": true,
+  "runtime_verified": false,
+  "schema": "sandium-m159-spc-master-incremental-v1",
+  "signing_attempted": false,
+  "source_inventory_sha256": "5901cbb03a185adb3d4c57b5ffb1c559ebe22c20d8c6087db8a43a54912645e6",
+  "unstripped_sha256": "ea29ea187d657a1be151075ca81a4eb468b08b19c94dded3b71badd61836b826",
+  "zero_action_reuse_verified": true
+}

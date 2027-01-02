@@ -1,0 +1,82 @@
+{
+  "defaults_sha256": "34f6b11881965c4a6322e4ffe0a7bceebb62b19656f5165e290278156430605b",
+  "existing_cc_only": true,
+  "files": {
+    "chrome/browser/ntp_tiles/chrome_custom_links_manager_factory.cc": {
+      "mode": 436,
+      "post_sha256": "9520b75d29c7d0b9eb5ab980c7085a3b5fd648463aaaf8b37c6e6d533dd95fc7",
+      "pre_sha256": "7ec4396151530e701df98a9003c6f39e6dd0019e5bd10080bf27f6d11f11b2f7"
+    },
+    "components/ntp_tiles/custom_links_manager_impl.cc": {
+      "mode": 436,
+      "post_sha256": "eba0eaca55beb55c954dd39d9d4fb01c2b34eea59b82e3882bef262bc46fe8cf",
+      "pre_sha256": "65eaf4ff88bdaab25e5765944128bb5c50a665f583ad7df852f2cc975078963d"
+    }
+  },
+  "no_header_gn_jni_mojo_change": true,
+  "original_manifest_sha256": "b23a6594b9a28a5686b8dc261d43b4c0d83c8d9237712450d46d18b23de88f44",
+  "patch_sha256": "6bade357069779303cd8f8aa7d8e5be4f5e169bd4c2b14e70a4879367bf698c4",
+  "schema": "sandium-starter15-exact-native-source-v1",
+  "starter_sites": [
+    {
+      "name": "YouTube",
+      "url": "https://www.youtube.com/"
+    },
+    {
+      "name": "Gmail",
+      "url": "https://mail.google.com/"
+    },
+    {
+      "name": "Google Maps",
+      "url": "https://www.google.com/maps"
+    },
+    {
+      "name": "Amazon",
+      "url": "https://www.amazon.in/"
+    },
+    {
+      "name": "Wikipedia",
+      "url": "https://www.wikipedia.org/"
+    },
+    {
+      "name": "Chrome Extensions",
+      "url": "https://chromewebstore.google.com/category/extensions"
+    },
+    {
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com/"
+    },
+    {
+      "name": "Facebook",
+      "url": "https://www.facebook.com/"
+    },
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/"
+    },
+    {
+      "name": "X",
+      "url": "https://x.com/"
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/"
+    },
+    {
+      "name": "Reddit",
+      "url": "https://www.reddit.com/"
+    },
+    {
+      "name": "BBC News",
+      "url": "https://www.bbc.com/news"
+    },
+    {
+      "name": "NDTV",
+      "url": "https://www.ndtv.com/"
+    },
+    {
+      "name": "Moneycontrol",
+      "url": "https://www.moneycontrol.com/"
+    }
+  ]
+}

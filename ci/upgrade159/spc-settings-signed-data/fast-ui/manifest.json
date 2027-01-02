@@ -1,0 +1,279 @@
+{
+  "actual_2179_compiled_full_current_sources_verified": true,
+  "actual_fast_subset_compiled": false,
+  "base_commit": "c929bfa7bb221351c384b624c48f87b0c9637b42",
+  "base_final_source_roster_sha256": "0d0512a728d8e2b70f06e24669ef565b17df93c29315588f9a27722d0ebf9d22",
+  "base_source_roster_sha256": "67e280fdccf665e9825fa226b7755b7ed5d6c0acdcd9a016a8029a564722611f",
+  "compiled_2179_java_resource_proof_sha256": "ecd012cdbfc49e0f220a233d78026e98a44cfb5a1844f0db2ef5b3ee632a2c41",
+  "compiled_2179_source_roster_sha256": "3af1efa68e28e263becba289f8ee765bdc2ba0e9a80edeba93c2238146ba6572",
+  "composed_source_receipt_sha256": "1feead36289338b35ef29e6ffd44fef816841e9b7eb192a4a59346abc1429d1e",
+  "excluded": {
+    "components/browser_ui/styles/android/BUILD.gn": {
+      "lanes": [
+        "graphite"
+      ],
+      "reason": "No GN/added resource file in FAST subset"
+    },
+    "components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_thumb.xml": {
+      "lanes": [
+        "graphite"
+      ],
+      "reason": "No GN/added resource file in FAST subset"
+    },
+    "components/browser_ui/styles/android/java/res/color-night/raws_sandium_switch_track.xml": {
+      "lanes": [
+        "graphite"
+      ],
+      "reason": "No GN/added resource file in FAST subset"
+    }
+  },
+  "file_count": 29,
+  "files": {
+    "chrome/android/java/res/drawable/raws_frozen_shields_rim.xml": {
+      "lanes": [
+        "surfaces"
+      ],
+      "mode": 420,
+      "post_sha256": "157c5c3a36602b51d40e8c09429a5ebd5917433a76a692737faa35ebd01f0871",
+      "pre_sha256": "eef3883b0b7f65a8ac29d5571a47ccb37fbed304f7afc7e8651f9fc097f8faf5"
+    },
+    "chrome/android/java/res/values-night/raws_lens_palette.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "4816086ced0dc1f97bea2bc219e7d4c3f9a0b90506913d0bf8b524e59e349ad5",
+      "pre_sha256": "70bad3ac5c7cb320ce7056228b90d5b6705bc28e1f687f2176f22bc5f34e4c79"
+    },
+    "chrome/android/java/res/values-night/raws_main_settings_palette.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "mode": 420,
+      "post_sha256": "67fa35adc8517e1f0d7fd460ecdbc056f57055b4a9097f91a906f1be6574f3e4",
+      "pre_sha256": "00e7ff01b33e80c6a3da8cd898eea1c15ef2fdf4a9f4f3968e05c653eb3d313a"
+    },
+    "chrome/android/java/res/values/raws_home_search_strings.xml": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 420,
+      "post_sha256": "d1ea2a0433233672a17e7560f01c04dce43400720b3fb88898c51b6964dde1de",
+      "pre_sha256": "a0a286fc91d540761281278bfb02df84a7b27dd5eaeb847bbd3bf75edc7d8b58"
+    },
+    "chrome/android/java/res/values/raws_main_settings_strings.xml": {
+      "lanes": [
+        "blur"
+      ],
+      "mode": 436,
+      "post_sha256": "237fc75233e21a057f957c6a32645576ea3e6f13b50fe4bb8095076ab5553e4c",
+      "pre_sha256": "acc88dcc951e702f65509facf4106d3da49b9429c48b4c44c87c74b12f6887f7"
+    },
+    "chrome/android/java/res/values/raws_welcome_palette.xml": {
+      "lanes": [
+        "guide"
+      ],
+      "mode": 436,
+      "post_sha256": "52dd635675a9ac6d8fdc834559485c719bc571ee23eb29d7f79d8426187bbb77",
+      "pre_sha256": "904e3dc5d4860b9226e71f9c390ba457a1657021274d1a866d42d07166368179"
+    },
+    "chrome/android/java/res/xml/appearance_preferences.xml": {
+      "lanes": [
+        "blur"
+      ],
+      "mode": 420,
+      "post_sha256": "7fced5cb9d54100c529eb7138f085beb95b7480b68c0d3337b98866a23417c47",
+      "pre_sha256": "13d03e03575f024a37c0c3349a0277e3265c46b4dfad2a434221d54dede9c1f7"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+      "lanes": [
+        "chevron",
+        "guide"
+      ],
+      "mode": 436,
+      "post_sha256": "0a296700ae3b53f146496ae00058dea5b7654c8275601f5591e47dedee8e5498",
+      "pre_sha256": "a71d98a9e789166ddacf3bcad6c190de44838454e3fc910659aecdd3800bfd2c"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/SandiumFrostedTabsDrawer.java": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "603702c67fb0fad58adbe236c87e70595d1545133e230300e5b2c8dee1070ed7",
+      "pre_sha256": "41cab7dcd5afb7aad789868f162fc7cf96c6e0f42b82b888103150f2c466f963"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java": {
+      "lanes": [
+        "blur"
+      ],
+      "mode": 436,
+      "post_sha256": "c1278d6c36440cd39a5057f171ca88e9e535d7d4159cf9d0da75c96eecfb8fb8",
+      "pre_sha256": "cd128367f50dc5381bc4e87ad28e3ead4889ad3c6defea1f7b39fe5962adc70a"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/base/RawSNavigationAppearance.java": {
+      "lanes": [
+        "blur"
+      ],
+      "mode": 436,
+      "post_sha256": "f5d55026ed35360c30b8237e85bce6166cebb7114719ce14b7ea6d0e51a366b5",
+      "pre_sha256": "86254d729327dfd9ca29a67c47a615836efa69d619155aba0cae21c381f925e1"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java": {
+      "lanes": [
+        "guide"
+      ],
+      "mode": 436,
+      "post_sha256": "a96e4062ced6c842fca0afcc32dfdde7a9ba5346a236409838c5cbb9529126a2",
+      "pre_sha256": "dae469375bf29bab03117135953a8615d00b1d2a4440d7801b2794cd6732faf7"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/firstrun/RawSSetupFirstRunFragment.java": {
+      "lanes": [
+        "blur"
+      ],
+      "mode": 436,
+      "post_sha256": "32907f1110b3edd170509afeb69a94a215209cc81fd8f599247e4a185e40c825",
+      "pre_sha256": "3aaaa210abbb7f5a8fed69133e6c969afa167b0357bf9b94f66b02fc9630e7c4"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 436,
+      "post_sha256": "aa988cfbca54cbf2ac97cbe825f166cf9428d712651d1697ae15c385aff05bea",
+      "pre_sha256": "0300cdfdcd0ecdff054d2e65c33525aa3cd5ebb5dcfb1f08467dae139a968f40"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 420,
+      "post_sha256": "423de0dbd050b5c9f50dd168f494dbd064b8807e407243ab379199b013e87358",
+      "pre_sha256": "f9d27bf3b5fd4e229a16696d81059457a4eb32097efc6b65511dd3704fee2ef1"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 436,
+      "post_sha256": "dd5d32eb182fcd992e7d36183ae820326a6458848ee4c09281bd549a01748e44",
+      "pre_sha256": "0f60f857747fec9e66ffc586ca355aa7a5aff6e931421db2ec7a019ac72d58d8"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 436,
+      "post_sha256": "856abc8ae99dc80709a0d282503e28aefceb1270dacbe67854135524e239e261",
+      "pre_sha256": "dc8cfc4c25195d2fdcec8c46416adc40defa3e9fba2ef773dd7cdfa55c31f05a"
+    },
+    "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java": {
+      "lanes": [
+        "home"
+      ],
+      "mode": 436,
+      "post_sha256": "7c32816833cb7d72e8e0f81e32e1cf1adb308d25df7ca4412ffb0c5853706541",
+      "pre_sha256": "7164ecffbb4e4e42f6ff5f1fc84abbfd1a7a38a033d875ac167f444cbda61d7b"
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/res/values-night/sandium_menu_colors.xml": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "685343c714c9480e02920948643b828dca8577697f4d9dec68b99afd03e94457",
+      "pre_sha256": "cb9e94eca8be4d22596ba977acee86c0d952d88bdc7a6a8d90757e4b7d61d93d"
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/res/values/sandium_menu_colors.xml": {
+      "lanes": [
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "b10a42fa669ece2a1320104f9e2fcaf0a2c480d15cedee82e9061aeda3fd2ad8",
+      "pre_sha256": "66887ad375e386130609e36e732f31c2e3f07049bee557900455dd4d5e94503e"
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java": {
+      "lanes": [
+        "surfaces"
+      ],
+      "mode": 420,
+      "post_sha256": "73f7ddea82f33760ec158f8a6aa3d9feb8fda4cf87d725fecf81f82694b3c944",
+      "pre_sha256": "0ff0d788e612ac76dfe999c94828dc7407b1dacc6226e55e5e721653ce316520"
+    },
+    "chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/SandiumPagedMenu.java": {
+      "lanes": [
+        "graphite",
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "3f4f6f1e8313bb125d93a7b19115d3d5e6f440db33d66cd3323abc82dbc5b543",
+      "pre_sha256": "5556514268eaca142bfbfbf4ce22ea03b93b576fd848117d85e9e78e3be4dcd7"
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarPhone.java": {
+      "lanes": [
+        "address"
+      ],
+      "mode": 436,
+      "post_sha256": "4f96bb598b201936b53e5629ce1fa2c208bb5820c10e0643eb50382947653859",
+      "pre_sha256": "95c1988f19bc14cfee867c1e1bcf053eca71f2987569f6b5847dc862627dbbc7"
+    },
+    "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java": {
+      "lanes": [
+        "address"
+      ],
+      "mode": 436,
+      "post_sha256": "b191ac5af9c24ff71d3d0b7addaaebb5ac73ab3e00555a4e9d97fc992b6cf192",
+      "pre_sha256": "6da791450057f550df9f008a53ce091e888a3cbbdb194a4054b088ffda206469"
+    },
+    "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml": {
+      "lanes": [
+        "chevron"
+      ],
+      "mode": 436,
+      "post_sha256": "77f66a0e539461eabbf923f87d2a10ee25d0aac863682e0802650cfc4ff08510",
+      "pre_sha256": "08c8dbca8ffb3cb19215692fff35c8f569ae3b34743da54c1a6e50d746684b6c"
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsMenuCoordinator.java": {
+      "lanes": [
+        "graphite"
+      ],
+      "mode": 436,
+      "post_sha256": "5b2efde35dfb3de3c30c20ddd0fe411a611e47fff4fd6bdc020236e009004092",
+      "pre_sha256": "614da10a09c9ca4d2bb6a0fecb4184578699c9c7feedab86924e68a1a0c8d6ac"
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/RawSExtensionsManagerDialog.java": {
+      "lanes": [
+        "graphite"
+      ],
+      "mode": 436,
+      "post_sha256": "6322c13809579e5be675e9c8e1b1fb84d8a4285ed08b064349e21a1ce18f2e83",
+      "pre_sha256": "241105aeb808a7dc6bde48ebe79f39328e9dc6803b722872a956ef3c6a094249"
+    },
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java": {
+      "lanes": [
+        "address"
+      ],
+      "mode": 436,
+      "post_sha256": "6c58a681107c5122a266c17fc24aae2de23206c8f2910b21df2214667ccb8ff3",
+      "pre_sha256": "1e739cc640332fe481b8cfffdf9b8ab5260643586eb3fde34f36ad9eca8fed36"
+    },
+    "components/browser_ui/bottomsheet/android/internal/java/src/org/chromium/components/browser_ui/bottomsheet/BottomSheetControllerImpl.java": {
+      "lanes": [
+        "surfaces"
+      ],
+      "mode": 436,
+      "post_sha256": "af88f2d97d741336583e0bb4ab37ab96c27c51617c1d00a7c43ee16b184d1bd5",
+      "pre_sha256": "1c2a410a40fb727350b76748f839235794e8d4a346170d115d54719e22e01246"
+    }
+  },
+  "java_count": 19,
+  "native_source_changed": false,
+  "patch_sha256": "22477a864d6a1e52380c23badd2f2e98de914152bff78a263ba386c3f78e819f",
+  "runtime_verified": false,
+  "selected_2179_owner_evidence_sha256": "c7e11eb81be7eb4417d510c99f83288d00c8413404cc58240f37b8fb6c41b57d",
+  "source_symbol_delta_sha256": "c3379a76e6bc56f9fe92cfa43539b7726a983199851c0b2fa8acabc99035fe37",
+  "state": "HELD_FAST_EXISTING_JAVA_XML_ONLY_EXACT_2150_BASE_2179_SUBSET_PROOF",
+  "xml_count": 10
+}

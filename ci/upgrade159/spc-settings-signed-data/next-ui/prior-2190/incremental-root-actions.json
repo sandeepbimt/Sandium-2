@@ -1,0 +1,36 @@
+{
+  "native": {
+    "action": "solink",
+    "cached": true,
+    "cmdhash": "x8IakDUr3K+MXMFugCau8FgwOAd0GgsKtSXg83iGi+o=",
+    "digest": "4983d175a8c6dd4367a3d7296ccee5bdfc85d1322183cb5af7fe632dd1d27b51/354",
+    "gn_target": "chrome/android:libchrome",
+    "is_remote": null,
+    "outputs": [
+      "libchrome.so",
+      "libchrome.so.TOC",
+      "lib.unstripped/libchrome.so",
+      "lib.unstripped/libchrome.so.map.gz"
+    ],
+    "rule": "clang/solink",
+    "step_id": "6435b943-095d-499d-a065-cba536ee3083"
+  },
+  "r8": {
+    "action": "__chrome_android_chrome_public_apk__final_dex___build_toolchain_android_android_clang_arm64__rule",
+    "cached": true,
+    "cmdhash": "+qGDby6bm4Pw3pPkG9UPmUIwSv2W3xwY+Gq33eKv9cw=",
+    "digest": "87bb32b85b4e2668672cf676874568160ac1e22db4726c886f0435e6f1823bff/353",
+    "gn_target": "chrome/android:chrome_public_apk__final_dex",
+    "is_remote": null,
+    "outputs": [
+      "obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar",
+      "apks/ChromePublic.apk.mapping",
+      "gen/chrome/android/chrome_public_apk__final_dex.keepradius.html",
+      "obj/chrome/android/chrome_public_apk.shrunk.proto.ap_",
+      "obj/chrome/android/chrome_public_apk.shrunk.proto.ap_.log",
+      "gen/chrome/android/chrome_public_apk__final_dex.tracerefs.json"
+    ],
+    "rule": "android/proguard",
+    "step_id": "b43e2e47-753c-46ed-a1eb-eeaeaf378860"
+  }
+}

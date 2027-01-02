@@ -1,0 +1,62 @@
+[
+  {
+    "url": "https://www.youtube.com/",
+    "title": "YouTube"
+  },
+  {
+    "url": "https://mail.google.com/",
+    "title": "Gmail"
+  },
+  {
+    "url": "https://www.google.com/maps",
+    "title": "Google Maps"
+  },
+  {
+    "url": "https://www.amazon.in/",
+    "title": "Amazon"
+  },
+  {
+    "url": "https://www.wikipedia.org/",
+    "title": "Wikipedia"
+  },
+  {
+    "url": "https://chromewebstore.google.com/category/extensions",
+    "title": "Chrome Extensions"
+  },
+  {
+    "url": "https://chatgpt.com/",
+    "title": "ChatGPT"
+  },
+  {
+    "url": "https://www.facebook.com/",
+    "title": "Facebook"
+  },
+  {
+    "url": "https://www.instagram.com/",
+    "title": "Instagram"
+  },
+  {
+    "url": "https://x.com/",
+    "title": "X"
+  },
+  {
+    "url": "https://www.linkedin.com/",
+    "title": "LinkedIn"
+  },
+  {
+    "url": "https://www.reddit.com/",
+    "title": "Reddit"
+  },
+  {
+    "url": "https://www.bbc.com/news",
+    "title": "BBC News"
+  },
+  {
+    "url": "https://www.ndtv.com/",
+    "title": "NDTV"
+  },
+  {
+    "url": "https://www.moneycontrol.com/",
+    "title": "Moneycontrol"
+  }
+]
