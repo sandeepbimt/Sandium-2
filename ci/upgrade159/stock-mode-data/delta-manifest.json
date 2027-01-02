@@ -1,0 +1,47 @@
+{
+  "actual_seed_final_source_inventory_sha256": "e68b040be6287db45842817d90352f8cd33d81713bb394eabd793928a38da2d5",
+  "layers": [
+    {
+      "files": {
+        "chrome/android/java/res/values/raws_welcome_palette.xml": {
+          "mode": 436,
+          "post_sha256": "657eddf8447e1aa637f3b1bf8d76da5f39c28be57bbe8420a8c21ff1f5e0d4e5",
+          "pre_sha256": "444a8dcbf20b08e85eb7c05adb0efb5c7e6412f828b3faade747c95a8d3a3e07"
+        },
+        "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java": {
+          "mode": 436,
+          "post_sha256": "422c934ab5a2512dc883ca1802968046bcfba1727c37183b4372d2282681ef49",
+          "pre_sha256": "79cbf6d235cbe727f4816ada939ecc44ae9e23dc5ab7cba5ee3f32ad2d8c0888"
+        }
+      },
+      "patch": "alignment.patch",
+      "patch_sha256": "f993a05ed70f9474fedf6c04c37cfe488ef995d7e54c472647eb22846fa2facf"
+    },
+    {
+      "files": {
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java": {
+          "mode": 436,
+          "post_sha256": "2092f89b4977c8819f1da3953a065ef3ccafb89d60ad62895cf58b1e641146b1",
+          "pre_sha256": "cabbe168c456832370d7e54c94bba5aac96479f1b708b0c30ca87811535bd584"
+        },
+        "chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/SuggestionsTileView.java": {
+          "mode": 436,
+          "post_sha256": "59a1ba81b1acb536828de240bcbe279ba99394179a0776ab9f82b618737f9971",
+          "pre_sha256": "a7c71d6f8ecf06ea4a13823f8f091f74fd7e2731071dacac0a441af312d06836"
+        }
+      },
+      "patch": "home2194-artwork-clip.patch",
+      "patch_sha256": "3caefe459b66ba04b6408d7511eb3c995b105f1575802b7197e8a03bdc961c6f"
+    }
+  ],
+  "renderer_literal": {
+    "expected_post_sha256": null,
+    "mode": 384,
+    "new_js_file": "spc-current-reviewed.js",
+    "new_js_sha256": "2a34541bd57580821390f7de714ae4be5c5fe79925d84cf8e8084c34dbfedd18",
+    "old_js_sha256": "830a2411c00a41ee308e79688cbecc3dffe77ee01b74d12881d845adf2c6d2a2",
+    "path": "chrome/renderer/chrome_render_frame_observer.cc",
+    "pre_sha256": "2412154ccd0dfbc8d7d59ca6274d84b29422d7c155cdc6189ddeb77e8a908d62"
+  },
+  "schema": "sandium-compatible-current-fast-delta-v1"
+}

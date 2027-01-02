@@ -4,8 +4,8 @@ No current workflow changes. Render exact input pins before publication.
 from pathlib import Path
 import hashlib,json,os,re,runpy,shutil,stat,subprocess,sys,time,tempfile,zipfile
 ROOT=Path(__file__).resolve().parents[2];HERE=ROOT/'ci/upgrade159';DATA=HERE/'stock-mode-data';DD=HERE/'spc-settings-signed-data';G=DD/'generic-current'
-PARENT='22c01d0c1e62e8975d0611a1001db51e85073b49';TREE='9720fcd891099f0be80a1dea061304baaeba5509';PARENT_CONFIG='d027641048d1fb832b70167bae21508905c50c2c';PARENT_STOCK_DRIVER_BLOB='25b7f33d5aeedee05590cd0dfe43fb1fd883e2d1';PARENT_DRIVER='fe7de2c247190ef679b2841dd10ba5cb27327a8b25d4ed17702b86d98261142b'
-CONFIG='ad22e9f5db032005190f1332bea0ed4b1b355a28';PINS={'ci/upgrade159/stock-mode-data/derive_full_ui_art.py': '02cc24bdccd43ab8118e8d2da04f89ba659ed550a5061285cd43d2544d1f471c', 'ci/upgrade159/stock-mode-data/current-home-fix.json': '20389df34d7a17bc01efd4af72ee1ba709b52027d996fc8962dd78dbc0326d7c', 'ci/upgrade159/stock-mode-data/replay_spc_source.py': '83cad883d9b9f6853823cd6c9a4223f782a4eaaff6d4c45d1504747bda200524', 'ci/upgrade159/stock-mode-data/derive_full_ui_wrapper.py': 'b97b2829e615adc6dbf74410fef4a44b1ca5a3477090f2438c1e404255e47780', 'ci/upgrade159/stock-mode-data/current-home-fix.patch': '96866474c79ea4b41715130e1cb56be1bf211af6a053c47b03a0ca134184475b', 'ci/upgrade159/stock-mode-data/seed-admission.json': '483c3cc8ab20694725966d0a0702e21f41b540cd5d2b44428626ec0d0e474df9'};DELTA=['M\t.circleci/config.yml', 'M\tci/upgrade159/stock-mode-data/seed-admission.json', 'M\tci/upgrade159/stock_modes.py'];SOURCE_SHA='efc2e38d53d15bedc828d04347b780ec4a8d202a8bda6ccdd97fa87817f3b007';SEED_INDEX_SHA='483c3cc8ab20694725966d0a0702e21f41b540cd5d2b44428626ec0d0e474df9'
+PARENT='a708a181c3ecd3d3fbda890cdb879f66815e95fd';TREE='d853209a7914a6a93e6496a58c8d86f24016ddf0';PARENT_CONFIG='ad22e9f5db032005190f1332bea0ed4b1b355a28';PARENT_STOCK_DRIVER_BLOB='6988d5e04e61a3584700e4264e1300d9a85fd1ac';PARENT_DRIVER='fe7de2c247190ef679b2841dd10ba5cb27327a8b25d4ed17702b86d98261142b'
+CONFIG='ad22e9f5db032005190f1332bea0ed4b1b355a28';PINS={'ci/upgrade159/stock-mode-data/derive_full_ui_art.py': '02cc24bdccd43ab8118e8d2da04f89ba659ed550a5061285cd43d2544d1f471c', 'ci/upgrade159/stock-mode-data/current-home-fix.json': '20389df34d7a17bc01efd4af72ee1ba709b52027d996fc8962dd78dbc0326d7c', 'ci/upgrade159/stock-mode-data/replay_spc_source.py': '83cad883d9b9f6853823cd6c9a4223f782a4eaaff6d4c45d1504747bda200524', 'ci/upgrade159/stock-mode-data/derive_full_ui_wrapper.py': 'b97b2829e615adc6dbf74410fef4a44b1ca5a3477090f2438c1e404255e47780', 'ci/upgrade159/stock-mode-data/current-home-fix.patch': '96866474c79ea4b41715130e1cb56be1bf211af6a053c47b03a0ca134184475b', 'ci/upgrade159/stock-mode-data/seed-admission.json': '483c3cc8ab20694725966d0a0702e21f41b540cd5d2b44428626ec0d0e474df9', 'ci/upgrade159/stock-mode-data/delta-manifest.json': '434b091d94f221c1837d928798f75e15300f6445ba62be78f3a099d2f69080f8', 'ci/upgrade159/stock-mode-data/fast_delta.py': '2a4bd2e9ed1f724d534e0f866603ba40931330a60230eb9f5561ebc5594d121d', 'ci/upgrade159/stock-mode-data/alignment.patch': 'f993a05ed70f9474fedf6c04c37cfe488ef995d7e54c472647eb22846fa2facf', 'ci/upgrade159/stock-mode-data/spc-current-reviewed.js': '2a34541bd57580821390f7de714ae4be5c5fe79925d84cf8e8084c34dbfedd18', 'ci/upgrade159/stock-mode-data/home2194-artwork-clip.patch': '3caefe459b66ba04b6408d7511eb3c995b105f1575802b7197e8a03bdc961c6f'};DELTA=['A\tci/upgrade159/stock-mode-data/alignment.patch', 'A\tci/upgrade159/stock-mode-data/delta-manifest.json', 'A\tci/upgrade159/stock-mode-data/fast_delta.py', 'A\tci/upgrade159/stock-mode-data/home2194-artwork-clip.patch', 'A\tci/upgrade159/stock-mode-data/spc-current-reviewed.js', 'M\tci/upgrade159/stock_modes.py'];SOURCE_SHA='efc2e38d53d15bedc828d04347b780ec4a8d202a8bda6ccdd97fa87817f3b007';SEED_INDEX_SHA='483c3cc8ab20694725966d0a0702e21f41b540cd5d2b44428626ec0d0e474df9'
 SIGNER='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0';SOURCE_KEY='sandium-m159-source-v1-d5259508ce2741a8a95a777bc5322901f84ffbf2-0e761798912093dc26a1def5232b0d05ea8146ba'
 BRANCH='experiment/sandium-m159-stock-full-fast-jan2';HANDOFF=ROOT/'.stock-slices';PUB=ROOT/'stock-apk-public';COMPLETE=ROOT/'.stock-completed';START=ROOT/'.stock-job-start';MAX=58*60;ARCHIVE=12*60;SEED_RESERVE=19*60;SEED_MIN=15*60;LAST=4
 def need(ok,msg):
@@ -85,10 +85,10 @@ def gn_and_sign_graph(d,b,f,a,env,report,final=False):
   sg=a['signing_graph_verifier'];p=f.safe_path(ROOT,sg['path']);need(sha(p)==sg['sha256']==f.SIGNING_GRAPH_SHA,'wrong stock signing graph verifier')
   run_logged([sys.executable,str(p),'--source',str(f.SRC),'--out',str(f.OUT),'--gn',str(f.DEPOT/'gn'),'--report',str(report/'stock-signing-graph.json')],report/'signing-graph.log',phase='stock-signing-graph',cwd=f.SRC,env=env,check=True)
   run_logged([sys.executable,str(HERE/'stage_public_arm64_orderfile_m159.py'),str(f.SRC),'--verify-gn',str(f.DEPOT/'gn'),'--out',str(f.OUT)],report/'orderfile-gn.log',phase='stock-orderfile',cwd=f.SRC,env=env,check=True)
-def compile_target(f,env,report,target,phase,seconds):
+def compile_target(f,env,report,target,phase,seconds,extra_targets=()):
  from ci_remote import remote_command,run_logged,audit
  need(seconds>=120,'insufficient stock compile budget');log=report/(phase+'.log');metrics=report/(phase+'.jsonl')
- r=run_logged(remote_command(f.OUT,str(metrics),target,min(2400,int(seconds)),m159_extended=True),log,phase=phase,cwd=f.SRC,env=env)
+ r=run_logged(remote_command(f.OUT,str(metrics),target,min(2400,int(seconds)),m159_extended=True)+list(extra_targets),log,phase=phase,cwd=f.SRC,env=env)
  if r.returncode==124:
   m=re.findall(r'Build Failure: \d+ done, (\d+) failed, (\d+) remaining',log.read_text());need(m and m[-1][0]=='0' and int(m[-1][1])>0,'not a clean bounded compiler interruption');return False
  r.check_returncode();write(report/(phase+'-audit.json'),audit(metrics,require_fresh=False));return True
@@ -172,11 +172,23 @@ def run():
   if mode=='restore':
    # Same actual immutable bytes, explicit new-generation proof; no compilation.
    p=COMPLETE/'renewal.json';p.unlink(missing_ok=True);write(p,{'schema':'sandium-stock-cache-renewal-v1','physical_key':physical_key(),'original_receipt_sha256':sha(COMPLETE/'receipt.json'),'archive_sha256':r['sha256'],'archive_bytes':r['bytes'],'apk_sha256':r['apk_sha256'],'actual_stock_signer_verified':SIGNER,'actual_final_source_inventory_sha256':canonical(rows),'actual_unchanged_targets_zero_actions':j(report/'full-refresh-complete-offline.json')['no_actions'] is True,'offline_zero_action_receipt_sha256':sha(report/'full-refresh-complete-offline.json'),'actual_original_seed_physical_key':ix_key(),'no_compile_or_sign':True});write(PUB/'renewal.json',j(p));return
-  # Ordinary compatible current source rebuild: only change numbered About,
-  # then let stock current Siso resolve necessary actions. New product deltas
-  # require a separately rendered exact compatible source admission.
+  # Actual verified immutable current seed restored, no stale output transplant.
+  fast_delta=runpy.run_path(str(DATA/'fast_delta.py'));before_native=fast_delta['initial_native_state'](d,b,f.SRC,f.OUT,env,report);rows,delta=fast_delta['apply'](f.SRC,rows,DATA,b,d['exact_patch'],report)
+  # Numbered About change remains the ordinary stock pipeline label.
   apk=f.OUT/'apks/ChromePublic.apk';apk.unlink();about=runpy.run_path(str(f.safe_path(ROOT,a['about_stage']['path'])));n0='chrome/android/java/res/xml/about_chrome_preferences.xml';p=f.SRC/n0;base=about['verify'](p.read_bytes(),r['pipeline']);raw=base.replace(about['ANCHOR'],about['entry'](num)+about['ANCHOR'],1);need(about['verify'](raw,num)==base,'numbered About inverse');p.write_bytes(raw);rows=[[k,sha(p) if k==n0 else v,md] for k,v,md in rows];phase='apk'
- gn_and_sign_graph(d,b,f,a,env,report,final=phase=='apk')
+ if mode=='fast':
+  # Exact current changes from actual readback; normal Siso compiles affected
+  # source owners and dependent targets in this one worker (no archive).
+  gn_and_sign_graph(d,b,f,a,env,report,final=False)
+  import export_m159_dex as exporter
+  live=exporter.resolve_graph(f.SRC,f.OUT,f.DEPOT);target='libchrome.so' if delta['renderer_js_body_changed'] else live['compile_target'];extra=[live['compile_target']] if delta['renderer_js_body_changed'] and delta['java_or_resource_changed'] else []
+  budget=end-time.monotonic()-(12*60 if delta['java_or_resource_changed'] else 6*60)
+  need(compile_target(f,env,report,target,'fast-current-affected',budget,extra_targets=extra),'actual Fast affected compiler slice incomplete; no automatic Full')
+  fast_delta['verify_current_native'](d,b,f.SRC,f.OUT,env,report,before_native,delta['renderer_js_body_changed'],report/'fast-current-affected.jsonl')
+  if delta['java_or_resource_changed']:
+   current=prepare_current_profile(d,b,f,a,env,report,rows);rows=fast_delta['replace_current_art'](f.SRC,rows,profile,current,b);profile=current
+  gn_and_sign_graph(d,b,f,a,env,report,final=True)
+ else:gn_and_sign_graph(d,b,f,a,env,report,final=phase=='apk')
  if phase in ('r8','r8-ready'):
   import export_m159_dex as exporter
   g=exporter.resolve_graph(f.SRC,f.OUT,f.DEPOT);reserve=ARCHIVE if n<LAST else 10*60
