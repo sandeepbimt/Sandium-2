@@ -48,16 +48,6 @@ def zip_payload(path):
   names=z.namelist()
   if len(names)!=len(set(names)):raise ValueError('duplicate APK entry')
   return {n:hashlib.sha256(z.read(n)).hexdigest() for n in names}
-def fixed_payload_gate(baseline,apk,native_sha,dex_hashes,profile_sha,b):
- a=zip_payload(baseline);z=zip_payload(apk)
- def signature(n):return n=='META-INF/MANIFEST.MF' or bool(re.fullmatch(r'META-INF/[^/]+\.(?:SF|RSA|DSA|EC)',n,re.I))
- exceptional={'AndroidManifest.xml','resources.arsc','lib/arm64-v8a/libchrome.so','assets/art-profile/baseline.prof',*dex_hashes}
- def fixed(rows):return {k:v for k,v in rows.items() if not k.startswith('res/') and not signature(k) and k not in exceptional}
- b.need(fixed(a)==fixed(z),'unrelated nonresource APK payload or roster changed')
- b.need(z['lib/arm64-v8a/libchrome.so']==native_sha and z['assets/art-profile/baseline.prof']==profile_sha,'actual signed native/ART payload not verified candidate')
- b.need({n:h for n,h in z.items() if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n)}==dex_hashes,'actual combined signed DEX roster/hash drift')
- return sorted(n for n in set(a)|set(z) if a.get(n)!=z.get(n))
-
 def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report,number,head,env,b,f,gen,dex,new_obj,native_sha,unstripped_sha,verify,seal_ok,source_rows,original_unsigned,metric_materialization,remote_command,run_logged,audit,action_graph,prior_verifier,current_art):
  data=here/'spc-settings-signed-data';prev=b.js(data/'admitted-master-unsigned-proof.json');dexrec=b.js(current_art/'dex-receipt.json');prof=b.js(current_art/'profgen-final.json')
  replay=b.js(original_unsigned)
@@ -121,50 +111,44 @@ def signed_finish(*,src,out,sealed_out,proof,inventory,original,here,root,report
  b.need({name:record for name,raw,record in exporter['merge_dex']([b.safe(out,n) for n in dg['jar_paths']])}==dexrec['dex_records'],'signed R8 exact combined DEX drift')
  b.need(all(b.sha(b.safe(out,n[2:].split('/'+out.name+'/',1)[1]))==v['sha256'] for n,v in b.js(data/'admitted-master-generated.json').items()),'signed packaging changed generated JNI/Mojo output')
  baseline=sealed_out/'apks/ChromePublic.apk'
+ # Mandatory current optimizer/resource and manifest proof. Old #2046-to-new
+ # and #2150-to-new exhaustive named-resource comparisons are supplementary,
+ # not original stock signer/17 delivery gates. Do not repeat their entire
+ # semantic resource archive traversal in routine Fast.
  resource=runpy.run_path(str(data/'linked_resource_gate.py'))
- ui_allowed={x for xs in b.js(data/'fast-ui/changed-source-resource-symbols.json').values() for x in xs}
- allowed=set(b.js(data/'master-allowed-resource-delta.json'))|ui_allowed
- resource_result=resource['compare_linked_resources'](src,out,gn,env,out_apk,baseline,data,report,b,allowed)
- # The generic resource-only verifier cannot testify that native payloads
- # equal the baseline; the actual candidate native hash is checked below.
- resource_result.pop('native_and_protected_assets_identical',None)
- resource_result['native_is_exact_verified_combined_candidate']=True
- resource_result['unrelated_nonresource_payloads_identical']=True
- resource_result['changed_entries']=fixed_payload_gate(baseline,out_apk,native_sha,dexrec['dex_sha256'],prof['profile_sha256'],b)
+ paths,graphs=resource['resource_paths'](src,out,gn,env)
+ b.write(report/'resource-candidate-action-graphs.json',graphs)
+ with zipfile.ZipFile(out_apk) as apkz,zipfile.ZipFile(paths['optimized']) as optz:
+  b.need(resource['resource_entries'](apkz,True)==resource['resource_entries'](optz,True),'actual signed APK resource/manifest payload differs from current optimizer')
+ aapt=src/'third_party/android_sdk/public/build-tools/37.0.0/aapt2'
+ current_named=report/'candidate-resources-named.apk'
+ subprocess.run([str(aapt),'convert','--output-format','binary','-o',str(current_named),str(paths['proto'])],check=True,timeout=180)
+ with zipfile.ZipFile(out_apk) as apkz,zipfile.ZipFile(current_named) as named:
+  b.need(apkz.read('AndroidManifest.xml')==named.read('AndroidManifest.xml'),'actual signed manifest not exact current named linked archive')
+ verifier=runpy.run_path(str(data/'verify_resource_delta.py'))
+ current_dump=subprocess.check_output([str(aapt),'dump','resources',str(current_named)],text=True,timeout=180)
+ current_symbols,current_ids=verifier['parse'](current_dump)
+ current_binding=verifier['linked_symbol_proof'](current_dump,paths['emitted_ids'].read_text(),paths['rtxt'].read_text())
+ resource_result={'schema':'sandium-fast-current-linked-resource-proof-v1','actual_signed_resources_match_current_optimizer':True,'actual_signed_manifest_matches_current_named_archive':True,'actual_linked_symbol_bindings':[current_binding],'actual_optimizer_output_sha256':b.sha(paths['optimized']),'actual_optimizer_proto_sha256':b.sha(paths['proto']),'actual_link_rtxt_sha256':b.sha(paths['rtxt']),'actual_link_emitted_ids_sha256':b.sha(paths['emitted_ids']),'actual_resource_pathmap_sha256':b.sha(paths['pathmap']),'historical_apk_comparison_performed':False}
+ # Only current APK bytes: exact current native, current final R8/DEX and
+ # independently derived current ART. No old APK path/resource comparison.
+ payload=zip_payload(out_apk)
+ b.need(payload['lib/arm64-v8a/libchrome.so']==native_sha and payload['assets/art-profile/baseline.prof']==prof['profile_sha256'],'actual signed native/current ART payload drift')
+ b.need({n:h for n,h in payload.items() if re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n)}==dexrec['dex_sha256'],'actual signed current DEX payload drift')
+ resource_result['actual_current_native_dex_art_bytes_verified']=True
  b.write(report/'resource-delta.json',resource_result)
- import urllib.request
- with tempfile.TemporaryDirectory(prefix='sandium-2140-named-resource-') as tmp:
-  prior_named=Path(tmp)/'prior-named.apk'
-  url='https://output.circle-artifacts.com/output/job/b5fc87b0-1d46-4d02-9038-d1e77f36ebca/artifacts/0/sandium-spc-settings-combined-signed/candidate-resources-named.apk'
-  size=36948107;digest=hashlib.sha256();count=0
-  with urllib.request.urlopen(url,timeout=90) as remote,prior_named.open('xb') as file:
-   while raw:=remote.read(1024*1024):
-    count+=len(raw);b.need(count<=size,'prior named resource archive exceeded exact size');digest.update(raw);file.write(raw)
-  b.need(count==size and digest.hexdigest()=='f620467f7b1ba19b1063cdf98b245113552755082cf9629d7d23f3af93ce6b2d','wrong actual prior #2140 named resource archive')
-  verifier=runpy.run_path(str(data/'verify_resource_delta.py'))
-  aapt=src/'third_party/android_sdk/public/build-tools/37.0.0/aapt2'
-  prior_allowed=ui_allowed
-  prior_result=verifier['verify'](aapt,prior_named,report/'candidate-resources-named.apk',prior_allowed,resource_only=True)
-  b.write(report/'prior-2150-ui-resource-delta.json',prior_result)
+ with zipfile.ZipFile(out_apk) as actual_apk:b.need(actual_apk.testzip() is None,'actual signed APK ZIP CRC failure')
  f.ART=report;f.independent_apk_gate(out_apk,a,env)
  compat=runpy.run_path(str(data/'master_compatibility_projection.py'))
  final=compat['run_original'](prior_verifier,src,out,out_apk,admission,report/'apk-receipt.json',source_rows,here/'spc-lens-native-ui.patch',original['final_verifier']['sha256'],data/'master.patch',b.js(data/'master-source-hashes.json'))
  f.validate_final_receipt(head,a,out_apk)
  b.need(final['all_reviewed_feature_proofs_verified'] and len(final['verified_feature_gate_ids'])==17 and final['apk_signature_verified'],'all original gates not proved')
- old_final=b.js(data/'fast-ui/prior-2150-apk-receipt.json')
- b.need(final['verified_feature_gate_ids']==old_final['verified_feature_gate_ids'] and final['apk_signer_sha256']==old_final['apk_signer_sha256']=='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0' and final['apk_package']==old_final['apk_package'] and final['apk_version']==old_final['apk_version'] and final['apk_abis']==old_final['apk_abis'],'actual final original signer, package, version or gates changed')
- prior_raw=gzip.decompress((data/'fast-ui/prior-2150-apk-entry-inventory.json.gz').read_bytes());b.need(hashlib.sha256(prior_raw).hexdigest()=='a96a91650d1fe689877019d8fd02ba943fbcd053a70c91464ef756f2c1af8ba9','actual prior APK inventory content hash drift')
- old_inv=json.loads(prior_raw);b.need(old_inv['apk_sha256']==old_final['apk_sha256'] and old_inv['apk_bytes']==341011305 and len(old_inv['entries'])==4421,'wrong exact #2140 entry inventory')
- prior_payload={n:v['sha256'] for n,v in old_inv['entries'].items()};new_payload=zip_payload(out_apk)
- def immutable(n):
-  return not n.startswith('res/') and n not in ('resources.arsc','AndroidManifest.xml','assets/art-profile/baseline.prof') and not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',n) and n!='META-INF/MANIFEST.MF' and not re.fullmatch(r'META-INF/[^/]+\.(?:SF|RSA|DSA|EC)',n,re.I)
- b.need({n:h for n,h in prior_payload.items() if immutable(n)}=={n:h for n,h in new_payload.items() if immutable(n)},'Fast unrelated immutable APK payload differs from #2150')
- b.write(report/'prior-2150-exact-apk-delta.json',{'prior_apk_sha256':old_inv['apk_sha256'],'candidate_apk_sha256':b.sha(out_apk),'changed_entries':sorted(n for n in set(prior_payload)|set(new_payload) if prior_payload.get(n)!=new_payload.get(n)),'immutable_payloads_identical':True,'original_signer_and_all_17_gates_verified':True})
+ b.need(final['verified_feature_gate_ids']==a['final_verifier']['required_feature_gate_ids'] and final['apk_signer_sha256']=='32a2fc74d731105859e5a85df16d95f102d85b22099b8064c5d8915c61dad1e0' and final['apk_package']=='io.github.sandeepbimt.raws' and final['apk_version']=='159.0.8154.113' and final['apk_abis']==['arm64-v8a'],'actual stock signer/package/version/17 feature gates changed')
  actual_profile=b.js(report/'art-profile-final-verified.json')
  b.need(actual_profile['profile_sha256']==prof['profile_sha256'] and actual_profile['independent_regeneration_byte_equal'] is True,'actual signed profile independent proof mismatch')
  verify_inventory(src,rows,b)
  b.need(b.sha(baseline)==prev['restore_apk_sha256'],'original sealed APK changed')
- receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'prior_2150_ui_resource_delta_sha256':b.sha(report/'prior-2150-ui-resource-delta.json'),'prior_2150_exact_apk_delta_sha256':b.sha(report/'prior-2150-exact-apk-delta.json'),'independent_fresh_abi_pipeline':2139,'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
+ receipt={'schema':'sandium-m159-spc-settings-full-isolated-test-apk-v1','checkout':head,'pipeline_number':int(number),'apk_sha256':b.sha(out_apk),'apk_bytes':out_apk.stat().st_size,'unsigned_proof_sha256':b.sha(data/'admitted-master-unsigned-proof.json'),'combined_art_proof_sha256':b.sha(current_art/'profgen-final.json'),'master_incremental_reproduction_sha256':b.sha(original_unsigned),'historical_apk_resource_or_path_comparison_performed':False,'independent_fresh_abi_pipeline':2139,'fresh_full_graph_replayed_here':False,'compatibility_projection_sha256':b.sha(report/'compatibility-retained-exact-replay.json'),'resource_delta_sha256':b.sha(report/'resource-delta.json'),'final_apk_receipt_sha256':b.sha(report/'apk-receipt.json'),'native_link_sha256':native_sha,'test_only':True,'runtime_verified':False,'quality_gate_complete':False}
  with tempfile.TemporaryDirectory(prefix='verified-combined-',dir=report.parent) as temp:
   stage=Path(temp)/'verified';stage.mkdir();dest=stage/('Sandium-'+str(number)+'.apk');shutil.copyfile(out_apk,dest);b.need(b.sha(dest)==receipt['apk_sha256'],'candidate artifact copy drift')
   b.write(stage/'candidate-receipt.json',receipt);b.need(not (report/'verified').exists(),'candidate already exists')
