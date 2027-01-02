@@ -3,10 +3,10 @@ parameters:
   m159_mode:
     type: enum
     enum: [fast, full, restore]
-    default: restore  # one exact no-compile completed seed readback/renewal; then Fast
+    default: fast  # ordinary APK-only worker from independently read back current seed
   m159_seed_key:
     type: string
-    default: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-5f286d4164498261aaa9f919511b0e6c785b6740-0f76373f-1c8d-4cf4-a184-14569a4e1d23-6351-end
+    default: sandium-m159-compiled-v2-d5259508ce2741a8a95a777bc5322901f84ffbf2-22c01d0c1e62e8975d0611a1001db51e85073b49-89d95da6-fc4e-42ef-b9d4-1031dd4b4767-6354-end
 jobs:
   m159-stock:
     parameters:
@@ -111,6 +111,9 @@ workflows:
         - equal: [fast, << pipeline.parameters.m159_mode >>]
         - not:
             equal: [not-admitted, << pipeline.parameters.m159_seed_key >>]
+        # Admin-only mode pin must not produce a duplicate APK.
+        - not:
+            equal: ["Pin verified M159 Fast seed [skip ci]", << pipeline.git.commit.subject >>]
     jobs:
       - m159-stock:
           name: m159-fast
